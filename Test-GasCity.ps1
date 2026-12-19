@@ -1,5 +1,6 @@
 param(
     [string[]]$Suite = @(),
+    [switch]$CheckDevNotes,
     [switch]$CheckJunctions,
     [ValidateSet('gl_compatibility','forward_plus')][string]$CheckGraphics,
     [ValidateRange(0,8)][int]$DriveLaps = 0,
@@ -17,7 +18,7 @@ $previousLocalAppData = $env:LOCALAPPDATA
 $options = @('--headless', '--audio-driver', 'Dummy', '--path', $PSScriptRoot)
 try {
     $suites = @('story_log','phone','atlas','copies','races','single','finale','story', 'menu', 'drive', 'impacts', 'wrecks', 'street_objects', 'street_visibility', 'panic', 'dash', 'air', 'locals', 'audio', 'dial_drive', 'records', 'street', 'island', 'portraits', 'principals', 'wardrobe', 'locomotion', 'render_report', 'lighting', 'lighting_forward', 'weather', 'rush', 'harbor', 'tide', 'push', 'nitrous', 'garage', 'recycle', 'continuity', 'fleet', 'pursuit', 'dispatch', 'witness_call', 'foot_patrol', 'motor_pool', 'alibi', 'takeover', 'pranks', 'burritos', 'counters', 'walk_in', 'open_city', 'lifts', 'boarding', 'thresholds', 'shifts', 'bungalow', 'quick_bites', 'midway', 'riot', 'stunt', 'timetable', 'metro', 'pier', 'getaway', 'boxing', 'club', 'tax', 'booth', 'broad_phase', 'junctions', 'frame_history', 'coast_lanes', 'coast_drive', 'street_guide', 'traffic_flow', 'footwork', 'photo', 'directory', 'lunch', 'kitchen', 'lunch_drive', 'venues')
-    $modes = @($CheckJunctions, $CheckGraphics, $DriveLaps, $SimulateLaps, $CheckPresentation) | Where-Object { $_ }
+    $modes = @($CheckDevNotes, $CheckJunctions, $CheckGraphics, $DriveLaps, $SimulateLaps, $CheckPresentation) | Where-Object { $_ }
     if (@($modes).Count -gt 1) { throw 'Choose a single test mode per run.' }
     if ($Suite.Count) {
         if (@($modes).Count) { throw 'Use Suite on its own to filter the standard headless tests.' }
@@ -34,6 +35,7 @@ try {
         $screen = '--drive-fullscreen'
     }
     if ($CheckPresentation) { $suites = @('presentation') }
+    if ($CheckDevNotes) { $suites = @('dev_notes') }
     if ($DriveLaps -gt 0 -or $SimulateLaps -gt 0) { $suites = @('endurance') }
     if ($CheckJunctions) { $suites = @('junctions') }
     if ($CheckGraphics) {
@@ -55,7 +57,9 @@ try {
         # Bound the frame count and require an explicit pass from the suite.
         $script = if ($suite -eq 'lighting_forward') { 'lighting' } else { $suite }
         $method = if ($suite -eq 'lighting_forward') { 'forward_plus' } else { 'gl_compatibility' }
-        if ($CheckGraphics) {
+        if ($CheckDevNotes) {
+            & $godot --path $PSScriptRoot --audio-driver Dummy --log-file $log --windowed --resolution 1280x720 --max-fps 60 --quit-after 180 --script res://tests/dev_notes.gd -- --skip-warmup
+        } elseif ($CheckGraphics) {
             $frames = if ($suite -eq 'title_render') { 3600 } else { 180 }
             & $godot --path $PSScriptRoot --audio-driver Dummy --log-file $log --windowed --resolution 432x270 --max-fps 60 --quit-after $frames --rendering-method $CheckGraphics --script "res://tests/$script.gd" -- "--expected-renderer=$CheckGraphics"
         } elseif ($CheckJunctions) {

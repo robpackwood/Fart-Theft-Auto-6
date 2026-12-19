@@ -396,6 +396,20 @@ The Compatibility renderer combines projected building shadows with short screen
 
 Open **project.godot** in standard Godot **4.7.2** and press F5. In this workspace **Start-GasCity.ps1** opens the local copy of the standard editor. On another machine, install standard Godot and pass the editor path with **-GodotExe**. The active game uses GDScript and needs no .NET SDK.
 
+### Developer notes
+
+While playing from the Godot editor or running the source project with its executable, press **F1**. The game captures the current frame and pauses. Type a short report, then press **Enter** or click **Send** to save and resume. **Esc** discards the draft. Use **Shift+F1** for Controls during development. Exported games keep **F1** for Controls. The overlay is excluded from all exports, including exported debug templates.
+
+Each report creates a matching timestamped PNG and JSON in `.devnotes/`. The JSON records the scene, player coordinates, UTC time and up to 12 recent errors. Both files stay local and Git ignores them. **The original note text goes into the fix commit message**, so avoid secrets. Sending a note only queues it.
+
+When ready, open this folder in Claude Code and run **`/process-notes`**, or ask Codex to **process new notes**. Both use the [same instructions](.claude/commands/process-notes.md) and need Git, Node.js and an agent that can view images. The agent inspects each frame, fixes and tests the issue, then makes one commit per note. The JSON records the summary and commit hash. To undo a fix, use `git revert <commit>`. The note stays processed.
+
+If processing stops mid-fix, resume it in the same session. A later run can recover a completed commit from its note ID. Use `node tools/devnotes.cjs retry <id>` only for an abandoned claim with no pending edits. If the helper itself was killed while holding `.devnotes/.lock`, verify it has stopped before removing that empty directory.
+
+Run `.\Test-GasCity.ps1 -CheckDevNotes` to test the overlay in a window with disposable saves and notes. Run `node --test tools/devnotes.test.cjs` for queue and commit tests in temporary Git repositories.
+
+### Project files
+
 - **scripts/episodes.gd** defines prerequisites and rewards. **story_director.gd**, **story_log.gd**, **story_phone.gd** and **station_mail.gd** manage the campaign and its inbox. The save uses `dead-air.cfg` and a previous copy.
 - **scripts/street_race.gd** runs the three races. **scripts/septic_tank.gd** and **pier_parts.gd** build North Pier and the offshore power station. **counter_service.gd** and **wardrobe.gd** connect shops with the player.
 - **scripts/dutch_oven.gd**, **shop_directory.gd**, **lunch_rush.gd** and **takeout.gd** handle the restaurant, shop locations and deliveries. See [the window display notes](docs/shops/README.md).

@@ -451,6 +451,9 @@ var wind := PREVAILING_WIND
 
 func _ready() -> void:
 	get_window().title = "Fart Theft Auto 6  •  Gas City"
+	# Load from source only. The development directory is absent from every export.
+	if OS.has_feature("editor") and OS.is_debug_build() and DisplayServer.get_name() != "headless":
+		add_child(load("res://dev/dev_notes.gd").new())
 	add_child(sound)
 	add_child(radio)
 	add_child(vehicle_effects)

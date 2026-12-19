@@ -6,3 +6,6 @@ obj/
 *.tmp
 /.build-tools/
 /dist/
+/.devnotes/
+/.claude/settings.local.json
+/.claude/worktrees/
