@@ -49,6 +49,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	layer = 120
 	hide()
+	get_parent().game_interface.settings_panel.shortcuts.controls = "Shift+F1"
 	OS.add_logger(errors)
 	_build()
 

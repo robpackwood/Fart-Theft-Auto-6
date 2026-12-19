@@ -152,6 +152,7 @@ func run() -> void:
 	press(KEY_F1, true)
 	await RenderingServer.frame_post_draw
 	check(game.paused and game.game_interface.settings_panel.visible and not chat.visible, "Shift+F1 opens Controls")
+	check(game.game_interface.settings_panel.guide.lines[8 * 4 + 1].text == "Esc  /  Shift+F1", "The guide shows the development shortcut")
 	root.get_texture().get_image().save_png("user://dev-notes-controls.png")
 	var on_controls := live and "--dev-note-controls" in args
 	if on_controls and not failed:

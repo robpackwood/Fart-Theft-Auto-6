@@ -116,6 +116,7 @@ func run()->void:
 	press(KEY_ESCAPE)
 	press(KEY_F1)
 	check(g.paused and g.game_interface.settings_panel.visible,"Controls stay accessible on F1")
+	check(g.game_interface.settings_panel.guide.lines[8 * 4 + 1].text=="Esc  /  F1","Controls show F1 without developer notes")
 	press(KEY_F1)
 	check(not g.paused and not p.visible,"F1 returns to the street")
 	press(KEY_TAB)

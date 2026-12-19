@@ -6,6 +6,7 @@ const T:=preload("res://scripts/air_type.gd")
 const Index:=preload("res://scripts/settings_dial.gd")
 const Guide:=preload("res://scripts/control_book.gd")
 var guide:Guide
+var shortcuts := {"controls": "F1"}
 var dial_page:Index
 var ui:Control
 var game:Node3D
@@ -179,7 +180,7 @@ func controls(shortcut:=false) -> void:
 	direct=shortcut
 	_page("CONTROLS","controls",1090,664)
 	guide=Guide.new()
-	guide.build(panel)
+	guide.build(panel, shortcuts)
 	_option("BACK","ESC / CIRCLE",596,back,Press.MANGO)
 
 func confirm_reset() -> void:

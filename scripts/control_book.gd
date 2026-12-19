@@ -20,7 +20,7 @@ const ROWS:=[
 		["Change gag or select empty hands","J","D-pad left or right","D-pad left or right"],
 		["Pick up cash or take a car","E","Y","Triangle"],
 		["Inspect  /  Deliver","G","LB","L1"],
-		["Pause  /  Controls","Esc  /  F1","Menu  /  Settings","Options  /  Settings"]
+		["Pause  /  Controls","Esc  /  {controls}","Menu  /  Settings","Options  /  Settings"]
 	],[
 		["Steer","A  /  D","Left stick","Left stick"],
 		["Gas  /  Brake or reverse","W  /  S","RT  /  LT","R2  /  L2"],
@@ -64,12 +64,14 @@ const ROWS:=[
 	]
 ]
 var index:=0
+var shortcuts: Dictionary
 var tabs:Array[Button]=[]
 var lines:Array[Label]=[]
 var hint:Label
 var note:Label
 
-func build(panel:Control)->void:
+func build(panel:Control, bindings:Dictionary)->void:
+	shortcuts = bindings
 	for i in NAMES.size():
 		var b:=T.inert_button(panel,Rect2(40+i*204,91,196,44))
 		b.accessibility_name=NAMES[i]
@@ -100,7 +102,7 @@ func select(tab:int)->void:
 		tabs[i].get_child(0).color=T.SUN if i==index else Color("213753")
 		tabs[i].get_child(1).add_theme_color_override("font_color",T.INK if i==index else T.PAPER)
 	for i in lines.size():
-		lines[i].text=ROWS[index][i/4][i%4]
+		lines[i].text=ROWS[index][i/4][i%4].format(shortcuts)
 		T.fit(lines[i],19,[337.,191.,204.,190.][i%4])
 	hint.text=HINTS[index]
 	note.text="* If Share or Create is unavailable, open the phone from Pause." if index==2 else ""
