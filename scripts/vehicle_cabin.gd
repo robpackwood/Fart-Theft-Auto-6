@@ -1,0 +1,303 @@
+extends Node3D
+
+# Mounted in chassis space, so the seats, driver and loose objects all ride
+# the same suspension. The steering and wheel physics remain on the axles.
+const Parts := preload("res://scripts/character_mesh.gd")
+const Hero := preload("res://scripts/cartoon_hero.gd")
+const Riders := preload("res://scripts/rider_clothes.gd")
+const DYES := ["337b7f","a54b35","405f83","9e703d","32514b","735476"]
+const GLASS_RANGE := 22.0
+var driver: MeshInstance3D
+var head: MeshInstance3D
+var passenger: MeshInstance3D
+var freshener: MeshInstance3D
+var car: Node3D
+var game: Node3D
+var glass: MeshInstance3D
+var opened := 0.0
+var swinging := 0.0
+var steering := 0.0
+var traffic_body: ArrayMesh
+var rider: MeshInstance3D
+var response:=0.
+var outfits:Dictionary
+var avatar:Hero
+var seated_look:=-1
+var seated_outfit:=-1
+var tee:MeshInstance3D
+var hat:MeshInstance3D
+var shades:MeshInstance3D
+
+func mount(parent: Node3D, upholstery: ArrayMesh, parts: Dictionary) -> void:
+	name = "Cockpit"
+	outfits=parts
+	car = parent
+	game = car.get_parent()
+	glass = car.get_meta("cabin_glass")
+	car.add_child(self)
+	var id:int=car.get_meta("series",0)
+	if id in [1,2]:
+		position=Vector3(0,-.11,.123)
+		scale.y=.918
+		scale.z=float(car.get_meta("length_ratio",1.))
+	if id>=5:
+		position=Vector3(0,[.165,.287,.255,.061,.295][id-5],.12 if id in [6,9] else .067)
+		scale.z=1. if id not in [6,9] else .901
+	if car.get_meta("wagon", false):
+		position = Vector3(0,0.033,0.368)
+		scale.z = 1.05
+	_add(upholstery, null, Vector3.ZERO)
+	if parts.is_empty():
+		_build(parts)
+	var finish: Material = parts["finish"]
+	_add(parts["dash"],finish,Vector3.ZERO)
+	var at := Vector3(-0.434,1.023,-0.526)
+	driver = _add(parts["driver"],parts["lead_jacket"],at)
+	driver.set_instance_shader_parameter("garment_tint",Hero.PURPLE)
+	driver.set_instance_shader_parameter("complexion",Hero.SKIN)
+	driver.visible = false
+	passenger = _add(parts["visitor"],parts["daily_jacket"],Vector3(-at.x,at.y,at.z))
+	passenger.set_instance_shader_parameter("garment_tint",Color(DYES[posmod(car.get_index(),DYES.size())]))
+	traffic_body = parts["traffic"]
+	passenger.visible = car.get_meta("occupied", false)
+	freshener = _add(parts["pine"],finish,Vector3(0,1.204,-0.763))
+	# The passenger rides the body transform, including the move into
+	# the driver's seat on AI cars. The player's head follows steering.
+	var face_id:=car.get_index()
+	if car.has_meta("courier"):
+		var pip:bool=car.get_meta("courier")=="PIP"
+		face_id=13 if pip else 19
+		passenger.mesh=traffic_body
+		passenger.position.x=at.x
+		passenger.visible=true
+		passenger.set_instance_shader_parameter("garment_tint",Color("cd4b2f" if pip else "182e52"))
+		set_process(false)
+	_occupant(face_id)
+	if game.player.has_meta("cartoon_hero"):
+		avatar=game.player.get_meta("cartoon_hero")
+		var face:MeshInstance3D=avatar.face
+		head = _add(face.mesh,face.material_override,at+Vector3(0,0.005,-0.034))
+		head.lod_bias=face.lod_bias
+		preload("res://scripts/portrait.gd").attach_groom(head)
+		head.scale = avatar.face.scale*.965
+		head.visible = false
+
+func _occupant(face_id:int,kind:=-1)->void:
+	if rider:rider.free()
+	var visitor:=preload("res://scripts/portrait.gd").new()
+	rider=visitor
+	visitor.in_cabin=true
+	visitor.attach(passenger,null,face_id,kind)
+	passenger.set_instance_shader_parameter("complexion",visitor.complexion)
+	visitor.rotation.y=PI
+	visitor.position=Vector3(0,.006,-.036)
+	visitor.visibility_range_end=GLASS_RANGE
+	visitor.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+func _add(mesh: Mesh, finish: Material, at: Vector3) -> MeshInstance3D:
+	var part := MeshInstance3D.new()
+	part.mesh = mesh
+	part.material_override = finish
+	part.visibility_range_end = GLASS_RANGE
+	part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	part.position = at
+	add_child(part)
+	return part
+
+# Cars are pooled before the player picks a character. Rebind the
+# single visible driver's face and clothing on entry. Seated limbs are
+# cached across the fleet, and the standing actor owns all cosmetics.
+func fit_driver()->void:
+	if not head or not avatar:return
+	var face:MeshInstance3D=avatar.face
+	var id:=avatar.lead_id
+	seated_outfit=avatar.outfit_serial
+	if seated_look!=id:
+		seated_look=id
+		head.mesh=face.mesh
+		head.lod_bias=face.lod_bias
+		head.material_override=face.material_override
+		var groom:MeshInstance3D=head.get_node("Groom")
+		groom.mesh=face.get_node("Groom").mesh
+		groom.material_override=head.material_override
+		if id>0:
+			var size:="short_sleeves_"+str(id)
+			if not outfits.has(size):outfits[size]=Riders.new().short_sleeves(id==2)
+			driver.mesh=outfits[size]
+			driver.material_override=outfits["daily_jacket"]
+			if not tee:
+				tee=MeshInstance3D.new()
+				driver.add_child(tee)
+				tee.position=Vector3(.0,-.557,.01)
+				tee.scale=Vector3(.978,1.,.892)
+				tee.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			tee.mesh=avatar.jacket.mesh
+			tee.material_override=avatar.jacket.material_override
+			tee.show()
+		else:
+			driver.mesh=outfits["driver"]
+			driver.material_override=outfits["lead_jacket"]
+			driver.set_instance_shader_parameter("garment_tint",Hero.PURPLE)
+			if tee:tee.hide()
+		driver.set_instance_shader_parameter("complexion",avatar.face.complexion)
+	if id>0:
+		var stamp:Variant=avatar.finish(Hero.PURPLE).get_shader_parameter("shirt")
+		var shirt:=int(stamp) if stamp!=null else 0
+		var tint:Color=Color("111724" if id==2 else "132939")
+		if shirt>0:tint=[Color(.94,.475,.122),Color(.062,.53,.49),Color(.925,.153,.216)][shirt-1]
+		driver.set_instance_shader_parameter("garment_tint",tint)
+	hat=_wear(hat,face.get_node_or_null("Hat") as MeshInstance3D)
+	shades=_wear(shades,face.get_node_or_null("Eyewear") as MeshInstance3D)
+
+func _wear(proxy:MeshInstance3D,source:MeshInstance3D)->MeshInstance3D:
+	if source and source.visible and source.mesh:
+		if not proxy:
+			proxy=MeshInstance3D.new()
+			proxy.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			proxy.visibility_range_end=GLASS_RANGE
+			head.add_child(proxy)
+		proxy.mesh=source.mesh
+		proxy.material_override=source.material_override
+		proxy.transform=source.transform
+		proxy.show()
+	elif proxy:
+		proxy.hide()
+	return proxy
+
+func assign_patrol(parts:Dictionary,officer:Node3D)->void:
+	# The car is constructed before it receives a unit. Share the badge
+	# holder's exact fitting, with an independent seated expression.
+	_occupant(officer.BADGES[officer.index],0)
+	var portrait=officer.get_meta("portrait")
+	var original:MeshInstance3D=portrait.listener.hat
+	if original:
+		var cap:=MeshInstance3D.new()
+		cap.name="DutyCap"
+		cap.mesh=original.mesh
+		cap.material_override=original.material_override
+		cap.transform=portrait.transform.affine_inverse()*original.transform
+		cap.visibility_range_end=GLASS_RANGE
+		cap.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		rider.add_child(cap)
+	if not parts.has("uniform"):
+		parts["uniform"]=Riders.new().seated(true,false,true)
+	traffic_body=parts["uniform"]
+	passenger.set_instance_shader_parameter("garment_tint",Color("1b304a"))
+	passenger.mesh=traffic_body
+	passenger.position.x=-.434
+	passenger.visible=true
+	rider.finish.set_shader_parameter("smile",.015)
+	set_process(false)
+
+func race_pose(turn:float,brake:float,hit:float,dt:float)->void:
+	steering=lerpf(steering,clampf(turn,-1.,1.),1.-exp(-dt*11.))
+	response=lerpf(response,clampf(.24*brake+hit,.0,1.),1.-exp(-dt*17.))
+	var t:=float(game.game_time)
+	passenger.set_instance_shader_parameter("controls",Vector2(steering*.46,-response*.016))
+	rider.rotation=Vector3(.065+.12*response+.018*sin(3.3*t),PI-.42*steering,.072*steering)
+	rider.position=Vector3(.016*steering,.006-response*.017,-.036-response*.038)
+	var blink:=pow(maxf(0.,cos(2.33*t+float(car.get_index()))),420.)
+	rider.finish.set_shader_parameter("reaction",Vector3(.06*response,maxf(blink,response*.68),.0))
+	freshener.rotation.z=-steering*.36+.05*sin(t*4.)
+
+func patrol_pose(turn:float,cough:float,dt:float)->void:
+	# Driven by the pursuit step, so animation freezes with the chase.
+	var aim:=clampf(turn,-1.,1.)
+	steering=lerpf(steering,aim,1.-exp(-dt*8.))
+	var exertion:=(.38+.62*pow(maxf(.0,sin((2.27-cough)*13.)),2.))*smoothstep(.0,.3,cough)
+	response=lerpf(response,exertion,1.-exp(-dt*17.))
+	if response<.001:response=0.
+	passenger.set_instance_shader_parameter("controls",Vector2(steering*.46,-response*.016))
+	rider.rotation=Vector3(.04+.229*response,PI-.253*steering,.063*steering-.075*response)
+	rider.position=Vector3(0,.006-response*.017,-.036-response*.012)
+	var face:=Vector3(.08*response,clampf(response*1.4,0.,1.),.0)
+	if face!=rider.expression:
+		rider.expression=face
+		rider.finish.set_shader_parameter("reaction",face)
+	freshener.rotation.z=-steering*.32
+
+func _process(dt: float) -> void:
+	if has_meta("door_moving"):
+		driver.hide()
+		if head:head.hide()
+		return
+	var driving: bool = game.current_car == car
+	if not driving and not car.has_meta("stolen") and (car.has_meta("patrol") or car in game.traffic):
+		driver.visible=false
+		if head:head.visible=false
+		# Traffic membership is assigned just after make_car returns.
+		# Once seated in an AI car the pose doesn't require more updates.
+		passenger.mesh = traffic_body
+		passenger.position.x = -0.434
+		passenger.visible = not car.has_meta("precinct") and not car.has_meta("on_foot")
+		set_process(false)
+		return
+	var seated: bool = game.passenger if driving else car.get_meta("occupied", false)
+	if passenger.visible != seated:
+		passenger.visible = seated
+	if driving and avatar and (not driver.visible or avatar.lead_id!=seated_look or avatar.outfit_serial!=seated_outfit):
+		fit_driver()
+	if driving != driver.visible:
+		driver.visible = driving
+		if head:
+			head.visible = driving
+	if driving or opened > 0.0:
+		var next := move_toward(opened,float(driving and game.windows_open),dt*1.92)
+		if next != opened:
+			opened = next
+			glass.set_instance_shader_parameter("window_travel",opened)
+	if not driving:
+		return
+	var yaw: float = clampf(car.get_meta("yaw_rate",0.0),-1.0,1.0)
+	var tilt: float = car.get_meta("body_pitch",0.0)
+	var pulse := sin(float(game.game_time)*2.0)
+	steering = lerpf(steering,yaw*0.47,1.0-exp(-dt*9.0))
+	driver.set_instance_shader_parameter("controls",Vector2(steering,clampf(tilt*0.19,-0.014,0.014)+pulse*0.002))
+	if head:
+		head.basis = Basis.from_euler(Vector3(0.06-tilt*0.68+pulse*0.015,0.28*yaw,0.10*yaw)) * Basis(Vector3.UP,PI).scaled(avatar.face.scale*.965)
+	passenger.rotation = Vector3(-game.cabin*0.0012, -0.15+0.16*pulse, 0.04*pulse)
+	swinging = lerpf(swinging,yaw,1.0-exp(-dt*5.0))
+	freshener.rotation = Vector3(clampf(tilt*5.0,-0.4,0.4),pulse*0.42,0.04*pulse-swinging*0.61)
+
+func _build(parts: Dictionary) -> void:
+	var finish := StandardMaterial3D.new()
+	finish.vertex_color_use_as_albedo = true
+	finish.vertex_color_is_srgb = true
+	finish.roughness = 0.52
+	finish.cull_mode = BaseMaterial3D.CULL_DISABLED
+	parts["finish"] = finish
+	var panel := Parts.new()
+	var black := Color("191e27")
+	panel.oval(Vector3(0,1.233,-0.759),Vector3(0.135,0.044,0.034),black)
+	panel.oval(Vector3(0,1.235,-0.737),Vector3(0.12,0.033,0.017),Color("88bfd1"))
+	panel.sweep([Vector3(0,1.23,-0.75),Vector3(0,1.314,-0.695)],[0.012,0.021],black)
+	panel.oval(Vector3(-0.425,0.87,-1.04),Vector3(0.266,0.086,0.144),black)
+	panel.oval(Vector3(0,0.883,-1.063),Vector3(0.11,0.024,0.081),black)
+	for side: float in [-1.0,1.0]:
+		# The front beltline moves with the door. Only the rear padding
+		# is fixed, behind the seat and B-pillar.
+		panel.sweep([Vector3(.794*side,.909,.511),Vector3(.794*side,.921,1.123)],[.044,.052],black)
+		for z: float in [-0.30,0.827]:
+			var center := Vector3(0.434*side,1.11,z)
+			panel.curve([center+Vector3(-0.129,0,0),center+Vector3(-0.086,0.069,0),
+				center+Vector3(0.086,0.069,0),center+Vector3(0.129,0,0)],[0.004,0.004,0.004,0.004],Color("edb579"),0,0,5)
+	parts["dash"] = panel.bake()
+	var pine := Parts.new()
+	pine.sweep([Vector3.ZERO,Vector3.DOWN*0.129],[0.0016,0.0038],Color("f1deb4"),0,0,5)
+	for i in 3:
+		var y := -0.128+0.018*i
+		pine.shape([[y,0.035-i*0.006,0.004,0],[y+0.038,0.002,0.003,0]],Color("74d348"),0,0,8)
+	parts["pine"] = pine.bake()
+	# Three cached poses keep the driver gripping the same rim in both
+	# cars. Passengers keep their hands in their lap until assigned to traffic.
+	parts["driver"] = Riders.new().seated(true,true)
+	parts["visitor"] = Riders.new().seated(false,false)
+	parts["traffic"] = Riders.new().seated(true,false)
+	for lead: bool in [false,true]:
+		var outfit := ShaderMaterial.new()
+		outfit.shader = preload("res://scripts/rider_clothes.gdshader")
+		outfit.set_shader_parameter("sports_jacket",lead)
+		outfit.set_shader_parameter("hands_map",preload("res://assets/portraits/palm_color.res"))
+		Parts.dress(outfit,3 if lead else 2)
+		outfit.set_shader_parameter("weave",preload("res://scripts/material_grain.gd").grain())
+		parts["lead_jacket" if lead else "daily_jacket"] = outfit

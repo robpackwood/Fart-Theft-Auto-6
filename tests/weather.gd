@@ -1,0 +1,126 @@
+extends SceneTree
+
+const Driver:=preload("res://tests/test_driver.gd")
+const Weather:=preload("res://scripts/island_weather.gd")
+var failures:=0
+var g:Driver
+var c:Node3D
+var w:Weather
+var changes:=0
+
+func _initialize()->void:call_deferred("run")
+
+func check(good:bool,line:String)->void:
+	if good:print("OK ",line)
+	else:
+		failures+=1
+		push_error("FAIL "+line)
+
+func key(code:Key,shift:=false)->void:
+	var event:=InputEventKey.new()
+	event.pressed=true
+	event.keycode=code
+	event.shift_pressed=shift
+	root.push_input(event,true)
+
+func run()->void:
+	if not Driver.isolated_profile():
+		quit(2)
+		return
+	g=Driver.new()
+	root.add_child(g)
+	g.set_process(false)
+	g._start_run(true)
+	g.campaign.live=true
+	g.campaign.logbook.start()
+	c=g.city
+	w=c.weather
+	w.random.seed=530612
+	c.rain_changed.connect(func():changes+=1)
+	var sun:float=c.sun.light_energy
+	var haze:float=c.atmosphere.fog_density
+	key(KEY_R)
+	check(c.wet and w.phase==w.STORM and c.rain_sheets.visible and is_equal_approx(c.road_grip(),.70),"R still calls up heavy rain immediately")
+	if not c.rain_sheets:
+		quit(1)
+		return
+	var low:float=c.sun.light_energy
+	var strength:float=c.rain_material.get_shader_parameter("strength")
+	var rain_sheet_id:int=c.rain_sheets.get_instance_id()
+	check(not c.update_storm(16.04) and w.glow>.0 and c.sun.light_energy>low,"The flash precedes the sound when a large step crosses the strike")
+	var replies:=0
+	for i in 62:
+		if c.update_storm(.09):replies+=1
+	check(replies==1 and is_equal_approx(c.sun.light_energy,low),"One delayed thunderclap with normal lighting restored")
+	key(KEY_R)
+	check(not c.wet and not w.locked and is_equal_approx(c.sun.light_energy,sun),"R returns to fair weather")
+	var seen:={}
+	for i in 9:
+		key(KEY_R,true)
+		seen[w.phase]=true
+		match w.phase:
+			w.DRIZZLE:
+				check(c.wet and c.rain_material.get_shader_parameter("strength")<strength and c.road_grip()>.7 and c.road_grip()<1.,"Fine rain with intermediate grip")
+				g.sound.rain(true,false,false,w.rain)
+				var db:float=g.sound.rain_player.volume_db
+				g.sound.rain(true,false,false,1.)
+				check(g.sound.rain_player.volume_db>db+8.,"Light rain is quieter")
+				var calls:=0
+				for j in 201:
+					if c.update_storm(.21):calls+=1
+				check(calls==0,"Drizzle has no lightning")
+			w.MIST:
+				check(not c.wet and c.atmosphere.fog_density>haze*4. and c.sun.light_energy<sun,"Sea mist reduces visibility without rain")
+			w.SUNSHOWER:
+				check(c.wet and c.sun.light_energy>low and c.atmosphere.fog_density<haze*3.,"Sunlit showers")
+			w.BREAKS:
+				check(not c.wet and not c.rain_sheets.visible and c.asphalt.get_shader_parameter("wetness")>.5,"Sky clears before water evaporates")
+			w.SQUALL:
+				check(w.wind(Vector3.RIGHT,2.).length()>1.4,"Coastal gust")
+	check(seen.size()==w.TITLE.size() and not w.locked,"Cycle all patterns and return to Auto")
+	w.cycle(c,g.camera,-1)
+	check(w.locked and w.phase==w.BREAKS,"Backward cycling wraps from Auto")
+	w.cycle(c,g.camera)
+	w.cycle(c,g.camera)
+	w.cycle(c,g.camera,-1)
+	check(not w.locked and w.phase==w.BREEZE,"Backward cycling can restore Auto")
+	w.select(c,g.camera,w.DRIZZLE,false)
+	w.begin(w.BREAKS,20.)
+	for frame in 70:w.tick(c,g.camera,.25)
+	var previous:=w.save_front()
+	var street_film:=w.film
+	var distance:float=w.elapsed
+	w.select(c,g.camera,w.CLEAR)
+	w.resume(c,g.camera,previous)
+	check(not c.wet and w.phase==w.BREAKS and w.elapsed==distance and w.film==street_film,"A temporary event restores the exact front")
+	for frame in 32:w.tick(c,g.camera,.25,false)
+	check(w.elapsed==distance,"Timed runs hold a front")
+	for frame in 130:w.tick(c,g.camera,.25)
+	check(w.film<street_film and w.film>.0 and w.phase==w.BREAKS,"Sun gradually dries the road")
+	w.select(c,g.camera,w.SUNSHOWER)
+	for frame in 96:w.tick(c,g.camera,1.)
+	check(c.wet and w.locked and w.hold>0.,"A chosen pattern stays put")
+	var first:int=changes
+	var states:={}
+	w.select(c,g.camera,w.BREEZE,false)
+	var abrupt:=0
+	var invalid:=0
+	for frame in 12000:
+		var prev:=w.air
+		var grip:float=c.road_grip()
+		var rain:bool=c.wet
+		w.tick(c,g.camera,.25,true,true)
+		w.lightning(c,.25)
+		states[w.phase]=true
+		if absf(c.road_grip()-grip)>.01 or prev.distance_to(w.air)>.086:abrupt+=1
+		if rain!=c.wet and c.rain_sheets.visible:invalid+=1
+		if c.wet!=(w.rain>.02) or w.film<.0 or w.film>1. or not w.air.is_finite():invalid+=1
+	print("50 simulated minutes  ",states.size()," climates  ",changes-first," precipitation switches  ",abrupt," jumps  ",invalid," inconsistent frames")
+	check(states.size()>=7 and changes-first>=6 and abrupt==0 and invalid==0,"Natural fronts and gradual grip without rain indoors")
+	check(c.rain_sheets.get_instance_id()==rain_sheet_id and c.rain_sheets.get_child_count()==4,"All conditions reuse the original particle sheets")
+	w.select(c,g.camera,w.BREEZE,false)
+	g.queue_free()
+	await process_frame
+	await process_frame
+	if not failures:print("PASS weather")
+	quit(1 if failures else 0)

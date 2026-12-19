@@ -1,0 +1,267 @@
+extends SceneTree
+
+const River:=preload("res://scripts/river.gd")
+const Relief:=preload("res://scripts/relief.gd")
+const Driver:=preload("res://tests/test_driver.gd")
+var failures:=0
+
+func _initialize() -> void:
+	call_deferred("test")
+
+func check(ok:bool,label:String) -> void:
+	if ok:
+		print("OK ",label)
+	else:
+		failures+=1
+		push_error("FAIL "+label)
+
+func upper_facades(city:Node3D)->void:
+	var kit:RefCounted=city.island.upper_floors
+	var total:=0
+	var valid:=true
+	var found:={}
+	# The headless rendering server does not retain instance buffers.
+	# Decode the source values for every address, then inspect the batches.
+	for tile:Vector2i in city.island.lots:
+		for style in 3:
+			var code:float=kit.classify(tile,style)
+			var skin:=roundi(code/.44)
+			var face:=roundi((code-skin*.44)/.036)
+			valid=valid and skin==style and face==kit.facing(tile)
+	var tiers:=0
+	for sector:Node in city.get_node("GulfOfGas").get_children():
+		if not String(sector.name).begins_with("Quarter_"):continue
+		for block:Node in sector.get_children():
+			if not block is MultiMeshInstance3D:continue
+			var mesh:MultiMesh=block.multimesh
+			if block.name==&"Towers":
+				valid=valid and block.visibility_range_end==0. and mesh.use_colors and mesh.use_custom_data
+				tiers+=mesh.instance_count
+			if not kit.REACH.has(block.name):continue
+			found[block.name]=found.get(block.name,0)+mesh.instance_count
+			valid=valid and mesh.mesh==kit.meshes[block.name] and mesh.use_custom_data
+			valid=valid and is_equal_approx(block.visibility_range_end,kit.REACH[block.name])
+			total+=mesh.instance_count
+	for name:StringName in kit.REACH:
+		if not found.has(name) or found[name]!=kit.stats[name]:valid=false
+		var shape:ArrayMesh=kit.meshes[name]
+		valid=valid and shape.get_surface_count()==1 and shape.get_aabb().has_volume()
+	check(valid and total>8000 and tiers>city.island.lots.size(),"Facade directions, stepped floors and roof kits agree across sectors")
+	check(kit.REACH[&"BriseSoleil"]>=300. and kit.REACH[&"ClockTowers"]==0.,"Landmarks remain visible beyond shop detail")
+
+func back_streets(city:Node3D)->void:
+	var land:RefCounted=city.island
+	var kinds:=PackedInt32Array([0,0,0])
+	var good:=true
+	var safe:=true
+	for block:Vector2i in land.courts.blocks:
+		var style:int=land.courts.blocks[block]
+		kinds[style]+=1
+		# All four addresses share a pavement style. Palm heights and
+		# coordinates occupy a separate part of the same grid cell.
+		for corner in [Vector2i.ZERO,Vector2i.LEFT,Vector2i.UP,-Vector2i.ONE]:
+			var cell:Vector2i=block*2+corner
+			var tree:Color=land.grid.get_pixel(cell.x+48,cell.y+240)
+			if tree.a!=float(2+style) or not land.lots.has(cell) or land.suburbs.houses.has(cell):good=false
+			if tree.b>.0 and (not land.palms.has(cell) or not Vector2(tree.r,tree.g).is_equal_approx(land.palms[cell])):good=false
+		var p:=Vector3(block.x,0,block.y)*46.
+		if city.foot_surface(p)!=(2 if city.wet else 0):good=false
+		for arm:Vector3 in [Vector3.RIGHT,Vector3.LEFT,Vector3.BACK,Vector3.FORWARD]:
+			for k in 6:
+				if not land.open_at(Vector2(p.x+arm.x*k*3.,p.z+arm.z*k*3.),1.24,Vector2i(floori((p.x+arm.x*k*3.)/23.),floori((p.z+arm.z*k*3.)/23.))):safe=false
+	print("Courts ",kinds)
+	check(good and kinds[0]>40 and kinds[1]>40 and kinds[2]>40,"Service lanes, brick courts and galleries match commercial blocks")
+	check(safe,"Open cross streets through all four arms")
+
+func landform(city:Node3D)->void:
+	var sections:=0
+	var triangles:=0
+	var area:=.0
+	var valid:=true
+	var hill_samples:Dictionary={}
+	for patch:Node3D in city.get_node("GulfOfGas").get_children():
+		if not patch is MeshInstance3D or patch.material_override!=city.outer_terrain:continue
+		sections+=1
+		var a=patch.mesh.surface_get_arrays(0)
+		var p:PackedVector3Array=a[Mesh.ARRAY_VERTEX]
+		var index:PackedInt32Array=a[Mesh.ARRAY_INDEX]
+		triangles+=index.size()/3
+		for v:Vector3 in p:
+			if v.y>.0:hill_samples[v]=true
+			if absf(v.y-Relief.ground(v))>.0001:valid=false
+		for i in range(0,index.size(),3):
+			var pt:=p[index[i]]
+			var projected:=-(p[index[i+1]]-pt).cross(p[index[i+2]]-pt).y*.5
+			if projected<=.0:valid=false
+			area+=projected
+	check(sections==24 and triangles<200000,"Terrain sections simplify flat patches")
+	check(valid and hill_samples.size()==71171 and absf(area-5800.*5800.)<.1,"Keep every hill sample and cover the continuous coastal plane")
+
+func test() -> void:
+	if not Driver.isolated_profile():
+		quit(2)
+		return
+	var g:=Driver.new()
+	root.add_child(g)
+	g.set_process(false)
+	var city:=g.city
+	var world:=city.island
+	var loop:PackedVector2Array=world.loop
+	print("Coast ",loop.size()," points, ",world.lots.size()," buildings, ",world.palms.size()," palms")
+	upper_facades(city)
+	back_streets(city)
+	landform(city)
+	check(world.lots.size()>2000 and world.palms.size()>1000,"New districts have buildings and trees")
+	check(world.traced and world.atlas.get_size()==Vector2(96,288),"Ray tracing has a floating-point island acceleration grid")
+	var valid:=true
+	for key:Vector2i in world.lots:
+		var rect:Rect2=world.lots[key]
+		var c:=rect.get_center()
+		var proxy:Color=world.grid.get_pixel(key.x+48,key.y+48)
+		if city.clear_at(Vector3(c.x,0,c.y),0.42) or absf(proxy.r-rect.position.x)>0.005 or absf(proxy.a-rect.end.y)>0.005: valid=false
+	check(valid,"Outer building collision agrees with every reflection proxy")
+	var key_event:=InputEventKey.new()
+	key_event.keycode=KEY_F4
+	key_event.pressed=true
+	g._unhandled_input(key_event)
+	check(not g.running,"F4 cannot bypass the campaign")
+	g._start_island()
+	check(g.current_car==g.cars[0] and not g.player.visible and g.coastal_drive,"Island Drive starts behind the wheel")
+	var start:Vector3=g.current_car.position
+	check(start.x>680.0 and absf(world.inland(Vector2(start.x,start.z))-37.35)<0.04,"Player starts on the east coastal lane")
+	var length:=0.0
+	var blocked:=0
+	var area:=0.0
+	for i in loop.size():
+		var a:=loop[i]
+		var b:=loop[(i+1)%loop.size()]
+		area+=world.coast[i].cross(world.coast[(i+1)%loop.size()])*0.5
+		length+=a.distance_to(b)
+		for n in 16:
+			var p:Vector2=world.shore(TAU*(i+n/16.0)/loop.size(),39.0)
+			if not city.clear_at(Vector3(p.x,0,p.y),1.25):
+				blocked+=1
+				if blocked<4: print("Blocked ",p)
+	print("Area ",area," square metres, loop ",length," m. Blocked ",blocked)
+	check(blocked==0 and length>4000.0,"All 6144 samples on the coastal road have driving clearance")
+	check(area>1500000.0,"Island covers over 1.5 square kilometres")
+	check(not city.clear_at(Vector3(1090,0,0),0.42),"Open ocean has a travel boundary")
+	for cardinal:int in [0,96,192,288]:
+		var p:=loop[cardinal]
+		var target:=Vector3(p.x,0,p.y)
+		var now:=Time.get_ticks_msec()
+		g.destination_map._set_pin("Coast",target)
+		g.destination_map.refresh_route(Vector3(0,0,-23))
+		print(cardinal, " path ",g.destination_map.route.size(), " points, ",Time.get_ticks_msec()-now," ms")
+		check(g.destination_map.route.size()>=2 and not g.destination_map.route_is_partial(),"Road directions from downtown to coast %d"%cardinal)
+	waterfront(g)
+	g.destination_map._set_pin("", Vector3.INF)
+	g.current_car.set_meta("speed",12.0)
+	for i in loop.size()+1:
+		var p:=loop[posmod(-i,loop.size())]
+		g.current_car.position=Vector3(p.x,0,p.y)
+		g._coast_step(0.25)
+	check(not g.coastal_drive and g.score>=6000,"Drive a complete ordered lap past every coastal gate")
+	check(g.coast_clock.open(),"The complete lap presents sector results")
+	var resume:=InputEventJoypadButton.new()
+	resume.button_index=JOY_BUTTON_B
+	resume.pressed=true
+	root.push_input(resume)
+	check(not g.coast_clock.open() and g.game_interface.gameplay.visible,"Circle dismisses results and returns control")
+	preload("res://tests/riverside.gd").exercise(g,check)
+	preload("res://tests/frontages.gd").exercise(g,check)
+	hills(g)
+	world.set_tracing(false)
+	check(not world.traced,"Shader tracing can be switched off")
+	g.sound.suspend()
+	g.queue_free()
+	await process_frame
+	await process_frame
+	await create_timer(0.4).timeout
+	if failures==0: print("PASS island")
+	quit(failures)
+
+func waterfront(g:Node3D) -> void:
+	var world:RefCounted=g.city.island
+	var good:bool=world.river.decks.size()==17
+	var empty:Array[Node3D]=[]
+	for z:float in world.river.decks:
+		var prior:=Vector3(118,0,z)
+		for i in 81:
+			var x:=118+i*.5
+			var road:=River.coast_z(x,z>0) if absf(z)>590.0 else z
+			var sample:=Vector3(x,0,road)
+			var yaw:=-PI*.5-(atan(.121 if z>0 else .20) if absf(z)>590.0 else .0)
+			if i and not g.city.car_fits(sample,yaw,empty,g.current_car,prior):
+				print("Bridge obstruction ",sample)
+				good=false
+				break
+			prior=sample
+	check(good,"The full swept car footprint clears all 17 river crossings")
+	var blocked:=true
+	for z in range(-612,610,3):
+		var mid:=Vector2(River.center(z),z)
+		if River.crossing(mid)>0 and g.city.clear_at(Vector3(mid.x,0,z),.42): blocked=false
+	check(blocked,"The river blocks pedestrians between decks")
+	check(not g.city.clear_at(Vector3(123,0,6.2),.42) and not g.city.clear_at(Vector3(127.2,0,5.35),.42),"Bridge rail and tower foot collisions")
+	var routes:Control=g.destination_map
+	for target in [Vector3(138,0,0),Vector3(174.8,0,46),Vector3(230,0,46),Vector3(-414,0,-69)]:
+		routes._set_pin("Test",target)
+		routes.refresh_route(Vector3(0,0,-23))
+		check(routes.route.size()>=2 and not routes.route_is_partial(),"Complete driving directions to "+str(target))
+	routes._set_pin("Over the river",Vector3(161,0,23))
+	routes.refresh_route(Vector3(115,0,23))
+	check(routes.route.size()>2 and not routes.route_is_partial(),"A route starting at the quay uses a bridge detour")
+
+	routes._set_pin("Long through road",Vector3(-414,0,-69))
+	var cold:int=routes.plans
+	for i in 160:
+		var at:=Vector3(77.-i*.5,0.,-69.+sin(i*.033))
+		routes.guidance(at)
+	check(routes.plans==cold+1 and routes.route.size()>2 and routes.route[1].distance_to(routes.route[0])<42.,"Long straights reuse their route while the driver changes lanes")
+	routes.refresh_route(Vector3(0,0,-23))
+	check(routes.plans==cold+2 and routes.route[0]==Vector2(0,-23) and not routes.route_is_partial(),"Rejoin from a parallel road after a missed turn")
+
+func hills(g:Node3D) -> void:
+	var peaks:=true
+	for i in Relief.RIDGES.size():
+		var h:Vector4=Relief.RIDGES[i]
+		var p:=Vector2(h.x,h.y)
+		if Relief.altitude(p)<Relief.RISE[i]-.001:peaks=false
+	check(peaks and Relief.altitude(Vector2.ZERO)==0.,"Five hills rise above a level downtown")
+	var car:Node3D=g.current_car
+	var start:=Vector3(-290,0,-69)
+	var speeds:=[]
+	for heading in [PI*.5,-PI*.5]:
+		car.position=start
+		car.rotation=Vector3(0,heading,0)
+		car.set_meta("speed",12.)
+		var drive:=preload("res://scripts/driving_dynamics.gd").new()
+		drive.drive(g,car,[],.35)
+		speeds.append(drive.speed)
+	check(speeds[1]>speeds[0]+.8,"The same car coasts faster downhill than uphill")
+	g.keys=[KEY_W]
+	car.set_meta("speed",9.)
+	for i in 13:g._process(1./30.)
+	var rise:=Relief.ground(car.position)
+	var grad:=Relief.gradient(Vector2(car.position.x,car.position.z))
+	var up:=Vector3(-grad.x,1.,-grad.y).normalized()
+	check(absf(car.position.y-rise)<.06 and absf(g.player.position.y-rise)<.06 and rise>14.0,"No height drift between the driver, car and road")
+	var matching:=true
+	for i in 16:
+		var basis:=Relief.tangent(TAU*i/16.,grad)
+		if basis.y.dot(up)<.99999:matching=false
+	check(matching,"Pitch and bank match the same grade in all sixteen headings")
+	check(car.basis.y.dot(up)>.999 and g.camera.position.y>Relief.ground(g.camera.position)+1.,"Chassis follows the road normal and the camera clears the slope")
+	car.set_meta("speed",0.)
+	g.keys=[]
+	g.interact()
+	check(g.current_car==null and absf(g.player.position.y-Relief.ground(g.player.position))<.03,"Exiting a car on a slope lands on the sidewalk")
+	g.toot()
+	g._process(1./30.)
+	check(not g.clouds.is_empty() and absf(g.clouds.back().position.y-Relief.ground(g.clouds.back().position))<1.5,"Gas on a hill rises from the player")
+	g.interact()
+	check(g.current_car==car,"The driver can return to a parked car on a slope")
+	g.terrain.begin_step()
+	check(absf(car.position.y)<.06 and absf(car.rotation.x)+absf(car.rotation.z)<.001,"Next driving step starts with a clean pose")
+

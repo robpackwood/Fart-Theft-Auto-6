@@ -1,0 +1,135 @@
+extends SceneTree
+# Render with a real Forward+ device. Headless validation alone misses
+# GLSL overload failures introduced while Godot rewrites uniform names.
+# Only this synthetic street is loaded. This test never opens a save.
+func _initialize():call_deferred("run")
+func run():
+	# Default to Forward+ to catch a silent fallback. Run the same
+	# readback on Compatibility when explicitly selected by the suite.
+	var method:="gl_compatibility" if "--expected-renderer=gl_compatibility" in OS.get_cmdline_user_args() else "forward_plus"
+	if DisplayServer.get_name()=="headless" or RenderingServer.get_current_rendering_method()!=method or (method=="forward_plus" and not RenderingServer.get_rendering_device()):
+		push_error("Expected "+method+" on a graphics device.")
+		quit(2)
+		return
+	root.mode=Window.MODE_WINDOWED
+	root.size=Vector2i(432,270)
+	root.msaa_3d=Viewport.MSAA_DISABLED
+	var scene:=Node3D.new()
+	root.add_child(scene)
+	var cam := Camera3D.new()
+	scene.add_child(cam)
+	cam.position=Vector3(15,9,46)
+	cam.look_at(Vector3(0,14,0))
+	cam.fov=47.
+	var light:=DirectionalLight3D.new()
+	scene.add_child(light)
+	light.rotation_degrees=Vector3(-43,36,0)
+	var world:=WorldEnvironment.new()
+	world.environment=Environment.new()
+	world.environment.background_mode=Environment.BG_COLOR
+	world.environment.background_color=Color("99ccee")
+	world.environment.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
+	world.environment.ambient_light_energy=.7
+	world.environment.ambient_light_color=Color("b5cbec")
+	scene.add_child(world)
+	var mat:=ShaderMaterial.new()
+	var sh:=load("res://scripts/distant_buildings.gdshader") as Shader
+	mat.shader=sh
+	preload("res://scripts/frontage.gd").new().skin_skyline(mat)
+	RenderingServer.global_shader_parameter_set("gas_rt",false)
+	print("Testing ",RenderingServer.get_current_rendering_method()," ",RenderingServer.get_current_rendering_driver_name()," with ",sh.resource_path)
+	var m:=MultiMesh.new()
+	m.mesh=BoxMesh.new()
+	m.transform_format=MultiMesh.TRANSFORM_3D
+	m.use_custom_data=true
+	m.use_colors=true
+	m.instance_count=3
+	for i in 3:
+		var h:float=24.+i*6
+		m.set_instance_transform(i,Transform3D(Basis.from_scale(Vector3(12,h,10)),Vector3((i-1)*16,h*.5,0)))
+		m.set_instance_color(i,Color.WHITE)
+		m.set_instance_custom_data(i,Color(.5*i,.17+i*.183,.85-i*.192,.15+.27*i))
+	var towers:=MultiMeshInstance3D.new()
+	towers.multimesh=m
+	towers.material_override=mat
+	scene.add_child(towers)
+	for i in 5:await RenderingServer.frame_post_draw
+	var shot:=root.get_texture().get_image()
+	if not varied_windows(shot):
+		push_error("The tower shader rendered blank walls or no windows")
+		quit(1)
+		return
+	print("OK ",method," rendered distinct walls and window frames")
+	var env:=world.environment
+	if method=="forward_plus":env.ssr_enabled=true
+	var grid:=Image.create(96,288,false,Image.FORMAT_RGBAF)
+	grid.fill(Color(0.,0.,0.,0.))
+	var atlas:=ImageTexture.create_from_image(grid)
+	RenderingServer.global_shader_parameter_set("gas_grid",atlas)
+	RenderingServer.global_shader_parameter_set("gas_rt",true)
+	RenderingServer.global_shader_parameter_set("gas_sun",Vector4(.2,.8,.45,0.))
+	RenderingServer.global_shader_parameter_set("gas_sky",Vector3(.07,.12,.27))
+	RenderingServer.global_shader_parameter_set("gas_horizon",Vector3(.26,.25,.49))
+	mat.set_shader_parameter("wet",true)
+	mat.set_shader_parameter("night",true)
+	cam.position=Vector3(0,3.,36.)
+	cam.look_at(Vector3(0,6.,0))
+	var glass:=piece(scene,Vector3(0,5,7),Vector3(2.5,2.3,.05),preload("res://scripts/window_glass.gdshader"))
+	glass.set_shader_parameter("offices",true)
+	glass.set_shader_parameter("rain",true)
+	var asphalt:=piece(scene,Vector3(-10,-.15,18),Vector3(20,.30,46),preload("res://scripts/asphalt.gdshader"))
+	asphalt.set_shader_parameter("wetness",1.)
+	asphalt.set_shader_parameter("live_reflections",true)
+	asphalt.set_shader_parameter("night",true)
+	var street:=piece(scene,Vector3(10,-.15,18),Vector3(20,.30,46),preload("res://scripts/outer_terrain.gdshader"))
+	street.set_shader_parameter("connectors", PackedVector4Array(preload("res://scripts/avenues.gd").ROUTES))
+	street.set_shader_parameter("terrain_relief",preload("res://assets/materials/terrain_relief.res"))
+	street.set_shader_parameter("wet",true)
+	street.set_shader_parameter("night",true)
+	var brick:=piece(scene,Vector3(-4,2,9),Vector3(5,4,1),preload("res://scripts/masonry.gdshader"))
+	brick.set_shader_parameter("brickwork",true)
+	brick.set_shader_parameter("wall_color",Color("b45c43"))
+	brick.set_shader_parameter("wall_photo",preload("res://assets/materials/factory_brick_diff.jpg"))
+	brick.set_shader_parameter("wall_normal",preload("res://assets/materials/factory_brick_nor_gl.jpg"))
+	piece(scene,Vector3(4,2,9),Vector3(5,4,1),preload("res://scripts/frontage.gdshader"))
+	piece(scene,Vector3(0,3,9),Vector3(3,.2,1),preload("res://scripts/island_trim.gdshader"))
+	# Exercise the wet coast and both car lighting paths in the actual
+	# Forward+ compiler, including materials first used outside downtown.
+	var surf:=piece(scene,Vector3(3.,.14,19.),Vector3(3.,.04,4.),preload("res://scripts/open_ocean.gdshader"))
+	surf.set_shader_parameter("storm",true)
+	piece(scene,Vector3(7.,1.,15.),Vector3(2.,1.,3.),preload("res://scripts/far_vehicle.gdshader"))
+	piece(scene,Vector3(4.,1.,16.),Vector3(1.,.4,.1),preload("res://scripts/coach_led.gdshader"))
+	piece(scene,Vector3(4.,1.,15.),Vector3(2.,1.,2.),preload("res://scripts/vehicle_paint.gdshader"))
+	piece(scene,Vector3(-3.,1.,15.),Vector3(.5,.5,.5),preload("res://scripts/impact_spark.gdshader"))
+	var rain:=piece(scene,Vector3(0,4,23),Vector3(28,17,.02),preload("res://scripts/rain.gdshader"))
+	rain.set_shader_parameter("strength",.3)
+	for i in 5:await RenderingServer.frame_post_draw
+	print("PASS skyline_render")
+	quit()
+
+func varied_windows(shot:Image) -> bool:
+	if shot==null or shot.is_empty():return false
+	var change:=0
+	var warm:=0
+	var cool:=0
+	for y in range(shot.get_height()/3,shot.get_height()*2/3,2):
+		var previous:=0.0
+		for x in range(shot.get_width()/5,shot.get_width()*4/5):
+			var c:=shot.get_pixel(x,y)
+			if c.r>c.b+.07:warm+=1
+			if c.b>c.r+.10:cool+=1
+			if absf(c.get_luminance()-previous)>.09:change+=1
+			previous=c.get_luminance()
+	print("Rendered warm, cool, edge samples ",[warm,cool,change])
+	return warm>160 and cool>160 and change>480
+
+func piece(parent:Node3D,at:Vector3,size:Vector3,shader:Shader) -> ShaderMaterial:
+	var surface:=MeshInstance3D.new()
+	surface.mesh=BoxMesh.new()
+	surface.scale=size
+	surface.position=at
+	var material:=ShaderMaterial.new()
+	material.shader=shader
+	surface.material_override=material
+	parent.add_child(surface)
+	return material

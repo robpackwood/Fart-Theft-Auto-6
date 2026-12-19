@@ -1,0 +1,303 @@
+extends Node3D
+
+const Relief:=preload("res://scripts/relief.gd")
+const EFFECT := preload("res://scripts/tire_effect.gdshader")
+const MAX_MARKS := 100
+var quad := QuadMesh.new()
+const MAX_SPRAY:=112
+const WindowFX := preload("res://scripts/effect_window.gd")
+const SPARKS_PER_HIT:=9
+const MAX_SPARKS:=SPARKS_PER_HIT*6
+var marks:WindowFX
+var droplets:WindowFX
+var flash:WindowFX
+var tread:MultiMesh
+var mist:MultiMesh
+var sparks:MultiMesh
+var clock:=0.
+var rubber:ShaderMaterial
+var water:ShaderMaterial
+var glow:=ShaderMaterial.new()
+
+func _ready()->void:
+	rubber=ShaderMaterial.new()
+	rubber.shader=EFFECT
+	water=ShaderMaterial.new()
+	water.shader=EFFECT
+	water.set_shader_parameter("spray",true)
+	marks=WindowFX.new(self,"TireTracks",quad,MAX_MARKS,rubber,13.)
+	droplets=WindowFX.new(self,"TireSpray",quad,MAX_SPRAY,water,.67)
+	glow.shader=preload("res://scripts/impact_spark.gdshader")
+	flash=WindowFX.new(self,"ImpactSparks",quad,MAX_SPARKS,glow,.43)
+	tread=marks.batch
+	mist=droplets.batch
+	sparks=flash.batch
+
+# Ring buffer holds up to six simultaneous impacts. Stage all trajectories
+# once so a pileup doesn't need per-particle tweens or shader materials.
+func spark_shower(at:Vector3,away:Vector3,eye:Quaternion)->void:
+	for i in SPARKS_PER_HIT:
+		var a:=float(i)*2.39996+clock*3.6
+		var v:=away*(1.64+.18*i)+Vector3(sin(a)*2.4,1.14+.25*i,cos(a)*2.4)
+		var size:=Vector3(.055,.25,.19)*(1.-float(i)*.046)
+		var pose:=Basis(eye)*Basis(Vector3.BACK,a)*Basis.from_scale(size)
+		flash.emit(Transform3D(pose,at),v)
+
+func advance(dt:float)->void:
+	clock=fposmod(clock+dt,TAU/3.6)
+	flash.advance(dt)
+	marks.advance(dt)
+	droplets.advance(dt)
+
+const Dynamics := preload("res://scripts/driving_dynamics.gd")
+const Suspension := preload("res://scripts/vehicle_suspension.gd")
+var dynamics: Dynamics
+var suspension: Suspension
+var active_car: Node3D
+var impacts: Dictionary = {}
+
+func control(car: Node3D) -> Dynamics:
+	if car != active_car:
+		if active_car:
+			release_driver(active_car)
+		_finish_jolt(car)
+		active_car = car
+		dynamics = Dynamics.new()
+		suspension = Suspension.new()
+		suspension.mount(car)
+	return dynamics
+
+func release_driver(car: Node3D) -> void:
+	if car == active_car:
+		suspension.settle(car)
+		dynamics = null
+		suspension = null
+		active_car = null
+
+func jolt(car: Node3D, kick: Vector3) -> void:
+	if impacts.has(car) or kick.length_squared()<0.4:
+		return
+	var mount := Suspension.new()
+	mount.mount(car)
+	var bounce := car.create_tween()
+	impacts[car] = [mount,bounce]
+	bounce.tween_method(mount.jolt.bind(car,kick),0.0,0.77,0.77)
+	bounce.tween_callback(_finish_jolt.bind(car))
+
+func _finish_jolt(car: Node3D) -> void:
+	if not impacts.has(car):
+		return
+	var entry: Array = impacts[car]
+	entry[1].kill()
+	entry[0].settle(car)
+	impacts.erase(car)
+
+func brake_lamps(car: Node3D, braking: bool) -> void:
+	if car.has_meta("rear_lens"):
+		if car.get_meta("braking_lens", false) != braking:
+			car.set_meta("braking_lens", braking)
+			var far:=car.get_node_or_null("Horizon") as MeshInstance3D
+			if far:far.set_instance_shader_parameter("braking",braking)
+			var rear_lens: ShaderMaterial = car.get_meta("rear_lens")
+			rear_lens.set_shader_parameter("braking", braking)
+			if car.has_meta("center_brake_lens"):
+				var center_brake: ShaderMaterial = car.get_meta("center_brake_lens")
+				center_brake.set_shader_parameter("braking", braking)
+		return
+	var lamps := car.get_node_or_null("BrakeLamps") as Node3D
+	if lamps == null:
+		if not braking:
+			return
+		lamps = Node3D.new()
+		lamps.name = "BrakeLamps"
+		car.add_child(lamps)
+		var lens := BoxMesh.new()
+		lens.size = Vector3(0.28, 0.077, 0.036)
+		var red := StandardMaterial3D.new()
+		red.albedo_color = Color("ff5b38")
+		red.emission_enabled = true
+		red.emission = Color("ff3520")
+		red.emission_energy_multiplier = 1.7
+		lens.material = red
+		for side: float in [-1.0, 1.0]:
+			var lamp := MeshInstance3D.new()
+			lamp.mesh = lens
+			lamp.position = Vector3(side * 0.67, 0.72, 2.26*float(car.get_meta("length_ratio",1.)))
+			lamps.add_child(lamp)
+	lamps.visible = braking
+
+func update_trail(car: Node3D, before: Vector3, after: Vector3, wet: bool, sliding: bool, camera: Camera3D, speed := 0.0) -> void:
+	var spray := wet and speed > 5.0
+	var active := sliding or spray
+	var previous_heading: float = car.get_meta("trail_heading",car.rotation.y)
+	var previous: Vector3 = car.get_meta("tire_sample",before)
+	if not active or car.get_meta("tire_sample_wet",wet)!=wet or previous.distance_squared_to(after)>16.0:
+		car.set_meta("tire_sample",after)
+		car.set_meta("trail_heading",car.rotation.y)
+		car.set_meta("tire_sample_wet",wet)
+		return
+	var spacing := 1.18 if spray and not sliding else 0.43
+	var motion := after-previous
+	if motion.length_squared()<spacing*spacing:
+		return
+	# Each rear wheel draws its own arc. Include the change in heading so
+	# the two ends of a mark are still joined through a handbrake turn.
+	var turns := angle_difference(previous_heading,car.rotation.y)
+	var samples := clampi(ceili(motion.length()/spacing),1,6)
+	var front := wet and motion.dot(car.basis.z)>0.0
+	var axles: Array[Node3D] = car.get_meta("axles")
+	for wheel in axles:
+		if (wheel.position.z<0.0)!=front:
+			continue
+		var axle := Vector3(wheel.position.x,0.0,wheel.position.z)
+		var start := previous + axle.rotated(Vector3.UP,previous_heading)
+		for i in samples:
+			var fraction := float(i+1)/samples
+			var center := previous.lerp(after,fraction)
+			var end := center + axle.rotated(Vector3.UP,previous_heading+turns*fraction)
+			if wet:
+				var outward := car.basis.x*signf(axle.x)
+				_spray(end,(start-end).normalized()+outward*0.47,camera,1.0 if sliding else clampf(speed/24.0,0.35,0.85))
+			elif start.distance_squared_to(end)>0.0001:
+				_mark(start,end)
+			start = end
+	car.set_meta("tire_sample",after)
+	car.set_meta("trail_heading",car.rotation.y)
+	car.set_meta("tire_sample_wet",wet)
+
+# Fixed rings. Reuse the oldest slot and let the shader integrate age,
+# ballistic arcs and opacity. No per-emission nodes, tweens or materials.
+func _mark(start:Vector3,end:Vector3)->void:
+	start.y+=Relief.ground(start)
+	end.y+=Relief.ground(end)
+	var offset:=end-start
+	var center:=(start+end)*.5+Vector3.UP*.022
+	var along:=offset.normalized()
+	var slope:=Relief.gradient(Vector2(center.x,center.z))
+	var up:=Vector3(-slope.x,1,-slope.y)
+	var across:=up.cross(along).normalized()
+	var basis:=Basis(across*.23,along*(offset.length()+.17),along.cross(across))
+	marks.emit(Transform3D(basis,center))
+
+func _spray(at:Vector3,back:Vector3,_camera:Camera3D,strength:float)->void:
+	at.y+=Relief.ground(at)+.11
+	droplets.emit(Transform3D(Basis.IDENTITY,at),Vector3(back.x,back.z,strength))
+
+func running_lamps(car: Node3D, night: bool, nearby: bool) -> void:
+	set_running_lenses(car, night)
+	var lamps := car.get_node_or_null("RunningLights") as Node3D
+	if lamps == null:
+		if not night:
+			return
+		lamps = Node3D.new()
+		lamps.name = "RunningLights"
+		car.add_child(lamps)
+		var beam := SpotLight3D.new()
+		beam.position = Vector3(0, 0.66, -2.3*float(car.get_meta("length_ratio",1.)))
+		beam.rotation.x = deg_to_rad(-9.0)
+		beam.light_color = Color("fff0cf")
+		beam.light_energy = 0.62
+		beam.spot_range = 12.0
+		beam.spot_angle = 36.0
+		lamps.add_child(beam)
+		if not car.has_meta("wagon") and not car.has_meta("front_lens"):
+			for side: float in [-1.0, 1.0]:
+				_lens(lamps, Vector3(side * 0.68, 0.68, -2.28*float(car.get_meta("length_ratio",1.))), Color("fff1bf"))
+				if not car.has_meta("rear_lens"):
+					_lens(lamps, Vector3(side * 0.67, 0.67, 2.29*float(car.get_meta("length_ratio",1.))), Color("e34136"))
+	lamps.visible = night
+	lamps.get_child(0).visible = night and nearby
+	if night and nearby:
+		lamps.get_child(0).light_energy = 0.62*float(car.get_meta("headlight_health",1.0))
+
+func set_running_lenses(car: Node3D, lit: bool) -> void:
+	if not car.has_meta("rear_lens"):
+		return
+	if car.get_meta("running_lamps", false) == lit:
+		return
+	car.set_meta("running_lamps", lit)
+	var rear: ShaderMaterial = car.get_meta("rear_lens")
+	rear.set_shader_parameter("lit", lit)
+	if car.has_meta("front_lens"):
+		var front: ShaderMaterial = car.get_meta("front_lens")
+		front.set_shader_parameter("lit", lit)
+
+func _lens(parent: Node3D, at: Vector3, color: Color) -> void:
+	var lens := MeshInstance3D.new()
+	var glass := BoxMesh.new()
+	glass.size = Vector3(0.23, 0.064, 0.026)
+	var glow := StandardMaterial3D.new()
+	glow.albedo_color = color
+	glow.emission_enabled = true
+	glow.emission = color
+	glass.material = glow
+	lens.mesh = glass
+	lens.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	lens.position = at
+	parent.add_child(lens)
+
+func turn_signal(car: Node3D, side: float, flash: bool) -> void:
+	if car.has_meta("front_lens") and not car.has_meta("wagon"):
+		var direction := signf(side) if flash else 0.0
+		if car.get_meta("indicator_side", 0.0) != direction:
+			car.set_meta("indicator_side", direction)
+			car.get_meta("front_lens").set_shader_parameter("signal_side", direction)
+			car.get_meta("rear_lens").set_shader_parameter("signal_side", direction)
+		return
+	if car.has_meta("indicator_lenses"):
+		var active_side := signf(side) if flash else 0.0
+		if car.get_meta("indicator_side", 0.0) != active_side:
+			car.set_meta("indicator_side", active_side)
+			var lenses: Array[ShaderMaterial] = car.get_meta("indicator_lenses")
+			lenses[0].set_shader_parameter("lit", active_side < 0.0)
+			lenses[1].set_shader_parameter("lit", active_side > 0.0)
+		return
+	var lamps := car.get_node_or_null("TurnSignals") as Node3D
+	if lamps == null:
+		if side == 0.0:
+			return
+		lamps = Node3D.new()
+		lamps.name = "TurnSignals"
+		car.add_child(lamps)
+		for flank: float in [-1.0, 1.0]:
+			var pair := Node3D.new()
+			lamps.add_child(pair)
+			_lens(pair, Vector3(flank * 0.83, 0.65, -2.22*float(car.get_meta("length_ratio",1.))), Color("ffac40"))
+			_lens(pair, Vector3(flank * 0.83, 0.70, 2.27*float(car.get_meta("length_ratio",1.))), Color("ffac40"))
+	lamps.get_child(0).visible = side < 0.0 and flash
+	lamps.get_child(1).visible = side > 0.0 and flash
+
+func reverse_lamps(car: Node3D, reversing: bool, night := false) -> void:
+	var beam := car.get_node_or_null("ReverseBeam") as SpotLight3D
+	if reversing and night and beam == null:
+		beam = SpotLight3D.new()
+		beam.name = "ReverseBeam"
+		beam.position = Vector3(0, 0.67, 2.33*float(car.get_meta("length_ratio",1.)))
+		beam.rotation = Vector3(deg_to_rad(-17.0), PI, 0)
+		beam.light_color = Color("d9eaff")
+		beam.light_energy = 0.68
+		beam.spot_range = 5.1
+		beam.spot_angle = 40.0
+		car.add_child(beam)
+	if beam != null:
+		beam.visible = reversing and night
+	if car.get_meta("reversing_lens", false) == reversing:
+		return
+	car.set_meta("reversing_lens", reversing)
+	if car.has_meta("front_lens") and not car.has_meta("wagon"):
+		car.get_meta("front_lens").set_shader_parameter("reversing", reversing)
+		return
+	if car.has_meta("reverse_lens"):
+		var finish: ShaderMaterial = car.get_meta("reverse_lens")
+		finish.set_shader_parameter("lit", reversing)
+		return
+	var lamps := car.get_node_or_null("ReverseLights") as Node3D
+	if lamps == null:
+		if not reversing:
+			return
+		lamps = Node3D.new()
+		lamps.name = "ReverseLights"
+		car.add_child(lamps)
+		for side: float in [-1.0, 1.0]:
+			_lens(lamps, Vector3(side * 0.42, 0.68, 2.30*float(car.get_meta("length_ratio",1.))), Color("e1eeff"))
+	lamps.visible = reversing

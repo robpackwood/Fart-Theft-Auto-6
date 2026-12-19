@@ -1,0 +1,225 @@
+extends MeshInstance3D
+
+# Shared meshes carry fitted expression deltas, occlusion and a separate
+# close-range layer for the fine locks and beard. All facial surfaces
+# share a single material so blinks, cheek motion and rain stay in sync.
+const ART := "res://assets/portraits/"
+const CAST := ["porter","singer","driver","baker","clerk","bartender",
+	"driver","mayor","sailor","dancer","porter","clerk",
+	"clerk","reporter","bartender","singer","driver","sailor",
+	"porter","coach","clerk","dancer","bartender","driver"]
+const IRIS := {
+	"lead":"778575", "singer":"794627", "driver":"5b3521",
+	"porter":"6e4429", "clerk":"573526", "dancer":"583525",
+	"coach":"585948", "reporter":"68828a", "bartender":"76674a",
+	"baker":"8799a3", "mayor":"726a56", "sailor":"683d25"
+}
+const SKIN := {
+	"young_caucasian_male":"d79f84", "middleage_caucasian_male":"d1977e",
+	"young_asian_male":"c58c69", "young_african_male":"855440",
+	"young_caucasian_female":"e5b098", "middleage_caucasian_female":"d59f88",
+	"young_asian_female":"dfac8f", "young_african_female":"955c48"
+}
+const Features := preload("res://scripts/resident_features.gd")
+var complexion := Color.WHITE
+const Attention := preload("res://scripts/citizen_attention.gd")
+var listener: Attention
+var source: ShaderMaterial
+var finish := ShaderMaterial.new()
+var expression := Vector3.ZERO
+var pose_alarm := 0.
+var glance := Vector2.ZERO
+var focus := 0.0
+var partner_eye:=Vector3.INF
+static var breeze := Vector3(.45,0,-.15)
+var flowing := false
+var in_cabin := false
+var last_tip := Vector3.INF
+var bend := Vector3.ZERO
+var rate := Vector3.ZERO
+
+func attach(anchor: Node3D, clothing: ShaderMaterial, variant: int, kind: int) -> void:
+	var lead := variant < 0
+	var label: String = "lead" if lead else CAST[posmod(variant, CAST.size())]
+	if kind == 7:
+		label = "bartender"
+	name = "Portrait"
+	source = clothing
+	mesh = load(ART+label+".res")
+	var atlas: String = mesh.get_meta("skin")
+	var hair: String = mesh.get_meta("hair")
+	finish.shader = preload("res://scripts/portrait.gdshader")
+	var face_map := "mature" if label == "sailor" else atlas
+	var relief := "mature" if atlas.contains("african") else "sunwarm"
+	finish.set_shader_parameter("skin_map", load(ART+face_map+".res"))
+	finish.set_shader_parameter("skin_normal", load(ART+relief+"_NRM.res"))
+	finish.set_shader_parameter("skin_specular", load(ART+relief+"_SPEC.res"))
+	finish.set_shader_parameter("complexion_detail", load(ART+relief+".res"))
+	finish.set_shader_parameter("skin_depth", 1.0 if atlas.contains("african") else 0.0)
+	finish.set_shader_parameter("relief_gain", 0.82 if lead or face_map!=atlas else (0.73 if atlas.contains("middleage") else 0.52))
+	finish.set_shader_parameter("crop",hair=="short01")
+	finish.set_shader_parameter("fade_cut",hair=="short04")
+	finish.set_shader_parameter("bangs",hair in ["short02","short03"])
+	finish.set_shader_parameter("pixie",hair=="short03")
+	if lead:finish.set_shader_parameter("dye",Color("261811"))
+	finish.set_shader_parameter("fibers",preload("res://assets/portraits/fibers.res"))
+	finish.set_shader_parameter("irises", preload("res://assets/portraits/irises.res"))
+	finish.set_shader_parameter("epidermis", preload("res://assets/portraits/epidermis.res"))
+	finish.set_shader_parameter("whiskers",preload("res://assets/portraits/beard.res"))
+	finish.set_shader_parameter("enamel", preload("res://assets/portraits/enamel.res"))
+	var specks := 0.47 if label in ["singer","porter","mayor"] else 0.18
+	finish.set_shader_parameter("curly",hair=="afro01")
+	var curls:=label in ["driver","dancer"]
+	finish.set_shader_parameter("coiled",curls)
+	if curls:finish.set_shader_parameter("ringlets",preload("res://assets/portraits/ringlets.res"))
+	flowing=hair in ["long01","ponytail01"]
+	finish.set_shader_parameter("long_style",flowing)
+	finish.set_shader_parameter("tied",hair=="ponytail01")
+	finish.set_shader_parameter("iris_center",0.0297 if atlas.ends_with("_female") else 0.0312)
+	finish.set_shader_parameter("smile",0.76 if lead else 0.08+0.56*fposmod(variant*0.313,1.0))
+	finish.set_shader_parameter("phase", fposmod(0.57+variant*0.618034, 1.0))
+	finish.set_shader_parameter("cap", kind in [0,4,6])
+	complexion=Color(SKIN[atlas])
+	if lead:
+		finish.set_shader_parameter("age",.36)
+		finish.set_shader_parameter("stubble",.326)
+		finish.set_shader_parameter("freckles",specks)
+		finish.set_shader_parameter("iris_tone",Color(IRIS[label]))
+	else:
+		var beard := .74 if label=="bartender" else (.41 if label in ["sailor","porter","driver"] else 0.)
+		complexion=Features.fit(finish,variant,atlas,complexion,Color(IRIS[label]),beard,specks)
+		if kind==6 and hair=="short01":
+			# The short cut raises the scalp as well as the strands. Keep
+			# both under the hard hat, even on the fullest forelocks.
+			finish.set_shader_parameter("cut_lift",minf(.18,finish.get_shader_parameter("cut_lift")))
+	if clothing!=null:clothing.set_shader_parameter("complexion",complexion)
+	material_override = finish
+	lod_bias = 1.45
+	attach_groom(self)
+	if not lead and kind!=7:preload("res://scripts/optician.gd").dress_face(self,label,variant)
+	anchor.add_child(self)
+	set_process(source != null or flowing)
+
+# Keep the same mesh node and material so accessories, photo mode,
+# speech, wind and the cabin camera retain their live references.
+func cast_lead(woman:bool)->void:
+	var label:="singer" if woman else "finger"
+	# One live player. Keep the close-up curves for the portrait camera
+	# without changing the LOD threshold for any of the street crowds.
+	lod_bias=7.
+	mesh=load(ART+label+".res")
+	get_node("Groom").mesh=load(ART+label+"_groom.res")
+	var atlas:String=mesh.get_meta("skin")
+	complexion=Color(SKIN[atlas])
+	source.set_shader_parameter("complexion",complexion)
+	flowing=woman
+	finish.set_shader_parameter("skin_map",load(ART+atlas+".res"))
+	finish.set_shader_parameter("duo",preload("res://assets/portraits/duo.png") if woman else preload("res://assets/portraits/finger_tone.res"))
+	finish.set_shader_parameter("lead_id",2 if woman else 1)
+	finish.set_shader_parameter("long_style",woman)
+	finish.set_shader_parameter("crop",not woman)
+	finish.set_shader_parameter("structure",Vector4(-.68,.19,-.71,-.19) if woman else Vector4.ZERO)
+	finish.set_shader_parameter("dye",Color("3c251c") if woman else Color("302017"))
+	finish.set_shader_parameter("silver",.0 if woman else .19)
+	finish.set_shader_parameter("iris_tone",Color("543927") if woman else Color("475459"))
+	finish.set_shader_parameter("iris_center",.0297 if woman else .0312)
+	finish.set_shader_parameter("stubble",.0 if woman else .198)
+	finish.set_shader_parameter("age",.279 if woman else .343)
+	finish.set_shader_parameter("relief_gain",.23 if woman else .296)
+	finish.set_shader_parameter("smile",.778 if woman else .352)
+	last_tip=Vector3.INF
+
+static func attach_groom(face: MeshInstance3D) -> void:
+	var fine := MeshInstance3D.new()
+	fine.name = "Groom"
+	fine.mesh = load(face.mesh.resource_path.get_basename()+"_groom.res")
+	fine.material_override = face.material_override
+	fine.visibility_range_end = 6.2
+	fine.visibility_range_end_margin = 0.4
+	fine.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	face.add_child(fine)
+
+# Follow the air relative to a point behind the neck. Using a point
+# displaced from the head pivot also catches turns, nods and footfalls.
+# Integrate a damped spring in head space, with a hard limit on excursion.
+func comb_motion(pose:Transform3D,dt:float) -> void:
+	var sample := pose*Vector3(0.0,-.052,-.128)
+	var travel:=Vector3.ZERO
+	if last_tip.is_finite() and dt>.00001 and dt<.16 and sample.distance_squared_to(last_tip)<.65:
+		travel=(sample-last_tip)/dt
+	else:
+		bend=Vector3.ZERO
+		rate=Vector3.ZERO
+	last_tip=sample
+	var force := pose.basis.orthonormalized().transposed()*(breeze*1.45-travel)
+	force*=Vector3(.012,.0045,.0075)
+	force.z=minf(.005,force.z)
+	force=force.limit_length(.026)
+	var count:=maxi(1,ceili(minf(dt,.08)*120.0))
+	var h:=minf(dt,.08)/count
+	for i in count:
+		rate+=((force-bend)*135.0-rate*13.1)*h
+		bend=(bend+rate*h).limit_length(.030)
+	finish.set_shader_parameter("trailing",bend)
+
+func road_gaze(steer: float, dt: float) -> void:
+	_look(Vector2(clampf(steer*.0025,-.003,.003),-.00017),0.,dt)
+	if expression != Vector3.ZERO:
+		expression = Vector3.ZERO
+		finish.set_shader_parameter("reaction",expression)
+
+func _process(delta: float) -> void:
+	if not is_visible_in_tree():
+		last_tip=Vector3.INF
+		return
+	var camera := get_viewport().get_camera_3d()
+	if not camera or camera.global_position.distance_squared_to(global_position) > 28.0*28.0:
+		last_tip=Vector3.INF
+		return
+	var interest:=.0
+	if listener:interest=listener.watch(self,delta,expression.x)
+	if flowing and not in_cabin:
+		comb_motion(global_transform,delta)
+	if not source:return
+	# A slight, damped shift towards a viewer nearby. Limit peripheral
+	# gaze to the visible socket and look ahead if the camera moves behind.
+	var target := Vector2.ZERO
+	var inward := 0.
+	if interest>0. && listener.target().is_finite():
+		var aim:=to_local(listener.target())-Vector3(0,.1127,.103)
+		var look:=aim.normalized()
+		var effort:=interest*smoothstep(.05,.55,look.z)
+		target=Vector2(look.x*.007,look.y*.005)*effort
+		inward=minf(.00056,.00036/maxf(aim.length(),.25))*effort
+	elif not listener && partner_eye.is_finite():
+		var offset:=to_local(partner_eye)-Vector3(0,.1127,.103)
+		var look:=offset.normalized()
+		target=Vector2(look.x*.0072,look.y*.0055)*smoothstep(.18,.82,look.z)
+		inward=minf(.00049,.00032/maxf(offset.length(),.25))
+	elif not listener && camera.global_position.distance_squared_to(global_position)<10.0:
+		var eye := to_local(camera.global_position)-Vector3(0,0.1127,.105)
+		var look := eye.normalized()
+		var influence := smoothstep(.46,.86,look.z)*(1.0-smoothstep(1.8,3.1,eye.length()))
+		target=Vector2(look.x*.0072,look.y*.0055)*influence
+		inward = minf(.00052,.00035/maxf(eye.length(),.24))*influence
+	_look(target,inward,delta)
+	update_expression()
+
+func update_expression() -> void:
+	# Follow the same reactions and weather as the animated body.
+	var next := Vector3(maxf(pose_alarm,_weight("shock")),_weight("grimace"),_weight("wetness"))
+	if next != expression:
+		expression = next
+		finish.set_shader_parameter("reaction",next)
+
+func _look(target: Vector2, inward: float, delta: float) -> void:
+	if absf(inward-focus)>.000005:
+		focus = lerpf(focus,inward,1.-exp(-delta*12.))
+		finish.set_shader_parameter("convergence",focus)
+	if target.distance_squared_to(glance)>1e-10:
+		glance=glance.lerp(target,1.0-exp(-delta*12.0))
+		finish.set_shader_parameter("attention",glance)
+
+func _weight(parameter: StringName) -> float:
+	var value = source.get_shader_parameter(parameter)
+	return 0.0 if value == null else value

@@ -1,0 +1,28 @@
+shader_type spatial;
+#include "res://scripts/bodywork.gdshaderinc"
+#include "res://scripts/palette.gdshaderinc"
+varying vec3 chassis;
+void vertex(){
+	chassis=chassis_point(VERTEX,true);
+	VERTEX=crush(VERTEX,true);
+}
+void fragment(){
+	vec3 dye=COLOR.rgb;
+	float polish=smoothstep(.25,.55,dye.g);
+	float rim=pow(1.-abs(dot(VIEW,NORMAL)),3.);
+	vec3 ray=mat3(INV_VIEW_MATRIX)*reflect(-VIEW,NORMAL);
+	vec3 band=mix(vec3(.04,.05,.065),vec3(.48,.63,.81),smoothstep(-.11,.1,ray.y));
+	float grille=1.-smoothstep(.039,.058,dye.r);
+	float intake=grille*step(1.7,abs(chassis.z))*step(.166,chassis.y);
+	vec2 pitch=chassis.xy*vec2(47.,65.);
+	pitch.x+=mod(floor(pitch.y),2.)*.5;
+	vec2 cell=abs(fract(pitch)-.5);
+	float detail=1.-smoothstep(.14,.93,max(fwidth(chassis.x)*47.,fwidth(chassis.y)*65.));
+	float rim_mask=smoothstep(.32,.42,max(cell.x,cell.y*.83+cell.x*.33));
+	float striation=.5+.5*sin(950.*(chassis.y+chassis.x*.077));
+	float weave=(striation-.5)*.14*(1.-smoothstep(.001,.012,fwidth(chassis.y)));
+	ALBEDO=art_color(dye)*(1.+weave)+art_color(vec3(.118,.135,.146))*intake*rim_mask*detail;
+	ROUGHNESS=mix(.49,.17,polish)-.08*rim;
+	METALLIC=.14+.69*polish;
+	EMISSION=band*(.018+rim*.056+polish*.21)*(1.-grille);
+}

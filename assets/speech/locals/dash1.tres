@@ -1,0 +1,14 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/cues = {
+"031cab8886e7": "---rrOOOOOnn--vIInnnnnrr---nnIIIIIInnnnnnnnn-",
+"0a0cd5c8fa3c": "--sIIIIn-siii---suunenneeeevv---uun-a---nnnssIIInnnii--nUUUUUnnnOOOOOOOvvvv--an-se--ssnAAAArn-nAAAAAAiiinnnnnn-",
+"13ab3954d14d": "-----AAAAAAnn--OOOuu--enniin-an--aa-----rIIIInnneeeeeeeee------iiiis--iinn--eIIIIrr--eeevvOOOOOOOOrrrrrrr-",
+"29269e60869f": "--iiinn--iiiss--nnAAAAAAAuuuuuuuuuu-----sssaann---vvnnAAAAAAAAnn-uass----OOOOinnnniin-si--AAAssrr--uIIIIii-a--ssIIIInnenn-aannOOOOOOuuuuuuu-",
+"5d85946daa9e": "---nnUUUUU--IIIIIIIInnnsssssss----aa--nnIIn-av----IIIIIIIIInnnss--ann-a--vIIIIrrii----rIIIIIiivv----IIIIr-av--ssOOOOOOrrnnssssssss-",
+"70d7018c9ff0": "----rAAAAAnnnniiss--vAAAAArrrnnnnnnn------eIIIr-se-nIInen--nnuIIIIssnnsseenn---AAAArrn-an-ssii--IIIIIInnnnnnnnnn-",
+"79e58714c8b1": "--aaii--nOOOOuu--uiir-in--uIIIIInnnnnnnnnnn-----nnuunn--sAA-uann--OOuu--en-se----UUUUUUUUUsssssssss-",
+"cb9fde10e324": "--se--nIIIIii--eenn--sIIIn--nnuIIIInnvv--sIIIIIIvvviiinnnssssssssss------sAA--uaann--nUUUUnn--sssaan----IIIIIIssenneennniiiiiiii-",
+"cea6fc3cfc5f": "---nnIIIIvvrr--nnrAAAAssnn--aa---uOOOOrr--aaa----vAAAAArrrnnnnnnnnnn-----aai--aaaannne--nnsIIinns---aai--nIIIIIii----iinn--sIIInnssnnii--IIIIIiiinnnnnnn-"
+}

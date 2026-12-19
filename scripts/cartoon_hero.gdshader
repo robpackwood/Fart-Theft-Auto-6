@@ -1,0 +1,573 @@
+shader_type spatial;
+#include "res://scripts/palette.gdshaderinc"
+#include "res://scripts/fibres.gdshaderinc"
+uniform sampler2D patches : repeat_disable, filter_linear_mipmap_anisotropic;
+uniform float wetness = 0.0;
+uniform float grimace = 0.0;
+uniform float shirt = 0.;
+uniform int lead_id=0;
+uniform sampler2D arm_skin:filter_linear_mipmap_anisotropic,repeat_enable;
+uniform sampler2D screen_print:source_color,filter_linear_mipmap_anisotropic,repeat_disable;
+uniform sampler2D inkwork:filter_linear_mipmap_anisotropic,repeat_disable;
+uniform sampler2D transfer : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
+uniform bool tracksuit = true;
+instance uniform vec4 belt_rotation = vec4(0,0,0,1);
+instance uniform vec3 waist = vec3(0.);
+instance uniform float hinge = 0.0;
+instance uniform vec4 rotation_at_joint = vec4(0,0,0,1);
+varying vec3 local;
+varying float gloss;
+varying vec3 local_normal;
+
+void vertex() {
+	local = VERTEX;
+	local_normal = NORMAL;
+	if(lead_id>0 && UV.x==11. && VERTEX.y>-.267){
+		// At the centre seam fully follow the belt. On the outside,
+		// ease in over the thigh to give the knee its full range.
+		float inside=1.-smoothstep(-.98,-.18,UV2.x);
+		float w=smoothstep(-.267,mix(-.031,-.121,inside),VERTEX.y);
+		vec4 q=normalize(mix(vec4(0.,0.,0.,1.),belt_rotation,w));
+		VERTEX+=waist*w+2.*cross(q.xyz,cross(q.xyz,VERTEX)+q.w*VERTEX);
+		NORMAL+=2.*cross(q.xyz,cross(q.xyz,NORMAL)+q.w*NORMAL);
+	}
+	// The upper and lower leather meet 22 mm above the ankle.
+	if(lead_id==2 && (UV.x==21. || UV.x==18.) && VERTEX.y<-.226){
+		float w=1.-smoothstep(-.373,-.226,VERTEX.y);
+		vec4 foot=belt_rotation.w<.0?-belt_rotation:belt_rotation;
+		vec4 q=normalize(mix(vec4(.0,.0,.0,1.),foot,w));
+		vec3 p=VERTEX+vec3(.0,.396,.0);
+		VERTEX+=2.*cross(q.xyz,cross(q.xyz,p)+q.w*p);
+		NORMAL+=2.*cross(q.xyz,cross(q.xyz,NORMAL)+q.w*NORMAL);
+	}
+	gloss = (UV.x == 4.0 || UV.x == 5.0 || (UV.x>=17. && UV.x<18.5)) ? 1.0 : 0.0;
+	if (hinge<0. && VERTEX.y<.28){
+		float w=1.-smoothstep(.026,.28,VERTEX.y);
+		vec4 q=normalize(mix(vec4(0,0,0,1),rotation_at_joint,w));
+		VERTEX+=waist*w+2.*cross(q.xyz,cross(q.xyz,VERTEX)+q.w*VERTEX);
+		NORMAL+=2.*cross(q.xyz,cross(q.xyz,NORMAL)+q.w*NORMAL);
+	}
+	if (hinge > 0.0) {
+		// Smooth the transition over the elbow and knee. Rotating each
+		// section independently maintains volume on the outer bend.
+		vec3 pivot = vec3(0.0,-hinge,0.0);
+		vec3 delta = VERTEX-pivot;
+		float span = hinge*0.322;
+		float u = clamp(0.5-0.5*delta.y/span,0.0,1.0);
+		vec4 end = rotation_at_joint;
+		vec4 q = normalize(mix(vec4(0,0,0,1),end,u));
+		vec3 radial = vec3(delta.x, 0.0,delta.z);
+		vec3 lower = vec3(0,-1,0);
+		lower += 2.0*cross(end.xyz,cross(end.xyz,lower)+end.w*lower);
+		vec3 center = lower*(u*u*span + max(0.0,-delta.y-span));
+		center.y += (1.0-u)*(1.0-u)*span + max(0.0,delta.y-span);
+		VERTEX = pivot+center+radial+2.0*cross(q.xyz,cross(q.xyz,radial)+q.w*radial);
+		NORMAL += 2.0*cross(q.xyz,cross(q.xyz,NORMAL)+q.w*NORMAL);
+	}
+}
+
+float mark(float distance, float aa) {
+	return 1.0 - smoothstep(-aa, aa, distance);
+}
+
+// A sunset skyline in each mirrored lens. The horizon drifts with the
+// view direction while the brushed metal rim holds a sharp reflection.
+vec3 mirror_glass(vec3 n, vec3 reflected) {
+	float side = sign(local.x);
+	vec2 p = vec2((local.x - 0.054 * side) / 0.047, (local.y - 0.117) / 0.025);
+	p.x += reflected.x * 0.34;
+	p.y += reflected.y * 0.11;
+	float horizon = p.y + p.x * p.x * 0.11;
+	float aa = clamp(fwidth(horizon) * 0.65, 0.01, 0.4);
+	float city = floor((p.x + side) * 6.0);
+	float tower = fract(sin(city * 313.4) * 87.11);
+	float silhouette = mark(horizon + 0.27 - 0.28 * tower, aa);
+	vec3 sky = mix(vec3(1.0, 0.45, 0.26), vec3(0.88, 0.03, 0.41), smoothstep(-0.23, 0.45, horizon));
+	sky = mix(sky, vec3(0.25, 0.025, 0.39), smoothstep(0.16, 0.86, horizon));
+	vec3 glass = mix(sky, vec3(0.085, 0.018, 0.2), silhouette);
+	float streak = p.x + p.y * 0.36 - 0.19;
+	float shine = min(abs(streak - 0.39) - 0.073, abs(streak - 0.16) - 0.019);
+	glass += vec3(0.61, 0.51, 0.76) * mark(shine, aa) * smoothstep(-0.4, 0.45, p.y);
+	return glass * (0.8 + 0.2 * abs(n.z));
+}
+
+// Heartbreaker's gold aviators. The two convex lenses sample slightly
+// different stretches of the waterfront as the head or camera turns.
+vec3 aviator_glass(vec3 ray) {
+	float side=sign(local.x);
+	vec2 p=vec2((abs(local.x)-.035)/.029,(local.y-.104)/.024);
+	p+=vec2(.32*side*ray.x+.094+.073*side,.24*ray.y+.103*p.x*p.x);
+	float pixel=max(fwidth(p.x),fwidth(p.y));
+	float aa=clamp(.58*pixel,.003,.14);
+	float detail=1.-smoothstep(.063,.218,pixel);
+	float h=p.y-.128;
+	float dusk=exp(-abs(h)*5.8);
+	vec3 sky=mix(vec3(.039,.032,.045),vec3(.089,.153,.211),smoothstep(-.11,.89,h));
+	sky+=vec3(.166,.084,.039)*dusk;
+
+	// Uneven roofs and a few occupied floors above the line of street lamps.
+	float block=5.12*p.x+.72*side;
+	float tower=fract(sin(floor(block)*31.78+side)*417.16);
+	float roof=.083+.472*tower*tower;
+	float column=abs(fract(block)-.5);
+	float building=mark(max((column-.465)*.195,h-roof),aa);
+	vec3 glass=mix(sky,vec3(.031,.028,.044)+vec3(.077,.041,.018)*dusk,building);
+	float floor_lit=abs(fract(h*10.3+.41*tower)-.5);
+	float windows=mark(max((column-.223)*.195,(floor_lit-.135)*.097),aa);
+	glass+=vec3(.143,.221,.316)*windows*detail*building*step(.56,tower)*smoothstep(.02,.15,h);
+	float lamp=fract(p.x*6.24+.29*side)-.5;
+	vec2 bulb=vec2(lamp*.16,h-.028-.013*sin(11.*p.x));
+	glass+=vec3(.72,.323,.102)*mark(length(bulb)-.019,aa)*detail;
+
+	// A leaning trunk and two pairs of drooping fronds in silhouette.
+	vec2 tree=p-vec2(.54+.105*side,.592);
+	float trunk=max(abs(tree.x+.122*tree.y)-.015,abs(tree.y+.226)-.235);
+	float reach=abs(tree.x);
+	float frond=min(abs(tree.y-reach*(1.19-4.56*reach)),
+		abs(tree.y+reach*(.13+3.03*reach)));
+	float crown=max(frond-.041+.108*reach,reach-.338);
+	glass*=1.-.83*mark(min(trunk,crown),aa)*detail;
+
+	// A cool vertical sign and its warm neighbour catch the upper glass.
+	// The narrow cores fade before they can shimmer at gameplay distance.
+	vec2 sign_uv=vec2(p.x+.204+.114*p.y,p.y-.697);
+	float pane=max(abs(sign_uv.x)-.057,abs(sign_uv.y)-.117);
+	float halo=exp(-dot(sign_uv*vec2(6.,3.),sign_uv*vec2(6.,3.)));
+	glass+=vec3(.141,.319,.478)*halo;
+	glass+=vec3(.408,.547,.649)*mark(pane,aa)*(.55+.45*detail);
+	float strip=max(abs(sign_uv.x+.183)-.021,abs(sign_uv.y+.052)-.114);
+	glass+=vec3(.871,.612,.346)*mark(strip,aa)*detail;
+	return glass;
+}
+
+// A slanted six with speed wings, printed directly on the curved back.
+vec3 insignia(vec3 ink, vec2 at) {
+	vec2 p = (at - vec2(0.0, 0.322)) / 0.121;
+	p.x -= p.y * 0.20;
+	float aa = clamp(fwidth(p.x) * 0.55, 0.006, 0.205);
+	vec3 shadow = vec3(0.16, 0.06, 0.25);
+	vec3 ivory = vec3(1.0, 0.95, 0.77);
+	vec3 peach = vec3(1.0, 0.58, 0.23);
+	vec2 wing = vec2(abs(p.x), p.y);
+	wing.y -= wing.x * 0.26;
+	float feather = max(max(wing.x - 1.48, 0.51 - wing.x), abs(wing.y - 0.05) - 0.1);
+	feather = min(feather, max(max(wing.x - 1.27, 0.57 - wing.x), abs(wing.y + 0.21) - 0.084));
+	feather = min(feather, max(max(wing.x - 1.05, 0.51 - wing.x), abs(wing.y + 0.43) - 0.066));
+	ink = mix(ink, shadow, mark(feather - 0.06, aa));
+	ink = mix(ink, ivory, mark(feather, aa));
+	float disc = length(p * vec2(1.0, 0.85));
+	ink = mix(ink, shadow, mark(disc - 0.755, aa));
+	ink = mix(ink, peach, mark(disc - 0.708, aa));
+	ink = mix(ink, vec3(0.91, 0.11, 0.36), mark(disc - 0.65, aa));
+	ink = mix(ink, shadow, mark(disc - 0.58, aa));
+	vec2 q = p - vec2(0.0, -0.177);
+	float loop = abs(length(q) - 0.296) - 0.118;
+	float arc = abs(length(p - vec2(0.018, 0.18)) - 0.314) - 0.121;
+	arc = max(arc, max(0.18 - p.y, 0.101 + p.x * 0.56 - p.y));
+	float stem = max(abs(p.x + 0.296) - 0.119, abs(p.y) - 0.196);
+	return mix(ink, ivory, mark(min(loop, min(arc, stem)), aa));
+}
+
+#include "res://scripts/watch.gdshaderinc"
+
+void fragment() {
+	vec3 color = COLOR.rgb;
+	int part = int(UV.x + 0.5);
+	vec3 n = normalize(local_normal);
+	float occlusion = 1.0;
+	float fuzz = 0.0;
+	float seam_height=.0;
+	
+	float pitch=max(length(dFdx(local)),length(dFdy(local)));
+	float thread_fade=1.-smoothstep(.0014,.0063,pitch);
+	vec3 fibre = textile(local);
+	float fold = 0.0;
+	bool cloth = part==1 || part==2 || part==7 || part==11 || part==14 || part==16;
+	if(cloth) {
+		vec2 cloth_xy = vec2(local.x+0.38*local.z,local.y);
+		float theta = atan(local.x,local.z+0.00001);
+		fold = (part==1 || part==11 || part==2) ? UV.y-1.0 : 0.0;
+		fuzz = 0.062+fibre.z*0.035-fold*0.56;
+		color *= 0.99+fibre.x*0.58+fold;
+		if (part==2) {
+			float dart = abs(abs(cloth_xy.x-0.38*local.z)-0.13-0.088*local.y);
+			float stitch = stitch_line(dart-0.004,local.y);
+			color *= 1.0-0.25*mark(dart-0.002,max(0.0006,fwidth(dart)))+stitch*0.38;
+			float seam = stitch_line(local.y-0.099,theta*0.18);
+			color += vec3(0.40,0.29,0.59)*seam;
+		}
+	}
+	vec3 ivory = vec3(1.0, 0.95, 0.77);
+	if (part == 1 || part == 11) {
+		float width = clamp(fwidth(UV2.y) * 0.45, 0.012, 0.26);
+		float outer = smoothstep(.15,.63,UV2.x);
+		float through = mix(UV2.y,(local.z-.001)/.082,smoothstep(-.011,.044,local.y));
+		float stripe = mark(abs(abs(through)-.252)-.114,width)*outer;
+		if(part==1)stripe*=1.-smoothstep(.062,.073,local.y);
+		if (part == 11) {
+			// Indigo releases along the raised knee and the outer seam.
+			float knee = 1.0-smoothstep(0.032,0.16,abs(local.y+0.395+fibre.x*0.06));
+			float wear = knee*smoothstep(0.25,0.87,-UV2.y);
+			color = mix(color,vec3(0.398,0.401,0.55),0.35*wear);
+		}
+		color *= 1.0 - 0.21 * smoothstep(0.56, 0.91, abs(UV2.y));
+		float stitch = mark(abs(abs(abs(through)-.27)-.19)-.013,width)*outer;
+		color = mix(color, ivory * (0.87+fibre.x*0.59+fold), stripe);
+		color += ivory * stitch * 0.18;
+		// Double topstitching at the racing tape. A little puckering
+		// catches the sun as the legs twist and the elbows fold.
+		float border=abs(abs(through)-.454);
+		float welt=outer*mark(border-.023,width);
+		float tacking=stitch_line(border*.067,local.y);
+		color=mix(color,ivory*.84,outer*tacking*.58);
+		seam_height+=.00084*welt;
+		if(part==1 && shirt<.5 && lead_id==0){
+			// The badge is printed on the outer sleeve, following the arm.
+			vec2 base=vec2(-sign(local.x)*local.z,-local.y-.139);
+			vec2 cell=base/.148+.5;
+			vec2 sample_at=(vec2(local.x>.0?.0:2.,0.)+clamp(cell,.01,.99))/vec2(4.,3.);
+			vec4 crest=texture(patches,sample_at);
+			float cut=1.-smoothstep(.449,.482,max(abs(cell.x-.5),abs(cell.y-.5)));
+			float visible=crest.a*outer*cut;
+			color=mix(color,crest.rgb*(.97+.18*fibre.y+fold),visible);
+			seam_height+=.0013*visible;
+		}
+		if(part==11) {
+			if(lead_id>0){
+				vec3 indigo=lead_id==2?vec3(.101,.121,.144):vec3(.177,.251,.326);
+				float fade=exp(-pow((local.y+.265)*5.,2.))*max(.0,-n.z);
+				float hemline=stitch_line(local.y+.728,local.x);
+				float seam=1.-smoothstep(.003,.006,abs(local.z-.011));
+				color=indigo*(.94+fold*.78+fibre.x*.84+.278*fade-.264*seam*outer);
+				color+=vec3(.31,.24,.16)*(hemline+stitch_line(local.z-.016,local.y)*outer);
+			}
+			vec2 seat=vec2(local.x,local.y+.103);
+			float hem=seat.y+.056-.39*abs(seat.x);
+			float pocket=max(abs(seat.x)-.052,max(-hem,seat.y-.066));
+			float rear=smoothstep(.056,.091,local.z);
+			float selvedge=rear*mark(abs(pocket)-.0029,.00046+pitch);
+			float flap=rear*mark(pocket,.001+pitch);
+			float seam=rear*stitch_line(pocket+.004,seat.x+seat.y);
+			float tab=rear*mark(abs(seat.x-.038)-.006,.001+pitch)*mark(abs(seat.y-.061)-.009,.001+pitch);
+			color*=1.-.26*selvedge+.058*flap;
+			color=mix(color,vec3(.746,.539,.337),seam*.64);
+			color=mix(color,vec3(.823,.107,.243),tab);
+			seam_height+=flap*.0017;
+			float bend=local.y+.377+.032*UV2.x+.012*sin(UV2.x*5.8);
+			float crease=sin(bend*186.+1.88*fibre.y)*exp(-bend*bend*176.);
+			float rear_fold=crease*smoothstep(.12,.94,UV2.y);
+			seam_height+=.00115*rear_fold;
+			color*=1.+.059*rear_fold;
+		}
+		occlusion = 0.8 + 0.2 * smoothstep(-0.65, 0.09, n.y);
+		if (part == 11) {
+			occlusion *= 1.0 - 0.38 * smoothstep(-0.19, 0.0, local.y);
+		}
+	} else if (part == 2) {
+		float panel = abs(local.x) - 0.121 - 0.27 * local.y;
+		float hem = 1.0 - smoothstep(0.06, 0.18, local.y);
+		color = mix(color, vec3(0.19, 0.07, 0.32), smoothstep(-0.003, 0.003, panel));
+		color = mix(color, vec3(0.83, 0.11, 0.31), mark(abs(panel) - 0.008, 0.004));
+		color *= 1.0 - hem * 0.15;
+		if (local.z > 0.0) {
+			vec3 embroidery = insignia(color, local.xy);
+			float badge = clamp(length(embroidery-color)*4.0, 0.0, 1.0);
+			// Raised satin thread runs around the embroidered back patch.
+			vec2 hub = (local.xy-vec2(0.0,0.322))/vec2(0.121,0.142);
+			hub.x -= hub.y*0.24;
+			float radius = length(hub);
+			float thread = atan(hub.y,hub.x+0.00001)*133.0;
+			float strand = cos(thread) * (1.0 - smoothstep(1.2, 3.0, fwidth(thread)));
+			float stitch = stitch_line((radius-0.70)*0.121, atan(hub.y,hub.x+0.00001)*0.091);
+			color = embroidery * (1.0 + badge*(0.079*strand*(1.0-smoothstep(0.002,0.005,fwidth(local.x)))+0.16*fibre.y));
+			color += vec3(0.41,0.21,0.15)*stitch;
+			seam_height+=.0014*badge+.00052*stitch;
+			float satin=sin(hub.x*241.+hub.y*143.);
+			color*=1.+.082*satin*badge*thread_fade;
+			float yoke = local.y + 0.17 * abs(local.x) - 0.477;
+			color = mix(color, vec3(0.41, 0.115, 0.56), smoothstep(0.0, 0.015, yoke));
+			color = mix(color, ivory, mark(abs(yoke) - 0.009, 0.004));
+			color += vec3(0.42,0.24,0.38)*stitch_line(abs(yoke)-0.014,local.x);
+		} else if (local.y < 0.397) {
+			// Zip pockets follow the cloth into each fold.
+			float welt = abs(abs(local.x)-0.055-0.435*local.y);
+			float pocket = smoothstep(0.089,0.098,local.y)*(1.0-smoothstep(0.208,0.221,local.y));
+			color = mix(color, vec3(0.123,0.067,0.179),pocket*mark(welt-0.009,0.002));
+			color += pocket*(vec3(0.14,0.113,0.15)*mark(welt-0.002,0.0016)+vec3(0.165)*stitch_line(welt-0.013,local.y));
+			float zipper = abs(local.x);
+			float teeth = 0.78 + 0.22 * cos(local.y * 745.0) * (1.0 - smoothstep(0.003, 0.01, fwidth(local.y)));
+			color = mix(color, vec3(0.21, 0.046, 0.29), mark(zipper - 0.011, 0.002));
+			color = mix(color, ivory * vec3(.94,.824,.713)*teeth, mark(zipper - 0.004, 0.002));
+			color += vec3(0.36,0.20,0.33)*stitch_line(zipper-0.014,local.y);
+			color = insignia(color,(local.xy-vec2(-0.1,0.341))*vec2(-3.0,3.0)+vec2(0.0,0.322));
+		} else {
+			float bib = local.y - 0.397 - 1.26 * abs(local.x);
+			float depth=.62+.38*smoothstep(.005,.052,bib);
+			vec3 cotton=ivory*depth*(.96+fibre.x*.43+fibre.y*.085);
+			float neck=local.y-.519-4.76*local.x*local.x;
+			float thread=atan(local.x,-local.z+.001)*140.;
+			float knit=cos(thread)*(1.-smoothstep(1.,3.,fwidth(thread)));
+			float seam=1.-smoothstep(.0004,.0017,abs(neck));
+			cotton=mix(cotton,ivory*(.99+.105*knit),smoothstep(-.001,.001,neck));
+			cotton*=1.-.23*seam;
+			color=mix(color,cotton,smoothstep(-.002,.002,bib));
+		}
+		float underarm = smoothstep(0.13, 0.195, abs(local.x)) * smoothstep(0.218, 0.322, local.y);
+		float collar = smoothstep(0.43, 0.54, local.y) * (1.0 - smoothstep(0.08, 0.15, abs(local.x)));
+		occlusion = 1.0 - 0.24 * underarm - 0.31 * collar - 0.20 * smoothstep(0.0, 0.6, -n.y);
+	} else if (part == 3) {
+		float pores = texture(weave,local.xy*12.0+local.z*3.7).r-0.5;
+		color *= 1.0+vec3(0.078,0.12,0.13)*pores;
+		occlusion = 1.0 - 0.14 * smoothstep(0.52, 0.63, local.y);
+	} else if (part == 4) {
+		color *= 0.74 + 0.24 * smoothstep(0.12, 0.55, n.y);
+	} else if (part == 5) {
+		vec3 ray=(INV_VIEW_MATRIX * vec4(reflect(-VIEW, NORMAL), 0.0)).xyz;
+		if(lead_id==2 && local.z>.084 && UV.y<.5){
+			color=aviator_glass(ray);
+		}else if(lead_id==2 && local.z>.084){
+			// Smoked silver, with a broad moving reflection along the brow.
+			float h=clamp((local.y-.080)/.048+.11*ray.y,.0,1.);
+			float sky=smoothstep(.02,.94,h);
+			float glint=exp(-pow(abs((abs(local.x)-.039)*39.+.27*ray.x+.34*h-.16),2.)*3.);
+			color=mix(vec3(.072,.069,.081),vec3(.364,.366,.371),sky);
+			color+=vec3(.166,.16,.148)*glint*sky*sky;
+		}else{
+			color=mirror_glass(n,ray);
+		}
+	} else if (part == 6) {
+		vec3 warm = vec3(0.167, 0.079, 0.032);
+		float locks = hair_fibres(UV2,local,fibre.y);
+		color += warm * smoothstep(0.07, 0.81, n.y);
+		color *= locks*locks;
+		occlusion = 0.59 + 0.41 * smoothstep(0.065, 0.174, local.y);
+	} else if (part == 7 || part == 14) {
+		float rib = atan(UV2.y, UV2.x) * (local.y>.475?142.:63.);
+		float weight = local.y>.475?.112:.21;
+		color *= .96+weight*cos(rib)*(1.-smoothstep(.92,3.,fwidth(rib)));
+		if(local.y>.475)occlusion*=.81+.13*smoothstep(.536,.545,local.y);
+	} else if (part == 16) {
+		float dist=UV2.y;
+		float along=UV2.x;
+		float width=max(.00035,.65*fwidth(dist));
+		float rib=cos(along*2030.)*(1.-smoothstep(.0006,.0027,fwidth(along)));
+		float across=1.-smoothstep(.31,.69,UV.y);
+		color=mix(vec3(.199,.088,.307),color,across)*(.94+.081*rib);
+		float piped=mark(abs(dist-.0105)-.002,width);
+		float seam=stitch_line(dist-.016,along);
+		color=mix(color,vec3(.816,.121,.295)*(.88+.09*rib),piped);
+		color+=vec3(.24,.14,.25)*seam;
+		float lip=mark(dist-.0039,width);
+		float tooth=.89+.16*cos(along*1420.)*(1.-smoothstep(.001,.004,fwidth(along)));
+		color=mix(color,ivory*vec3(.89,.78,.67)*tooth,lip);
+		occlusion=mix(.78,.99,across)*(1.-.25*smoothstep(.027,.061,dist));
+	} else if (part == 13) {
+		float pore = texture(weave,vec2(local.z+local.x,local.y)*7.7).r-0.5;
+		float warmth = smoothstep(0.015,0.137,-local.y);
+		color *= vec3(0.99,0.97,0.956) + vec3(0.093,0.138,0.154)*pore;
+		color *= mix(vec3(0.923),vec3(1.072,1.002,0.98),warmth);
+	} else if (part == 8) {
+		color *= 0.91 + 0.19*UV2.y;
+	} else if (part == 9) {
+		float gap = abs(fract(UV2.x * 8.0 + 0.5) - 0.5);
+		color *= 0.94 - 0.21 * mark(gap - 0.043, 0.043) * (1.0 - UV2.y);
+		color *= 1.0 - 0.18 * smoothstep(0.56,1.0,UV2.y);
+	} else if (part == 10) {
+		float tread = smoothstep(0.44, 0.59, fract((local.z + abs(local.x) * 0.4) * 49.0));
+		float wear = smoothstep(0.037,0.077,abs(local.x))+smoothstep(0.127,0.199,-local.z);
+		color *= 1.0 - wear*(0.064+0.19*fibre.x);
+		color *= 1.0-0.31*step(0.44,-n.y)*tread;
+		color += fibre.z*0.045;
+	}
+	if(lead_id==0 && (part==2 || part==7) && local.y>.396 && local.z<-.016){
+		// The links touch the knit at the bottom, then turn under the lapels.
+		float x=abs(local.x);
+		float curve=.451+x*(.126+15.16*x);
+		float line=(local.y-curve)*inversesqrt(1.+x*x*952.);
+		float shade=1.-smoothstep(.001,.009,abs(line));
+		occlusion*=1.-.34*shade;
+	}
+	if (part == 15) {
+		float overlay = local.z+0.175-0.79*abs(local.x)-0.5*(local.y+0.024);
+		float saddle = local.z-0.043+0.49*abs(local.x);
+		float edging = min(overlay,-saddle);
+		color = mix(color, vec3(0.342,0.225,0.416),mark(edging,0.003));
+		color += vec3(0.37,0.31,0.27)*stitch_line(edging+0.005,local.x+local.z);
+		vec2 holes = vec2(local.x+0.005*sin(local.z*186.0),local.z)*102.0;
+		float perforated = 1.0-smoothstep(0.19,0.79,length(fwidth(holes)));
+		perforated *= smoothstep(0.002,0.011,overlay)*(1.0-smoothstep(-0.137,-0.129,local.z));
+		color *= 1.0-0.87*perforated*mark(length(fract(holes)-0.5)-0.17,0.11);
+	}
+	if(part==19 || part==20){
+		float across=atan(local.x,local.z)*.042;
+		vec2 surface=vec2(across,local.y);
+		vec4 skin=texture(arm_skin,surface*7.3);
+		vec4 speck=texture(arm_skin,surface*2.58+.37);
+		vec3 ridges=(texture(arm_skin,surface*23.36+.229).rgb-.5)*(1.-smoothstep(.00036,.0016,pitch));
+		float pore=skin.b-.5+.74*ridges.b;
+		float tint=speck.b-.5;
+		float elbow=exp(-pow(abs(local.y+.286)*26.,2.));
+		float hem=lead_id==1?-.17:-.082;
+		float under=1.-smoothstep(.0,.038,hem-local.y);
+		float knuckle=smoothstep(.478,.538,-local.y);
+		float wrist=exp(-pow(abs(local.y+.517)*94.,2.));
+		float crease=exp(-pow(abs(local.y+.282-.045*local.x+sin(across*54.)*.002)*340.,2.))*smoothstep(.018,.037,-local.z);
+		float arm=.108*pore+.073*tint-.043*skin.a-.041*crease;
+		vec2 relief=(skin.rg-.5)*.147+(speck.rg-.5)*.039+ridges.rg*.093;
+		NORMAL=normalize(NORMAL+vec3(relief,.0)*thread_fade);
+		occlusion*=1.-under*.318-wrist*.046-knuckle*.024;
+		color*=vec3(.949,.978,.981)+vec3(.027,-.042,-.056)*elbow;
+		float vein=abs(sin(local.y*9.+17.*local.z+1.032));
+		color*=vec3(.99,.978,.955)+arm-.042*vein;
+		if(part==19 && lead_id==2){
+			float theta=atan(local.z,-local.x);
+			vec2 uv=vec2(.5+theta*.244,(-local.y-.074)*4.84);
+			float tattoo=texture(inkwork,uv).a*smoothstep(.0,.032,uv.y)*(1.-smoothstep(.91,.99,uv.y));
+			color=mix(color,color*vec3(.232,.206,.257),tattoo*.85);
+		}
+	}
+	if(lead_id>0 && (part==1 || part==2) && shirt<.5){
+		bool her=lead_id==2;
+		vec3 dye=her?vec3(.091,.082,.108):vec3(.091,.123,.171);
+		float edge=part==2?local.y+.012:local.y+(her?.073:.161);
+		float trim=.09*(1.-smoothstep(.001,.003,abs(edge)));
+		float shade_arm=part==1?smoothstep(-.155,.044,local.y)*smoothstep(.087,.76,UV2.x):.0;
+		fuzz-=.094*shade_arm;
+		color=mix(dye,(her?vec3(.93,.24,.39):vec3(.96,.688,.27)),trim*.62)*(.98+fibre.x*.92+fold);
+		// The knitted cotton follows the chest into the armhole. The
+		// collar and hems have denser stitching than the body panel.
+		seam_height+=.000088*fibre.z+.000056*fibre.y;
+		float stitches=stitch_line(edge,atan(local.x,local.z)*.078);
+		color+=dye*(stitches*.58-.139*exp(-pow(abs(edge+.002)*448.,2.)));
+		if(part==2){
+			float x=abs(local.x);
+			float neck=local.y-.504-2.85*x*x;
+			float rib=1.-smoothstep(.004,.009,abs(neck));
+			color*=1.+rib*(.19+.065*cos(651.*x));
+			seam_height+=.0013*rib;
+			float height=her?.234:.261;
+			float center=her?.314:.312;
+			if(her && local.z>0.)center=.187;
+			vec2 tex=vec2(local.x*sign(local.z),center-local.y)/height+.5;
+			vec4 logo=texture(screen_print,tex);
+			if(min(min(tex.x,1.-tex.x),min(tex.y,1.-tex.y))>.0){
+				color=mix(color,logo.rgb*(.989+fibre.x*.48+fold),logo.a);
+			}
+		}
+	}
+	if(shirt>.5 && (part==1 || part==2)) {
+		vec3 dye = shirt<1.5?vec3(.94,.475,.122):shirt<2.5?vec3(.062,.53,.49):vec3(.925,.153,.216);
+		float seam = part==2?local.y-.066:local.y+.364;
+		float band = smoothstep(.005,.008,abs(seam))*(1.-smoothstep(.015,.019,abs(seam)));
+		color = mix(dye,ivory,band)*(.97+fibre.x*.47+fold);
+		if(part==2) {
+			vec2 at=vec2(local.x*sign(local.z),.316-local.y)/.316+.5;
+			vec4 print_colour=texture(transfer,vec2((at.x+shirt-1.)/3.,at.y));
+			if(at.x>.01 && at.x<.99 && at.y>.01 && at.y<.99)
+				color=mix(color,print_colour.rgb*(.985+fibre.x*.41+fold),print_colour.a);
+		}
+	}
+	if ((cloth || part == 12 || part == 15) ) {
+		vec3 dx=dFdx(VERTEX), dy=dFdy(VERTEX);
+		vec3 u=cross(dy,NORMAL),v=cross(NORMAL,dx);
+		float area=dot(dx,u);
+		vec3 dh=dFdx(seam_height)*u+dFdy(seam_height)*v;
+		NORMAL=normalize(NORMAL-dh*sign(area)*thread_fade/max(1e-10,abs(area)));
+		float relief = dress_surface(local, VERTEX, NORMAL, part == 12 || part == 15, part != 11);
+		color *= 0.98 + relief;
+		fuzz += relief * 0.16;
+	}
+	float rim = pow(max(0.0, 1.0 - abs(dot(normalize(NORMAL), normalize(VIEW)))), 2.0);
+	if(lead_id!=0 && (part==1||part==2)){
+		// The upper seam wraps around the shoulder, keeping the cap matte.
+		float cap=part==1?smoothstep(-.09,.058,local.y):.0;
+		ROUGHNESS=.81;
+		fuzz+=.156+.082*cap;
+		rim*=.39;
+		occlusion*=.915+.085*max(.0,n.y);
+	}
+	float top = smoothstep(-0.54, 0.76, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y);
+	color = art_color(color);
+	ALBEDO = color * occlusion * (1.0 - wetness * 0.09);
+	EMISSION = ALBEDO * mix(0.026, 0.075, top) + mix(art_color(vec3(0.083, 0.061, 0.124)), art_color(vec3(0.42, 0.29, 0.16)), top) * rim * 0.41;
+	if (part == 13) {
+		EMISSION += color * art_color(vec3(0.18,0.11,0.078));
+	}
+	if (part == 5) {
+		EMISSION += color * 0.46;
+	}
+	ROUGHNESS = mix(0.67+fuzz - wetness * 0.19, 0.19, gloss);
+	if (cloth) {
+		float crease_rim = pow(max(0.0,1.0-abs(dot(normalize(NORMAL),VIEW))),2.0);
+		EMISSION += color*(0.105+fibre.x*0.7)*crease_rim*(1.0-wetness*0.52);
+	}
+	if(part==21){
+		vec2 grain_uv=vec2(local.z+local.x*.62,local.y)*13.;
+		float grain=texture(weave,grain_uv).r-.5;
+		float relief=dress_surface(local*1.27,VERTEX,NORMAL,true,false);
+		float arc=atan(local.x,local.z+.00001)*.065;
+		float stitch=0.;
+		float seam=0.;
+		float polish=0.;
+		if(local.y<-.17){
+			// Bound top edge, raised instep and the strap around the ankle.
+			stitch=stitch_line(local.y+.214,arc)+stitch_line(abs(local.y+.308)-.0073,arc);
+			float edge=local.z-.005-.32*max(.0,local.y+.341);
+			float side_panel=smoothstep(.022,.043,abs(local.x))*(1.-smoothstep(-.234,-.213,local.y))
+				*smoothstep(.013,.018,abs(local.y+.308));
+			stitch+=side_panel*stitch_line(abs(edge)-.004,local.y);
+			seam=side_panel*(1.-smoothstep(.001,.003,abs(edge)));
+		}else if(UV.y>.75){
+			// Double needle seam sweeps over the toe and under the quarters.
+			float toe=local.z+.14-.018*pow(abs(local.x)*19.,2.);
+			float quarter=local.z+.047-.42*local.y;
+			float join=min(abs(toe),abs(quarter));
+			float outer_hide=smoothstep(-.86,-.12,n.y);
+			stitch=stitch_line(join-.0028,local.x+local.y-.031*sign(local.z))*outer_hide;
+			seam=(1.-smoothstep(.0005,.0017,join))*outer_hide;
+			polish=.5-.5*smoothstep(-.005,.003,toe);
+		}
+		ALBEDO=art_color(COLOR.rgb)*(.96+.21*grain+.08*rim+.79*relief-.39*seam+.22*polish)
+			+art_color(vec3(.234,.157,.09))*stitch;
+		EMISSION=ALBEDO*.051;
+		ROUGHNESS=.519+.17*grain-.16*wetness+.105*relief+.08*seam-.13*polish;
+	}
+	if(lead_id>0 && (part==15 || part==12)){
+		float k=dot(color,vec3(.299,.587,.114));
+		ALBEDO=art_color(lead_id==2?mix(vec3(.675,.624,.588),vec3(.97,.94,.875),k):vec3(.291,.191,.129)*(.75+k));
+	}
+	if(lead_id>0 && part==7 && local.y<.085 && length(local.xz)>.116){
+		ALBEDO=art_color(vec3(.102,.107,.144))*(.79+.42*fibre.x);
+		EMISSION=ALBEDO*.05;
+	}
+	if(part==17){
+		vec3 spec=mat3(INV_VIEW_MATRIX)*reflect(-VIEW,NORMAL);
+		ALBEDO=art_color(watch_dial(vec2(-local.y-.224,local.z)/.0167,spec));
+		EMISSION=ALBEDO*.39;
+	}
+	if (part==4 || part==18) {
+		vec3 reflected = mat3(INV_VIEW_MATRIX)*reflect(-VIEW,NORMAL);
+		float azimuth = atan(reflected.z,reflected.x+.00001);
+		float edge = smoothstep(-.03,.16,reflected.y);
+		float skyline = smoothstep(.21,.28,reflected.y+.17*sin(azimuth*6.0)+.05*sin(azimuth*23.0));
+		float flash = pow(max(.0,1.0-abs(reflected.y-.34)),18.0);
+		vec3 sunset = art_color(vec3(.92,.63,.26));
+		if(part==18)sunset=art_color(COLOR.rgb*vec3(1.,.947,.926));
+		ALBEDO *= .59+.21*edge+.17*rim;
+		EMISSION = sunset*(.092+.28*skyline+.39*flash+.11*rim);
+	}
+}
+
+void light() {
+	float facing = dot(normalize(NORMAL), LIGHT);
+	float tone = 0.047 + smoothstep(-0.27, 0.45, facing) * 0.14 + max(facing, 0.0) * 0.80;
+	vec3 shine = LIGHT_COLOR * ATTENUATION / 3.14159265;
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	DIFFUSE_LIGHT += ALBEDO * shine * tone;
+#else
+	DIFFUSE_LIGHT += shine * tone;
+#endif
+	float half_angle = dot(normalize(NORMAL), normalize(LIGHT + VIEW));
+	float response = pow(max(0.0, half_angle),mix(19.0,188.0,gloss));
+	SPECULAR_LIGHT += shine * response * (0.17 * (1.0 - ROUGHNESS) + gloss * 0.55 + wetness * 0.12);
+}

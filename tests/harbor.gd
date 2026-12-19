@@ -1,0 +1,64 @@
+extends SceneTree
+
+const Driver := preload("res://tests/test_driver.gd")
+const Island := preload("res://scripts/island.gd")
+var failures:=0
+
+func _initialize()->void:
+	call_deferred("run")
+
+func check(ok:bool,msg:String)->void:
+	if ok:print("OK ",msg)
+	else:
+		push_error(msg)
+		failures+=1
+
+func run()->void:
+	if not Driver.isolated_profile():
+		quit(1)
+		return
+	var beach:=Node3D.new()
+	root.add_child(beach)
+	var island:=Island.new()
+	var sea:=island.ocean
+	sea.build(beach,island)
+	var fleet:=sea.shipping
+	var obstacles:=PackedVector2Array()
+	for i in 6:obstacles.append(Island.shore(PI*.48+.047*(i-2),-26.-13.5*(i%3)))
+	for i in 7:obstacles.append(Island.shore(PI+(i-3)*.094,-65.-41.*(i%2)))
+	var total:=get_node_count()
+	check(fleet.vessels.size()==18 and not fleet.nearby,"Ships are parked on startup")
+	for k in 2:
+		var route:=fleet.routes[k]
+		var duration:=route.get_baked_length()/absf(fleet.SPEED[k])
+		var fixed:=INF
+		var dry:=INF
+		var max_error:=0.
+		var valid:=true
+		var last:=fleet.position_at(k,0,0.)
+		for sample in range(1,ceili(duration/.15)+2):
+			var t:=sample*.15
+			var at:=fleet.position_at(k,0,t)
+			var p:=Vector2(at.x,at.z)
+			dry=minf(dry,-Island.inland(p))
+			for danger in obstacles:fixed=minf(fixed,p.distance_to(danger))
+			max_error=maxf(max_error,absf(at.distance_to(last)/.15-absf(fleet.SPEED[k])))
+			if sample%7==0:
+				var shore:=Island.shore(p.angle(),39.)
+				fleet.track(Vector3(shore.x,4.,shore.y),39.,t)
+				var frame:Vector4=sea.material.get_shader_parameter("skiff" if k==0 else "ferry")
+				valid=valid and Vector2(frame.x,frame.y).distance_to(p)<.01 and Vector2(frame.z,frame.w).dot((p-Vector2(last.x,last.z)).normalized())>.98
+				valid=valid and fleet.shown>0 and fleet.shown<9
+			last=at
+		print("Lane ",k," clearance ",fixed," from land ",dry," speed error ",max_error)
+		check(fixed>fleet.KEEL[k]+9. and dry>20.,"Lane clears headlands, yachts and turbine bases")
+		check(max_error<.23,"Speed stays consistent around the seam")
+		check(valid,"A stable subset tracks the shore and supplies correctly oriented wakes")
+	sea.weather(true)
+	check(fleet._paint.get_shader_parameter("storm")==true,"Storm moves hulls with the sea")
+	fleet.track(Vector3.ZERO,700.,1200.)
+	check(not fleet.nearby and fleet.shown==0 and not fleet.vessels[0].is_visible_in_tree() and sea.material.get_shader_parameter("skiff")==Vector4.ZERO and sea.material.get_shader_parameter("ferry")==Vector4.ZERO,"Inland view retires boats and clears water effects")
+	check(total==get_node_count(),"No objects accumulate over complete circuits")
+	beach.free()
+	if failures==0:print("PASS harbor")
+	quit(1 if failures else 0)

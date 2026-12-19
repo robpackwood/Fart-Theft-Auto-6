@@ -1,0 +1,108 @@
+extends SceneTree
+const Driver:=preload("res://tests/test_driver.gd")
+const Door:=preload("res://scripts/coach_door.gd")
+var g:Driver
+var errors:=0
+func _initialize():call_deferred("run")
+func expect(test:bool,why:String)->void:
+	if not test:
+		errors+=1
+		if errors<15:push_error(why)
+func run():
+	if not Driver.isolated_profile():
+		quit(2)
+		return
+	g=Driver.new()
+	root.add_child(g)
+	g.set_process(false)
+	g._start_run(true)
+	g.stores.wardrobe.cast_lead(2)
+	g.wallet.equip("shades",1,0,"Aviators")
+	var player_rig=g.stores.wardrobe.hero
+	var glasses=g.stores.wardrobe.shades
+	expect(glasses.visible and glasses.mesh.get_aabb().end.y>.128,"Gold brow bar fitted")
+	for foot in 2:
+		var ankle:Node3D=player_rig.feet[foot]
+		var shaft:MeshInstance3D=player_rig.ankle_cuffs[foot]
+		var sole:MeshInstance3D=ankle.get_child(0)
+		expect(shaft.get_parent()==ankle.get_parent() and shaft.mesh.get_aabb().size.y>.20,"Boot follows shin")
+		expect(absf(sole.mesh.get_aabb().position.y+.09)<.001,"Sole meets the street")
+		var boot:=preload("res://scripts/city_boot.gd")
+		var ring:=PackedVector3Array()
+		var rim:=PackedVector3Array()
+		for point:Vector3 in shaft.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+			if absf(point.y+.374)<.00001:ring.append(point+Vector3.UP*player_rig.LEG_LENGTH)
+		for point:Vector3 in sole.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+			if absf(point.y-.022)<.00001:rim.append(point)
+		var joined:=0
+		for p in ring:
+			for q in rim:
+				if p.distance_to(q)<.00001:
+					joined+=1
+					break
+		expect(joined>=boot.SIDES,"Boot and upper share full ankle ring")
+	var seen:={}
+	var steps:=0
+	var b:=g.boarding
+	for car in g.vehicle_obstacles:
+		var model:=Door.model(car)
+		if seen.has(model):continue
+		seen[model]=true
+		var old:bool=car.visible
+		car.show()
+		for s:float in [-1.,1.]:
+			var at:Vector3=car.transform*Vector3(s*2.075,0,.048)
+			var mesh=car.get_meta("cabin_glass")
+			for enter in [true,false]:
+				g.current_car=car if enter else null
+				g.player.visible=not enter
+				g.player.position=car.position if enter else at
+				g.camera.position=at+Vector3(1.,2.,6.)
+				g.camera.look_at(at+Vector3.UP)
+				var original:=g.camera.transform
+				b.begin(car,at,enter)
+				var moved:=false
+				var opened:=.0
+				for i in 30:
+					b.prepare()
+					b.advance(.098)
+					if not b.active:break
+					var r:=b.pose.rig
+					opened=maxf(opened,b.swing)
+					moved=moved or absf(r.body.rotation.x)>.429
+					expect(b.door.panels>48 and not mesh.visible and not b.door.cabin.driver.visible,"Panel and single actor "+str(model))
+					expect(r.guided and g.player.visible and r.feet[0].global_position.is_finite() and r.wrists[1].global_position.is_finite() and g.camera.transform.is_finite(),"Joint chain")
+					for foot in 2:
+						var joint:Node3D=r.feet[foot]
+						var ankle_at:Vector3=r.ankle_cuffs[foot].to_global(Vector3.DOWN*r.LEG_LENGTH)
+						expect(ankle_at.distance_to(joint.global_position)<.002,"Boot ankle tracking")
+						var turn:Vector4=r.ankle_cuffs[foot].get_instance_shader_parameter("belt_rotation")
+						var match_ankle:=Quaternion(turn.x,turn.y,turn.z,turn.w)
+						expect(absf(match_ankle.dot(joint.quaternion))>.99999,"Shaft follows the ankle pivot")
+					steps+=1
+				expect(not b.active and opened>.973 and moved and b.closed and b.clicked,"Incomplete "+str(model))
+				expect(mesh.visible and not g.player.get_meta("cartoon_hero").guided and g.player.visible!=enter and original.is_equal_approx(g.camera.transform),"Visibility or camera after "+str(model))
+				expect(b.door.pivot.get_child_count()==0 and b.door.outer.get_child_count()==0,"Transient parts")
+		car.visible=old
+	print("Vehicle bodies ",seen.size()," frames ",steps," door halves ",b.door.library.size()," errors ",errors)
+	expect(seen.size()==11 and b.door.library.size()==26,"Model coverage")
+	var car:Node3D=g.cars[0]
+	var p:=g.city.car_exit_point(car,g.vehicle_obstacles,g.people,true)
+	g.terrain.poses.erase(g.player)
+	g.player.position=p
+	g.current_car=null
+	g.player.show()
+	g.interact()
+	expect(g.current_car==car and b.active,"Board from street")
+	for i in 48:g._process(.05)
+	expect(not b.active and g.current_car==car and not g.player.visible,"Cabin handoff")
+	g.interact()
+	expect(not g.current_car and b.active,"Leave car")
+	for i in 48:g._process(.05)
+	expect(not b.active and g.player.visible and not g.current_car,"Street handoff")
+	g.sound.suspend()
+	g.queue_free()
+	await process_frame
+	await create_timer(.37).timeout
+	if errors==0:print("PASS boarding")
+	quit(mini(1,errors))

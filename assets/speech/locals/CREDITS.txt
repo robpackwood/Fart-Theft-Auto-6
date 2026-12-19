@@ -1,0 +1,23 @@
+Gas City / Voices around town
+
+Original Gas City dialogue, direction and sound design. The performers
+are synthetic English voice presets from hexgrad's Kokoro-82M v1.0.
+The dialogue was rendered offline using kokoro-onnx. The game plays
+the finished takes and matching facial animation cues.
+
+The neighborhoods, shops and passengers use af_kore, af_jessica,
+bf_lily, am_echo, am_liam and bm_daniel. The female lead uses af_nova.
+Timing for the existing male lead uses am_puck. Dispatch uses af_river.
+The patrol voice bank uses af_aoede, bf_alice, af_sarah, am_adam,
+am_eric and bm_lewis. Radio performances use the officers' voices
+with an original scanner effect. The driver's belch comes from
+Gas City's synthesized raspberries.wav sound bank.
+
+Gas Dash reunites am_michael and af_heart in the commentary booth.
+The Fart Club challengers use am_fenrir, af_sky and am_santa.
+
+Kokoro-82M
+https://huggingface.co/hexgrad/Kokoro-82M
+https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0
+Apache License 2.0
+https://www.apache.org/licenses/LICENSE-2.0

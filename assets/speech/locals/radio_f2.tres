@@ -1,0 +1,10 @@
+[gd_resource type="Resource" format=3]
+
+[resource]
+metadata/cues = {
+"0219c5dce572": "----nnAAAAnnsseen-se--ssnIIIvvvrr--nnAAAAAAAAAAnnnnnn------iii-nsAAssn--nnuIIIIIInnnnnnnnnn-",
+"37cc92d7fe86": "----iis-in--nnUUU--nIIIIiiinnnn--ne---uun-iin--voor----AAAAiissiinneen--nUUUUUnnnniiiiiiiiiii-",
+"4f87b14ea778": "---nniiisss--AAAAAAnns------aaiiv--nOOOOOssn-se--nnAAAAAAAArrrrrrrr------aai-nan--ssnIIInn--nnIIIIiissnn--iiinnnnnnnnn-",
+"78354bedeee0": "-----aaii--nIIIIn-a--nUUU--nnAAAAA--iinn--vIIInnnnnnnrrrrrrrrr------ann-a--nUUU--nnAAAAA---iiinnnnnnnnnn-",
+"ffdd6bca4be0": "---sssaan--nnaaan--sruu---nnUUU--IIIIrr--vIIInnnnnnnrrrrsssss--ann-a--eeessnnAAAAAAAAAssssssssss-"
+}

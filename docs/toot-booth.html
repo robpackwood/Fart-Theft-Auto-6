@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Gas City • Toot Booth</title>
+<style>
+:root{--ink:#101629;--paper:#fff5d9;--fruit:#ff7045;--mint:#4ce8cc;--lime:#d1f85d;--edge:#314060;--muted:#a6b8d0;--title:Impact,"Arial Black",Haettenschweiler,system-ui,sans-serif;font:16px/1.4 "Segoe UI",system-ui,sans-serif;background:#0a0b17;color:var(--paper)}
+*{box-sizing:border-box}
+body{min-height:100vh;margin:0;padding:4vh 12px;display:grid;align-content:center;justify-items:center;background:radial-gradient(circle at 15% 0,#23294e6e,transparent 57%),repeating-linear-gradient(138deg,#24274133 0 1px,transparent 1px 9px),#0a0b17}
+main,footer{width:min(1064px,97vw)}
+main{background:linear-gradient(150deg,#1d2d49,#162039 48%,#141c32);padding:clamp(14px,2vw,30px);border:1px solid #465874;border-bottom:7px solid #0a1020;box-shadow:0 32px 80px #07071090;border-radius:20px}
+header,.row,.action,.now{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+header{padding:2px 3px 19px}
+.brand{font-weight:900;font-style:italic;font-size:13px;letter-spacing:.14em;color:var(--mint);display:flex;align-items:center;gap:10px}
+.brand:before{content:"";width:43px;height:14px;display:block;background:repeating-linear-gradient(90deg,var(--mint) 0 8px,transparent 8px 13px);transform:skew(-18deg)}
+h1{margin:6px 0 1px;font:900 clamp(35px,5.2vw,62px)/1 var(--title);text-transform:uppercase;letter-spacing:-.028em;transform:skewX(-7deg)}
+h2{margin:0;font:900 21px/1.3 var(--title);text-transform:uppercase}
+header p{margin:6px 0 0;color:#c6d3e6;font-size:14px}
+.now{border:1px solid #334564;box-shadow:inset 0 4px 14px #04081880;background-color:#091527;background-image:radial-gradient(#5effd011 1px,transparent 1px);background-size:5px 5px;border-radius:10px;min-width:33%;padding:12px 18px;color:var(--mint)}
+small{font-weight:700;font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+#readout{display:block;font:italic 900 clamp(18px,2.7vw,29px)/1.25 var(--title);color:var(--paper);min-width:190px}
+#eq{display:flex;gap:3px;height:40px;align-items:end}
+#eq b{display:block;width:6px;min-height:3px;background:var(--mint);border-radius:1px}
+button{font:inherit;font-size:14px;font-weight:750;color:var(--paper);background:#2c3e5b;min-height:43px;border:1px solid #3e5171;border-radius:8px;cursor:pointer;touch-action:manipulation;box-shadow:0 3px #0b1226;transition:background .08s ease-out,transform .1s ease-out}
+button:focus-visible{outline:3px solid var(--paper);outline-offset:3px}
+button:hover:not(:disabled){filter:brightness(1.12)}
+button:active:not(:disabled){transform:translateY(2px);box-shadow:none}
+button:disabled{opacity:.52;cursor:default}
+nav,#pads,#sequence,.action{display:grid;gap:12px;grid-template-columns:repeat(4,minmax(0,1fr))}
+nav{margin:0 0 16px}
+nav button{text-transform:uppercase;border:0;background:#0e172b;font-size:14px;color:#bfcee0;letter-spacing:.04em}
+nav [aria-pressed=true]{color:var(--ink);background:var(--tone)}
+#pads{grid-template-columns:repeat(5,minmax(0,1fr));gap:16px 12px}
+.pad{position:relative;min-height:116px;border-radius:10px;padding:9px 14px 12px;background:linear-gradient(#ffffff28,transparent),var(--tone);color:var(--ink);border:0;box-shadow:0 5px color-mix(in srgb,var(--tone),black 42%),0 7px 5px #040918de,inset 0 2px #ffffff5c}
+.pad small{font:700 13px monospace;display:flex;justify-content:space-between;color:#111c35c0}
+.pad strong{display:block;font:900 clamp(16px,2.1vw,23px)/1.25 var(--title);margin:5px 0 11px}
+.pad svg{height:24px;display:block;width:100%}
+.pad[aria-pressed=true]{background-color:var(--paper)}
+button.fired,.pad.fired{background-color:var(--lime);color:var(--ink);transform:translateY(3px);box-shadow:0 1px #203328}
+section{padding:24px 0 0}
+#message{font-weight:600;color:var(--mint);font-size:14px}
+#sequence{grid-template-columns:repeat(8,minmax(0,1fr));gap:8px;margin:13px 0 16px}
+#sequence button{font-size:12px;min-height:56px;overflow-wrap:anywhere;line-height:1.16;background:#0d162b;border-color:transparent;padding:5px}
+#sequence small{display:block;font:11px/1.3 monospace;color:var(--muted);margin-bottom:3px}
+#sequence .loaded{background:#314562}
+#sequence .next{border:2px solid #ff94be;color:#ff94be}
+#sequence .beat{background:var(--lime);color:var(--ink)}
+#sequence .beat small{color:#222}
+.action{grid-template-columns:1.3fr 1fr 1fr 1.2fr 1fr 1.45fr;align-items:stretch;gap:10px}
+.action button{min-height:48px}
+#run{background:#ffca50;color:var(--ink)}
+#run[aria-pressed=true]{background:var(--lime)}
+#build[aria-pressed=true]{background:#ff92b0;color:var(--ink)}
+#download{color:var(--ink);background:var(--mint)}
+footer{padding:15px 4px 0;color:var(--muted);font-size:13px}
+.hint{font-variant-numeric:tabular-nums}
+@media(max-width:830px){
+ body{padding:12px 4px}header{gap:12px}.now{min-width:280px;padding:8px 13px}#pads,nav{gap:11px 7px}
+ .pad{padding:8px 5px;min-height:98px}.pad small{font-size:11px}.pad strong{font-size:16px}.pad svg{height:18px}
+ #sequence{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}.action{grid-template-columns:repeat(3,1fr)}
+ nav button{letter-spacing:0;font-size:12px}
+}
+@media(max-width:660px){
+ .now{width:100%;min-width:0}#readout{font-size:21px}
+ #pads{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .pad{min-height:68px;padding:4px 8px 7px}.pad strong{font-size:17px;margin:0 0 5px}.pad svg{height:12px}
+ nav button{font-size:11px;padding:3px;line-height:1.2}header p{font-size:13px}.hint{display:none}.action button{font-size:12px}
+ footer{padding:12px}#message{font-size:12px}.row{gap:5px}#sequence button{min-height:49px}#eq b{width:3px}
+}
+@media(prefers-reduced-motion:reduce){button{transition:none}}
+</style>
+<main>
+<header>
+<div><div class="brand">GAS CITY</div><h1>Toot Booth</h1><p>Forty farts. Eight beats. No formal training required.</p></div>
+<div class="now"><div><small id="active">Pad 01 · The Apology</small><strong id="readout">PFFFRRT!</strong></div><div id="eq" aria-hidden="true"></div></div>
+</header>
+<nav aria-label="Sound banks" id="banks"></nav>
+<div id="pads" role="group" aria-label="Sound pads"></div>
+<section>
+<div class="row"><h2>Your loop</h2><span role="status" id="message">Try the pads, or choose Build loop to make a beat.</span></div>
+<div id="sequence" role="group" aria-label="Loop steps"></div>
+<div class="action">
+<button id="build" aria-pressed="false">Build loop</button><button id="run" aria-pressed="false">Play</button>
+<button id="tempo">120 BPM</button><button id="riff">Surprise me</button><button id="undo">Undo</button>
+<button id="download">Save WAV</button>
+</div>
+</section>
+</main>
+<footer class="row"><span class="hint">1–0 &nbsp; Pads &nbsp; • &nbsp; Q / E &nbsp; Bank &nbsp; • &nbsp; R &nbsp; Build &nbsp; • &nbsp; P &nbsp; Play &nbsp; • &nbsp; Backspace &nbsp; Undo &nbsp; • &nbsp; Esc &nbsp; Stop</span><span>Built by Asstra</span></footer>
+<script>const sounds=__SOUNDS__,pcm=__AUDIO__</script>
+<script>__PLAYER__</script>
+</html>

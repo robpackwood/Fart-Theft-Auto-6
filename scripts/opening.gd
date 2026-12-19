@@ -1,0 +1,114 @@
+extends "res://scripts/title_backdrop.gd"
+
+# Start the broadcast before the city's heavy materials are ready. Load
+# independent maps in parallel and keep the script graph on the main thread.
+const ROOT:="res://assets/"
+const GAME:="res://main.tscn"
+const BULLETINS:=[
+	["HIGH WIND ADVISORY","If you left a fart on the Brown Line, please collect it.\nWe’ve had the doors open for twenty minutes."],
+	["BREAKING WIND","The chili cook-off is tied. First one to break wind wins.\nWe’re going live to our rear correspondent."],
+	["TRAFFIC REPORT","Delays outside Silent But Deli. Somebody cut the cheese\nand the entire intersection is backing up."],
+	["LOCAL FORECAST","A warm front is moving in from the rear.\nExpect scattered toots with a chance of thunder."]
+]
+const LOOSE:=["asphalt_07_Diffuse.jpg","asphalt_07_nor_gl.jpg","brick_wall_001_Diffuse.jpg","brick_wall_001_nor_gl.jpg","concrete_tile_facade_Diffuse.jpg","concrete_tile_facade_nor_gl.jpg"]
+const OPTIONAL:=["asphalt_03_arm.jpg","sand_01_arm.jpg","sand_01_height.jpg"]
+var queue:Array[String]=[]
+var inflight:Array[String]=[]
+var ready_maps:Array[Resource]=[]
+var limit:=clampi(OS.get_processor_count()/3,2,4)
+var total:=0
+var materials:=0
+var elapsed:=.0
+const Meter:=preload("res://scripts/street_warmup.gd")
+var meter:Meter
+var headline:Label
+var bulletin:Label
+var bulletin_id:=-1
+var first:=0
+var finishing:=false
+
+func _ready()->void:
+	set_process(false)
+	if DisplayServer.get_name()=="headless" or OS.get_cmdline_user_args().has("--skip-warmup"):
+		get_tree().change_scene_to_file.call_deferred(GAME)
+		return
+	backdrop()
+	scene.texture=load(VIEWS[0])
+	next.hide()
+	meter=Meter.new()
+	add_child(meter)
+	meter.build_meter()
+	frame_title()
+	meter.caption.text="TUNING IN"
+	meter.count.text="FM"
+	meter.strip.scale.x=.01
+	first=Time.get_ticks_usec()%BULLETINS.size()
+	var slug:=T.label(self,"97.3    /    THE DRAFT",Rect2(65,527,505,29),19,T.MINT,T.BOLD)
+	Press.outline(slug,3,Color("081121b2"))
+	headline=T.label(self,"",Rect2(61,545,478,77),59,T.PAPER,T.HEAD)
+	Press.outline(headline,5,Color("070917b2"))
+	bulletin=T.label(self,"",Rect2(580,544,622,77),22,T.PAPER,T.BODY)
+	Press.outline(bulletin,4,Color("071023b2"))
+	_air(.0)
+	await RenderingServer.frame_post_draw
+	for file:String in LOOSE:queue.append(ROOT+file)
+	for dir:String in ["materials/","portraits/"]:
+		if dir=="portraits/":materials=queue.size()
+		var paths:=ResourceLoader.list_directory(ROOT+dir)
+		paths.sort()
+		for file:String in paths:
+			if file.get_extension() in ["jpg","hdr","png","res"] and file not in OPTIONAL:queue.append(ROOT+dir+file)
+	total=queue.size()
+	set_process(true)
+
+func _air(dt:float)->void:
+	elapsed+=dt
+	expose(scene,0,-DISSOLVE*exp(-elapsed*.8),elapsed,1.)
+	shine.set_shader_parameter("sweep",fposmod(elapsed+.12,7.7)*1.24-.57)
+	var id:=(first+floori(elapsed/6.75))%BULLETINS.size()
+	if id!=bulletin_id:
+		bulletin_id=id
+		headline.text=BULLETINS[id][0]
+		bulletin.text=BULLETINS[id][1]
+		T.fit(headline,59,470.)
+	var opacity:=smoothstep(.0,.26,fposmod(elapsed,6.75))*(1.-smoothstep(6.47,6.75,fposmod(elapsed,6.75)))
+	headline.modulate.a=opacity
+	bulletin.modulate.a=opacity
+
+func _process(dt:float)->void:
+	_air(dt)
+	if finishing:return
+	for i in range(inflight.size()-1,-1,-1):
+		var path:=inflight[i]
+		if ResourceLoader.load_threaded_get_status(path)==ResourceLoader.THREAD_LOAD_IN_PROGRESS:continue
+		ready_maps.append(ResourceLoader.load_threaded_get(path))
+		inflight.remove_at(i)
+	while inflight.size()<limit and not queue.is_empty():
+		var path:String=queue.pop_front()
+		if ResourceLoader.load_threaded_request(path)==OK:inflight.append(path)
+	var loaded:=total-queue.size()-inflight.size()
+	# The second half of the queue is small portrait resources.
+	var surfaces:=minf(1.,float(loaded)/maxi(1,materials))
+	var progress:=.86*surfaces+.14*float(loaded)/maxi(1,total)
+	meter.percent(.6*progress)
+	meter.caption.text="LOADING THE ISLAND" if loaded<materials else "WAKING THE NEIGHBORS"
+	if not queue.is_empty() or not inflight.is_empty():return
+	finishing=true
+	meter.caption.text="BUILDING GAS CITY"
+	meter.percent(.6)
+	await RenderingServer.frame_post_draw
+	if not is_inside_tree():return
+	var world:=load(GAME) as PackedScene
+	ready_maps.clear()
+	get_tree().set_meta("opening_shot",scene.texture)
+	if not world or get_tree().change_scene_to_packed(world)!=OK:
+		meter.caption.text="COULD NOT LOAD GAS CITY"
+		meter.count.text="!"
+		push_error("Could not open "+GAME)
+
+func _position_meter(margin:Vector2)->void:
+	meter.offset=margin
+
+func _exit_tree()->void:
+	restore_frame()
+	for path:String in inflight:ResourceLoader.load_threaded_get(path)

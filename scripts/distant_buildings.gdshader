@@ -1,0 +1,529 @@
+shader_type spatial;
+#include "res://scripts/palette.gdshaderinc"
+#include "res://scripts/island_rays.gdshaderinc"
+#include "res://scripts/surface_grain.gdshaderinc"
+
+#include "res://scripts/interior.gdshaderinc"
+#include "res://scripts/after_hours.gdshaderinc"
+#include "res://scripts/facade_lighting.gdshaderinc"
+varying flat float floor_offset;
+
+uniform vec4 haze : source_color = vec4(0.52, 0.56, 0.62, 1.0);
+uniform vec4 horizon : source_color = vec4(0.89, 0.73, 0.62, 1.0);
+uniform bool night;
+uniform bool wet;
+#include "res://scripts/facade_scan.gdshaderinc"
+uniform vec4 cladding_colors[16];
+uniform vec4 glazing_colors[16];
+uniform vec4 trim_colors[16];
+varying flat vec3 cladding;
+varying flat vec3 coating;
+varying flat vec3 reveal_color;
+varying vec3 world;
+varying vec3 face;
+varying vec3 local;
+varying flat vec3 mass;
+varying flat vec4 skin;
+varying flat vec2 origin;
+
+void vertex() {
+	world = (MODEL_MATRIX * vec4(VERTEX,1.0)).xyz;
+	face = normalize(MODEL_NORMAL_MATRIX * NORMAL);
+	origin = MODEL_MATRIX[3].xz;
+	skin = INSTANCE_CUSTOM;
+	floor_offset = round((1.-COLOR.a)*64.);
+	int finish_id = clamp(int(round(skin.a*15.0)),0,15);
+	cladding = cladding_colors[finish_id].rgb;
+	coating = glazing_colors[finish_id].rgb;
+	reveal_color = trim_colors[finish_id].rgb;
+	mass = vec3(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[1].xyz), length(MODEL_MATRIX[2].xyz));
+	local = VERTEX * mass;
+}
+
+float line(float p, float width, float aa) {
+	return 1.0-smoothstep(width-0.45*aa,width+0.55*aa,abs(p));
+}
+
+void fragment() {
+	float range_m = distance(world,CAMERA_POSITION_WORLD);
+	float close_up = 1.0 - smoothstep(98.0,268.0,range_m);
+	float structure = 1.0 - smoothstep(390.0,987.0,range_m);
+	bool warehouse = skin.r < 0.25;
+	bool office = skin.r > 0.75;
+	bool side = abs(face.x) > 0.5;
+	float along = side ? local.z : local.x;
+	float width = side ? mass.z : mass.x;
+	// Keep the same arrangement of bays and trim through a stepped tower,
+	// even when the upper plate has a different centre and width.
+	float style = room_lottery(floor(skin.gb*791.0));
+	float design = fract(13.7*skin.g+7.15*skin.b);
+	float pattern_id = floor(fract(skin.b*17.32+skin.g*6.13)*8.0);
+	float ribbon = step(0.67,design);
+	float pier = 1.0-step(0.27,design);
+	// Whole bays from corner to corner. Full floors line up with physical
+	// balcony slabs and the projecting entrance canopy on each parcel.
+	float pitch = warehouse ? mix(2.61,3.39,style) : (office ? mix(1.58,2.61,style) : mix(2.11,2.78,style));
+	float bays = max(2.0,round(width/pitch));
+	vec2 grid = vec2((along/width+0.5)*bays, (local.y+mass.y*0.5-0.10)/3.08);
+	vec2 cell = fract(grid);
+	vec2 pane = abs(cell-0.5);
+	vec2 aa = clamp(fwidth(grid),vec2(0.003),vec2(0.31));
+	vec2 aperture = warehouse ? vec2(0.359,0.247) : (office ? vec2(0.443,0.413) : vec2(0.296,0.294));
+	// Narrow sash windows on stucco apartments, continuous curtain
+	// walls or deep piers on offices, clerestories on older warehouses.
+	if (office) {
+		aperture -= vec2(0.083,0.089)*step(style,0.36);
+	} else if (warehouse) {
+		aperture.y += 0.089*(skin.b-0.5);
+	} else {
+		aperture += vec2(0.068,-0.044)*(style*2.0-1.0);
+	}
+	if (office) {
+		aperture = mix(aperture,vec2(0.486,0.32),ribbon);
+		aperture = mix(aperture,vec2(0.319,0.465),pier);
+	} else if (warehouse) {
+		aperture = mix(aperture,vec2(0.464,0.286),ribbon);
+		aperture = mix(aperture,vec2(0.293,0.355),pier);
+		// Brick arch courses above the taller mill windows.
+		float curve = min(1.0,pane.x/aperture.x);
+		aperture.y -= pier*step(0.5,cell.y)*0.128*curve*curve;
+	}
+	// Tall paired window bays on the older buildings. On glass towers
+	// alternate curtain walls, ribbon windows, fins and diagonal bracing.
+	if (office && pattern_id<2.0) {
+		aperture=vec2(0.478,0.445);
+	} else if (pattern_id>5.5 && !warehouse) {
+		aperture.x=mix(aperture.x,0.426,0.6);
+		aperture.y=0.384;
+	}
+	float wall = 1.0-abs(face.y);
+	float glazing = line(pane.x,aperture.x,aa.x)*line(pane.y,aperture.y,aa.y)*wall;
+	float suite = room_lottery(floor(grid) + floor(origin*0.71)+face.xz*7.0);
+	float floor_seed = room_lottery(vec2(floor(grid.y),style*39.0)+face.xz*3.7);
+	float warm = step(office ? 0.71 : 0.39,suite);
+	float on = step(office ? 0.68 : 0.51, mix(suite,floor_seed,office?0.55:0.11));
+	float upper = smoothstep(0.0,42.0,world.y);
+	vec3 stone = art_color(cladding);
+	float bronze = smoothstep(0.08,0.42,coating.r-coating.b);
+	stone *= (0.89+0.16*upper+0.08*style) * (wet ? 0.86 : 1.0);
+	vec3 tint_light = mix(vec3(0.7,0.85,0.98),vec3(1.0,0.74,0.43),warm);
+	float lamp_power=on;
+	if (night) {
+		lamp_power=suite_power(floor(grid.x),suite,floor_seed,style,office);
+		tint_light=suite_lamps(suite,floor_seed,style,office);
+		on=smoothstep(.0,.37,lamp_power);
+	}
+	float powered = on*(night?1.0:(office?0.65:0.32));
+	float blind = smoothstep(0.31,0.82,suite)*step(0.62,cell.y);
+	// The reflection follows the eye and the sky even outside the traced
+	// area. A slight deviation per pane breaks up reflected verticals.
+	vec3 ray = normalize(world-CAMERA_POSITION_WORLD);
+	// Thin glass bows between its spacers. Reflections shift by panel
+	// even on the sky fallback and independently from window interiors.
+	vec2 bow = (cell-.5)*(.011+.014*suite) + vec2(suite-.5,floor_seed-.5)*.013;
+	vec3 bow_world = side ? vec3(0.,bow.y,bow.x) : vec3(bow,0.);
+	vec3 bounce = reflect(ray, normalize(face + bow_world*wall*structure));
+	float elevation=clamp(bounce.y+.046*(suite-.5),0.0,1.0);
+	vec3 reflected=mix(horizon.rgb,haze.rgb,smoothstep(.03,.84,elevation));
+	reflected*=.73+upper*.27;
+	float sun_glint=pow(max(0.0,dot(bounce,gas_sun.xyz)),175.0);
+	float window_facing=dot(face,gas_sun.xyz);
+	vec3 room = art_color(mix(vec3(0.069,0.11,0.15),vec3(0.38,0.32,0.29),suite));
+	float occlusion = 0.0;
+	float framing = 0.0;
+	float lintel = 0.0;
+	float grit = 0.0;
+	float interior = 0.0;
+	float recess = 1.0;
+	float edging = 0.0;
+	float division = warehouse ? 1.0 : step(0.31,style);
+	float weather = 0.0;
+	vec3 minerals = vec3(1.);
+	vec3 scan = vec3(0.);
+	vec2 normal_xy = vec2(0.);
+	float lime = 0.;
+	float drip = 0.;
+	float wear = 0.;
+	float seal = 0.;
+	float edge_light = 0.;
+	float joints_shadow = 0.;
+	float grime = 0.;
+	float casing = 0.;
+	float block_depth = 0.;
+	float cut_grain = 0.;
+	// Use the same world origin on stepped floors. All four elevations
+	// have right-handed tangents and the V axis of the photos points down.
+	vec3 axis = wall>.5 ? vec3(face.z,0.,-face.x) : vec3(1.,0.,0.);
+	vec3 up_axis = cross(face,axis);
+	vec2 p = vec2(dot(world,axis),-dot(world,up_axis)) + skin.gb*5.7;
+	vec2 dp_x = dFdx(p);
+	vec2 dp_y = dFdy(p);
+	float px = max(.0015,max(length(dp_x),length(dp_y)));
+	if (range_m < 268.0) {
+		// Factory brick, fired clay, honed tiles, poured panels and
+		// stucco. A given lot keeps the same scan through every setback.
+		int finish = warehouse ? int(skin.g > .55) :
+			(office ? (skin.b < .48 ? 3 : 2) : (skin.g < .32 ? 2 : 4));
+		if (wall < .5) {finish=3;}
+		vec2 projected = vec2(-dot(ray,axis),dot(ray,up_axis))/max(.31,-dot(face,ray));
+		minerals = facade_material(finish,p,dp_x,dp_y,projected,scan,normal_xy);
+		grit = dot(minerals,vec3(.28,.53,.19))-1.;
+		if (finish < 2) {
+			// Lime mortar is less saturated than the surrounding kiln
+			// fired surface. Let worn joints and chipped bricks catch light.
+			lime = smoothstep(.045,.41,minerals.b-minerals.r-scan.z*.40)*close_up;
+			minerals = mix(vec3(1.+grit),minerals,.71);
+		} else {
+			minerals = vec3(1.+grit*(finish==4 ? 1.61 : 1.32));
+		}
+		float rain_shadow = mineral_field(p*vec2(.59,.17)+skin.gb*3.1);
+		float mottling = mineral_field(p*vec2(.24,.37)-skin.bg*8.9);
+		wear = close_up*(mottling*.62+rain_shadow*.38-.50);
+		minerals = mix(vec3(1.),clamp(minerals,vec3(.27),vec3(1.91)),close_up);
+		minerals *= 1.+scan.x*.65+wear*(office?.21:.38);
+		vec2 reveal = pane-aperture;
+		float edge = max(reveal.x,reveal.y);
+		float fine = close_up * (1.0-smoothstep(0.055,0.22,aa.y))*wall;
+		float width_aa = max(aa.x,aa.y);
+		framing = line(edge,0.024,width_aa)*fine;
+		framing = max(framing,line(pane.x,0.011,aa.x)*glazing*fine*division);
+		float bar = line(cell.y-(office?0.715:0.604),0.010,aa.y);
+		if (warehouse) {
+			bar += line(pane.x-0.18,0.009,aa.x)+line(cell.y-0.41,0.009,aa.y);
+		}
+		framing = max(framing,min(1.0,bar)*glazing*fine);
+		lintel = line(pane.y-aperture.y-0.037,0.019,aa.y)*line(pane.x,aperture.x+0.052,aa.x)*fine;
+		float ledge = line(pane.x,aperture.x+0.064,aa.x)*(1.0-smoothstep(0.018,0.108,abs(0.44-aperture.y-cell.y)));
+		float border = 1.0-smoothstep(0.01,0.13,abs(edge));
+		float eaves = 1.0-smoothstep(0.08,0.65,0.5*mass.y-local.y);
+		float joints = line(0.5-pane.x,0.009,aa.x)+line(0.5-pane.y,0.011,aa.y);
+		occlusion = (0.29*border+0.39*ledge+eaves*0.52+(office ? joints*0.39 : 0.0))*fine;
+		float stain = smoothstep(0.62,0.98,mineral_field(p*vec2(2.35,0.25)));
+		weather = stain*fine;
+		if (range_m<70.0) {
+			float strip = mineral_field(p*vec2(9.3,0.79));
+			float weep = line(reveal.x,0.036,aa.x+0.028);
+			float below = 1.0-smoothstep(0.0,0.12+0.28*suite,0.5-aperture.y-cell.y);
+			float near_fade = wall*(1.0-smoothstep(.012,.078,px));
+			float deposit = mineral_field(p*vec2(19.5,1.82));
+			float sill_run = below*step(cell.y,0.5-aperture.y)*weep;
+			drip = near_fade*(.21+.79*deposit)*min(1.,sill_run+.61*eaves+.39*stain);
+			// Surface deposits gather against the gasket and wash down in
+			// vertical threads. Keep the center of each pane mostly clear.
+			float edge_dust = 1.-smoothstep(.02,.17,-edge);
+			grime = near_fade*(.43*edge_dust+.27*(1.-cell.y)+.40*stain)*deposit;
+			if (wet) {
+				float bead = smoothstep(.57,.88,mineral_field(p*vec2(54.,5.3)))*near_fade;
+				grime += bead*.26;
+				bounce = normalize(bounce + axis*(bead-.17*near_fade)*.013);
+			}
+			if (finish==3) {
+				// Casting holes in precast panels, centered on each joint.
+				vec2 hole = abs(pane-vec2(.44,.432))*vec2(width/bays,3.08);
+				float ring = length(hole);
+				float tie = line(ring,.018,px);
+				joints_shadow = near_fade*(.59*tie-.13*line(ring-.024,.003,px));
+			}
+			weather += (1.0-smoothstep(31.0,70.0,range_m))*wall *
+				strip*(weep*below*step(cell.y,0.5-aperture.y)+border*0.21+eaves*0.93);
+			// Raised seams and restrained highlights on folded metal panels.
+			if (office) {
+				float fluting = line(fract(grid.x*12.0)-0.5,0.19,aa.x*12.0);
+				float panel = room_lottery(floor(grid)+origin);
+				stone *= 1.0+wall*(0.22*(panel-0.5)+0.19*(fluting-0.5)*(1.0-smoothstep(0.011,0.045,aa.x)));
+			}
+		}
+		stone *= 1.0-weather*.22;
+		// Use metres for the recess, then normalise to one unit room.
+		// The ray projected on the wall points up when seen from below.
+		vec2 depth = vec2(side?ray.z:ray.x,ray.y)/max(0.18,abs(dot(face,ray)));
+		vec2 across = depth/vec2(width/bays,3.08);
+		vec2 deep = cell+across*(office?0.062:0.147);
+		vec2 reveal_edge = abs(deep-0.5)-aperture;
+		if (warehouse && pier>.5 && cell.y>.5) {
+			float top = min(1.,abs(deep.x-.5)/aperture.x);
+			float base_curve = min(1.,pane.x/aperture.x);
+			reveal_edge.y += .128*(top*top-base_curve*base_curve);
+		}
+		// Recess returns have their own color, depth cue and shadow.
+		vec2 bay_size = vec2(width/bays,3.08);
+		vec2 inside = -reveal_edge*bay_size;
+		float lip = min(inside.x,inside.y);
+		float inset_wall = 1.-smoothstep(.028-px*.52,.028+px*.52,lip);
+		casing = inset_wall*fine*glazing;
+		seal = line(lip-.044,.009,px)*fine*glazing;
+		edge_light = line(lip-.060,.004,px)*fine*glazing;
+		recess = 1.-fine*(.15+.21*(1.-max(0.,window_facing)))*(1.-smoothstep(.03,.25,lip));
+		edging = line(edge+0.019,0.005,width_aa)*fine;
+		float below_sill = line(pane.x,aperture.x+.063,aa.x)*step(cell.y,.5);
+		float sill_depth = (0.5-aperture.y-.053-cell.y)*3.08;
+		float sill_shadow = exp(-max(sill_depth,0.)*9.)*smoothstep(-px,px,sill_depth);
+		occlusion+=below_sill*sill_shadow*.43*fine;
+		// Individually cut radial stones around arch windows. The angular
+		// courses terminate where the arch meets the straight vertical jambs.
+		if (warehouse && pier>.5) {
+			// A continuous dressed-stone jamb joins the radial arch at its
+			// spring line. Sills have a separate quarter-round drip edge.
+			float lip_x = (pane.x-aperture.x)*bay_size.x;
+			float jamb_y = (cell.y-.50)*3.08;
+			float spring = (.355-.128)*3.08;
+			float jamb = line(lip_x-.123,.077,px)*fine*
+				(1.-smoothstep(spring+.058-px,spring+.058+px,jamb_y))*smoothstep(-1.21-px,-1.21+px,jamb_y);
+			float cap_mould = line(jamb_y-spring-.024,.045,px)*line(lip_x-.11,.132,px)*fine;
+			float blocks = line(fract((jamb_y-spring+.046)*2.20+.5)-.5,.012,px*2.2);
+			float voussoir = atan((cell.x-.5)*bay_size.x,.89+(cell.y-.75)*3.08);
+			float wedge = voussoir*10.4+.5;
+			float joint = line(fract(wedge)-.5,.041,px*9.);
+			// Continue the arch down beyond the glass to meet the capital.
+			float arch_distance = (pane.y-aperture.y)*3.08+max(0.,lip_x)*.84;
+			float bed = line(arch_distance-.143,.088,px)*line(pane.x,aperture.x+.20/bay_size.x,aa.x)*step(.5,cell.y)*fine;
+			bed *= 1.-smoothstep(.18-px,.20+px,lip_x);
+			float sill = line(sill_depth+.026,.086,px)*line(pane.x,aperture.x+.081,aa.x)*step(cell.y,.5)*fine;
+			lintel = max(max(jamb,bed),max(cap_mould,sill));
+			block_depth = bed*(.16*(room_lottery(vec2(floor(wedge),floor_seed))-.5)-joint*.42);
+			block_depth += cap_mould*.13-jamb*(.13+.33*blocks+.22*line(lip_x-.09,.007,px));
+			block_depth += sill*(.11-.32*line(sill_depth-.033,.008,px));
+		}
+		if (lintel>.01 || framing>.01) {
+			// Cut limestone and painted steel must not inherit brick joints.
+			cut_grain = mineral_field(p*vec2(48.,58.))-.5;
+			cut_grain *= 1.-smoothstep(.005,.034,px);
+		}
+		if (glazing>0.01 && range_m<182.0 && width_aa<.139) {
+			interior = (1.0-smoothstep(92.0,182.0,range_m))*(1.0-smoothstep(0.051,0.139,width_aa));
+			vec3 furniture = suite_interior(deep,across*(office?3.15:2.32),suite,floor_seed,
+				tint_light,office,powered,width_aa);
+			vec2 shade_uv = (deep+across*0.072-0.5)/(2.0*aperture)+0.5;
+			float coverage;
+			furniture = window_shades(furniture,shade_uv,suite,floor_seed,width_aa,
+				office,tint_light,powered,coverage);
+			blind = mix(blind,coverage,interior);
+			room = mix(room,art_color(furniture),interior);
+		}
+		if (gas_rt && glazing > 0.1 && range_m < 126.0) {
+			vec3 image = trace_city(world+bounce*0.10,bounce,0.065+weather*0.13+grime*.16);
+			reflected = mix(reflected,image,0.91*(1.0-smoothstep(75.0,126.0,range_m)));
+		}
+	}
+	// Keep the large structural detail beyond the range of the interior
+	// parallax pass. Reflect a band of neighboring roofs and vary the angle
+	// and transmittance of the glass between rows of panes.
+	float skin_fade = wall*structure;
+	float vertical = line(0.5-pane.x,(office ? 0.050 : 0.026)+pier*0.053,aa.x);
+	float course = line(cell.y-0.085,0.045,aa.y);
+	float inset = line(pane.x,0.018,aa.x);
+	float rib = line(pane.y-aperture.y,0.026,aa.y);
+	float cap = 1.0-smoothstep(0.18,0.58,mass.y*0.5-local.y);
+	float shade = 1.0-smoothstep(0.0,0.19,abs(cell.y-0.18));
+	float band = smoothstep(0.25,0.39,style)*(1.0-smoothstep(0.41,0.59,style));
+	vec3 bracing = art_color(mix(cladding,vec3(.09,.135,.19),.54));
+	// Deep piers enclose paired bays. Horizontal ribbon buildings have
+	// contrasting spandrel bands and continuous narrow glazed strips.
+	float ledge_band = line(cell.y-0.107,0.053,aa.y);
+	float shaft = line(0.5-pane.x,0.156,aa.x);
+	float stripe = line(0.5-pane.x,0.043,aa.x);
+	float return_side = step(0.91,abs(along)*2.0/width);
+	vec3 pier_paint = art_color(mix(reveal_color,cladding,.2));
+	float reveal_aa = max(.001,aa.x);
+	float shaft_lip = line((.5-pane.x)-.143,.013,reveal_aa);
+	float pier_joint = line(cell.y-.153,.004,aa.y);
+	float carving = pier*skin_fade*shaft;
+	float tangent_sun = (side ? gas_sun.z : gas_sun.x)*sign(cell.x-.5);
+	pier_paint *= 1.+.22*shaft_lip*tangent_sun-.29*pier_joint+.12*stripe;
+	stone = mix(stone,pier_paint,carving*(warehouse?.27:.57));
+	stone *= 1.-pier*skin_fade*line((.5-pane.x)-.164,.009,aa.x)*.27;
+	stone = mix(stone,bracing,ribbon*skin_fade*ledge_band*0.69);
+	stone *= 1.0-skin_fade*(0.27*return_side+0.24*line(cell.y-0.041,0.021,aa.y));
+	stone *= 1.0-skin_fade*(0.18*shade+0.21*course+0.09*vertical+0.095*floor_seed);
+	stone = mix(stone,bracing,skin_fade*clamp(cap*0.91+vertical*(office?0.69:0.43)+band*course*0.8,0.0,1.0));
+	framing = max(framing,glazing*skin_fade*min(0.95,0.72*inset*division+0.67*rib));
+	float along_ray=side?bounce.z:bounce.x;
+	float reflected_bay=along+along_ray*24.0/max(0.48,abs(dot(face,bounce)));
+	float silhouette=room_lottery(vec2(floor(reflected_bay/9.7),origin.x+origin.y));
+	float skyline=smoothstep(.13,.55,upper+.5*bounce.y-.38*silhouette+.08*floor_seed);
+	float shade_in_glass=mix(.26+.26*suite,1.04+.12*suite,skyline);
+	float far_glass=smoothstep(90.0,181.0,range_m);
+	reflected *= mix(1.0,shade_in_glass,far_glass);
+	float beam=smoothstep(.12,.91,window_facing);
+	reflected*=1.0+far_glass*(.24*beam+.16*floor_seed);
+	// Preserve a neutral grazing highlight over the tinted coatings.
+	float grazing=pow(1.0-clamp(dot(NORMAL,VIEW),0.0,1.0),3.0);
+	vec3 filter_color=art_color(mix(vec3(1.0),coating,office?.78:.54));
+	reflected*=mix(filter_color,vec3(1.0),.45*grazing);
+	reflected+=art_color(vec3(1.,.87,.67))*sun_glint*gas_sun.w*1.35;
+	vec3 lamp_tone = art_color(tint_light);
+	float mirror = min(0.956,(office ? 0.68 : 0.407)+0.53*grazing-0.17*blind);
+	vec3 glass = mix(room,reflected,mirror);
+	if (night) {
+		float direct=clamp(lamp_power,0.,1.);
+		// Keep readable interior silhouettes after the ray/box pass fades.
+		float shift=mix(.29,.68,fract(8.5*suite));
+		float curtain=line(cell.x-shift,.103+.11*floor_seed,aa.x)*step(.62,fract(suite*11.8));
+		float parapet=1.-smoothstep(.14,.39+.15*shift,cell.y);
+		float depth=1.-.46*curtain-.39*parapet;
+		float middle=mix(1.,depth,1.-smoothstep(.114,.29,max(aa.x,aa.y)));
+		vec3 distant_light=reflected*(.23+.12*upper)+lamp_tone*direct*(.745-.35*blind)*middle;
+		vec3 close_light=room*(.088+direct*1.38)+reflected*mirror*.51;
+		glass=mix(distant_light,close_light,interior);
+		if (glazing>.01 && range_m<217.) {
+			if (!gas_rt) {
+				vec3 opposite=opposite_windows(world,bounce,face,aa.y+.018);
+				glass+=opposite*(1.-on*.87)*(1.-smoothstep(124.,217.,range_m))*(.54+.46*grazing);
+			}
+			float glow=ceiling_wash(cell,suite,aa.y);
+			glass+=lamp_tone*direct*glow*(1.-blind*.84)*(.72-.49*interior);
+		}
+		glass+=art_color(coating)*(.037+.029*upper)+direct*lamp_tone*.081;
+		glass*=1.-.19*smoothstep(163.,706.,range_m);
+	}
+	glass *= recess*(1.-.69*seal-.19*grime);
+	glass += (.18*edge_light+.065*grime)*reflected;
+	glass *= 1.-casing;
+	vec3 trim = mix(reveal_color, cladding, warehouse?.34:.24);
+	// On older piers the contrast comes from the bond and the stone
+	// coping, not the flat accent paint used on modern glass towers.
+	stone *= minerals;
+	vec3 mortar = art_color(mix(cladding,vec3(.87,.82,.73),.73));
+	stone = mix(stone,mortar*(.79+.21*upper+.22*grit+scan.x),lime*.81*(1.-.76*shaft*pier));
+	stone = mix(stone,art_color(trim)*(1.+cut_grain*.26+block_depth-.32*weather+.15*wear),lintel*.99);
+	stone *= 1.-joints_shadow;
+	stone *= 1.-vec3(.25,.32,.39)*drip*(wet?1.43:1.);
+	stone *= 1.-(wet?.13:.04)*lime;
+	stone *= 1.0-clamp(occlusion,0.0,0.73);
+	stone *= 1.0 - line(cell.y-0.04,0.022,aa.y)*wall*0.21;
+	float outer_edge = smoothstep(0.36,0.49,abs(along)/width);
+	float tint = office ? 1.0 : 0.65;
+	stone = mix(stone,stone*vec3(0.68,0.71,0.75),outer_edge*tint);
+	vec3 metal = art_color(mix(vec3(0.105,0.145,0.183),cladding,office?.31:.23));
+	metal = mix(metal,art_color(vec3(0.48,0.35,0.21)),bronze);
+	metal *= 1.0+cut_grain*.19-weather*.29+.81*edging;
+	float covered = 1.0-framing;
+	vec3 reveal_wall = mix(stone,metal,office?.81:.31)*(.54+.25*window_facing);
+	vec3 surface = mix(stone,glass*.31+reveal_wall*casing,glazing);
+	if (face.y > 0.5) {
+		vec2 roof = world.xz * vec2(0.75,0.31);
+		float seam = line(fract(roof.x)-0.5,0.012,aa.x)+line(fract(roof.y)-0.5,0.012,aa.y);
+		surface = art_color(vec3(0.32,0.32,0.33))*(1.0 + grit - 0.18*seam);
+	}
+	// Structural features stay aligned to the facade, rather than
+	// repeating once per window. Filter narrow bands at distance.
+	float feature=0.0;
+	float outline=0.0;
+	float edge_x=width*.5-abs(along);
+	float x_aa=aa.x*width/bays;
+	float rim=1.0-smoothstep(.18-x_aa,.32+x_aa,edge_x);
+	if(office && pattern_id==0.0) {
+		vec2 diagonal=vec2(along*.167)+vec2(1.,-1.)*(world.y*.083);
+		vec2 widths=max(fwidth(diagonal),vec2(.003));
+		vec2 ribs=1.0-smoothstep(.014-widths*.47,.024+widths*.53,abs(fract(diagonal)-.5));
+		feature=max(ribs.x,ribs.y);
+	}else if (pattern_id==1.0 || pattern_id==4.0){
+		float vertical_bar=line(0.5-pane.x,.058,aa.x);
+		float pair=step(.5,mod(floor(grid.x+.5),2.0));
+		feature=max(rim,vertical_bar*pair);
+		outline=feature*line(.5-pane.x,.016,aa.x);
+	}else if(pattern_id==2.0 || pattern_id==6.0){
+		float floor_pair=mod(grid.y,3.0);
+		feature=line(floor_pair-.112,.086,aa.y);
+		outline=line(floor_pair-.198,.024,aa.y);
+	} else if (pattern_id==7.0){
+		feature=max(rim,line(pane.y-.433,.045,aa.y));
+	}else{
+		feature=rim;
+	}
+	feature*=skin_fade*(1.0-smoothstep(.24,.38,max(aa.x,aa.y)));
+	outline*=feature;
+	vec3 enamel=art_color(reveal_color)*(.88+.11*upper+.22*outline);
+	enamel *= 1.+(.08*grit+wear*.28)*close_up-.27*drip;
+	float exposed = (1.-glazing*(1.-casing))*covered*(1.-feature)*(1.-.98*lintel);
+	float exposed_glass = glazing*covered*(1.-feature)*(1.-casing);
+	ALBEDO = mix(mix(surface,metal,framing),enamel,feature);
+	EMISSION = glass*glazing*covered*(night ? 1.0 : 0.78)*(1.0-feature);
+	EMISSION+=enamel*(outline*.39+feature*.047)*(night?1.0:.19);
+	vec3 gallery=balcony_shade(local,mass,along,width,skin,face,floor_offset,range_m,office,warehouse);
+	ALBEDO*=1.-gallery.x;
+	EMISSION*=1.-gallery.x*.41;
+	if (night && wall>.5) {
+		// Light bouncing off the reveals, and a few continuous recessed
+		// strips or shielded uplights at the structural piers of tall buildings.
+		vec2 bay_m=vec2(width/bays,3.08);
+		vec2 gradient=vec2((face.z-face.x)*normal_xy.x,normal_xy.y);
+		vec3 substrate=mix(ALBEDO,metal,framing);
+		vec3 light_field=reveal_wash((cell-.5)*bay_m,aperture*bay_m,gradient,
+			substrate,lamp_power,lamp_tone);
+		// Ease each single-bay approximation to zero before a neighbouring
+		// suite can take over. A closed blind should not produce a hard cut
+		// through the middle of a shared pier.
+		light_field*=smoothstep(.0,.095,.5-max(pane.x,pane.y));
+		float response=structure*(1.-.954*exposed_glass)*(1.-.69*gallery.x);
+		EMISSION+=light_field*response;
+		vec3 down=art_color(vec3(1.,.766,.46))*gallery.y+art_color(vec3(.63,.81,1.))*gallery.z;
+		EMISSION+=down*(.12+1.29*ALBEDO)*(1.-.77*exposed_glass);
+		float top_m=mass.y*.5-local.y;
+		float ledge=1.-smoothstep(.12,1.83,top_m);
+		float from_ground=local.y+.5*mass.y-.1+floor_offset*3.08;
+		float foot=1.-smoothstep(3.18,10.,from_ground);
+		float uplight=1.-smoothstep(.12,.59+foot*.2,pane.x);
+		vec3 flood=art_color(mix(vec3(1.,.54,.25),vec3(.32,.67,1.),step(.44,style)));
+		// Flood the first two storeys from the shop marquee. Space the
+		// fittings along the piers and let the surface relief catch the light.
+		float dx=(.5-pane.x)*bay_m.x;
+		float dy=from_ground-3.38;
+		float cone=wall_beam(vec2(dx,dy),.37,8.71)*step(0.,dy);
+		float slope=clamp(.98-gradient.y*1.32-abs(gradient.x)*.49,.31,1.68);
+		EMISSION+=flood*(.12*uplight*foot+cone*slope*(.11+ALBEDO*1.1))*response;
+		// A staggered row of shielded lights in the masonry at intermediate floors.
+		if(!office && design<.682 && structure>.001){
+			float row=mod(grid.y+floor_offset+1.5+floor(skin.g*3.),3.)-1.5;
+			float level=from_ground-row*3.08;
+			float permit=step(6.,level)*step(.63,top_m+row*3.08);
+			float x0=abs(along)-(width*.5-width/bays);
+			vec2 at=vec2(x0,row*3.08);
+			float throw_m=wall_beam(at,at.y>.0?.41:.29,at.y>.0?4.2:2.42);
+			float shade_lip=line(at.x,.114,x_aa)*line(at.y,.159,aa.y*3.08);
+			float core=shade_lip*line(abs(at.y)-.113,.019,aa.y*3.08);
+			vec3 lamp=art_color(mix(vec3(1.,.606,.294),vec3(1.,.848,.578),skin.b));
+			float n=clamp(.87-dot(gradient,at/max(.15,length(at)))*1.59,.24,1.81);
+			float cove=1./(1.+dot(at,at)*18.);
+			float fac=permit*structure*(1.-smoothstep(.069,.212,aa.y));
+			EMISSION+=lamp*(throw_m*(.13+ALBEDO*1.71)*n+.31*cove)*(1.-exposed_glass*.85)*fac;
+			ALBEDO=mix(ALBEDO,metal*.47,shade_lip*fac);
+			EMISSION=mix(EMISSION,lamp*(.062+2.1*core),shade_lip*fac);
+		}
+		if (mass.y>19.) {
+			float signature=fract(style*7.19);
+			vec3 tube=art_color(mix(vec3(.27,.96,.91),vec3(1.,.42,.19),smoothstep(.29,.74,signature)));
+			if (signature<.2)tube=art_color(vec3(.45,.61,1.));
+			else if (signature>.88)tube=art_color(vec3(1.,.22,.46));
+			float strip=1.-smoothstep(.026,.075+x_aa*.49,abs(edge_x-.215));
+			float filter_m=clamp(.12/max(.12,x_aa),.0,1.);
+			float border=strip*filter_m*step(.63,design)*smoothstep(4.,13.,world.y);
+			float corner=1.-smoothstep(.18,1.88,edge_x);
+			EMISSION+=tube*(.97*border+.22*corner*ledge+.094*corner*step(.63,design)*upper)*structure;
+			EMISSION+=tube*ledge*(.22+.11*uplight)*(1.-glazing);
+		}
+	}
+	float matte = wet ? 0.39 : (office ? 0.58 : 0.82);
+	float rough_glass = (wet ? 0.107 : 0.163+suite*0.069)+grime*.19;
+	float mineral_roughness = matte+scan.y+.27*grit+.09*lime-drip*(wet?.18:.01);
+	ROUGHNESS = clamp(mix(mix(mineral_roughness,.36,max(framing,feature)),rough_glass,exposed_glass)+weather*.11,.09,.98);
+	AO = 1.-clamp(exposed*(occlusion*.53-scan.x*.81)+.34*casing+.24*seal,0.,.78);
+	// Micro-bevels on glazing bars, the gasket, sills and panel relief.
+	float lift = .021*feature+.011*framing+.021*lintel+.017*block_depth-.005*seal;
+	lift += .019*carving-.017*exposed_glass-.002*joints_shadow;
+	vec3 u = cross(dFdy(VERTEX),NORMAL);
+	vec3 v = cross(NORMAL,dFdx(VERTEX));
+	float det = dot(dFdx(VERTEX),u);
+	vec3 slope = (u*dFdx(lift)+v*dFdy(lift))*sign(det)/max(0.000001,abs(det));
+	float bump_strength = exposed*(warehouse ? 1.27 : .88)+.14*feature;
+	vec3 detail = (axis*normal_xy.x+up_axis*normal_xy.y)*bump_strength;
+	detail *= 1.-smoothstep(.021,.122,px);
+	detail += exposed_glass*bow_world;
+	vec3 mapped = (VIEW_MATRIX*vec4(detail,0.)).xyz;
+	// Filter subpixel bevels so thin highlights do not sparkle as
+	// the camera moves. Keep broader stone relief over the middle LOD.
+	float bevel_fade = 1.-smoothstep(.012,.068,px);
+	NORMAL = normalize(NORMAL+mapped-slope*close_up*.60*bevel_fade);
+	ROUGHNESS = mix(ROUGHNESS,max(.36,ROUGHNESS),.64*(1.-bevel_fade));
+	METALLIC = mix(.42*framing+.15*exposed_glass,office?.48:.09,feature);
+}

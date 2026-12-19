@@ -1,0 +1,111 @@
+extends SceneTree
+const Driver:=preload("res://tests/test_driver.gd")
+const Mail:=preload("res://scripts/station_mail.gd")
+var game:Driver
+var failures:=0
+
+func _initialize()->void:call_deferred("run")
+func check(ok:bool,label:String)->void:
+	if ok:print("OK ",label)
+	else:
+		push_error(label)
+		failures+=1
+
+func station()->void:
+	var plant:=game.city.get_node_or_null("Gas City Nuclear/Cooling Towers") as MultiMeshInstance3D
+	check(plant!=null and plant.is_visible_in_tree() and not game.campaign.tank.visible,"Station emits on the street before boarding")
+	if not plant:return
+	var volume:ShaderMaterial=plant.material_override
+	var clouds:=plant.multimesh
+	var vents:=preload("res://scripts/pier_parts.gd").VENTS
+	var enclosed:=true
+	for mouth:Vector3 in vents:
+		# 88 m advection, 14 m lateral swirl, plus billboard half-diagonal.
+		var sweep:=AABB(mouth-Vector3(148,50,148),Vector3(296,179,296))
+		enclosed=enclosed and plant.custom_aabb.encloses(sweep)
+	check(enclosed and clouds.use_custom_data and clouds.instance_count>=2 and volume.get_shader_parameter("continuous"),"Both plume paths stay in one bounded batch")
+	var old:Vector3=game.wind
+	game.wind=Vector3(-2.,0,0)
+	for i in 30:plant._process(1./30.)
+	var gust:Vector4=volume.get_shader_parameter("breeze")
+	check(gust.x<0. and gust.z>0.,"Fresh steam catches a reversal before the high plume")
+	for i in 300:plant._process(1./30.)
+	gust=volume.get_shader_parameter("breeze")
+	check(gust.x>=-1. and gust.z<-.8 and plant.multimesh==clouds,"Strong gust settles without rebuilding steam")
+	game.wind=old
+	plant._process(60.)
+
+func run()->void:
+	if not Driver.isolated_profile():
+		quit(2)
+		return
+	game=Driver.new()
+	root.add_child(game)
+	game.set_process(false)
+	var story=game.campaign
+	var tank=story.tank
+	var voices=game.sound.voices
+	story.play()
+	game._process(.02)
+	station()
+	check(voices.dialogue.playing and voices.dialogue.stream.get_length()>2.,"First dialogue line plays")
+	story.open_phone("",true)
+	voices.update(game,.05)
+	check(voices.dialogue.stream_paused,"Phone pauses live dialogue")
+	var phone=story.phone
+	phone._use(phone.buttons.size()-1)
+	check(voices.mail.playing and voices.mail.stream.get_length()>6.,"Listener playback independent")
+	for key in Mail.NOTES:check(ResourceLoader.exists(voices.source(Mail.NOTES[key][3])),"Speech for "+key)
+	story.close_phone()
+	voices.update(game,.05)
+	check(not voices.mail.playing and not voices.dialogue.stream_paused,"Resume previous sentence")
+	story.hold()
+	story.logbook.done={"buns":1,"copies":1}
+	var balance:int=game.wallet.balance
+	story.join("tank")
+	check(tank.active and not game.player.visible and tank.counter==0,"Board the ferry")
+	var smoke:ShaderMaterial=tank.plume[0].material_override
+	var flare:ShaderMaterial=tank.sparks[0].material_override
+	check(not smoke.get_shader_parameter("continuous") and not flare.get_shader_parameter("continuous") and flare.get_shader_parameter("flash"),"Explosion smoke and flash remain one-shot effects")
+	tank.leap()
+	check(tank.air==0.,"Need all three bean cans")
+	game.keys=[KEY_W]
+	for i in 80:game._process(.02)
+	game.keys.clear()
+	check(tank.counter==1 and tank.speed>10.,"Roll over first can")
+	for p in tank.PICKUPS:
+		tank.truck.position=p
+		game._process(.02)
+	check(story.logbook.step_for("tank")==1 and tank.counter==3,"Charge saved")
+	story.open_phone()
+	var pos:Vector3=tank.truck.position
+	game._process(.1)
+	check(pos==tank.truck.position and tank.bed.stream_paused,"Freeze the tank")
+	story.hold()
+	check(not tank.active and game.player.visible and not tank.bed.playing,"Ferry back")
+	story.join("tank")
+	check(tank.counter==3 and tank.health==100,"Reload fully charged")
+	tank.truck.position.z=-76.
+	tank.leap()
+	for i in 61:game._process(.02)
+	check(tank.health==42 and tank.hull.position.y==0.,"Glancing shock")
+	for i in 127:game._process(.02)
+	tank.truck.position.z=-84.
+	var button:=InputEventJoypadButton.new()
+	button.button_index=JOY_BUTTON_A
+	button.pressed=true
+	game._input(button)
+	for i in 35:game._process(.02)
+	check(tank.hull.position.y>3.5,"Controller launch")
+	for i in 60:game._process(.02)
+	check(tank.health==0 and tank.receipts.visible and not tank.stripe.visible,"Blast and invoice shower")
+	for i in 190:game._process(.02)
+	check(not tank.active and game.player.visible and game.wallet.balance==balance+720 and story.logbook.done.has("tank"),"Return with pay")
+	story.join("tank")
+	check(tank.chunks.size()==20 and tank.health==100 and tank.counter==0 and not tank.receipts.visible,"One resettable pier")
+	story.hold()
+	if failures==0:print("PASS pier")
+	game.queue_free()
+	await process_frame
+	await create_timer(.2).timeout
+	quit(int(failures>0))

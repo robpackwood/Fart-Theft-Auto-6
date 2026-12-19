@@ -1,0 +1,89 @@
+shader_type spatial;
+#include "res://scripts/palette.gdshaderinc"
+
+uniform sampler2D finish_map : repeat_enable,filter_linear_mipmap_anisotropic;
+uniform sampler2D rubber_color : source_color, filter_linear_mipmap, repeat_enable;
+uniform bool imported = false;
+uniform bool wet = false;
+varying vec3 tire_normal;
+varying vec3 local_at;
+
+float tread_channel(float coordinate, float width) {
+	float pixel = max(fwidth(coordinate), 0.005);
+	return (1.0 - smoothstep(width, width + pixel, abs(fract(coordinate + 0.5) - 0.5)))
+		* (1.0 - smoothstep(0.15, 0.55, pixel));
+}
+
+void vertex() {
+	tire_normal = NORMAL;
+	local_at = VERTEX;
+}
+
+void fragment() {
+	// The sedan wheels are baked into car space, with X along the axle.
+	float sidewall = smoothstep(0.48, 0.86, abs(imported ? tire_normal.x : tire_normal.y));
+	float lateral = imported ? UV.y : local_at.y;
+	float rotation = UV.x;
+	float groove = 1.0 - smoothstep(0.035, 0.12, abs(fract(lateral * 18.0) - 0.5));
+	float tread = 1.0 - smoothstep(0.035, 0.15, abs(fract(rotation * 56.0 + abs(lateral) * 7.0) - 0.5));
+	float radius = imported ? length(local_at.yz) : length(local_at.xz);
+	vec2 radial = imported ? local_at.yz : local_at.xz;
+	float rim_angle = atan(radial.x,radial.y+0.00001);
+	// The sedan tire vertices are measured before the 1.065 wheel scale.
+	float shoulder = radius/(imported ? 0.311 : 0.38);
+	float resolving = 1.0-smoothstep(0.013,0.045,fwidth(shoulder));
+	float sector = abs(cos(rim_angle*3.0));
+	float border = abs(shoulder-(imported ? 0.788 : 0.777));
+	float shoulder_band = (1.0-smoothstep(0.042,0.059,border))*sidewall;
+	float bars = tread_channel(121.0*rim_angle/TAU+shoulder*2.7,0.22);
+	float molded = (0.28+0.66*bars)*smoothstep(0.42,0.49,sector)*shoulder_band*resolving;
+	float stripes = tread_channel(radius*36.0,0.025);
+	float channels = max(groove, tread) * (1.0 - sidewall);
+	float molded_ribs = 0.0;
+	if (imported) {
+		float across = abs(local_at.x);
+		float spin = atan(local_at.y,local_at.z + 0.00001) / TAU;
+		channels = max(tread_channel(across*23.0+0.5,0.094),tread_channel(spin*48.0+across*7.0,0.094))*(1.0-sidewall);
+		float raised = min(abs(radius-0.238),abs(radius-0.283));
+		molded_ribs = (1.0-smoothstep(0.002,0.005+fwidth(radius),raised))*sidewall;
+	} else {
+		float lane = lateral / 0.33;
+		float across = abs(lane);
+		float rain_grooves = tread_channel(lane * 4.8 + 0.5, 0.073);
+		float edge = smoothstep(0.24, 0.43, across);
+		float chevrons = tread_channel(rotation * 48.0 + across * 1.95 + edge * 0.28, 0.083);
+		float sipes = tread_channel(rotation * 48.0 + across * 2.35 + 0.48, 0.026);
+		channels = max(rain_grooves, max(chevrons, sipes * 0.34)) * (1.0 - sidewall);
+		float rib_distance = min(abs(radius - 0.247), abs(radius - 0.346));
+		molded_ribs = (1.0 - smoothstep(0.002, 0.006 + fwidth(radius), rib_distance)) * sidewall;
+		stripes = 0.0;
+	}
+	float grit = fract(sin(dot(floor(local_at * 140.0), vec3(12.7, 73.1, 23.9))) * 43758.5453);
+	float road_dust = (1.0 - sidewall) * (1.0 - channels) * (0.08 + grit * 0.14);
+	vec3 rubber = imported ? texture(rubber_color, UV).rgb : vec3(0.027, 0.029, 0.032);
+	float moisture = float(wet) * mix(0.82, 0.24, sidewall);
+	// Rubber bloom and road film wrap across the sidewall and tread.
+	vec2 sample_at = radial + vec2(imported ? local_at.x : local_at.y,0.0);
+	float powder = texture(finish_map,sample_at*0.61).r;
+	float pitting = texture(finish_map,sample_at*4.37).r;
+	float bloom = smoothstep(0.59,0.84,shoulder)*sidewall*(0.29+powder*0.69);
+	vec3 charcoal = art_color(vec3(0.091,0.098,0.115))*(0.68+0.48*powder);
+	vec3 dusty_rubber = mix(max(rubber,charcoal) * (1.0 - channels * 0.34 + stripes * sidewall * 0.11), vec3(0.065, 0.058, 0.05), road_dust * (1.0 - moisture));
+	dusty_rubber *= 1.0 + molded_ribs * 0.62;
+	dusty_rubber += art_color(vec3(0.087,0.085,0.082))*molded;
+	float worn = smoothstep(0.78,0.92,shoulder)*(1.0-smoothstep(0.92,1.0,shoulder));
+	dusty_rubber += art_color(vec3(0.087,0.075,0.062))*worn*(0.47+grit*0.53)*(1.0-moisture);
+	// Embossed concentric bead and small traction marks. Fade them at
+	// distance before the grooves are narrow enough to cause shimmering.
+	float bead = abs(shoulder-0.904);
+	float ridge = (1.0-smoothstep(0.002,0.012,bead))*sidewall*resolving;
+	float dash = tread_channel(rim_angle*50.0/TAU+0.56*shoulder,0.27);
+	float markings = (1.0-smoothstep(0.008,0.014,abs(shoulder-0.865)))*dash*sidewall*resolving;
+	float grazing = pow(1.0-clamp(dot(VIEW,NORMAL),0.0,1.0),2.0);
+	dusty_rubber += art_color(vec3(0.093,0.091,0.087))*(ridge+markings*0.74);
+	dusty_rubber *= 1.0+0.63*grazing+0.17*(grit-0.5)*resolving;
+	dusty_rubber += art_color(vec3(0.091,0.084,0.070))*bloom*(1.0-moisture);
+	dusty_rubber *= 0.89+0.22*pitting;
+	ALBEDO = dusty_rubber * (1.0 - moisture * 0.22);
+	ROUGHNESS = mix(0.78 + channels * 0.16 + road_dust * 0.16 - molded*0.2-ridge*0.21, 0.37, moisture) + 0.14*(pitting-0.53);
+}

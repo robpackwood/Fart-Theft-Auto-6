@@ -1,0 +1,153 @@
+extends SceneTree
+const Portrait := preload("res://scripts/portrait.gd")
+var failed := false
+
+func check(ok: bool, label: String) -> void:
+	if not ok:
+		failed=true
+		push_error("FAIL "+label)
+	else:
+		print("OK ",label)
+
+func measurements(anchor: Node3D) -> void:
+	var shapes := {}
+	var tones := {}
+	var repeatable := true
+	var matching := true
+	var meshes := {}
+	var beards:={}
+	for id in range(120):
+		var jacket := ShaderMaterial.new()
+		jacket.shader=preload("res://scripts/clothing.gdshader")
+		var walker := Portrait.new()
+		walker.attach(anchor,jacket,id,-1)
+		var passenger := Portrait.new()
+		passenger.attach(anchor,null,id,-1)
+		var shape: Vector4 = walker.finish.get_shader_parameter("structure")
+		shapes[shape]=true
+		tones[walker.complexion]=true
+		meshes[walker.mesh.resource_path]=true
+		if walker.finish.get_shader_parameter("beard_shape")!=null:
+			beards[walker.finish.get_shader_parameter("beard_shape")]=true
+		for key in ["structure","features","nuance","skin_gain","resident_tone","mouth_height","brow_density","beard_shape","beard_length","recession","cut_lift","age","stubble","freckles","silver","dye","iris_tone"]:
+			if passenger.finish.get_shader_parameter(key)!=walker.finish.get_shader_parameter(key):
+				repeatable=false
+		if walker.mesh!=passenger.mesh or walker.complexion!=passenger.complexion or (
+			walker.complexion!=jacket.get_shader_parameter("complexion")):
+			matching=false
+		# Keep one reference to each base and atlas until the sample ends.
+		if id>=24:walker.free()
+		passenger.free()
+	check(beards.size()==5,"All beard styles occur within the first 120 residents")
+	check(shapes.size()==120 and tones.size()>40 and meshes.size()==11,"Individual faces reuse the eleven pedestrian base meshes")
+	check(repeatable and matching,"A given person keeps the same complexion and proportions on foot or in a cabin")
+
+func _initialize() -> void:
+	var actors := {}
+	var styles := {}
+	var anchor := Node3D.new()
+	for id in range(-1,Portrait.CAST.size()):
+		var actor := "lead" if id == -1 else String(Portrait.CAST[id])
+		if actors.has(actor):
+			continue
+		actors[actor]=true
+		var face := Portrait.new()
+		face.attach(anchor,null,id,-1)
+		var shell := face.mesh as ArrayMesh
+		var fine := face.get_node("Groom") as MeshInstance3D
+		styles[shell.get_meta("hair")]=true
+		check(shell.resource_path.ends_with("/"+actor+".res") and shell.get_aabb().size.y<.5
+			and shell.get_aabb().size.y>.26 and shell.get_surface_count()==1,actor+" scale and binding")
+		check(fine.material_override==face.finish and fine.visibility_range_end<7.0
+			and fine.mesh.surface_get_array_len(0)>500,actor+" close hair and culling")
+		var maps_ok := true
+		for slot in ["skin_map","skin_normal","skin_specular","complexion_detail","irises","enamel","epidermis","fibers","whiskers"]:
+			var map := face.finish.get_shader_parameter(slot) as Texture2D
+			var h := 2048 if slot.begins_with("skin") or slot=="complexion_detail" else (1024 if slot in ["fibers","epidermis","whiskers"] else 128)
+			maps_ok = maps_ok and map!=null and map.get_height()>=h
+		check(maps_ok,actor+" material maps")
+		var arr := shell.surface_get_arrays(0)
+		var count := shell.surface_get_array_len(0)
+		var expressive := true
+		for slot in 3:
+			var offsets:PackedFloat32Array=arr[Mesh.ARRAY_CUSTOM0+slot]
+			var active := false
+			if offsets.size()==count*4:
+				for i in range(1,offsets.size(),4):
+					if absf(offsets[i])>.00045:
+						active=true
+						break
+			expressive=expressive and active
+		check(expressive,actor+" blink, smile and jaw shapes")
+		var style:String=shell.get_meta("hair")
+		if style in ["short02","short03","short04","afro01","ponytail01"]:
+			var features: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV2]
+			var roots := 0
+			var interior := 0
+			for data in features:
+				if roundi(data.x)==3:
+					if data.y<.0001:roots+=1
+					if data.y>.012:interior+=1
+			var hairs: PackedVector2Array = fine.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]
+			var tips := 0
+			for data in hairs:
+				if roundi(data.x)==8:tips+=1
+			var band:=0
+			var shaded:=0
+			for f in features:
+				if roundi(f.x)==10:band+=1
+				if roundi(f.x)==0 and f.y>.025:shaded+=1
+			check(roots>40 and interior>200 and tips>1000 and shaded>140,
+				actor+" follows the fitted hairline with a shell and tapered strands")
+			if style in ["short02","short03"]:
+				check(face.finish.get_shader_parameter("bangs")==true,actor+" animated fringe")
+			if style=="ponytail01":
+				check(band>100 and face.finish.get_shader_parameter("tied")==true,actor+" swept tie and band")
+			if actor in ["dancer","driver"]:
+				var curls:Texture2D=face.finish.get_shader_parameter("ringlets")
+				check(curls!=null and curls.get_width()==512 and face.finish.get_shader_parameter("coiled")==true,
+					actor+" keeps the small curved fibres when the close groom retires")
+		if style=="long01":
+			var parts:PackedVector2Array=arr[Mesh.ARRAY_TEX_UV2]
+			var points:PackedVector3Array=arr[Mesh.ARRAY_VERTEX]
+			var combed:PackedFloat32Array=arr[Mesh.ARRAY_CUSTOM0]
+			var swept:=0
+			var trailing:=0
+			var wisps:=0
+			for k in parts.size():
+				if roundi(parts[k].x)!=3:continue
+				var tangent:=Vector3(combed[4*k],combed[4*k+1],combed[4*k+2])
+				if absf(tangent.length()-1.)<.001:swept+=1
+				if points[k].y<-.117 and points[k].z<-.112:trailing+=1
+			var hair:PackedVector2Array=fine.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]
+			for region in hair:
+				if roundi(region.x)==8:wisps+=1
+			check(swept>8500 and trailing>100 and wisps>2000,"Long cut follows the part and sweeps behind both shoulders")
+		if style=="short04":
+			check(face.finish.get_shader_parameter("fade_cut")==true,actor+" tapers into scalp")
+		check(face.flowing==(style in ["long01","ponytail01"]),actor+" hair movement follows cut")
+		if face.flowing:
+			var original:=Portrait.breeze
+			var pose:=Transform3D.IDENTITY
+			Portrait.breeze=Vector3.RIGHT
+			for i in 80:face.comb_motion(pose,1./60.)
+			var wind:Vector3=face.finish.get_shader_parameter("trailing")
+			check(wind.x>.014 and wind.length()<.02,actor+" breeze moves hair a few millimetres at a time")
+			Portrait.breeze=Vector3.ZERO
+			for i in 30:
+				pose.origin.x+=.06
+				face.comb_motion(pose,1./60.)
+			check(face.bend.x<-.020 and face.bend.length()<=.03001,actor+" hair trails a moving head within its limit")
+			for i in 95:face.comb_motion(pose,1./60.)
+			check(face.bend.length()<.0001,actor+" hair comes to rest")
+			pose.origin.x+=8.
+			face.comb_motion(pose,1./60.)
+			check(face.bend.length()<.0001,actor+" hair stays still through a teleport")
+			Portrait.breeze=original
+		face.free()
+	measurements(anchor)
+	anchor.free()
+	check(actors.size()==12 and styles.size()==7,"full cast and hair variety")
+	if not failed:
+		print("PASS portraits")
+	quit(1 if failed else 0)

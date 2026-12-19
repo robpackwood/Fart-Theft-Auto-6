@@ -1,0 +1,452 @@
+Gas City art and sound sources
+
+The third-party models, textures, skies and sound samples listed below are CC0 1.0.
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Poly Haven photographic materials and HDR skies
+https://polyhaven.com/license
+
+4K color and OpenGL normal maps with 2K height and packed ambient occlusion, roughness and metalness maps
+https://polyhaven.com/a/asphalt_07
+https://polyhaven.com/a/asphalt_03
+https://polyhaven.com/a/factory_brick
+https://polyhaven.com/a/brick_wall_001
+https://polyhaven.com/a/concrete_tile_facade
+https://polyhaven.com/a/gravel_concrete_03
+https://polyhaven.com/a/sand_01
+
+2K color and OpenGL normal maps
+https://polyhaven.com/a/white_stucco_02
+https://polyhaven.com/a/precast_concrete_wall
+https://polyhaven.com/a/denim_fabric
+https://polyhaven.com/a/rough_linen
+https://polyhaven.com/a/ribbed_corduroy
+https://polyhaven.com/a/poly_wool_herringbone
+https://polyhaven.com/a/brown_leather
+https://polyhaven.com/a/palm_tree_bark
+https://polyhaven.com/a/bark_brown_02
+https://polyhaven.com/a/leafy_grass
+https://polyhaven.com/a/brown_mud_leaves_01
+
+4K HDR panoramas
+Daylight — https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky
+Dusk — https://polyhaven.com/a/qwantani_dusk_2_puresky
+Storm — https://polyhaven.com/a/overcast_soil_puresky
+
+White four-door sedan by Innerscene, batched and recolored at runtime
+https://www.innerscene.com/tools/library/3d-parts/white-four-door-sedan-1f271353
+
+Animated human by Quaternius, distributed by UMRAM-Bilkent and shaded in-game
+https://github.com/UMRAM-Bilkent/supine-human-model
+https://quaternius.com/
+
+MakeHuman and MPFB base mesh and adult morph targets, adapted into 12 adult head presets and fitted hands
+© 2020 Data Collection AB, Joel Palmius, Jonas Hauquier. CC0 1.0.
+https://github.com/makehumancommunity/mpfb2/tree/0bf1118c5918b60c6f86c7ad7f05fa3cf1012613/src/mpfb/data
+
+MakeHuman system assets from makehuman_system_assets_cc0.zip
+Adult head and hand textures, high-poly eyes and brown_eye, teeth_base and enamel, short02, short03, short04, ponytail01, afro01 and long01. The swept short crop is generated on the adapted head itself.
+https://static.makehumancommunity.org/assets/assetpacks.html
+
+Mindfront, CC0 collections for MakeHuman
+Eyebrows and eyelashes adapted as guides for individual hairs. Aksel and male African middle-age skin textures adapted into additional head-only color, normal and specular atlases.
+https://static.makehumancommunity.org/assets/assetpacks/eyebrows01.html
+https://static.makehumancommunity.org/assets/assetpacks/eyelashes01.html
+https://static.makehumancommunity.org/assets/assetpacks/skins02.html
+
+Mika Suominen, MakeHuman face units, adapted for blink, smile and alarm
+https://static.makehumancommunity.org/assets/assetpacks/faceunits01.html
+
+Poly Haven leaf textures by Rico Cilliers and Rob Tuytel, CC0
+https://polyhaven.com/a/island_tree_01
+https://polyhaven.com/a/pachira_aquatica_01
+https://polyhaven.com/a/jacaranda_tree
+
+The collision sound bank combines Kenney’s Impact Sounds with original synthesis.
+https://kenney.nl/assets/impact-sounds
+
+Pedestrian reactions use edited excerpts from these recordings.
+HaelDB — Male Grunt/Yelling Sounds
+https://opengameart.org/content/male-gruntyelling-sounds
+WuxiaScrub — Female High-Pitched Scream SFX
+https://opengameart.org/content/female-high-pitched-scream-sfx
+
+The original title art archived in GasCity-Legacy-Source.zip was generated with OpenAI ImageGen from art direction based on the supplied concept reference.
+
+Till Death Do Us Fart cast and title illustration generated with OpenAI ImageGen. See docs/Wedding-art.md in the source project for prompts.
+Surge soundtrack • full recordings released under CC0 1.0 by the artists on OpenGameArt.
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Holizna (HoliznaCC0)
+Funk (Collection) • Eat, Sleep, Make Money, Make Love, Make Funk
+https://opengameart.org/content/funk-collection
+Retro Wave (Collection), volume one • Drama, Retro Soundtrack, Cyber Anxiety, Lost In The Jungle, Night Life, Day Dreams, Fires Uptown
+https://opengameart.org/content/retro-wave-collection
+
+Zane Little Music
+Midnight Cruiser • https://opengameart.org/content/midnight-cruiser
+Empty Stretch • https://opengameart.org/content/empty-stretch
+Rhythm Factory • https://opengameart.org/content/rhythm-factory
+Wednesday Night • https://opengameart.org/content/wednesday-night-funk-fusion
+
+Playback uses original MP3 recordings with in-game level adjustments, cue points and crossfades. The five older synthesized arrangements are preserved in the Rush source archive. The synthesized shoe and landing sounds use docs/music-shoes.cjs and docs/music-studio.cjs.
+Original surf, sinking sound and wave texture were generated with docs/coast-mix.cjs and docs/ocean-spectrum.cjs.
+
+The Gas City 6 icon is original vector art. The material shaders add fabric weave, panel finish, stone, greenery, wood and surface wear using procedural patterns and the existing photos credited above.
+
+Built-in OpenAI ImageGen created dash-cast.png and second-takes.png. See docs/Studio-art.md for the prompts. The radio stage, balloon, driving gates, music cues and crowd sounds are generated by the game.
+
+Built-in OpenAI ImageGen created the Gas City logo (gas-city-logo.png) and Battle of the Buns marquee (buns-marquee.png). See docs/Premiere-art.md for both prompts. The 3D intro uses the in-game street, driver, car and cameras.
+
+Car radio • recordings sourced from Wikimedia Commons, marked public domain in the US.
+Hot Air Jazz — Original Dixieland Jass Band. Tiger Rag (1918) and Livery Stable Blues (1917, alternate transfer with hiss reduction).
+https://commons.wikimedia.org/wiki/File:Tiger_Rag_ODJB.ogg
+https://commons.wikimedia.org/wiki/File:Original_Dixieland_Jass_Band_-_Livery_Stable_Blues_(1917)_alternate_edit.ogg
+The Toot — The United States Marine Band performing John Philip Sousa. The Liberty Bell and The Stars and Stripes Forever. US federal government performances of public-domain marches.
+https://commons.wikimedia.org/wiki/File:Sousa_The_Liberty_Bell_United_States_Marine_Band.ogg
+https://commons.wikimedia.org/wiki/File:USMC_stars_stripes_forever.ogg
+
+
+The mode photos and eight city views use Godot captures of Gas City. The opening illustration is also used at startup.
+
+Breeze 1.6 • original work for Gas City
+The Dutch Oven, the rooftop ring, the delivery car and carton, the patrol insignia, bumper stickers, ferries, launches and their nameplates were built for the game. See docs/shops for the models, projection, shop lettering and display artwork. The outfits, faces and hair use the character and material sources credited above.
+The 40 comic sounds and three marine horn replies were synthesized with docs/raspberry-studio.cjs and docs/marine-horns.cjs. The browser soundboard uses the same library. The kitchen, its enameled pans and their contents are procedural 3D models. The bell, simmer and lid sounds are original synthesis from docs/kitchen-sounds.cjs.
+
+Dead Air • Barlow and Barlow Condensed
+Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow)
+SIL Open Font License, Version 1.1. See assets/type/barlow-OFL.txt.
+https://github.com/google/fonts/tree/main/ofl/barlow
+https://github.com/google/fonts/tree/main/ofl/barlowcondensed
+
+Dead Air • radio, venue music and original arrangements
+These recordings were released under CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/). Playback levels and the fades between tracks are controlled by the game.
+
+MintoDog
+Pure Raceway and Pure Raceway Climax (160 BPM and 175 BPM)
+https://opengameart.org/content/pure-raceway
+Strange Factory
+https://opengameart.org/content/strange-factory
+
+Ruskerdax
+Moil
+https://opengameart.org/content/moil
+
+Zane Little Music
+The Way It Is
+https://opengameart.org/content/the-way-it-is
+Sideways City (WAV converted to Ogg Vorbis)
+https://opengameart.org/content/sideways-city
+Miniature Saloon (WAV converted to Ogg Vorbis)
+https://opengameart.org/content/miniature-saloon
+
+HoliznaCC0
+Mutant Club, We Used to Dance, Machines With Feelings, Retro Synths, 50 Over the Speed Limit, Dear Mr Super Computer
+Retro Wave collection, volume 2
+https://opengameart.org/content/retro-wave-collection
+
+Dead Air • event announcers
+Giselle and Jeffrey M. Smith, from Kenney Vleugels' Voiceover Pack #1 (CC0 1.0). Edited for timing and levels, with a short stereo venue reflection.
+https://kenney.nl
+https://opengameart.org/content/voiceover-pack-40-lines
+
+Dead Air • street graphics
+The 97.3 racing fabrics, gate signs, PU Pay thermal slips, meter plates and housings are original game art. Rebuild the prints using docs/airwaves-print.gd.
+
+Open City voices
+See assets/speech/locals/CREDITS.txt for the additional voices and production credits.
+
+Airwaves 2.0 • Music library
+The 104 recordings in the station index include the original library credited above.
+The game adjusts gain per recording, crossfades between sources and starts some cues partway through a track.
+
+Kevin MacLeod • licensed recordings
+"Arroz Con Pollo", "Artifact", "Aurea Carmina", "Bama Country", "Blue Ska", "Bumba Crossing", "Celebration", "Cuban Sandwich", "DD Groove", "Deuces", "Disco con Tutti", "Disco Medusae", "Drankin Song", "Electro Cabello", "Flutey Funk", "Funky Chunk", "George Street Shuffle", "Guts and Bourbon", "Hep Cats", "Hillbilly Swing", "Kumasi Groove (plus flugelhorn)", "Maccary Bay", "Malt Shop Bop", "Mandeville", "Matt's Blues", "Metalmania", "Modern Jazz Samba", "Montego", "Nile's Blues", "No Frills Cumbia", "No Frills Salsa", "OctoBlues", "Ready Aim Fire", "Realizer", "Slow Burn", "Still Pickin", "Sunday Dub", "Surf Shimmy", "Upbeat Forever", "Verano Sensual", "Wepa", "Whiskey on the Mississippi", "Yallahs"
+Kevin MacLeod (incompetech.com)
+Licensed under Creative Commons: By Attribution 4.0
+http://creativecommons.org/licenses/by/4.0/
+
+The original MP3 files are included unchanged. Their ISRC codes are also their filenames in assets/radio.
+Arroz Con Pollo — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1800011
+Artifact — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100324
+Aurea Carmina — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1400006
+Bama Country — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100359
+Blue Ska — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600011
+Bumba Crossing — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1500031
+Celebration — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1900023
+Cuban Sandwich — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600005
+DD Groove — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100492
+Deuces — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1700075
+Disco con Tutti — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1200091
+Disco Medusae — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1500041
+Drankin Song — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1500021
+Electro Cabello — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1400048
+Flutey Funk — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100519
+Funky Chunk — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1500054
+George Street Shuffle — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1300035
+Guts and Bourbon — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1400032
+Hep Cats — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1500022
+Hillbilly Swing — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1900032
+Kumasi Groove (plus flugelhorn) — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100184
+Maccary Bay — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1500019
+Malt Shop Bop — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100496
+Mandeville — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100809
+Matt's Blues — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100165
+Metalmania — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1700023
+Modern Jazz Samba — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100153
+Montego — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100808
+Nile's Blues — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100610
+No Frills Cumbia — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100892
+No Frills Salsa — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100133
+OctoBlues — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1500083
+Ready Aim Fire — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1500002
+Realizer — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1900024
+Slow Burn — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100609
+Still Pickin — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1900033
+Sunday Dub — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1700031
+Surf Shimmy — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1700018
+Upbeat Forever — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1500063
+Verano Sensual — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1900020
+Wepa — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1700020
+Whiskey on the Mississippi — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100709
+Yallahs — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100807
+
+Additional recordings under Creative Commons Zero 1.0
+https://creativecommons.org/publicdomain/zero/1.0/
+Zane Little Music — Achilles
+https://opengameart.org/content/achilles
+Zane Little Music — Barriers
+https://opengameart.org/content/barriers
+Joth — Bossa Nova
+https://opengameart.org/content/bossa-nova
+MintoDog — Bravery Demon
+https://opengameart.org/content/bravery-demon
+Doge — Catchy Swing
+https://opengameart.org/content/catchy-swing
+HoliznaCC0 — Pixel Party, Scroller, Level 2, Complications
+https://opengameart.org/content/chill-chiptunes-collection
+HoliznaCC0 — Day Jobs, Dancing
+https://opengameart.org/content/chillout-instrumentals-collection
+iamoneabe — Freeflow
+https://opengameart.org/content/freeflow
+Joth — Funked Up
+https://opengameart.org/content/funked-up
+Fupi — Funky Disco Beats to Boogie/Woogie to
+https://opengameart.org/content/funky-disco-beats-to-boogiewoogie-to
+omfgdude — Funky Hip Hop Lofi Jam
+https://opengameart.org/content/funky-hip-hop-lofi-jam
+MintoDog — Hot Roadway (Remake)
+https://opengameart.org/content/hot-roadway-remake
+LushoGames — Jazzy Blues
+https://opengameart.org/content/jazzy-blues
+HoliznaCC0 — Keeping Cool, Laundry On The Wire, Windows Down, Everything You Ever Dreamed, 2 Hour Delay
+https://opengameart.org/content/lo-fi-and-chill-collection
+Emma_MA — Megasong
+https://opengameart.org/content/megasong
+SpringySpringo — Nova
+https://opengameart.org/content/nova
+OwlishMedia — Race of the Wasp
+https://opengameart.org/content/race-of-the-wasp
+Pro Sensory — Reggae
+https://opengameart.org/content/reggae
+Umplix — Rock Theme 3
+https://opengameart.org/content/rock-theme-3
+Umplix — Super Wreck Roadway
+https://opengameart.org/content/super-wreck-roadway
+The original MP3 and Ogg recordings are retained. WAV and FLAC sources were encoded in Ogg Vorbis for the game.
+
+The Dead Air finale and both listener edits use an original 125 BPM backing track and original synthesized instruments. See docs/studio-session.py. The desk graphics were drawn for the game with docs/studio-print.gd. No player microphone or external audio service is used.
+
+Dead Air dialogue and AirMail
+The Draft includes 24 original Gas City comedy sketches across four programs. The host and caller voices in speech/draft, story conversations and recorded phone messages in speech/cast use synthetic English voices made offline with hexgrad's Kokoro-82M v1.0 via kokoro-onnx. Original Gas City scripts. No voice model or runtime synthesis is distributed.
+https://huggingface.co/hexgrad/Kokoro-82M
+https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0
+Kokoro-82M model license — Apache License 2.0, https://www.apache.org/licenses/LICENSE-2.0
+
+Gas City Afterdark • additional music
+
+"Accralate", "Acid Trumpet", "Adding the Sun", "Airport Lounge", "Apero Hour", "As I Figure", "Backbay Lounge", "Backed Vibes (clean)", "Bass Walker", "Batty McFaddin", "Bit Shift", "Blip Stream", "Brain Dance", "C-Funk", "Captain Scurvy", "Casa Bossa Nova", "Chill Wave", "Cipher", "Cloud Dancer", "Cool Vibes", "Covert Affair", "Crinoline Dreams", "Cut Trance", "Cyborg Ninja", "Dances and Dames", "Deadly Roulette", "Del Rio Bravo", "Digital Lemonade", "Digya", "Disco Lounge", "District Four", "Dub Eastern", "Dubakupado", "Easy Jam", "Ether Disco", "Ethernight Club", "Exit the Premises", "Flying Kerfuffle", "Four Beers' Polka", "Funkorama", "Funky Boxstep", "Funky One", "Furious Freak", "Glee Club Polka", "Go Cart", "Gonna Start v2", "Got Funk", "Hard Boiled", "Hyperfun", "I Knew a Guy", "Just Nasty", "Kool Kats", "Laser Groove", "Laserpack", "Lively Lumpsucker", "Lobby Time", "Local Forecast - Elevator", "Loopster", "Meanwhile in Bavaria", "Mega Hyper Ultrastorm", "Miami Viceroy", "Mining by Moonlight", "Motivator", "Newer Wave", "Night in Venice", "Night on the Docks - Sax", "No Frills Comparsa", "No Good Layabout", "Notanico Merengue", "Overcast", "Pixelland", "Protofunk", "Pyro Flow", "Raving Energy", "River Valley Breakdown", "Samba Isobel", "Shiny Tech", "Show Your Moves", "Sidewalk Shade", "Smooth Lovin", "Space Jazz", "Spy Glass", "Stealth Groover", "Stringed Disco", "Surf Inspector", "Tafi Maradi", "Tango de Manzana", "Tea Roots", "Trips It", "Trouble with Tribals", "Voltaic", "Werq", "Whimsy Groove", "Who Likes to Party", "Zazie", "ZigZag"
+Kevin MacLeod (incompetech.com)
+Licensed under Creative Commons: By Attribution 4.0
+https://creativecommons.org/licenses/by/4.0/
+
+Unmodified recordings with playback volume and fades set in game. The filenames use the recording ISRC.
+Accralate — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100341
+Acid Trumpet — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100339
+Adding the Sun — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1900041
+Airport Lounge — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100806
+Apero Hour — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1700070
+As I Figure — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100323
+Backbay Lounge — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1700068
+Backed Vibes (clean) — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100479
+Bass Walker — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1200071
+Batty McFaddin — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1200003
+Bit Shift — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600045
+Blip Stream — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1500056
+Brain Dance — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN2300006
+C-Funk — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100001
+Captain Scurvy — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1800000
+Casa Bossa Nova — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600012
+Chill Wave — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600048
+Cipher — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100844
+Cloud Dancer — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN2300007
+Cool Vibes — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100863
+Covert Affair — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100795
+Crinoline Dreams — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1700073
+Cut Trance — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100273
+Cyborg Ninja — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600008
+Dances and Dames — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100595
+Deadly Roulette — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600033
+Del Rio Bravo — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1900031
+Digital Lemonade — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1700010
+Digya — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1200080
+Disco Lounge — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100602
+District Four — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600039
+Dub Eastern — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1200046
+Dubakupado — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100834
+Easy Jam — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100245
+Ether Disco — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100237
+Ethernight Club — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN2100002
+Exit the Premises — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1500029
+Flying Kerfuffle — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1800020
+Four Beers' Polka — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100225
+Funkorama — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100474
+Funky Boxstep — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN2100011
+Funky One — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100222
+Furious Freak — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600021
+Glee Club Polka — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100218
+Go Cart — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1300006
+Gonna Start v2 — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1400002
+Got Funk — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1200005
+Hard Boiled — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1700076
+Hyperfun — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1400038
+I Knew a Guy — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100199
+Just Nasty — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100518
+Kool Kats — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100601
+Laser Groove — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1700017
+Laserpack — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1800018
+Lively Lumpsucker — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1500050
+Lobby Time — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600054
+Local Forecast - Elevator — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1300012
+Loopster — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1800007
+Meanwhile in Bavaria — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1500057
+Mega Hyper Ultrastorm — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1700003
+Miami Viceroy — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1700019
+Mining by Moonlight — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1200089
+Motivator — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100803
+Newer Wave — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN2000024
+Night in Venice — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1900056
+Night on the Docks - Sax — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100137
+No Frills Comparsa — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100285
+No Good Layabout — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100131
+Notanico Merengue — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100130
+Overcast — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1200002
+Pixelland — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1500076
+Protofunk — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100103
+Pyro Flow — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1500039
+Raving Energy — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1900013
+River Valley Breakdown — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1300032
+Samba Isobel — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1700071
+Shiny Tech — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100078
+Show Your Moves — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100751
+Sidewalk Shade — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1200103
+Smooth Lovin — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1700077
+Space Jazz — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN2100030
+Spy Glass — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1500058
+Stealth Groover — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100690
+Stringed Disco — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100059
+Surf Inspector — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100497
+Tafi Maradi — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100739
+Tango de Manzana — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100404
+Tea Roots — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100472
+Trips It — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100498
+Trouble with Tribals — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN2000002
+Voltaic — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600056
+Werq — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1800005
+Whimsy Groove — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100011
+Who Likes to Party — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1200075
+Zazie — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1700062
+ZigZag — https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600049
+
+OpenGameArt.org • musicians and recordings
+CC0 1.0   https://creativecommons.org/publicdomain/zero/1.0/
+The game sets playback volume and crossfades. WAV recordings were encoded to Ogg Vorbis.
+
+HoliznaCC0
+Breath
+https://opengameart.org/content/funk-collection
+
+Alexander Ehlers
+Spacetime • Great Mission • Doomed • Flags • Warped • Waking the Devil • Twists
+https://opengameart.org/content/free-music-pack
+
+Ted Kerr
+Chase!
+https://opengameart.org/content/chase
+
+Adiutorium
+Chase
+https://opengameart.org/content/chase-2
+
+Two Litre Falls Music
+Outrunners
+https://opengameart.org/content/outrunners
+
+nene
+Fight for Better Future
+https://opengameart.org/content/fight-for-better-future-rockmetal
+
+TAD
+A Cup of Tea • Bartender • Cat Caffe • Countryside • Florist • Morning Rain • Oceanside • Rainy Forest
+https://opengameart.org/content/lofi-compilation
+
+Umplix
+Can't Resist the Groove • The Celebrity • Twin Layers
+https://opengameart.org/content/dance-music-pack
+
+Ragnar Random
+Rock City Ransom (Revised) • Plutonian Thrash • Downtown Destruction • The Creeper • We Got the Crud • Princess Princess • Digestive Malady • Escape from the Planet of the Lobsters • Victory of the Swine • Cheap Speed Think Fast
+https://opengameart.org/content/rock-music-pack
+
+MintoDog
+Heavy Battle 1
+https://opengameart.org/content/heavy-battle-1
+
+iamoneabe
+Try Me!
+https://opengameart.org/content/try-me
+
+Gichco
+Instrumental Hip-Hop Theme
+https://opengameart.org/content/instrumental-hip-hop-theme
+
+HoliznaCC0
+Tension In The Air • Abducted • CobWebs • Strange Brew • Haunted Houses • Shadow Self
+https://opengameart.org/content/horror-beats-collection
+
+Heavy Traffic • crash, door and fire mixes
+Original synthesis, layering, filtering, room effects and editing with the following CC0 1.0 recordings.
+https://creativecommons.org/publicdomain/zero/1.0/
+rubberduck • 75 CC0 breaking / falling / hit sfx and 100 CC0 metal and wood SFX
+https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+https://opengameart.org/content/100-cc0-metal-and-wood-sfx
+looneybits • Car_door_SFX
+https://opengameart.org/content/cardoorsfx
+Brian MacIntosh • Metal Impact Sounds
+https://opengameart.org/content/metal-impact-sounds
+PagDev • Fireplace Sound loop
+https://opengameart.org/content/fireplace-sound-loop
+
+Skyrail and Outtakes • elevated trains, Wind Break fair and Passing Wind Pictures
+Original synthesis and sound design. The looping fair crowd layers edited fragments of the synthetic Gas City cast described above.
+The slate, rolling props, building collapse, platter and Ferris wheel also use rubberduck’s CC0 metal, wood and impact recordings credited under Heavy Traffic.
+
+Open City 3.3 • Above the island
+The millwork, island prints, courtyard surfaces, weaves and botanical artwork in assets/interiors were created with OpenAI ImageGen. The painted pigment guide for the two playable leads was generated with OpenAI ImageGen using user-supplied likeness references. The original reference photographs are not included. The animated faces build on the MakeHuman assets credited above. The character portraits and the radio expression sheet in assets/portraits/callers.res were captured from the live Godot models.
+The fitted shirts, screen prints, tattoo, glasses, door assemblies and upper-floor furnishings are custom game assets. Shirt lettering uses Barlow under the SIL Open Font License included in assets/type.
+
+Open City 3.4 • Voices around town
+The new lines use offline synthetic voices from Kokoro-82M. The performers, timing and sound processing are credited in assets/speech/locals/CREDITS.txt. The game includes finished recordings and animation cues.
+The fitted hairstyles, facial hair, player sculpt, mouth interiors, hand poses, clothing details, animations and cooling tower effects were created for Gas City using the base assets credited above.
+OpenAI ImageGen created the high five illustration using a staged Godot capture and user-supplied likeness references. The backlot escape uses the two live player models rendered in Godot. Double Trouble is an edited short with game assets, synthetic dialogue, sound effects and Fupi’s Funky Disco Beats to Boogie/Woogie to (CC0). The Heartbreaker model turn uses Sideways City by Zane Little (CC0).
+Overheard in Gas City stages three conversations with six synthetic voices from assets/speech/locals. The Battle of the Buns video uses the in-game mix, including dialogue, radio and effects. The pedestrian movement study is silent.

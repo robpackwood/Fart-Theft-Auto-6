@@ -1,0 +1,110 @@
+extends RefCounted
+
+# Coachwork lofted along Z. Each wheel opening is a true half circle
+# concentric with the axle. All four wagons share the same meshes.
+const AXLE := 1.29
+const WHEEL_Y := 0.37
+const RADIUS := 0.418
+var shell: ArrayMesh
+var rubber: ArrayMesh
+
+func _init() -> void:
+	var body := SurfaceTool.new()
+	body.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var stations := [-2.068,-2.043,-1.98,-1.872]
+	for direction: float in [-1,1]:
+		for i in 29:
+			stations.append(direction*AXLE-RADIUS*cos(i*PI/28.0))
+		if direction < 0.0:
+			stations.append_array([-0.79,-0.58,-0.18,0.38,0.72,0.79])
+	stations.append_array([1.872,1.98,2.043,2.069])
+	var previous: Array[Vector3]
+	for z: float in stations:
+		var row := _profile(z)
+		if previous.is_empty():
+			for i in range(1,row.size()-1):
+				_tri(body,row[0],row[i+1],row[i])
+		else:
+			for i in row.size():
+				var j := (i+1)%row.size()
+				_tri(body,previous[i],row[j],row[i])
+				_tri(body,previous[i],previous[j],row[j])
+		previous = row
+	for i in range(1,previous.size()-1):
+		_tri(body,previous[0],previous[i],previous[i+1])
+	body.generate_normals()
+	body.index()
+	shell = body.commit()
+	rubber = _tire()
+
+func _profile(z: float) -> Array[Vector3]:
+	var end := smoothstep(1.72,2.18,absf(z))
+	var edge := smoothstep(1.94,2.08,absf(z))
+	var width := 1.016-0.035*end-0.038*edge
+	var deck := 0.938-0.035*smoothstep(0.78,1.87,absf(z))-0.077*end
+	var gap := absf(absf(z)-AXLE)
+	var floor_y := WHEEL_Y+sqrt(maxf(0.0,RADIUS*RADIUS-gap*gap))
+	var lip := 1.0-smoothstep(0.39,0.50,gap)
+	var half := [
+		Vector2(0.683,0.302),Vector2(0.689,floor_y),
+		Vector2(width+0.027*lip,floor_y),Vector2(width+0.035*lip,floor_y+0.015),
+		Vector2(width+0.024*lip,floor_y+0.042),
+		Vector2(width,lerpf(floor_y+0.042,deck,0.39)),
+		Vector2(width-0.004,lerpf(floor_y+0.042,deck,0.68)),
+		Vector2(width-0.015,lerpf(floor_y+0.042,deck,0.79)),
+		Vector2(width-0.031,lerpf(floor_y+0.042,deck,0.90)),
+		Vector2(width-0.055,deck-0.015),Vector2(width-0.084,deck-0.004),
+		Vector2(width-0.123,deck),Vector2(0.67,deck+0.008),Vector2(0.621,deck+0.002),
+		Vector2(0.565,deck+0.009),Vector2(0.3,deck+0.014)]
+	var row: Array[Vector3] = []
+	# Step the floor below the beltline, leaving a continuous hood and deck.
+	var cabin := smoothstep(-0.93,-0.63,z)*(1.0-smoothstep(1.41,1.735,z))
+	for point: Vector2 in half:
+		var drop := cabin*0.15 if point.x <= 0.67 else 0.0
+		row.append(Vector3(-point.x,point.y-drop,z))
+	for i in range(half.size()-1,-1,-1):
+		var point: Vector2 = half[i]
+		var drop := cabin*0.15 if point.x <= 0.67 else 0.0
+		row.append(Vector3(point.x,point.y-drop,z))
+	return row
+
+func _tri(t: SurfaceTool, a: Vector3, b: Vector3, c: Vector3) -> void:
+	t.add_vertex(a)
+	t.add_vertex(b)
+	t.add_vertex(c)
+
+func _tire() -> ArrayMesh:
+	var tire := SurfaceTool.new()
+	tire.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# Lateral coordinate and radius run from one bead over both
+	# rounded shoulders. Use a split seam for continuous tread UVs.
+	var rows := [Vector2(-0.153,0.189),Vector2(-0.162,0.212),Vector2(-0.165,0.232),
+		Vector2(-0.174,0.286),Vector2(-0.165,0.329),Vector2(-0.149,0.355),
+		Vector2(-0.126,0.37),Vector2(-0.101,0.378),Vector2(-0.075,0.38)]
+	for i in range(rows.size()-1,-1,-1):
+		rows.append(Vector2(-rows[i].x,rows[i].y))
+	for i in 49:
+		var angle := TAU*i/48.0
+		var radial := Vector3(cos(angle),0,sin(angle))
+		for j in rows.size():
+			var p: Vector2 = rows[j]
+			var tangent: Vector2 = rows[mini(rows.size()-1,j+1)]-rows[maxi(j-1,0)]
+			tire.set_normal((radial*tangent.x-Vector3.UP*tangent.y).normalized())
+			tire.set_uv(Vector2(i/48.0,p.x))
+			tire.add_vertex(radial*p.y+Vector3.UP*p.x)
+			if i < 48 and j < rows.size()-1:
+				var k: int = i*rows.size()+j
+				var across: int = k+rows.size()
+				for index: int in [k,across,k+1,across,across+1,k+1]:
+					tire.add_index(index)
+	return tire.commit()
+
+func fit(car: Node3D) -> void:
+	var lamp: ShaderMaterial = car.get_meta("front_lens")
+	lamp.shader = preload("res://scripts/vehicle_wagon_lamp.gdshader")
+	for hub: Node3D in car.get_meta("axles"):
+		var wheel := hub.get_child(0) as MeshInstance3D
+		wheel.mesh = rubber
+		wheel.position.x = -signf(hub.position.x)*0.106
+		var cap := wheel.get_child(1) as MeshInstance3D
+		cap.scale = Vector3(0.14,0.07,0.14)
