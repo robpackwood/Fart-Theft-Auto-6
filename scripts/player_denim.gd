@@ -7,7 +7,7 @@ const OFFSET:=.092
 const JOIN:=-.119
 
 func cut(profile:Array,side:float,woman:bool,tint:Color)->ArrayMesh:
-	garment(profile,tint,THIGH,side,COUNT,.78 if woman else .94)
+	garment(profile,tint,THIGH,side,COUNT,.58 if woman else .86)
 	var rows:=positions.size()/COUNT
 	var fitted:=PackedVector3Array()
 	var grain:=PackedVector2Array()
@@ -16,14 +16,17 @@ func cut(profile:Array,side:float,woman:bool,tint:Color)->ArrayMesh:
 		var y:=positions[r*COUNT].y
 		var flare:=1.-smoothstep(-.702,-.19,y)
 		var calf:=sin(PI*clampf((-y-.398)/.344,.0,1.))
-		var width:=.91-.209*flare-.063*calf if woman else 1.-.079*flare
+		var knee:float=exp(-pow((y+.409)/.055,2.))
+		var thigh:=smoothstep(-.388,-.283,y)*(1.-smoothstep(-.268,-.133,y))
+		var width:=.911-.209*flare-.047*calf if woman else 1.-.056*flare
+		width-=.057*knee
 		var depth:=.941*(1.-.156*flare) if woman else 1.02
 		if woman:
 			# Tuck the cuff into the boot lining, away from the flexing ankle.
 			var lining:=smoothstep(-.674,-.587,y)
 			width*=.28+.72*lining
 			depth*=.28+.72*lining
-		var open:=smoothstep(JOIN,-.025,y)
+		var open:=smoothstep(JOIN,-.039,y)
 		var smooth_fit:=smoothstep(-.218,JOIN,y)
 		# Expand the inner edge to the centre line, then wind around
 		# the waist. A shallower cut at the front under the shirt.
@@ -46,14 +49,22 @@ func cut(profile:Array,side:float,woman:bool,tint:Color)->ArrayMesh:
 				if y<=JOIN:z=.0
 			var seat:=Vector3(side*(x-OFFSET),p.y,z)
 			p=p.lerp(seat,smooth_fit)
-			# The hem shadows the yoke. Faint diagonal tension falls
-			# away from the fly and pockets, leaving the inseam fixed.
-			var wave:=p.y+.042*absf(t)+.013*sin(a*3.+side)
-			var pull:float=.0014*sin(wave*137.)*smooth_fit*(1.-open)*(1.-pow(absf(t),4.))
+			# Round the outside quad into the patella. The calf is fuller on
+			# the inside, with a longer straight run down the front of the shin.
+			var ray:=radial[k]
+			p.x+=side*(.0038*thigh-.0032*calf)
+			p.z-=.0045*thigh*maxf(.0,-ray.y)
+			p.z+=calf*(.004*maxf(.0,ray.y)-.002*ray.x)
+			# Ease the fabric out from two diagonal tucks at the pockets.
+			# Vanish at both borders to leave the animated centre seam intact.
+			var wave:=p.y+.132+.037*ray.x+.008*sin(3.*a+side)
+			var fold:float=exp(-pow(wave/.013,2.))-.71*exp(-pow((wave+.018)/.012,2.))
+			fold+=.85*exp(-pow((wave-.051+.016*ray.x)/.012,2.))
+			var pull:float=.0039*fold*smooth_fit*(1.-open)*(1.-pow(absf(t),4.))
 			p.z+=pull*sin(a)
 			fitted.append(p)
-			grain.append(radial[k])
-			dye.append(lerpf(styles[k].y,.986,smooth_fit)+pull*17.)
+			grain.append(ray)
+			dye.append(lerpf(styles[k].y,.986,smooth_fit)+pull*23.)
 	positions=fitted
 	radial=grain
 	colors.resize(positions.size())

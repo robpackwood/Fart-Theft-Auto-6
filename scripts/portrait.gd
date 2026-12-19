@@ -121,12 +121,12 @@ func cast_lead(woman:bool)->void:
 	finish.set_shader_parameter("structure",Vector4(-.68,.19,-.71,-.19) if woman else Vector4.ZERO)
 	finish.set_shader_parameter("dye",Color("3c251c") if woman else Color("302017"))
 	finish.set_shader_parameter("silver",.0 if woman else .19)
-	finish.set_shader_parameter("iris_tone",Color("543927") if woman else Color("475459"))
+	finish.set_shader_parameter("iris_tone",Color("543927") if woman else Color("486e90"))
 	finish.set_shader_parameter("iris_center",.0297 if woman else .0312)
-	finish.set_shader_parameter("stubble",.0 if woman else .198)
-	finish.set_shader_parameter("age",.279 if woman else .343)
+	finish.set_shader_parameter("stubble",.0 if woman else .247)
+	finish.set_shader_parameter("age",.313 if woman else .539)
 	finish.set_shader_parameter("relief_gain",.23 if woman else .296)
-	finish.set_shader_parameter("smile",.778 if woman else .352)
+	finish.set_shader_parameter("smile",.838 if woman else .337)
 	last_tip=Vector3.INF
 
 static func attach_groom(face: MeshInstance3D) -> void:

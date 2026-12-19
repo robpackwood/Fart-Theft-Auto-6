@@ -91,54 +91,7 @@ vec3 mirror_glass(vec3 n, vec3 reflected) {
 	return glass * (0.8 + 0.2 * abs(n.z));
 }
 
-// Heartbreaker's gold aviators. The two convex lenses sample slightly
-// different stretches of the waterfront as the head or camera turns.
-vec3 aviator_glass(vec3 ray) {
-	float side=sign(local.x);
-	vec2 p=vec2((abs(local.x)-.035)/.029,(local.y-.104)/.024);
-	p+=vec2(.32*side*ray.x+.094+.073*side,.24*ray.y+.103*p.x*p.x);
-	float pixel=max(fwidth(p.x),fwidth(p.y));
-	float aa=clamp(.58*pixel,.003,.14);
-	float detail=1.-smoothstep(.063,.218,pixel);
-	float h=p.y-.128;
-	float dusk=exp(-abs(h)*5.8);
-	vec3 sky=mix(vec3(.039,.032,.045),vec3(.089,.153,.211),smoothstep(-.11,.89,h));
-	sky+=vec3(.166,.084,.039)*dusk;
-
-	// Uneven roofs and a few occupied floors above the line of street lamps.
-	float block=5.12*p.x+.72*side;
-	float tower=fract(sin(floor(block)*31.78+side)*417.16);
-	float roof=.083+.472*tower*tower;
-	float column=abs(fract(block)-.5);
-	float building=mark(max((column-.465)*.195,h-roof),aa);
-	vec3 glass=mix(sky,vec3(.031,.028,.044)+vec3(.077,.041,.018)*dusk,building);
-	float floor_lit=abs(fract(h*10.3+.41*tower)-.5);
-	float windows=mark(max((column-.223)*.195,(floor_lit-.135)*.097),aa);
-	glass+=vec3(.143,.221,.316)*windows*detail*building*step(.56,tower)*smoothstep(.02,.15,h);
-	float lamp=fract(p.x*6.24+.29*side)-.5;
-	vec2 bulb=vec2(lamp*.16,h-.028-.013*sin(11.*p.x));
-	glass+=vec3(.72,.323,.102)*mark(length(bulb)-.019,aa)*detail;
-
-	// A leaning trunk and two pairs of drooping fronds in silhouette.
-	vec2 tree=p-vec2(.54+.105*side,.592);
-	float trunk=max(abs(tree.x+.122*tree.y)-.015,abs(tree.y+.226)-.235);
-	float reach=abs(tree.x);
-	float frond=min(abs(tree.y-reach*(1.19-4.56*reach)),
-		abs(tree.y+reach*(.13+3.03*reach)));
-	float crown=max(frond-.041+.108*reach,reach-.338);
-	glass*=1.-.83*mark(min(trunk,crown),aa)*detail;
-
-	// A cool vertical sign and its warm neighbour catch the upper glass.
-	// The narrow cores fade before they can shimmer at gameplay distance.
-	vec2 sign_uv=vec2(p.x+.204+.114*p.y,p.y-.697);
-	float pane=max(abs(sign_uv.x)-.057,abs(sign_uv.y)-.117);
-	float halo=exp(-dot(sign_uv*vec2(6.,3.),sign_uv*vec2(6.,3.)));
-	glass+=vec3(.141,.319,.478)*halo;
-	glass+=vec3(.408,.547,.649)*mark(pane,aa)*(.55+.45*detail);
-	float strip=max(abs(sign_uv.x+.183)-.021,abs(sign_uv.y+.052)-.114);
-	glass+=vec3(.871,.612,.346)*mark(strip,aa)*detail;
-	return glass;
-}
+#include "res://scripts/aviator_glass.gdshaderinc"
 
 // A slanted six with speed wings, printed directly on the curved back.
 vec3 insignia(vec3 ink, vec2 at) {
@@ -189,7 +142,7 @@ void fragment() {
 		fold = (part==1 || part==11 || part==2) ? UV.y-1.0 : 0.0;
 		fuzz = 0.062+fibre.z*0.035-fold*0.56;
 		color *= 0.99+fibre.x*0.58+fold;
-		if (part==2) {
+		if (part==2 && lead_id==0) {
 			float dart = abs(abs(cloth_xy.x-0.38*local.z)-0.13-0.088*local.y);
 			float stitch = stitch_line(dart-0.004,local.y);
 			color *= 1.0-0.25*mark(dart-0.002,max(0.0006,fwidth(dart)))+stitch*0.38;
@@ -198,7 +151,7 @@ void fragment() {
 		}
 	}
 	vec3 ivory = vec3(1.0, 0.95, 0.77);
-	if (part == 1 || part == 11) {
+	if ((part == 1 && lead_id==0) || part == 11) {
 		float width = clamp(fwidth(UV2.y) * 0.45, 0.012, 0.26);
 		float outer = smoothstep(.15,.63,UV2.x);
 		float through = mix(UV2.y,(local.z-.001)/.082,smoothstep(-.011,.044,local.y));
@@ -234,12 +187,31 @@ void fragment() {
 		}
 		if(part==11) {
 			if(lead_id>0){
-				vec3 indigo=lead_id==2?vec3(.101,.121,.144):vec3(.177,.251,.326);
-				float fade=exp(-pow((local.y+.265)*5.,2.))*max(.0,-n.z);
-				float hemline=stitch_line(local.y+.728,local.x);
-				float seam=1.-smoothstep(.003,.006,abs(local.z-.011));
-				color=indigo*(.94+fold*.78+fibre.x*.84+.278*fade-.264*seam*outer);
-				color+=vec3(.31,.24,.16)*(hemline+stitch_line(local.z-.016,local.y)*outer);
+				// Brushed indigo and black coated denim share a curved
+				// pocket opening and double topstitching along the outseam.
+				bool coated=lead_id==2;
+				vec3 indigo=coated?vec3(.114,.126,.157):vec3(.152,.201,.294);
+				vec3 thread=coated?vec3(.106,.097,.106):vec3(.384,.251,.137);
+				float fade=exp(-pow(abs(local.y+.265)*6.,2.))*max(.0,-n.z);
+				float panel=local.z-.009-.005*sin(local.y*12.);
+				float seam=outer*mark(abs(panel)-.002,pitch+.001);
+				float topstitch=outer*stitch_line(abs(panel)-.004,local.y);
+				topstitch+=stitch_line(local.y+.734,local.x);
+				float front=smoothstep(.006,.046,-local.z);
+				float curve=local.y+.052+.052*pow(max(.0,UV2.x+.12),2.);
+				float entrance=front*smoothstep(-.23,-.175,UV2.x);
+				seam+=entrance*mark(abs(curve)-.002,pitch+.001);
+				topstitch+=entrance*stitch_line(curve+.005,local.x);
+				float rivet=length(vec2((UV2.x+.128)*.127,curve+.005));
+				float fly=.092-abs(local.x);
+				float inside=front*(1.-smoothstep(-.82,-.64,UV2.x));
+				seam+=inside*mark(fly-.0019,pitch+.0005);
+				float placket=.022*smoothstep(-.106,-.065,local.y);
+				topstitch+=inside*step(.0,-local.x)*stitch_line(fly-placket,local.y);
+				color=indigo*(.988+fold+fibre.x*.69+(coated?.096:.31)*fade-.42*seam);
+				color+=thread*topstitch+front*vec3(.53,.303,.128)*mark(rivet-.0032,pitch+.0006);
+				seam_height=.00064*topstitch-.00145*seam;
+				if(coated)fuzz=-.073;
 			}
 			vec2 seat=vec2(local.x,local.y+.103);
 			float hem=seat.y+.056-.39*abs(seat.x);
@@ -250,8 +222,8 @@ void fragment() {
 			float seam=rear*stitch_line(pocket+.004,seat.x+seat.y);
 			float tab=rear*mark(abs(seat.x-.038)-.006,.001+pitch)*mark(abs(seat.y-.061)-.009,.001+pitch);
 			color*=1.-.26*selvedge+.058*flap;
-			color=mix(color,vec3(.746,.539,.337),seam*.64);
-			color=mix(color,vec3(.823,.107,.243),tab);
+			color=mix(color,vec3(.746,.539,.337),seam*(lead_id==2?.169:.64));
+			color=mix(color,vec3(.823,.107,.243),lead_id==2?.0:tab);
 			seam_height+=flap*.0017;
 			float bend=local.y+.377+.032*UV2.x+.012*sin(UV2.x*5.8);
 			float crease=sin(bend*186.+1.88*fibre.y)*exp(-bend*bend*176.);
@@ -261,9 +233,9 @@ void fragment() {
 		}
 		occlusion = 0.8 + 0.2 * smoothstep(-0.65, 0.09, n.y);
 		if (part == 11) {
-			occlusion *= 1.0 - 0.38 * smoothstep(-0.19, 0.0, local.y);
+			occlusion *= 1.0 - 0.38 * smoothstep(lead_id>0?-.109:-.19, 0.0, local.y);
 		}
-	} else if (part == 2) {
+	} else if (part == 2 && lead_id==0) {
 		float panel = abs(local.x) - 0.121 - 0.27 * local.y;
 		float hem = 1.0 - smoothstep(0.06, 0.18, local.y);
 		color = mix(color, vec3(0.19, 0.07, 0.32), smoothstep(-0.003, 0.003, panel));
@@ -416,43 +388,47 @@ void fragment() {
 		vec2 relief=(skin.rg-.5)*.147+(speck.rg-.5)*.039+ridges.rg*.093;
 		NORMAL=normalize(NORMAL+vec3(relief,.0)*thread_fade);
 		occlusion*=1.-under*.318-wrist*.046-knuckle*.024;
-		color*=vec3(.949,.978,.981)+vec3(.027,-.042,-.056)*elbow;
+		color*=vec3(.924,.996,1.017)+vec3(.027,-.042,-.056)*elbow;
 		float vein=abs(sin(local.y*9.+17.*local.z+1.032));
 		color*=vec3(.99,.978,.955)+arm-.042*vein;
 		if(part==19 && lead_id==2){
 			float theta=atan(local.z,-local.x);
-			vec2 uv=vec2(.5+theta*.244,(-local.y-.074)*4.84);
+			vec2 uv=vec2(.5+(theta+.26)*.282,(-local.y-.114)*6.52);
 			float tattoo=texture(inkwork,uv).a*smoothstep(.0,.032,uv.y)*(1.-smoothstep(.91,.99,uv.y));
 			color=mix(color,color*vec3(.232,.206,.257),tattoo*.85);
 		}
 	}
 	if(lead_id>0 && (part==1 || part==2) && shirt<.5){
 		bool her=lead_id==2;
-		vec3 dye=her?vec3(.091,.082,.108):vec3(.091,.123,.171);
-		float edge=part==2?local.y+.012:local.y+(her?.073:.161);
-		float trim=.09*(1.-smoothstep(.001,.003,abs(edge)));
-		float shade_arm=part==1?smoothstep(-.155,.044,local.y)*smoothstep(.087,.76,UV2.x):.0;
-		fuzz-=.094*shade_arm;
-		color=mix(dye,(her?vec3(.93,.24,.39):vec3(.96,.688,.27)),trim*.62)*(.98+fibre.x*.92+fold);
-		// The knitted cotton follows the chest into the armhole. The
-		// collar and hems have denser stitching than the body panel.
-		seam_height+=.000088*fibre.z+.000056*fibre.y;
-		float stitches=stitch_line(edge,atan(local.x,local.z)*.078);
-		color+=dye*(stitches*.58-.139*exp(-pow(abs(edge+.002)*448.,2.)));
+		vec3 dye=her?vec3(.098,.096,.132):vec3(.101,.119,.166);
+		// The undeformed panel coordinate keeps both lines of stitching
+		// parallel to the shaped hem, even while the pelvis twists.
+		float edge=part==2?UV2.x+.015:UV2.y-.013;
+		float run=atan(local.x,local.z+.00001)*(part==2?.162:.063);
+		float stitches=stitch_line(abs(edge)-.0021,run);
+		float welt=1.-smoothstep(.001,.004,abs(edge));
+		color=dye*(1.+fibre.x*.83+fold+.47*stitches-.28*welt);
+		seam_height+=.000078*fibre.z+.00038*stitches-.00045*welt;
 		if(part==2){
-			float x=abs(local.x);
-			float neck=local.y-.504-2.85*x*x;
-			float rib=1.-smoothstep(.004,.009,abs(neck));
-			color*=1.+rib*(.19+.065*cos(651.*x));
-			seam_height+=.0013*rib;
-			float height=her?.234:.261;
-			float center=her?.314:.312;
+			float neck=UV2.x-.508;
+			float rib=smoothstep(-.001,.003,neck);
+			float binding=1.-smoothstep(.0006,.003,abs(neck));
+			float side=1.-smoothstep(.001,.0035,abs(local.z-.004));
+			float shoulder=smoothstep(.122,.164,abs(local.x))*smoothstep(.197,.324,local.y);
+			color*=1.-.264*binding-.23*side+rib*(.12+.073*cos(run*803.)*thread_fade);
+			color+=dye*.57*stitch_line(neck+.003,run);
+			seam_height+=.001*rib-.00077*side;
+			occlusion*=1.-(her?.26:.116)*shoulder-.19*smoothstep(.449,.523,UV2.x);
+			float height=her?.217:.246;
+			float center=her?.32:.316;
 			if(her && local.z>0.)center=.187;
 			vec2 tex=vec2(local.x*sign(local.z),center-local.y)/height+.5;
 			vec4 logo=texture(screen_print,tex);
 			if(min(min(tex.x,1.-tex.x),min(tex.y,1.-tex.y))>.0){
-				color=mix(color,logo.rgb*(.989+fibre.x*.48+fold),logo.a);
+				color=mix(color,logo.rgb*(.93+fibre.x*.48+fold),logo.a);
 			}
+		}else{
+			occlusion*=.866+.134*smoothstep(-.896,-.033,UV2.x);
 		}
 	}
 	if(shirt>.5 && (part==1 || part==2)) {
@@ -473,7 +449,19 @@ void fragment() {
 		float area=dot(dx,u);
 		vec3 dh=dFdx(seam_height)*u+dFdy(seam_height)*v;
 		NORMAL=normalize(NORMAL-dh*sign(area)*thread_fade/max(1e-10,abs(area)));
-		float relief = dress_surface(local, VERTEX, NORMAL, part == 12 || part == 15, part != 11);
+		vec3 smooth_normal=NORMAL;
+		bool coated=lead_id==2 && part==11;
+		float relief = dress_surface(local, VERTEX, NORMAL, part == 12 || part == 15 || coated, part != 11);
+		if(coated){
+			NORMAL=normalize(mix(smooth_normal,NORMAL,.52));
+			relief*=.59;
+		}
+		if(lead_id>0 && (part==1 || part==2)){
+			// The cotton jersey and its screen print are finer than the
+			// original jacket fabric, particularly over the shoulders.
+			NORMAL=normalize(mix(smooth_normal,NORMAL,.313));
+			relief*=.42;
+		}
 		color *= 0.98 + relief;
 		fuzz += relief * 0.16;
 	}

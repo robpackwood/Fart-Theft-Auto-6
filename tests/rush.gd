@@ -68,6 +68,15 @@ func test()->void:
 	fresh.pressed.emit()
 	panel.buttons[1].pressed.emit()
 	check(panel.page=="players" and panel.buttons.size()==2,"Pick a player before committing the reset")
+	var posters:Array=panel.panel.find_children("*","TextureRect",false,false)
+	var faces:=[Vector2(1630,630),Vector2(2910,660)]
+	var framed:=posters.size()==faces.size()
+	for i in posters.size():
+		var photo:=posters[i].texture as AtlasTexture
+		framed=framed and photo!=null and photo.atlas!=null and photo.atlas.resource_path==ui.title_screen.VIEWS[0]
+		framed=framed and photo.region.has_point(faces[i]) and not photo.region.has_point(faces[1-i])
+		framed=framed and is_equal_approx(photo.region.size.aspect(),posters[i].size.aspect())
+	check(framed,"Each player card frames the correct face from the opening artwork without stretching")
 	panel.buttons[1].pressed.emit()
 	await scene_changed
 	await process_frame

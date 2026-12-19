@@ -4,7 +4,7 @@ The city, performers, cars, drive-through gates, speakers and inflatable mascot 
 
 ## Startup and title
 
-Open City uses nine 3840 × 2160 title textures. The high five doubles as the boot splash. OpenAI ImageGen adapted a staged Godot shot and supplied likeness references into the opening illustration. Godot resampled the 1672 × 941 image to the title texture size with Lanczos filtering. The other eight backgrounds and both player choices are Godot captures using the game’s characters, buildings, lighting and weather.
+Open City uses nine 3840 × 2160 title textures. The high five doubles as the boot splash. OpenAI ImageGen adapted a staged Godot shot and supplied likeness references into the opening illustration. Godot resampled the 1672 × 941 image to the title texture size with Lanczos filtering. **Pick Your Player** frames each character separately from that same illustration. The other eight backgrounds are Godot captures using the game’s characters, buildings, lighting and weather.
 
 1. [Who dealt it?](../assets/who-dealt-it.png) brings both players together for a high five on a wet city street.
 2. [Midnight pursuit](../assets/midnight-pursuit.png) brings a blue coupe and a police cruiser onto Puff Street.

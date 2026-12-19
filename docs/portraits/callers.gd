@@ -94,8 +94,9 @@ func bake():
 			var face:=star.face.finish
 			face.set_shader_parameter("pose_time",1.554)
 			face.set_shader_parameter("attention",Vector2(-.003,.0015))
-			face.set_shader_parameter("effort",Vector4(.0,.81,.0,.951) if squeeze else Vector4(.0,.0,.743,.0))
-			face.set_shader_parameter("speech",Vector4(.056,1.,.0,.65) if squeeze else Vector4(.0,.08,.36,.25))
+			# The quiet reaction uses each lead's own relaxed smile.
+			face.set_shader_parameter("effort",Vector4(.0,.81,.0,.951) if squeeze else Vector4.ZERO)
+			face.set_shader_parameter("speech",Vector4(.056,1.,.0,.65) if squeeze else Vector4.ZERO)
 			ink.set_shader_parameter("squeeze",squeeze)
 			face.set_shader_parameter("reaction",Vector3(.0,.02,.0) if squeeze else Vector3.ZERO)
 			var center:=star.pelvis.position+Vector3(.0,.642,.0)

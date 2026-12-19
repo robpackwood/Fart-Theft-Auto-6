@@ -171,45 +171,72 @@ func optics(id:int,aviator:=false)->void:
 		oval(arm+Vector3(0,0,.006),Vector3.ONE*.0028,ALLOY,.1,0.,METAL,10)
 	sweep([Vector3(-.019,.118,.126),Vector3(0,.124,.129),Vector3(.019,.118,.126)],[.003,.003,.003],frame_color,.2,METAL,10)
 
+# Lens dimensions in millimetres. Tilt each curved lens back towards the
+# ear and cheek. Its analytic normal keeps reflections smooth across strips.
+func _lens_vertex(p:Vector2,side:float)->void:
+	var d:=p-Vector2(35,106)
+	var depth:=109.1-.321*d.x-.0061*d.x*d.x+.078*d.y-.0027*d.y*d.y
+	positions.append(Vector3(side*p.x,p.y,depth)*.001)
+	normals.append(Vector3(side*(.321+.0122*d.x),-.078+.0054*d.y,1.).normalized())
+	colors.append(JET)
+	styles.append(Vector2(LENS,.4))
+	radial.append(Vector2.ZERO)
+
 func _aviators()->void:
-	# Millimetres from the nose. A smooth outer bowl carries the low
-	# point under the temple and tapers up toward the nose pads.
+	# Rounded shoulders and a deep teardrop, with the widest point just
+	# below the hinge. The wire follows the outer vertices of the glass.
+	const PLATED:=18 # Same tinted metal as the watch case.
+	var brass:=Color("e7b985")
 	var outline:=PackedVector2Array([
-		Vector2(7,115),Vector2(8.5,120.5),Vector2(13,124.1),
-		Vector2(21,126.7),Vector2(31,128),Vector2(40,128),
-		Vector2(49,126.6),Vector2(56,123.4),Vector2(61,117.8),
-		Vector2(63.7,110),Vector2(64,102),Vector2(62.3,94.2),
-		Vector2(58,86.8),Vector2(51,81.9),Vector2(43,80),
-		Vector2(36,80.9),Vector2(29,84.2),Vector2(21.5,90.1),
-		Vector2(15,97.3),Vector2(10.5,104),Vector2(8,110)])
-	var brass:=Color("f4ce83")
+		Vector2(7.3,115.5),Vector2(9,121),Vector2(14,124.4),
+		Vector2(23,126.7),Vector2(34,127.8),Vector2(45,127.4),
+		Vector2(53,125.5),Vector2(58.2,122),Vector2(60.7,116.4),
+		Vector2(61.6,109),Vector2(61,100),Vector2(59,92.4),
+		Vector2(54.8,86.2),Vector2(48,82),Vector2(40.7,80.7),
+		Vector2(33.1,82),Vector2(26.3,85.1),Vector2(20,90.1),
+		Vector2(14.6,96.6),Vector2(10.5,103.9),Vector2(8,110)])
+	var edge:=PackedVector2Array()
 	var n:=outline.size()
+	for i in n:
+		for step in 4:
+			edge.append(outline[i].cubic_interpolate(outline[(i+1)%n],outline[(i+n-1)%n],outline[(i+2)%n],step*.25))
+	var count:=edge.size()
 	for side:float in [-1.,1.]:
 		var ring:=[]
 		var radius:=[]
-		var mid:=Vector3(side*.035,.107,.1095)
-		for i in n*5+1:
-			var j:=i/5
-			var c:=outline[j%n].cubic_interpolate(outline[(j+1)%n],outline[(j+n-1)%n],outline[(j+2)%n],(i%5)*.2)*.001
-			# Follow the brow back at the hinge. The inner rim sits
-			# forward of the nose even at the lowest point of the lens.
-			var z:=.1149-.206*c.x-6.9*pow(maxf(c.x-.03,.0),2.)+.002*smoothstep(.121,.128,c.y)
-			var point:=Vector3(side*c.x,c.y,z)
-			ring.append(point)
-			radius.append(.00108)
-			if i==0:continue
-			var base:=positions.size()
-			for v:Vector3 in [mid,point,ring[i-1]]:
-				positions.append(v)
-				normals.append((Vector3(side*.324,.0,1.)+(v-mid)*6.).normalized())
-				colors.append(JET)
-				styles.append(Vector2(LENS,.4))
-				radial.append(Vector2.ZERO)
-			triangles.append_array(PackedInt32Array([base,base+1,base+2,base,base+2,base+1]))
-		sweep(ring,radius,brass,.51,METAL,8)
-		var hinge:=Vector3(side*.064,.109,.094)
-		sweep([hinge,Vector3(side*.071,.11,.09),Vector3(side*.079,.118,.043),Vector3(.078*side,.108,-.007)],[.0018,.0014,.0013,.002],brass,.4,METAL,10)
-		oval(hinge,Vector3(.0027,.0019,.0016),brass,.3,.0,METAL)
-		oval(Vector3(side*.011,.105,.106),Vector3(.0017,.006,.002),ALLOY,.6,side*.39,METAL)
-	curve([Vector3(-.007,.116,.114),Vector3(-.006,.119,.115),Vector3(.0,.1196,.1155),Vector3(.006,.119,.115),Vector3(.007,.116,.114)],[.001,.001,.0009,.001,.001],brass,.3,METAL,10)
-	sweep([Vector3(-.031,.1283,.111),Vector3(0,.1283,.113),Vector3(.031,.1283,.111)],[.00084,.00086,.00084],brass,.3,METAL,10)
+		var center:=positions.size()
+		_lens_vertex(Vector2(35,106),side)
+		for row in 3:
+			var start:=positions.size()
+			for i in count:
+				_lens_vertex(Vector2(35,106).lerp(edge[i],(row+1)/3.),side)
+				var a:=start+i
+				var b:=start+(i+1)%count
+				# Include the inside surface visible at three-quarter angles.
+				if row==0:
+					triangles.append_array(PackedInt32Array([center,a,b,center,b,a]))
+				else:
+					var c:=a-count
+					var d:=b-count
+					triangles.append_array(PackedInt32Array([c,a,b,c,b,d,c,b,a,c,d,b]))
+				if row==2:
+					ring.append(positions[a])
+					radius.append(.00094)
+		ring.append(ring[0])
+		radius.append(radius[0])
+		sweep(ring,radius,brass,.51,PLATED,8)
+		# Pivot, temple wire and a small return behind the ear.
+		var hinge:=Vector3(side*.0616,.109,.0965)
+		var pivot:=Vector3(side*.067,.1095,.093)
+		sweep([hinge,pivot,Vector3(side*.07,.11,.085),Vector3(side*.078,.116,.044),
+			Vector3(.078*side,.116,.01),Vector3(.077*side,.104,-.008)],
+			[.0013,.0014,.0011,.001,.0013,.0017],brass,.4,PLATED,10)
+		oval(pivot,Vector3(.0017,.0024,.0016),brass,.3,.0,PLATED,10)
+		oval(hinge+Vector3.BACK*.0006,Vector3(.0017,.0019,.0013),ALLOY,.3,.0,PLATED,10)
+		var pad:=Vector3(side*.011,.105,.106)
+		sweep([Vector3(side*.008,.11,.113),pad],[.00073,.00084],brass,.4,PLATED,8)
+		oval(pad,Vector3(.0016,.0054,.002),Color("a98364"),.6,side*.39,PLATED,12)
+	curve([Vector3(-.0075,.116,.114),Vector3(-.005,.119,.115),Vector3(.0,.12,.1155),
+		Vector3(.005,.119,.115),Vector3(.0075,.116,.114)],[.001,.00092,.00084,.00092,.001],brass,.3,PLATED,10)
+	curve([Vector3(-.029,.1276,.1112),Vector3(0,.1284,.113),Vector3(.029,.1276,.1112)],
+		[.00084,.00076,.00084],brass,.3,PLATED,10)

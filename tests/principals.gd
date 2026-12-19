@@ -122,6 +122,9 @@ func run():
 		check(hero.face.finish.get_shader_parameter("duo")==tone and
 			hero.face.finish.get_shader_parameter("lead_id")==id,
 			label+" uses the matching facial pigment map and sculpt")
+		var iris:Color=hero.face.finish.get_shader_parameter("iris_tone")
+		check(iris.r>iris.b if woman else iris.b>iris.g and iris.g>iris.r,
+			label+" keeps the correct eye colour after switching leads")
 		var print_name:="hearts" if woman else "finger"
 		var groom:MeshInstance3D=cab.head.get_node("Groom")
 		check(cab.head.mesh==hero.face.mesh and cab.head.mesh.resource_path.ends_with("/"+label+".res")

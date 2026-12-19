@@ -48,7 +48,7 @@ godot --headless --path . --script res://docs/portraits/likeness.gd -- "indoor.p
 
 The photographs stay outside the project. The bake estimates local skin contrast, excludes the glasses and masks the eyes, nose, lips and outer jaw so those areas respond to the animated mesh and lighting.
 
-Heartbreaker uses the singer rig. Her silhouette and lash adjustments run in `fit_heartbreaker` in `scripts/portrait.gdshader` after the pose is evaluated. Keep the pigment masks in the unposed coordinates so the nostrils, brows and lip line each follow a single surface during speech.
+Both leads have a second sculpt after the expression rig runs. The Finger’s jaw, neck, brows and lip corners are fitted by `fit_finger` in `scripts/lead_sculpt.gdshaderinc`. Heartbreaker uses the singer rig. Her silhouette and lash adjustments run in `fit_heartbreaker` in `scripts/portrait.gdshader`. `scripts/lead_hair.gdshaderinc` fits both hairstyles and keeps the fine locks aligned with the scalp. Keep the pigment masks in the unposed coordinates so the nostrils, brows and lip line each follow a single surface during speech.
 
 `resident_hair.cjs` uses the fitted scalp to construct close crops, combed locks, curls and tied hair. `whiskers.cjs` adds facial hair to individual residents. `long_hair.cjs` lofts the shoulder-length cut from a side part to layered tips and maps the strands along the direction of growth. Export presets omit all six legacy opacity maps. The high-detail groom shares the head shader and animation parameters. Its fine hairs disappear beyond about six metres.
 

@@ -12,13 +12,13 @@ void shade_eye(vec3 p, float blink, float shade, vec3 view, vec3 surface,
 	vec2 aim=vec2(.00093*sin(4.17*fixation),-.0012+.00019*cos(5.51*fixation));
 	aim+=(attention-vec2(side*convergence,0.))*(1.-blink)*(1.-reaction.x);
 	if(lead_id==1){
-		aim.y-=(.00116-.00042*side)*(1.-blink);
-		aim.x-=.00025*side*(1.-blink);
+		aim.y-=(.00193+.00058*smoothstep(.0,.0015,attention.y)-.00007*side)*(1.-blink);
+		aim.x+=.00022*side*(1.-blink);
 	}
-	if(lead_id==2)aim.y+=.00049*(1.-blink);
+	if(lead_id==2)aim.y-=.00017*(1.-blink);
 	vec2 center=vec2(side*iris_center,.1127);
 	vec2 local=(p.xy-center)/.00586;
-	vec2 iris=(p.xy-center-aim-vec2(0.,.00027))/(lead_id==1?.00558:(lead_id==0?.00583+.00022*nuance.z:.00609));
+	vec2 iris=(p.xy-center-aim-vec2(0.,.00027))/(lead_id==1?.00612:(lead_id==0?.00583+.00022*nuance.z:.00609));
 	float r=length(iris);
 	float pixel=max(length(dFdx(iris)),length(dFdy(iris)));
 	float fuzz=clamp(pixel*.56,.016,.29);
@@ -29,6 +29,7 @@ void shade_eye(vec3 p, float blink, float shade, vec3 view, vec3 surface,
 	vec2 outward=local/max(length(local),.001);
 	vec3 white_scan=texture(irises,tile+iris_uv*outward*clamp(length(local),1.15,2.31)).rgb;
 	float pupil=.438-.089*clamp(gas_sun.w,.0,1.);
+	if(lead_id==1)pupil+=.088;
 	float iris_mask=smoothstep(pupil-fuzz,pupil+fuzz,r);
 	// Fine radial strands break into shorter, darker crypts around the
 	// pupil. Soften them before they fall below a screen pixel.
@@ -46,12 +47,12 @@ void shade_eye(vec3 p, float blink, float shade, vec3 view, vec3 surface,
 	iris_strands=mix(iris_strands,iris_scan,lead_id==1?.072:.191);
 	// Let the wearer's iris colour show through the inner ring, especially
 	// for lighter eyes. A darker, irregular limbus rolls into the sclera.
-	vec3 amber=mix(iris_tone.rgb,art_color(vec3(.69,.448,.221)),lead_id==1?.14:.44);
-	iris_strands=mix(iris_strands,amber,corona*.55);
+	vec3 accent=lead_id==1?vec3(.538,.708,.791):vec3(.69,.448,.221);
+	vec3 inner_ring=mix(iris_tone.rgb,art_color(accent),.44);
+	iris_strands=mix(iris_strands,inner_ring,corona*.55);
 	iris_strands*=scatter*(.376+.814*ring);
 	float collar=1.-smoothstep(.016,.069+fuzz,abs(r-.562-.047*spoke));
 	iris_strands+=art_color(vec3(.133,.097,.054))*collar*.58*sharpness;
-	if(lead_id==1)iris_strands*=vec3(.904,.95,.856);
 	vec3 disk=mix(art_color(vec3(.018,.013,.021)),iris_strands,iris_mask);
 	// Both shadows track the lid arcs in head space. The upper lid casts
 	// a broad penumbra, while the lower one hugs the wet rim.
@@ -65,6 +66,7 @@ void shade_eye(vec3 p, float blink, float shade, vec3 view, vec3 surface,
 	float lower_lid=1.-smoothstep(-.08,.28+fuzz,local.y-rim);
 	float contact=shade*(.945-.391*upper-.162*lower_lid)*(1.-.27*corner-.129*inner);
 	vec3 white=mix(art_color(vec3(.751,.742,.728)),white_scan,.142);
+	if(lead_id==1)white*=art_color(vec3(.829,.813,.798));
 	white=mix(white,art_color(vec3(.729,.552,.481)),.29*corner+.42*inner);
 	white*=1.-.064*skin_depth;
 	pigment=mix(white,disk,inside)*contact;

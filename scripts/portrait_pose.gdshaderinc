@@ -31,7 +31,7 @@ vec3 act(int region, float dental_slot, vec3 p, vec3 blink_delta, vec3 grin_delt
 	if(lead_id==2){
 		// Her broad smile parts the lips at the same time as the cheeks
 		// rise. Give speech, a blink of strain or a frown precedence.
-		float resting=smoothstep(.33,.755,half_smile)*.308;
+		float resting=smoothstep(.28,.71,half_smile)*.349;
 		float show=max(resting,laughter*.261+.136*smoothstep(.03,.38,laughter));
 		laugh=max(laugh,show*(1.-smoothstep(.0,.1,dot(speech.xyz,speech.xyz))));
 	}
@@ -45,7 +45,7 @@ vec3 act(int region, float dental_slot, vec3 p, vec3 blink_delta, vec3 grin_delt
 		float inner=abs(abs(p.x)-iris_center);
 		float lid=smoothstep(.109,.114,p.y)*(1.-smoothstep(.116,.124,p.y));
 		lid*=smoothstep(.084,.102,p.z)*(1.-smoothstep(.007,.019,inner));
-		float lift=(lead_id==1?.00068+.00054*side:.00093+.00107*nuance.w)*lid*(1.-close_lids)*(1.-alarm);
+		float lift=(lead_id==1?.00129+.00035*side:.00093+.00107*nuance.w)*lid*(1.-close_lids)*(1.-alarm);
 		position.y+=lift;
 		position.z-=.12*lift;
 		if(lead_id!=2){

@@ -145,9 +145,9 @@ func choose_lead(id:int)->void:
 			footwear.mesh=shoe.bake()
 			ankle_cuffs[i].mesh=original_cuffs[i]
 	pelvis.get_child(0).hide()
-	head.position.y=.548 if woman else .552
+	head.position.y=.546 if woman else .54
 	face.cast_lead(woman)
-	face.scale=Vector3(1.126,1.074,1.054) if woman else Vector3(1.022,1.004,1.001)*.94
+	face.scale=Vector3(1.105,1.052,1.054) if woman else Vector3(.995,.965,.969)
 
 func shoulder_span()->float:
 	return .153 if lead_id==2 else .178 if lead_id==1 else .198
