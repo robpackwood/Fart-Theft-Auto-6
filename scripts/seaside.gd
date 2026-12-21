@@ -165,6 +165,8 @@ func _pavilion(height: float, wall: Color, accent: Color, floors: int, station: 
 
 func architecture(lot: Node3D, height: float, wall: Color, business: bool, diner: bool, style: int) -> int:
 	var tile := Vector2i(floori(lot.position.x / 23.0), floori(lot.position.z / 23.0))
+	# Both restaurant brands use this facade, including the flat-roof diners.
+	if diner: lot.get_parent().boulevard.display_windows(lot)
 	var spin := tile == Vector2i(-1, -1)
 	var resort := not (diner or business) and (spin or tile == Vector2i(0, -2) or style == 1)
 	var pavilion := 0

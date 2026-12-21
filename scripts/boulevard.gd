@@ -102,9 +102,54 @@ func _shape(parent: Node3D, mesh: Mesh, at: Vector3, size: Vector3, tint: Color,
 	parent.add_child(part)
 	return part
 
+# The street plan puts each central shop's usable entry on local +Z.
+# Finish the other elevations as display windows before the lot is batched.
+func display_windows(lot: Node3D) -> void:
+	var precinct := lot.position in preload("res://scripts/motor_pool.gd").LOTS
+	for wall in lot.get_children():
+		if wall.get_class() != "Node3D" or wall.basis.z.z > .5: continue
+		var center: Array[MeshInstance3D] = []
+		var glass: Material
+		for piece in wall.get_children():
+			if not piece is MeshInstance3D or piece.mesh != city._cube: continue
+			var at: Vector3 = piece.position
+			if at.y > 2. or at.z < 4.5: continue
+			if is_zero_approx(at.x):
+				center.append(piece)
+			elif piece.material_override == city._glass or city.shop_glass.has(piece.material_override):
+				glass = piece.material_override
+		if center.size() != 4 or not glass: continue
+		# Remove the dummy door, glazing, push bar and pavement step. Fit
+		# the existing jambs with a shallow display over the solid plinth.
+		for piece in center: piece.free()
+		# A separate police desk and garage occupy the rear of four lots.
+		if precinct and wall.basis.z.z < -.5: continue
+		city.block(wall, Vector3(0,1.36,4.678), Vector3(1.28,.94,.306), INK, false)
+		var pane: MeshInstance3D = city.block(wall, Vector3(0,1.36,4.847), Vector3(1.15,.808,.038), city.GLASS, false)
+		pane.material_override = glass
+		city.block(wall, Vector3(0,1.61,4.878), Vector3(1.16,.038,.032), INK, false)
+		city.block(wall, Vector3(0,.9,4.732), Vector3(1.49,.077,.414), city.CURB, false)
+		city.block(wall, Vector3(0,.68,4.64), Vector3(1.53,.35,.311), INK, false)
+		# Local +Z is left or right on the sides, directly behind the rear wall.
+		var direction := roundf(wall.basis.x.z)
+		var words := "SHOP ENTRY" if precinct else "ENTRANCE"
+		if direction == 0.: words = "ENTRY AT FRONT"
+		var label: Label3D = city._sign(wall, words, Vector3(-direction*.077,.68,4.802), 44, IVORY)
+		label.name = "EntranceDirection"
+		label.font = display_font()
+		label.pixel_size = .0029 if direction == 0. else (.0034 if precinct else .0041)
+		label.outline_size = 0
+		city.lettering.mount(label, 26.)
+		if direction == 0.: continue
+		for sign_y: float in [-1.,1.]:
+			var at := Vector3(direction*.622, .68+sign_y*.041, 4.807)
+			var stripe: MeshInstance3D = city.block(wall, at, Vector3(.115,.038,.021), SUN, false, true)
+			stripe.rotation.z = -direction * sign_y * .82
+
 # Keep the street-level footprint, then change the silhouette above the awning.
 # All the rectangular pieces join the existing per-lot MultiMesh batches.
 func architecture(lot: Node3D, tile: Vector2i, height: float, color: Color, downtown: bool, industrial: bool, restaurant: bool, shop: int, historic := false) -> void:
+	if not restaurant: display_windows(lot)
 	var style := posmod(tile.x * 7 + tile.y * 3, 4)
 	var accent: Color = [PINK, MINT, SUN, SKY][style]
 	var width := 9.53

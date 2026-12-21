@@ -29,11 +29,28 @@ func run()->void:
 	var s:RefCounted=g.stores
 	var all:RefCounted=s.registry
 	var covered:={}
+	var side_windows := {}
+	var police_desks := {}
+	for label: Label3D in c.find_children("EntranceDirection", "Label3D", true, false):
+		var lot: Node3D = label.get_parent().get_parent()
+		var key: Vector2i = all.grid(lot.position)
+		var face := label.global_basis.z.round()
+		verify(face != Vector3.BACK, "The entrance was covered at " + str(key))
+		var faces: Array = side_windows.get_or_add(key, [])
+		faces.append(face)
 	for door:Dictionary in all.doors:
 		var step:Vector3=door.step
 		var out:Vector3=door.get("normal",Vector3.BACK)
 		var tile:=Vector2i(floori(step.x/23.),floori(step.z/23.))
-		covered[tile]=true
+		if door.get("zone", "") == "landmark":
+			if side_windows.has(tile):
+				verify(not police_desks.has(tile) and door.trade == "Police station" and out == Vector3.FORWARD,
+					"Unexpected second entry at " + str(tile))
+				police_desks[tile] = true
+		else:
+			if side_windows.has(tile):
+				verify(not covered.has(tile) and out == Vector3.BACK, "Expected one front door at " + str(tile))
+			covered[tile]=true
 		verify(not doors.has(step),"Duplicate "+str(step))
 		doors[step]=true
 		verify(all.find(step,{})==door,"Ambiguous doorstep "+door.title+str(step))
@@ -111,6 +128,10 @@ func run()->void:
 			if c._has_standard_building(tile):
 				core+=1
 				verify(covered.has(tile),"Missing city building "+str(tile))
+				var faces: Array = side_windows.get(tile, [])
+				var rear_window := not police_desks.has(tile)
+				verify(faces.size() == (3 if rear_window else 2) and Vector3.LEFT in faces and Vector3.RIGHT in faces
+					and (Vector3.FORWARD in faces) == rear_window, "Windows must only replace false doors at " + str(tile))
 	for cell in c.island.lots:verify(covered.has(cell),"Missing outer building "+str(cell))
 	for row in c.directory.ISLAND:
 		for address:Vector4 in c.directory.signs[row[0]]:
