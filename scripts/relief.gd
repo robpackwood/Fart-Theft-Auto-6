@@ -176,6 +176,57 @@ func place(actor:Node3D, wheels:=false) -> void:
 		record.append(actor.rotation.z)
 	poses[actor]=record
 
+# Resolve the walking camera from the actor's finished world position. At a
+# facade the shoulder offset can put the pivot *inside* the collision box.
+# Start on the pavement instead and slide the boom along the wall. Preserve
+# the player's yaw even when there's only room to lift the camera.
+func _street_view(game: Node3D) -> void:
+	if not game.running or game.current_car or not game.player.visible or game.boarding.active: return
+	if game.immersion.active or game.photo_mode.active or game.wrecks.dead or game.boxing.camera_weight > .01: return
+	if game.stores.passage.active or game.campaign.frozen(): return
+	if game.backlot.job.active and game.backlot.job.stage >= 2: return
+	var at: Vector3 = game.player.position
+	var p := Vector2(at.x, at.z)
+	var city: Node3D = game.city
+	var tile := Vector2i((p / city.BLOCK).floor())
+	if not city._has_standard_building(tile): return
+	var wall: Rect2 = city._building_bounds(tile, .11 if city.island.lots.has(tile) else .48)
+	var gap := p - p.clamp(wall.position, wall.end)
+	var room := gap.length()
+	if room > 4.: return
+	# Some doorsteps extend slightly into the camera padding.
+	if gap.is_zero_approx():
+		var local := p - wall.get_center()
+		gap = Vector2(signf(local.x),0) if absf(local.x)-wall.size.x*.5 > absf(local.y)-wall.size.y*.5 else Vector2(0,signf(local.y))
+	var normal := Vector3(gap.x, 0, gap.y).normalized()
+	var back := Vector3.BACK.rotated(Vector3.UP, game.view_yaw)
+	var side := Vector3.RIGHT.rotated(Vector3.UP, game.view_yaw)
+	var shoulder: float = .65 if game.close_camera else 0.
+	var reach: float = (7.65 if game.close_camera else 11.3) * game.camera_zoom
+	var lateral: float = 1.24 * game.camera_zoom if game.close_camera else 0.
+	if game.pranks.raised > 0.:
+		shoulder = lerpf(shoulder, .68, game.pranks.raised)
+		reach = lerpf(reach, lerpf(6.03, 3.44, game.pranks.tight), game.pranks.raised)
+		lateral = lerpf(lateral, .82, game.pranks.raised)
+	var boom := back * reach + side * lateral
+	if room + boom.dot(normal) > .88 and room + side.dot(normal) * shoulder > .2: return
+	var pivot: Vector3 = at + Vector3.UP * (1.23 + game.jump_height * .3)
+	pivot += normal * maxf(0., .48 - room)
+	# Keep the lens beyond projecting sills and give the character headroom
+	# when walking away from the wall with the camera directly behind them.
+	boom += normal * maxf(0., .88 - room - boom.dot(normal))
+	var lift := 1. - smoothstep(1., 4.5, boom.length())
+	var slope: float = (.17 if game.close_camera else .52) + game.view_tilt
+	var rise := maxf(-.72, boom.length() * tan(minf(slope,1.15)))
+	var eye := at + boom
+	eye.y = maxf(ground(eye) + .5, pivot.y + lerpf(rise, 3.64, lift))
+	var clear: Vector3 = city.camera_clearance(pivot, eye, game.vehicle_obstacles)
+	if clear.distance_squared_to(pivot) < 4.:
+		clear = city.camera_clearance(pivot, eye + Vector3.UP * 3., game.vehicle_obstacles)
+	if clear.distance_squared_to(pivot) < .01: return
+	game.camera.position = clear
+	game.camera.look_at(pivot - back * lift * 1.25, Vector3.UP)
+
 func finish_step(game:Node3D) -> void:
 	planar=false
 	# Also lift the hidden player used by range checks while driving.
@@ -187,6 +238,7 @@ func finish_step(game:Node3D) -> void:
 			p.position.y+=h
 	elif not game.metro.ride.active and not game.midway.trip.active and not game.stores.inside:
 		place(game.player)
+		_street_view(game)
 	for car in game.vehicle_obstacles:
 		place(car,true)
 	place(game.current_car,true)

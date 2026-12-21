@@ -170,6 +170,24 @@ func block()->void:
 	check(visible_changes==0 and rig_swaps>50,"Fast U-turns and long straights (%d reassignments, %d visible changes)"%[rig_swaps,visible_changes])
 	check(cars.fleet==fleet and count==crowd._born and worst<=crowd.LIMIT,"Fleet and rig allocation stay fixed (peak %d active)"%worst)
 
+func sidewalk_orbit() -> void:
+	# The shoulder pivot used to land inside this Freight District shop.
+	g.terrain.begin_step()
+	g.player.position = Vector3(-106.51287, 0, 6.014883)
+	g.player.show()
+	var clear := true
+	for i in 72:
+		var yaw := TAU * i / 72.
+		g.view_yaw = yaw
+		g.terrain.begin_step()
+		g.update_camera(.12)
+		g.terrain.finish_step(g)
+		var chest := g.player.position + Vector3.UP
+		var eye := g.camera.position
+		clear = clear and g.camera.is_position_in_frustum(chest) and eye.distance_to(chest) > 2.
+		clear = clear and g.city.camera_clearance(chest, eye).is_equal_approx(eye) and g.view_yaw == yaw
+	check(clear, "Street camera keeps the player in view through a full orbit beside a shop window")
+
 func run()->void:
 	if not Driver.isolated_profile():
 		quit(2)
@@ -182,6 +200,7 @@ func run()->void:
 	supporting_cast()
 	g.terrain.begin_step()
 	block()
+	sidewalk_orbit()
 	g.sound.suspend()
 	g.queue_free()
 	await process_frame
