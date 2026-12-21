@@ -108,6 +108,9 @@ func test() -> void:
 	var world:=city.island
 	var loop:PackedVector2Array=world.loop
 	print("Coast ",loop.size()," points, ",world.lots.size()," buildings, ",world.palms.size()," palms")
+	var lawn := city.get_node_or_null("GulfOfGas/ParkLawns/Lawn_-3_0") as MultiMeshInstance3D
+	check(lawn != null and lawn.multimesh.instance_count == 200 and lawn.visibility_range_end <= 60.,
+		"Gasworks grass covers both strips and skips the central road")
 	upper_facades(city)
 	back_streets(city)
 	landform(city)

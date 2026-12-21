@@ -14,9 +14,12 @@ vec3 lawn_cover(sampler2D leafy, sampler2D leafy_normal, vec2 ground_at,
 	bump = mix(texture(leafy_normal,lawn).rgb,unrotate_grain(texture(leafy_normal,patch).rgb),blend);
 	vec3 loam = texture(soil,ground_at*0.35-drift*0.47).rgb;
 	float sparse = 0.44*dry+0.46*shoots+0.39*drift.y+0.35*bare_edge;
-	float earth = smoothstep(0.635,0.87,sparse+(0.5-bump.x)*0.29);
+	float earth = smoothstep(0.72,0.96,sparse+(0.5-bump.x)*0.29);
 	float straw = smoothstep(0.31,0.82,0.32+drift.x+dry*0.39);
-	green *= mix(vec3(0.62,1.01,0.84),vec3(1.06,1.0,0.69),straw);
+	green *= mix(vec3(0.39,0.98,0.53),vec3(0.72,0.90,0.44),straw);
+	// Break up the short cut underneath the blades, including beyond their fade.
+	float growth = mineral_field(ground_at*4.3+drift);
+	green *= mix(0.72,1.19,growth);
 	green *= 0.91+0.17*shoots+0.23*drift.y;
 	return mix(green,loam,earth*0.91);
 }

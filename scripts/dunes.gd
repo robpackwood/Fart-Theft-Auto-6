@@ -23,6 +23,7 @@ func populate(city:Node3D) -> void:
 	shade.center_offset = Vector3.UP*0.013
 	_build_grass(random)
 	_seed_verges(city)
+	_plant_lawns(city)
 	_build_umbrella()
 	for i in 1230:
 		var angle:=TAU*i/1230.0
@@ -85,6 +86,67 @@ func _seed_verges(city: Node3D) -> void:
 				var tilt:=random.randf()*TAU
 				# Preserve the planting sequence in untouched blocks.
 				if sector not in [Vector2i(4,-2),Vector2i(2,7)]:island._instance(&"Grass",Vector3(spot.x,-0.024,spot.y),Vector3.ONE*scale,Color.WHITE,tilt)
+
+# Short turf covers the spaces between the taller verge clumps. Reuse one
+# square of blades with quarter turns so adjacent tiles meet without gaps.
+const Relief := preload("res://scripts/relief.gd")
+const Roads := preload("res://scripts/avenues.gd")
+const TILE := 1.5
+
+func _lawn_mesh(rng: RandomNumberGenerator) -> ArrayMesh:
+	var blades := SurfaceTool.new()
+	blades.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 640:
+		var root := Vector3(rng.randf() - .5, 0, rng.randf() - .5) * TILE
+		var height := rng.randf_range(.056, .125)
+		var tint := rng.randf()
+		for j in 3:
+			var angle := rng.randf() * TAU
+			var lean := Vector3(cos(angle), 0, sin(angle))
+			var side := lean.cross(Vector3.UP) * rng.randf_range(.003, .0065)
+			var base := root + lean * rng.randf_range(.0, .046)
+			var tip := base + Vector3.UP * height * rng.randf_range(.68, 1.19) + lean * rng.randf_range(.017, .082)
+			blades.set_normal((Vector3.UP - lean * .54).normalized())
+			for point: Vector3 in [base - side, base + side, tip]:
+				blades.set_uv(Vector2(tint, float(point == tip)))
+				blades.add_vertex(point)
+	return blades.commit()
+
+func _plant_lawns(city: Node3D) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 462172
+	var mesh := _lawn_mesh(rng)
+	var coat := ShaderMaterial.new()
+	coat.shader = preload("res://scripts/park_lawn.gdshader")
+	var lawns := Node3D.new()
+	lawns.name = "ParkLawns"
+	city.get_node("GulfOfGas").add_child(lawns)
+	for sector: Vector2i in city.island.parks:
+		if sector in [Vector2i(4,-2), Vector2i(2,7)]: continue
+		var center := Vector2(sector) * 46.
+		if city.island.inland(center) < 83.: continue
+		var tiles: Array[Transform3D] = []
+		for x in range(-10, 10):
+			for z in range(-10, 10):
+				var at := center + (Vector2(x,z) + Vector2(.5,.5)) * TILE
+				# Match the extra avenues on the two axes and curved connectors.
+				if minf(absf(at.x),absf(at.y)) < 8. or Roads.distance_to_road(at) < 8.6: continue
+				var grade := Relief.gradient(at)
+				var basis := Relief.tangent(0., grade) * Basis(Vector3.UP, rng.randi_range(0,3) * PI * .5)
+				tiles.append(Transform3D(basis, Vector3(at.x, Relief.altitude(at) - .03, at.y)))
+		if tiles.is_empty(): continue
+		var batch := MultiMesh.new()
+		batch.transform_format = MultiMesh.TRANSFORM_3D
+		batch.mesh = mesh
+		batch.instance_count = tiles.size()
+		for i in tiles.size(): batch.set_instance_transform(i, tiles[i])
+		var lawn := MultiMeshInstance3D.new()
+		lawn.name = "Lawn_%d_%d" % [sector.x,sector.y]
+		lawn.multimesh = batch
+		lawn.material_override = coat
+		lawn.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		lawn.visibility_range_end = 56.
+		lawns.add_child(lawn)
 
 # A grass blade is a tapered three-segment arc. Seed heads have an
 # individual stalk and a succession of alternating oat husks.
