@@ -17,10 +17,11 @@ func check(ok: bool, label: String) -> void:
 		failures += 1
 		push_error("FAIL " + label)
 
-func press(code: Key) -> void:
+func press(code: Key, shift := false) -> void:
 	var key := InputEventKey.new()
 	key.pressed = true
 	key.keycode = code
+	key.shift_pressed = shift
 	report._input(key)
 
 func test() -> void:
@@ -66,7 +67,16 @@ func test() -> void:
 	game.running = false
 	report.quick = true
 	report.path = Report.QUICK_REPORT
+	var title = game.game_interface.title_screen
+	var selection: int = title.selection
+	title.advance(2.0)
 	press(KEY_B)
+	title.advance(13.0)
+	check(title.beach and title.scene.texture.resource_path == title.BEACH_ART and not title.next.visible, "B holds alternate art across a scheduled dissolve")
+	check(not game.has_meta("render_benchmark") and title.selection == selection, "Changing title art preserves selection and leaves the benchmark off")
+	press(KEY_B)
+	check(not title.beach and title.scene.texture.resource_path == title.VIEWS[0], "B again restores the original opening")
+	press(KEY_B, true)
 	check(game.has_meta("render_benchmark") and not game.running and not game.game_interface.title_screen.visible and game.camera.cull_mask != 0, "Title benchmark restores street rendering without opening a campaign")
 	var labels := ["daylight","sunset","rain at night"]
 	for i in 3:

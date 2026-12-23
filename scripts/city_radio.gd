@@ -1,86 +1,69 @@
 extends Node
 
 const RATE := 22050
-# Kit covers the wedding on location. Pick the current beat at airtime so
-# a fast driver never hears a report about a goal they already cleared.
+# Short live dispatches between episodes, tied to the action on screen.
 const LIVE := [
-	"KIT   Live at Jules and Dev’s wedding. The bride’s brother just asked which end of him to put the mic on.",
-	"KIT   That’s the first objection I’ve ever seen blow out a candle. Grandma, your hair’s in the punch.",
-	"KIT   Police clocked a fart doing 94. The car behind it was doing 30.",
-	"KIT   Found the groom! He’s down the street with a thumb out and the other hand over his nose.",
-	"DJ DIZZY   “Kit, the groom just played our jingle.”\nKIT   “With his mouth?”\n“Nope.”",
-	"KIT   Our friends on TV have lost the picture. One look at that green fog and I’m glad I picked radio.",
-	"DOT   “Kit! My cake’s on a car!”\nKIT   “How many tiers?”\n“Depends how hard he brakes!”",
-	"KIT   The bride’s bouquet is airborne. So is the man chasing it. Somebody check those beans.",
-	"KIT   Traffic’s moving again! A car marked JUST FARTED has cleared all three lanes.",
-	"KIT   Fartin’ Martin’s ready to marry the couple. He’s warming up his best man and a set of jumper cables.",
+	"KIT   We’re at the wedding. I asked for a sound check. The best man turned around.",
+	"KIT   Whoever just objected, Grandma’s veil is on fire.",
+	"KIT   Police clocked a fart at 94. The car was doing 30.",
+	"KIT   Found the groom. He’s hitchhiking with both hands over his nose.",
+	"KIT   That’s our jingle! Why’s the microphone on the chair?",
+	"KIT   TV has lost the picture. I knew I’d picked the right medium.",
+	"DOT   My cake’s on a car!\nKIT   How many tiers?\nDOT   Depends how hard he brakes.",
+	"KIT   The bouquet went up ten minutes ago. We’re still here.",
+	"KIT   One car marked JUST FARTED. Three clear lanes.",
+	"KIT   Fartin’ Martin’s marrying them. Do you take this man as is, no warranty?",
 ]
 const TOUR := [
-	"KIT   The line for Battle of the Buns wraps around the block. That’s two contestants and a lot of space.",
-	"KIT   A local man has passed his audition. We’ll be airing it out until Thursday.",
-	"KIT   There’s a full-bodied roast on the northbound lane. And now there’s coffee too.",
-	"KIT   Drivers, give the blue car some room. It backfires even when it’s parked.",
-	"KIT   Our finalist is playing by ear. The other end is doing all the work.",
-	"KIT   Your children can meet Barry the Bean after the show. Bring a bag. He’ll be in pieces."
-]
-var debut_pending := false
-var debut_note := -1
-var debut_clock := 0.0
-const SPOTS := [
-	"KIT   First request of the hour, from the back seat of your car… “Open the damn window.”",
-	"DJ DIZZY   “Kit, my ringtone’s a fart.”\nKIT   “So pick up.”\n“My phone’s at home.”",
-	"FARTIN’ MARTIN’S GARAGE   We found the rattle under your seat. Stop sitting on your phone when you fart.",
-	"LINE ONE    “Kit, I wrote you a song.”\nKIT    “Can you hum it?”\n“Sure. Hold the phone down here.”",
-	"COACH CAL   “My team’s running twice as fast this year.”\nKIT   “New shoes?”\n“New cook.”",
-	"DOT’S CAKES   We make birthday cakes with trick candles. They’ll relight twice. After that you can put your pants back on.",
-	"The orchestra wants the man in row F to stop joining in. Apparently he’s half a cheek flat.",
-	"LINE TWO    “Can we get the fart song again?”\nKIT    “Sure. Give the band ten minutes and a can opener.”",
-	"AIR MILES   Book a window seat. We’ll even roll it down before the driver eats his egg salad.",
-	"FLO   The gas bill came today. I sent it back with a sample. Let’s see who owes who.",
-	"Somebody farted by the duck pond. Six ducklings just waddled into a pair of pants and called it Mama.",
-	"DR. KIM    “I’ve isolated the world’s smallest fart.”\nKIT    “How?”\n“Tiny cork. Furious hamster.”",
-	"To the couple sharing their first kiss by the fountain, lean left. There’s a fart coming downwind.",
-	"ROY ON THE 07    “Kit, I need a traffic report.”\nKIT    “Where are you?”\n“Inside a fart. Can’t see the signs.”",
-	"THE EVENING DRAFT   Yesterday we printed a scratch-and-sniff guide to local farts. Today we apologize.",
-	"Traffic’s backed up behind a convertible. Both guys in it are blaming the dog. Folks, that’s a bag of groceries.",
-	"SPORTS   The fartathlon ends in a photo finish. The winner broke the tape a full second before his pants did.",
-	"BEA    “My husband can fart the alphabet.”\nKIT    “All of it?”\n“He gets a little wet around P.”",
-	"Little Timmy wants a birthday shout-out. Ready? One, two, three… PFFFFFFT! He’s eight. He asked for that.",
-	"SUSPICIOUS FREIGHT   Send a fart to a friend. We ship in a glass jar with a tiny hammer and no explanation.",
-	"POND UPDATE   Three ducks have followed a man home. He says he only farted once. The ducklings disagree.",
-	"Singles night starts at six. Wear your best perfume. If your best perfume is Burrito No. 5, come at seven.",
-	"MRS. PRICE    “You signal, check the mirror, THEN pass gas. Every time. Even in an empty parking lot.”",
-	"BREEZE MARKET   Buy two cans of beans, get a third free. That’s a three-toot salute!",
-	"That last request came from a baby. We played a lullaby. He farted in his sleep. Best duet I’ve heard all year.",
-	"LINE ONE   “Kit, my wife loved the fart song. Can we get it on vinyl?”\nKIT   “Try a leather couch.”",
-	"The library installed silent chairs. We’ve narrowed the squeaking down to one man in corduroys.",
-	"NORTH END LAUNDRETTE   We get the fart out of your pants or we hang them out back to scare the crows.",
-	"Fun Run update. The man in first place had beans for breakfast. The runners behind him have spread out into a V.",
-	"WEATHER   A warm front’s drifting up Bean Street. There’s a very embarrassed man walking just ahead of it.",
-	"For sale, one used whoopee cushion. New baby makes all the same noises for free.",
-	"A lost fart turned up on the 07. Roy tried to shoo it out. It’s got a bus pass.",
-	"Six minutes of silent farts. Our phones never rang once. Then the studio next door called.",
-	"VALET SERVICE   We’ll park your car, crack the windows and take the blame. Ask for the deluxe package.",
-	"POND UPDATE   The ducks just called the station. Quack, quack, pffft. I think that last one was their dad.",
-	"A quick word from our studio sponsor. Pffft. That was a short word. Len, give him another bean.",
-	"LINE ONE   “Kit, my wife and I learned the whole fart song!”\nKIT   “And the couch?”\n“Total loss.”",
+	"KIT   Two contestants in line for Battle of the Buns. The line’s a block long.",
+	"KIT   You passed the audition. We’re airing it out until Thursday.",
+	"KIT   I smell a dark roast. Please let that be coffee.",
+	"KIT   Give the blue car room. It backfires in park.",
+	"KIT   Our finalist plays by ear. That’s the only part we can show on TV.",
+	"KIT   Barry the Bean is signing autographs. Bring a lid."
 ]
 const SHOP_ADS := {
-	"THE SPIN DOCTORS": "The Spin Doctors. Give us your dirtiest pants. We’ll spin a story about a faulty chair.",
-	"FREQUENT FLYERS": "Frequent Flyers. Extra legroom, free peanuts and a tiny fan pointed at the next row.",
-	"CLOUD NINE LAUNDRY": "Cloud Nine Laundry. If your socks can stand up by themselves, point them our way.",
-	"BEAN THERE": "Bean There. Our chili comes in mild, spicy and call me a tow truck.",
-	"THE LAST STRAW": "The Last Straw. Drink a gallon of fizzy pop in three minutes. Burp now or fart later.",
-	"DRAFT DODGERS": "Draft Dodgers. We install a dog door for your farts. The dog can use it too.",
-	"GAS CITY HOTEL": "Gas City Hotel. Every honeymoon suite comes with a king bed and two separate blankets.",
-	"EXCHANGE TOWER": "Exchange Tower. Buy beans low. Sell gas high. Please stop doing both in the elevator.",
-	"METRO OFFICES": "Metro Offices. Our swivel chairs squeak on purpose. Your secret’s safe with us.",
-	"GRAND ARCADE": "Grand Arcade. Win a whoopee cushion for a thousand tickets. Sit on it for a free game of Guess Who.",
-	"SUSPICIOUS FREIGHT": "Suspicious Freight. Every box marked FRAGILE. Some marked FOR THE LOVE OF GOD OPEN OUTSIDE.",
-	"DEPARTMENT OF AIR": "Department of Air. To report a fart, press one. If it’s yours, press your knees together.",
-	"ODOR IN THE COURT": "Odor in the Court. Accused of cutting the cheese? Demand a trial by dairy.",
-	"EXHAUSTED AUTO": "Exhausted Auto. Bring your car in. Make the noise. If the noise comes out of you, that’s a different shop.",
+	"SILENT BUT DELI": "SILENT BUT DELI   Today’s soup is split pea. Tomorrow’s special is an alibi.",
+	"THE SPIN DOCTORS": "THE SPIN DOCTORS   Big date? Bring both pairs of pants.",
+	"FREQUENT FLYERS": "FREQUENT FLYERS   Put your own mask on first. Especially in the lavatory.",
+	"CLOUD NINE LAUNDRY": "CLOUD NINE   If your socks can stand up by themselves, point them our way.",
+	"BEAN THERE": "BEAN THERE   Try our three kinds of chili. Mild, hot and get the keys.",
+	"THE LAST STRAW": "THE LAST STRAW   Free refills. Please finish burping before you order.",
+	"DRAFT DODGERS": "DRAFT DODGERS   We’ll install a second dog door at waist height.",
+	"GAS CITY HOTEL": "GAS CITY HOTEL   The windows open. Yes, even on the first date.",
+	"EXCHANGE TOWER": "EXCHANGE TOWER   Buy beans low. Sell gas high. Do neither in the elevator.",
+	"METRO OFFICES": "METRO OFFICES   Our swivel chairs squeak on purpose.",
+	"GRAND ARCADE": "GRAND ARCADE   Win a whoopee cushion. Lose a friend.",
+	"SUSPICIOUS FREIGHT": "SUSPICIOUS FREIGHT   Some boxes say FRAGILE. Ours say OPEN OUTSIDE.",
+	"DEPARTMENT OF AIR": "DEPT OF AIR   To report a fart, press one. If it’s yours, press your knees together.",
+	"ODOR IN THE COURT": "ODOR IN THE COURT   Accused of cutting the cheese? Demand a trial by dairy.",
+	"EXHAUSTED AUTO": "EXHAUSTED AUTO   We fixed your tailpipe. Your husband’s still making that noise."
 }
+const DISTRICT_REPORTS := {
+	"Downtown": [
+		"LIBRARY   We’ve replaced all the squeaky chairs. It’s you, Glen.",
+		"CITY HALL   The mayor says the new bus runs on natural gas. The seats have funnels.",
+		"CONSUMER DESK   Yesterday we ran a scratch-and-sniff supplement. Today we apologize.",
+	],
+	"Freight District": [
+		"PORT AUTHORITY   The foghorn’s been out for weeks. Thank you, Roy.",
+		"DOCKS   We found the missing shipment of gas. Somebody packed it in a wicker basket.",
+		"WAREHOUSE 6   The bubble wrap factory is closed. We can still hear one last pop.",
+	],
+	"North Gas City": [
+		"CLASSIFIEDS   One whoopee cushion, barely used. New baby does the same thing for free.",
+		"LAUNDRY   Someone’s left their shorts in the dryer. They’re trying to get out.",
+		"WEATHER   Gusts of sixty miles an hour. We’re tracking a single pair of boxers.",
+	],
+	"South Gas City": [
+		"DUCK POND   A man farted on a bench. Six ducklings are following him home.",
+		"LOST AND FOUND   Who left a jar on the 07? Roy opened it. Roy would like a word.",
+		"PARKS   The fountain’s bubbling again. The pump’s in my garage.",
+	],
+}
+var debut_pending:=false
+var debut_note:=-1
+var debut_clock:=.0
 var station_cue: AudioStreamPlayer
 var idents:Array[AudioStreamWAV]=[]
 const Crate:=preload("res://scripts/record_crate.gd")
@@ -100,10 +83,10 @@ var rotations:Array[Array]=[]
 var frequencies:Array=[]
 var rides:=0
 var talk:=AudioStreamPlayer.new()
-var calls:Array=[]
-var call_index:=-1
+var program:=preload("res://scripts/draft_program.gd").new()
+var call_index:int:
+	get:return program.current
 var break_time:=.0
-const PROGRAMS:=["The Butt Dial","Rear End Radio","Gas City Sports","Ask Doctor Wind"]
 
 # Keep the dial independent of the world's deterministic generation seed.
 func _fill(bag:Array,count:int,last:int)->void:
@@ -141,31 +124,34 @@ func board(game:Node3D)->void:
 func disembark(game:Node3D)->void:
 	var previous:=queued(station-1) if enabled and station>0 else -1
 	last_car=null
-	talk.stop()
+	program.cancel(game,talk)
+	game.game_interface.clear_radio()
 	station_cue.stop()
 	master.stop()
 	enabled=false
 	game.game_interface.theme_player.on_foot(game,previous)
 
 func on_air()->bool:
-	# Godot reports playing=false for a paused stream too.
-	return talk.playing or talk.stream_paused
+	return program.active
 
 func next_call()->void:
-	talk.stop()
+	program.cancel(get_parent(),talk)
 	break_time=.0
 
-func _broadcast(game:Node3D,delta:float)->void:
-	if on_air() or debut_note>=0 or not game.game_interface.theme_on or game.sound.voices.gain<=0.:return
+func answer(g:Node3D,horn:bool)->void:
+	if enabled and station==0 and g.current_car==last_car and g.game_interface.theme_on:
+		program.answer(g,talk,horn)
+
+func _broadcast(g:Node3D,delta:float)->void:
+	if not g.game_interface.theme_on or g.sound.voices.presence>.1 or (g.wedding.active and g.mission==4):return
+	if on_air():
+		program.tick(g,talk,delta)
+		return
 	break_time-=delta
-	if break_time>0.:return
-	if calls.is_empty():_fill(calls,24,call_index)
-	call_index=calls.pop_back()
-	talk.stream=load("res://assets/speech/draft/call_%02d.ogg"%call_index)
-	talk.volume_db=-4.+linear_to_db(maxf(.0001,game.sound.voices.gain*game.game_interface.theme_player.volume))
-	talk.play()
-	break_time=2.6
-	game.radio_message(station_name()+"     /     "+current_title(),3.2)
+	if break_time>.0:return
+	program.start(g,talk,program.choose(g,rng))
+	break_time=rng.randf_range(4.9,7.7)
+
 var last_car:Node3D
 const Mix:=preload("res://scripts/single_audio.gd")
 var master:=Mix.new()
@@ -183,10 +169,11 @@ func _premiere(game:Node3D)->bool:
 	var store:RefCounted=game.campaign.logbook
 	if not game.campaign.live or store.record.is_empty() or not game.game_interface.theme_on or debut_note>=0 or debut_pending:return false
 	premiered=true
+	program.cancel(game,talk)
 	title=Mix.TITLES[store.choices.signal]
 	master.release(.47*game.game_interface.theme_player.volume,store.record)
 	spot_timer=5.0
-	game.radio_message("97.3   THE DRAFT     /     MARTY & LEN\n"+title,4.8)
+	game.radio_message("MARTY & LEN\n"+title,4.8)
 	return true
 
 func station_name() -> String:
@@ -200,22 +187,23 @@ func tune(game:Node3D,direction:int) -> void:
 
 func _changed(game:Node3D) -> void:
 	master.stop()
-	talk.stop()
+	program.cancel(game,talk)
+	game.game_interface.clear_radio()
 	break_time=.4
 	station_cue.stop()
 	if enabled:
 		station_cue.stream=idents[station]
-		station_cue.play()
+		if game.game_interface.theme_on:station_cue.play()
 		if station==0:
 			if premiered or not _premiere(game):
 				if debut_pending:_announce(game)
-				else:spot_timer=.5
+				else:spot_timer=16. if activity_bulletins.is_empty() else 5.
 		else:_now_playing(game)
 	else:
 		game.radio_message("Back to the sound of your own exhaust.",2.2)
 
 func current_title()->String:
-	if station==0 and on_air():return PROGRAMS[floori(call_index/6.)]
+	if station==0 and on_air():return program.title()
 	if station<=0:return title if master.playing else ""
 	var i:=station-1
 	return Crate.label(TRACKS[i][indices[i]])
@@ -223,7 +211,7 @@ func current_title()->String:
 func _now_playing(game:Node3D)->void:
 	var i:=station-1
 	var song:Array=Crate.SONGS[TRACKS[i][indices[i]]]
-	game.radio_message(station_name()+"     /     "+song[1]+"\n"+song[2],4.4)
+	game.radio_message(song[1]+"\n"+song[2],4.4)
 
 func queued(i:int)->int:
 	return TRACKS[i][indices[i]]
@@ -270,10 +258,8 @@ func mix_songs(game:Node3D,music:bool,delta:float) -> void:
 	var duck:bool=game.paused or game.campaign.frozen() or game.campaign.race.expanded or game.destination_map.visible or game.photo_mode.active
 	var show:bool=game.wedding.active and game.mission==4
 	if on_air():
-		if not enabled or station!=0 or not driving:talk.stop()
-		else:
-			talk.stream_paused=duck or show or not music or master.playing or game.sound.voices.gain<=0. or game.sound.voices.presence>.1
-			talk.volume_db=-4.+linear_to_db(maxf(.0001,game.sound.voices.gain*game.game_interface.theme_player.volume))
+		if not enabled or station!=0 or not driving:program.cancel(game,talk)
+		else:program.mix(game,talk,duck or show or not music or master.playing or game.sound.voices.presence>.1)
 	if master.playing:
 		if not (music and enabled and station==0 and driving) or show:master.stop()
 		else:
@@ -311,34 +297,10 @@ func _exit_tree()->void:
 	pool.finish()
 
 var spot_timer := 0.0
-var next_spot := 0
 var last_live_beat := -1
 var shop_spot_cursor := 0
 var regular_since_shop_ad := 0
-var last_local_report := ""
 var activity_bulletins: Array[String] = []
-const DISTRICT_REPORTS := {
-	"Downtown": [
-		"DOWNTOWN   A man just farted in a revolving door. Folks, he’s about to find out where it went.",
-		"DOWNTOWN   The fountain just did a little fart. Please remind your granddad it’s a fountain, not a bath.",
-		"DOWNTOWN   The elevator’s stuck again. Nine people in there. Ten lunches. Nobody’s making eye contact.",
-	],
-	"Freight District": [
-		"FREIGHT   Truck tipped over. Beans everywhere. Gas City, this is our moment.",
-		"FREIGHT   The bubble wrap factory has gone quiet. You can hear the forklift driver fart from here.",
-		"FREIGHT   A truckload of farts is missing. Found the trailer. Somebody left a window open.",
-	],
-	"North Gas City": [
-		"NORTH SIDE   The laundrette’s offering free fart removal. Pick up your pants on Friday. Farts go straight to the dump.",
-		"NORTH SIDE   A pair of boxer shorts just flew past the weather station. We’re clocking gusts of sixty.",
-		"NORTH SIDE   The weather balloon has sprung a leak. Anyone on Bean Street, that’s a balloon. I swear.",
-	],
-	"South Gas City": [
-		"SOUTH SIDE   The duck crossing’s clear. A man farted in a different pond.",
-		"SOUTH SIDE   A man in Quiet Park is trying to cough over a fart. He’s going to need a longer cough.",
-		"SOUTH SIDE   The fountain’s bubbling. The pump’s off. Whoever’s sitting in there, get out.",
-	],
-}
 var last_reported_district := ""
 var district_report_cursor: Dictionary[String, int] = {}
 
@@ -371,64 +333,63 @@ func toggle(game: Node3D) -> void:
 func update(game: Node3D, delta: float, driving: bool, suspended: bool) -> void:
 	if not driving and last_car!=null:disembark(game)
 	if driving and not suspended and last_car!=game.current_car:board(game)
-	var audible := enabled and driving
-	# The soundtrack mixer handles the FM song and ducks it for the debut.
-	if not audible:
-		station_cue.stop()
-	station_cue.stream_paused = audible and suspended
-	if game.pursuit.tense() or not audible or suspended or station!=0:
-		return
+	var audible:bool=enabled and driving and game.game_interface.theme_on
+	if not audible:station_cue.stop()
+	station_cue.stream_paused=audible and suspended
+	if game.pursuit.tense() or not audible or suspended or station!=0:return
 	if master.playing or (not premiered and _premiere(game)):return
-	if debut_note >= 0:
-		debut_clock -= delta
-		if debut_clock <= 0.0:
-			var track: String = "".join(game.wedding.tour.RIFFS)
+	if debut_pending:_announce(game)
+	if debut_note>=0:
+		debut_clock-=delta
+		if debut_clock<=.0:
+			var track:String="".join(game.wedding.tour.RIFFS)
 			game.wedding._play_note(track[debut_note])
-			debut_note += 1
-			debut_clock = 0.48 if debut_note == 3 else 0.26
-			if debut_note >= track.length():
-				debut_note = -1
+			debut_note+=1
+			debut_clock=.48 if debut_note==3 else .26
+			if debut_note>=track.length():
+				debut_note=-1
+				break_time=2.3
+		return
+	# Let the current caller finish. Keep a music bed between shows,
+	# sometimes with a local headline instead of another station jingle.
+	spot_timer-=delta
+	if not on_air() and spot_timer<=.0 and break_time>.0:
+		_announce(game)
 	_broadcast(game,delta)
-	spot_timer -= delta
-	if on_air():return
-	if spot_timer <= 0.0:
-		_announce(game, game.city.district_name(game.player.position))
-		station_cue.play()
 
-func _announce(game: Node3D, district := "") -> void:
-	var report := _local_report(game)
-	if report.is_empty():
-		last_local_report = ""
+func _announce(g:Node3D)->void:
 	if debut_pending:
-		debut_pending = false
-		debut_note = 0
-		debut_clock = 0.74
-		game.radio_message("97.3 FM   Straight in at number one, your debut single…  ‘Total Eclipse of the Fart’!", 5.5)
-	elif next_spot != 0 and not report.is_empty() and report != last_local_report:
-		game.radio_message(report)
-		last_local_report = report
-	elif next_spot != 0 and not activity_bulletins.is_empty():
-		game.radio_message(activity_bulletins.pop_front())
-	elif game.wedding.active and game.mission != last_live_beat and game.mission >= 0 and game.mission < LIVE.size():
-		last_live_beat = game.mission
-		game.radio_message(TOUR[last_live_beat] if game.wedding.tour_active else LIVE[last_live_beat], 5.5)
-		next_spot = maxi(next_spot, 1)
-	elif next_spot != 0 and district != last_reported_district and DISTRICT_REPORTS.has(district):
-		var reports: Array = DISTRICT_REPORTS[district]
-		var index: int = district_report_cursor.get(district, 0)
-		game.radio_message(reports[index])
-		district_report_cursor[district] = (index + 1) % reports.size()
-		last_reported_district = district
-	else:
-		var ad := _next_shop_ad(game.read_shop_notices) if next_spot != 0 and regular_since_shop_ad >= 3 else ""
-		if ad.is_empty():
-			game.radio_message(SPOTS[next_spot])
-			next_spot = (next_spot + 1) % SPOTS.size()
-			regular_since_shop_ad = mini(regular_since_shop_ad + 1, 3)
-		else:
-			game.radio_message(ad, 5.5)
-			regular_since_shop_ad = 0
-	spot_timer = 16.0 if activity_bulletins.is_empty() else 8.0
+		program.cancel(g,talk)
+		debut_pending=false
+		debut_note=0
+		debut_clock=.74
+		g.radio_message("Straight in at number one, your debut single…\n‘Total Eclipse of the Fart’!",5.5)
+		spot_timer=22.
+		return
+	spot_timer=rng.randf_range(35.,53.)
+	if not g.game_interface.fm_captions:return
+	var words:=""
+	var district:String=g.city.district_name(g.player.position)
+	if not activity_bulletins.is_empty():
+		words=activity_bulletins.pop_front()
+	elif g.wedding.active and g.mission!=last_live_beat:
+		var bits:Array=TOUR if g.wedding.tour_active else LIVE
+		if g.mission>=0 and g.mission<bits.size():
+			last_live_beat=g.mission
+			words=bits[last_live_beat]
+	elif regular_since_shop_ad>=1:
+		words=_next_shop_ad(g.read_shop_notices)
+		if not words.is_empty():regular_since_shop_ad=0
+	if words.is_empty() and district!=last_reported_district and DISTRICT_REPORTS.has(district):
+		var reports:Array=DISTRICT_REPORTS[district]
+		var index:int=district_report_cursor.get(district,0)
+		words=reports[index]
+		district_report_cursor[district]=(index+1)%reports.size()
+		last_reported_district=district
+		regular_since_shop_ad+=1
+	if not words.is_empty():
+		g.radio_message(words,4.7)
+		break_time=maxf(break_time,g.game_interface.radio_duration+1.1)
 
 func _next_shop_ad(discovered: Dictionary) -> String:
 	if discovered.is_empty():
@@ -438,28 +399,13 @@ func _next_shop_ad(discovered: Dictionary) -> String:
 		var shop: String = businesses[shop_spot_cursor]
 		shop_spot_cursor = (shop_spot_cursor + 1) % businesses.size()
 		if discovered.has(shop):
-			return "WINDOW SHOPPER SPONSOR · " + SHOP_ADS[shop]
+			return SHOP_ADS[shop]
 	return ""
 
 func queue_bulletin(bulletin: String) -> void:
 	if enabled and not activity_bulletins.has(bulletin):
 		activity_bulletins.append(bulletin)
 		spot_timer = minf(spot_timer, 7.0)
-
-func _local_report(game: Node3D) -> String:
-	if game.heat >= 2.0:
-		return "TRAFFIC: Police are following a car with a very loud exhaust. Update. The engine’s off and it’s still doing it."
-	if game.current_car != null and game.current_car.position.distance_squared_to(game.city.QUIET_PARK_ENTRANCE) < 18.0 * 18.0:
-		if game.city.wet:
-			return "QUIET PARK   An appeal from the gutters. Please stop farting into the storm drain. It comes out at the playground."
-		return "QUIET PARK   A moment of silence for the Unknown Muffler. Pffft. We lasted almost a second."
-	if game.city.wet:
-		return "Wet roads. Wet seats. And one very nervous man who thought that last one was just a fart."
-	if game.city.night:
-		return "AFTER DARK   Follow the fireflies down to the pond. Avoid the big green one. That’s a fart under a streetlight."
-	if game.city.golden_hour:
-		return "SUNSET   The sky is pink, the sun is gold, and thanks to the chili cook-off, the horizon is slowly turning green."
-	return ""
 
 func _station_cue(id:int) -> AudioStreamWAV:
 	# Major triad, swung blues lick, or a tuba doing its best impression

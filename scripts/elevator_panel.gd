@@ -1,5 +1,7 @@
 extends Control
 
+const Units := preload("res://scripts/units.gd")
+
 const Book:=preload("res://scripts/floor_book.gd")
 const T:=preload("res://scripts/air_type.gd")
 const MINT:=Color("85f1cc")
@@ -92,8 +94,8 @@ func refresh()->void:
 		row[1].add_theme_color_override("font_color",INK if highlight else MINT)
 		row[2].add_theme_color_override("font_color",INK if highlight else T.PAPER)
 		row[3].add_theme_color_override("font_color",INK if highlight else GOLD)
-	var height:=roundi(absf(Book.height(building,selected)-Book.height(building,here)))
-	info.text="Current floor" if selected==here else ("Going up" if selected>here else "Going down")+"   /   %d m     •     %s"%[height,"Street exit" if selected==0 else "Top floor" if selected==building.levels-1 else "Floor "+Book.number(selected)]
+	var height:=Units.distance(absf(Book.height(building,selected)-Book.height(building,here)))
+	info.text="Current floor" if selected==here else ("Going up" if selected>here else "Going down")+"   /   %s     •     %s"%[height,"Street exit" if selected==0 else "Top floor" if selected==building.levels-1 else "Floor "+Book.number(selected)]
 
 func point(screen:Vector2)->int:
 	var local:=screen-position

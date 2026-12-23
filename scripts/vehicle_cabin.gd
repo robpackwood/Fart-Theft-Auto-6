@@ -9,6 +9,8 @@ const DYES := ["337b7f","a54b35","405f83","9e703d","32514b","735476"]
 const GLASS_RANGE := 22.0
 var driver: MeshInstance3D
 var head: MeshInstance3D
+var hair_drag:=Vector3.ZERO
+var hair_velocity:=Vector3.ZERO
 var passenger: MeshInstance3D
 var freshener: MeshInstance3D
 var car: Node3D
@@ -51,6 +53,9 @@ func mount(parent: Node3D, upholstery: ArrayMesh, parts: Dictionary) -> void:
 		_build(parts)
 	var finish: Material = parts["finish"]
 	_add(parts["dash"],finish,Vector3.ZERO)
+	var trim := _add(preload("res://assets/detail/console.res"),parts["instruments"],Vector3.ZERO)
+	trim.name = "CenterStack"
+	trim.visibility_range_end = 11.
 	var at := Vector3(-0.434,1.023,-0.526)
 	driver = _add(parts["driver"],parts["lead_jacket"],at)
 	driver.set_instance_shader_parameter("garment_tint",Hero.PURPLE)
@@ -237,6 +242,8 @@ func _process(dt: float) -> void:
 		passenger.visible = seated
 	if driving and avatar and (not driver.visible or avatar.lead_id!=seated_look or avatar.outfit_serial!=seated_outfit):
 		fit_driver()
+		hair_drag=Vector3.ZERO
+		hair_velocity=Vector3.ZERO
 	if driving != driver.visible:
 		driver.visible = driving
 		if head:
@@ -255,6 +262,21 @@ func _process(dt: float) -> void:
 	driver.set_instance_shader_parameter("controls",Vector2(steering,clampf(tilt*0.19,-0.014,0.014)+pulse*0.002))
 	if head:
 		head.basis = Basis.from_euler(Vector3(0.06-tilt*0.68+pulse*0.015,0.28*yaw,0.10*yaw)) * Basis(Vector3.UP,PI).scaled(avatar.face.scale*.965)
+		if avatar.lead_id==2:
+			# Keep the ends in the seat frame. Window airflow and lateral
+			# loading replace the on-foot wind when that body is hidden.
+			var surface:ShaderMaterial=head.material_override
+			var target:=Vector3(-.009*yaw,.001*absf(yaw),clampf(-tilt*.043,-.005,.004)-.006*opened)
+			var count:=maxi(1,ceili(minf(dt,.08)*120.))
+			var step:=minf(dt,.08)/count
+			for i in count:
+				hair_velocity+=((target-hair_drag)*138.-hair_velocity*14.)*step
+				hair_drag=(hair_drag+hair_velocity*step).limit_length(.017)
+			surface.set_shader_parameter("shoulder_frame",Transform3D(Basis(Vector3.UP,-.28*yaw),Vector3.ZERO))
+			surface.set_shader_parameter("sleeve_lift",.0)
+			surface.set_shader_parameter("trailing",hair_drag*.62)
+			surface.set_shader_parameter("loose_ends",hair_drag)
+			surface.set_shader_parameter("parting_drag",hair_velocity*.044)
 	passenger.rotation = Vector3(-game.cabin*0.0012, -0.15+0.16*pulse, 0.04*pulse)
 	swinging = lerpf(swinging,yaw,1.0-exp(-dt*5.0))
 	freshener.rotation = Vector3(clampf(tilt*5.0,-0.4,0.4),pulse*0.42,0.04*pulse-swinging*0.61)
@@ -266,6 +288,9 @@ func _build(parts: Dictionary) -> void:
 	finish.roughness = 0.52
 	finish.cull_mode = BaseMaterial3D.CULL_DISABLED
 	parts["finish"] = finish
+	var instruments := ShaderMaterial.new()
+	instruments.shader = preload("res://scripts/instruments.gdshader")
+	parts["instruments"] = instruments
 	var panel := Parts.new()
 	var black := Color("191e27")
 	panel.oval(Vector3(0,1.233,-0.759),Vector3(0.135,0.044,0.034),black)
@@ -297,7 +322,7 @@ func _build(parts: Dictionary) -> void:
 		var outfit := ShaderMaterial.new()
 		outfit.shader = preload("res://scripts/rider_clothes.gdshader")
 		outfit.set_shader_parameter("sports_jacket",lead)
+		outfit.set_shader_parameter("complexion_field",preload("res://assets/portraits/complexion_field.res"))
 		outfit.set_shader_parameter("hands_map",preload("res://assets/portraits/palm_color.res"))
 		Parts.dress(outfit,3 if lead else 2)
-		outfit.set_shader_parameter("weave",preload("res://scripts/material_grain.gd").grain())
 		parts["lead_jacket" if lead else "daily_jacket"] = outfit

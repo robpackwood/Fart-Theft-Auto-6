@@ -85,7 +85,7 @@ func build(parent:Control,buttons:Array[Button],game:Node3D)->void:
 	description.vertical_alignment=VERTICAL_ALIGNMENT_TOP
 	P.strip(parent,Rect2(45,609,1010,1),Color("345376"),0.)
 	T.label(parent,"↑  ↓    Choose       /       Enter   A   Cross    Select",Rect2(46,614,548,41),17,T.PAPER,T.BOLD)
-	var footer:="Esc   B   Circle    Back" if game.running else "Title shortcuts       B    Benchmark       I    Stats"
+	var footer:="Esc   B   Circle    Back" if game.running else "Title shortcuts    Shift+B   Benchmark    I   Stats"
 	T.label(parent,footer,Rect2(580,614,474,41),17,Color("b9cce3"),T.BOLD,HORIZONTAL_ALIGNMENT_RIGHT)
 	for i in entries.size():
 		var b:=entries[i]

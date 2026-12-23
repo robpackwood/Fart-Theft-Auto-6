@@ -186,11 +186,6 @@ func input(event:InputEvent)->bool:
 		cycle(-1 if code==KEY_BRACKETLEFT or btn==JOY_BUTTON_DPAD_LEFT else 1)
 		return true
 	if selected()==0:return false
-	if event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
-		g.view_yaw=wrapf(g.view_yaw-event.relative.x*.005,-PI,PI)
-		g.view_tilt=clampf(g.view_tilt+event.relative.y*.003,-.64,.72)
-		g.look_hold=1.45
-		return true
 	if code==KEY_X or (event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT):
 		request=true
 		return true

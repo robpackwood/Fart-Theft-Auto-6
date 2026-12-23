@@ -2,6 +2,7 @@ extends RefCounted
 
 # Coachwork lofted along Z. Each wheel opening is a true half circle
 # concentric with the axle. All four wagons share the same meshes.
+const HERITAGE := preload("res://assets/detail/heritage.res")
 const AXLE := 1.29
 const WHEEL_Y := 0.37
 const RADIUS := 0.418
@@ -99,6 +100,16 @@ func _tire() -> ArrayMesh:
 					tire.add_index(index)
 	return tire.commit()
 
+func fitting(parent: Node3D, key: String, at: Vector3, finish: ShaderMaterial) -> MeshInstance3D:
+	var unit := MeshInstance3D.new()
+	unit.mesh = HERITAGE.get_meta("estate_"+key)
+	unit.position = at
+	unit.material_override = finish
+	if key in ["front","stop"]:
+		unit.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(unit)
+	return unit
+
 func fit(car: Node3D) -> void:
 	var lamp: ShaderMaterial = car.get_meta("front_lens")
 	lamp.shader = preload("res://scripts/vehicle_wagon_lamp.gdshader")
@@ -106,5 +117,3 @@ func fit(car: Node3D) -> void:
 		var wheel := hub.get_child(0) as MeshInstance3D
 		wheel.mesh = rubber
 		wheel.position.x = -signf(hub.position.x)*0.106
-		var cap := wheel.get_child(1) as MeshInstance3D
-		cap.scale = Vector3(0.14,0.07,0.14)

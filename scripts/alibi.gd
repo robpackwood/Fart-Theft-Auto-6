@@ -332,7 +332,7 @@ func guide()->void:
 	var toot_key:="RB" if pad else "F"
 	var vent_key:="B" if pad else "C"
 	var task:=""
-	if car.has_meta("burning"):task="Get out!   [%s]    Run 4 m from the fire"%key
+	if car.has_meta("burning"):task="Get out!   [%s]    Run 5 yd from the fire"%key
 	elif stage==0:
 		if guard.breath>.0:task="Steal car 01   [%s]    %.1f s"%[key,guard.breath]
 		elif guard.in_reach():task="Fart in the guard’s face   [%s]"%toot_key

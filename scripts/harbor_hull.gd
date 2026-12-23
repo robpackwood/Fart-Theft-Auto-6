@@ -48,10 +48,15 @@ func _hull()->void:
 		_quad(a*flip,b*flip,b,a,IVORY)
 		var r:=_section(a)
 		var t:=_section(b)
+		# Bottom plating and a centerline keel for the diving camera.
+		_quad(r[-1],t[-1],t[-1]*flip,r[-1]*flip,INK)
+		var shoe:=Vector3(.0,-.129,.0)
+		_strut(r[-1]*Vector3(1.,1.,.0)+shoe,t[-1]*Vector3(1.,1.,.0)+shoe,.153,RED)
 		for j in ink.size():
 			_quad(r[j],t[j],t[j+1],r[j+1],ink[j])
 			_quad(t[j]*flip,r[j]*flip,r[j+1]*flip,t[j+1]*flip,ink[j])
 			if i==0:_quad(r[j]*flip,r[j],r[j+1],r[j+1]*flip,ink[j])
+			if i==23:_quad(t[j],t[j]*flip,t[j+1]*flip,t[j+1],ink[j])
 		for s:float in [-1.,1.]:
 			var x:=Vector3(1.,1.,s)
 			var rise:=Vector3.UP*(.954 if ferry else .643)

@@ -117,6 +117,54 @@ func beach() -> void:
 	objects.advance(game,STEP)
 	check(not pole.displaced and pole not in objects.live and not city.clear_at(at,0.15) and city.camera_clearance(camera_from,camera_to).distance_to(camera_to)>0.6,"Leaving the beach restores the umbrella and both collision shapes")
 
+func ground_contacts() -> void:
+	# The small contact meshes are shared by every instance. Compare one
+	# of each type against the actual LOD0 vertices, including tilted poses.
+	var keys := {&"bench":"Seat",&"bin":"Litter",&"sign":"Names",&"paper_rack":"EveningDraft"}
+	var counts := {}
+	var fits := true
+	var error := 0.0
+	for cell: Array in objects.cells.values():
+		for prop in cell:
+			if prop.kind not in keys:
+				continue
+			var model := prop.root.get_node_or_null("PaintedFrame") as MeshInstance3D
+			if not model or not model.mesh or prop.contacts.is_empty() or prop.resting_axes.is_empty():
+				fits = false
+				continue
+			var key: String = keys[prop.kind]
+			var source: Resource = city.fittings.CASTINGS if key in ["Names","Seat"] else city.fittings.BOXES
+			fits = fits and model.mesh == source.get_meta(key) and model.material_override == city.fittings.casting
+			counts[key] = counts.get(key,0)+1
+			if counts[key]>1:
+				continue
+			var initial: Basis = prop.orient
+			var data := model.mesh.surface_get_arrays(0)
+			var points: PackedVector3Array = data[Mesh.ARRAY_VERTEX]
+			var indices: PackedInt32Array = data[Mesh.ARRAY_INDEX]
+			var center: Vector3 = prop.half.y * Vector3.UP
+			var samples: PackedVector3Array = prop.resting_axes.duplicate()
+			for i in 41:
+				samples.append(Vector3(cos(i*2.4),i*.11-2.2,sin(i*2.4)).normalized())
+			for j in samples.size():
+				var axis := samples[j]
+				prop.orient = Basis(Quaternion(axis,Vector3.UP))
+				var height: float = objects._support(prop)
+				var measured := -INF
+				var contact := {}
+				for k in indices:
+					var depth := (center-points[k]).dot(axis)
+					measured = maxf(measured,depth)
+					if j<prop.resting_axes.size() and absf(height-depth)<.0001:
+						contact[points[k]] = true
+				if j<prop.resting_axes.size():fits = fits and contact.size()>=3
+				error = maxf(error,absf(height-measured))
+			prop.orient = initial
+	print("DATA cast counts ",counts," maximum contact error ",error)
+	check(fits and counts.get("Names")==81 and counts.get("Seat")==99 and counts.get("Litter")==77 and counts.get("EveningDraft")==city.DRAFT_EDITIONS.size(),
+		"All street fittings use the fitted model and settle on supporting faces")
+	check(error<.0001,"Rotation and contact stay within 0.1 mm of the visible geometry")
+
 func furniture() -> void:
 	# Use a real street bench with an unobstructed approach from an avenue.
 	for cell in objects.cells.values():
@@ -180,6 +228,7 @@ func test() -> void:
 		pedestrian.hide()
 	controls()
 	beach()
+	ground_contacts()
 	furniture()
 	solid_wall()
 	game.queue_free()

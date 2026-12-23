@@ -1,4 +1,5 @@
 shader_type spatial;
+#include "res://scripts/skin_field.gdshaderinc"
 #include "res://scripts/palette.gdshaderinc"
 #include "res://scripts/fibres.gdshaderinc"
 uniform sampler2D patches : repeat_disable, filter_linear_mipmap_anisotropic;
@@ -6,22 +7,169 @@ uniform float wetness = 0.0;
 uniform float grimace = 0.0;
 uniform float shirt = 0.;
 uniform int lead_id=0;
+uniform vec4 complexion : source_color = vec4(.84,.62,.52,1.);
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+uniform sampler2D knit_tile : filter_linear_mipmap_anisotropic, repeat_enable;
+#endif
 uniform sampler2D arm_skin:filter_linear_mipmap_anisotropic,repeat_enable;
-uniform sampler2D screen_print:source_color,filter_linear_mipmap_anisotropic,repeat_disable;
+// Mix prints with the jersey in paint space. art_color converts both once.
+uniform sampler2D screen_print:filter_linear_mipmap_anisotropic,repeat_disable;
 uniform sampler2D inkwork:filter_linear_mipmap_anisotropic,repeat_disable;
-uniform sampler2D transfer : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
+uniform sampler2D transfer : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform bool tracksuit = true;
 instance uniform vec4 belt_rotation = vec4(0,0,0,1);
+instance uniform vec2 shoulder_pull = vec2(0.);
+instance uniform vec2 knee_lift = vec2(0.);
+#include "res://scripts/cotton.gdshaderinc"
+instance uniform vec4 hem_drag = vec4(0.);
 instance uniform vec3 waist = vec3(0.);
 instance uniform float hinge = 0.0;
 instance uniform vec4 rotation_at_joint = vec4(0,0,0,1);
-varying vec3 local;
+varying vec3 object_point;
 varying float gloss;
+varying float bare_limb;
 varying vec3 local_normal;
+varying vec4 dress_point;
+
+// Compression follows the side seam up into the armhole. The centre of
+// the printed panel is in tension. A forearm swing pulls only its half
+// of the shirt taut, and diagonal wrinkles relax on the returning side.
+vec2 panel_folds(vec3 p,float lean) {
+	float loose_panel=1.-smoothstep(.12,.331,p.y);
+	float hem=abs(p.x);
+	float side=smoothstep(.05,.17,hem);
+	float bias=.23*p.x-.266*hem*side-.106*p.z;
+	bias+=loose_panel*.017*sin(23.*p.x+10.*p.z);
+	bias-=.047*lean*side;
+	return vec2(p.x+.56*p.z-.22*p.y,p.y+bias)*vec2(1.76,2.067)+vec2(.33,.43);
+}
+
+float compression(vec3 p) {
+	float loose_panel=1.-smoothstep(.116,.293,p.y);
+	float under=smoothstep(.077,.158,abs(p.x))*(1.-smoothstep(.341,.437,p.y));
+	return max(under,loose_panel)*smoothstep(-.032,.014,p.y);
+}
+
+float draw_fold(vec3 p) {
+	return mix(shoulder_pull.x,shoulder_pull.y,smoothstep(-.052,.052,p.x));
+}
 
 void vertex() {
-	local = VERTEX;
+	// The skinned surface carries the unposed point through every LOD.
+	dress_point=CUSTOM0;
+	bare_limb=lead_id>0 && (UV.x==19. || UV.x==20. ||
+		(UV.x==80. && CUSTOM0.w>(lead_id==2?.065:.136)))?1.:0.;
+	object_point = VERTEX;
 	local_normal = NORMAL;
+	if(lead_id>0 && UV.x==80.){
+		// Keep the torso under the separate jersey, with clearance for
+		// the elastic hem and sleeve openings. Preserve the arm sockets.
+		// The jeans are the actual contact surface for the new hem.
+		// Recess only the upper torso under the separate cotton panel.
+		float chest=smoothstep(.845,.993,CUSTOM0.y);
+		float shoulder=1.-smoothstep(.02,.15,CUSTOM0.w);
+		float underarm=1.-smoothstep(lead_id==2?.069:.148,lead_id==2?.112:.189,CUSTOM0.w);
+		float shrink=mix(.014*underarm,.03*chest,shoulder);
+		VERTEX-=NORMAL*shrink;
+		// Preserve the wrist and elbow pivots while building up the
+		// outer forearm and the biceps beneath the moving sleeve.
+		float distance_along=CUSTOM0.w;
+		float muscle=exp(-pow(abs(distance_along-.199)*16.,2.));
+		float forearm=exp(-pow(abs(distance_along-.365)*17.,2.));
+		float inside=(1.-smoothstep(-.042,.022,CUSTOM0.z));
+		float swell=(lead_id==1?.007:.0038)*muscle*(.82+.18*inside);
+		swell+=(lead_id==1?.0058:.0023)*forearm*(.73+.27*smoothstep(1.306,1.35,CUSTOM0.y));
+		VERTEX+=NORMAL*swell*smoothstep(.102,.174,distance_along);
+		// Looser denim below the thigh, gathered at each boot or sneaker.
+		float y=CUSTOM0.y;
+		float cuff=lead_id==2?.21:.093;
+		float pant_ease=smoothstep(cuff,cuff+.072,y)*(1.-smoothstep(.556,.78,y));
+		float bias=CUSTOM0.z*.34+.17*abs(CUSTOM0.x);
+		float knee=exp(-pow(abs(y-.44)*10.,2.));
+		float ankle=1.-smoothstep(cuff+.034,cuff+.156,y);
+		// The larger breaks are sculpted into the denim in Blender.
+		float seam=.0015*knee*sin((y-bias)*89.)+.0024*ankle*sin((y+bias)*104.);
+		VERTEX+=NORMAL*pant_ease*((lead_id==1?.008:.004)+seam);
+	}
+	if(lead_id>0 && UV.x==2. && hinge<.0){
+		if(lead_id==2 && chest_offset!=.0 && object_point.z<.0){
+			// A compact, smooth influence across the front of the knit.
+			// Keep the armholes, collar and waist anchored. Print coordinates
+			// remain in bind space so the ink stays attached to the cotton.
+			vec3 scale=vec3(5.3,6.42,5.88);
+			vec3 q=(object_point-vec3(.0,.325,-.173))*scale;
+			float arc=max(.0,1.-dot(q,q));
+			vec3 step_delta=vec3(.0,chest_offset,chest_offset*.29);
+			VERTEX+=step_delta*arc*arc;
+			// Inverse transpose of the rank-one displacement gradient.
+			vec3 gradient=-4.*arc*q*scale;
+			NORMAL=normalize(NORMAL-gradient*dot(NORMAL,step_delta)/(1.+dot(gradient,step_delta)));
+		}
+		// Keep the new binding with the belt as the torso twists.
+		float free_panel=smoothstep(.029,.104,VERTEX.y);
+		float loose=(1.-smoothstep(-.048,.288,VERTEX.y))*(.13+.87*free_panel);
+		vec2 ray=normalize(VERTEX.xz+.00001);
+		float lift=dot(ray,hem_drag.xz);
+		float reach=draw_fold(object_point);
+		float ripples=textureLod(rumple,panel_folds(object_point,reach),4.).r-.513;
+		float weight=compression(object_point);
+		// Reel the side seam towards the raised shoulder without drawing
+		// cloth back into the rib cage on the opposite side of the body.
+		VERTEX.xz+=ray*weight*(.0015+.0077*ripples);
+		VERTEX.y+=weight*reach*(.004+.016*smoothstep(.043,.17,abs(object_point.x)));
+		float gather=loose*loose;
+		// Only outward billows at the belt. Pleats compress on the
+		// opposite side and open again as the springs settle.
+		float ripple=sin(71.*VERTEX.y+2.7*ray.x+1.4*ray.y);
+		float knee=mix(knee_lift.x,knee_lift.y,smoothstep(-.072,.072,VERTEX.x));
+		float front=knee*smoothstep(.008,.116,-VERTEX.z);
+		float rise=front*smoothstep(.12,.94,knee)*(1.-smoothstep(-.062,.185,VERTEX.y));
+		float bias=(knee_lift.y-knee_lift.x)*ray.x;
+		float pressure=front*exp(-pow(abs(VERTEX.y-.044+.033*bias)*13.,2.));
+		VERTEX.y+=rise*(lead_id==1?.034:.031);
+		VERTEX.z-=rise*.013;
+		// The inside turn is held against the belt in pelvis space.
+		VERTEX.y-=.003*(1.-free_panel)*abs(ray.x);
+		VERTEX.xz+=ray*pressure*(.008+.004*sin(94.*VERTEX.y+3.*bias));
+		NORMAL=normalize(NORMAL-vec3(0.,.31*pressure*cos(94.*VERTEX.y+3.*bias),0.));
+		// Diagonal compression follows the active hip. At the side seam
+		// the upper mass lags behind a turning shoulder. Leave both the
+		// belt and the screen print pinned and limit inward travel.
+		float shear=hem_drag.w*ray.x+dot(hem_drag.xz,vec2(-ray.y,ray.x))*.31;
+		float height=VERTEX.y+shear*.81+.029*ray.x+.013*ray.y+.019*bias;
+		float fold_zone=free_panel*(1.-smoothstep(.137,.24,VERTEX.y));
+		float squeeze=fold_zone*(.24+.76*abs(ray.x))*clamp(abs(shear)*68.+pressure,.0,1.);
+		float angle=height*107.+.64*sin(52.*height);
+		float tuck=.0031*squeeze*(.42+sin(angle));
+		// Interpolate the simulated radial displacement. Both lining and
+		// outer face share the same stations, including across the seam.
+		vec2 radial=cloth_offset(ray);
+		float below=radial.x;
+		float above=radial.y;
+		float rise_weight=smoothstep(.029,.112,object_point.y);
+		float panel=mix(below,above,rise_weight)*(1.-smoothstep(.113,.255,object_point.y));
+		float billow=panel+rise_weight*(.085*loose*hem_drag.y*ripple+tuck);
+		NORMAL=normalize(NORMAL+vec3(.0,(below-above)*14.*rise_weight*(1.-rise_weight),.0));
+		NORMAL=normalize(NORMAL-vec3(.0,.33*squeeze*cos(angle),.0));
+		VERTEX.xz+=ray*billow+vec2(-ray.y,ray.x)*hem_drag.w*gather;
+		VERTEX.y+=gather*(.75*hem_drag.y+.61*abs(lift)+ray.x*hem_drag.w);
+		NORMAL=normalize(NORMAL+vec3(.0,loose*(billow*4.-hem_drag.y*12.*cos(71.*VERTEX.y+2.7*ray.x+1.4*ray.y)),.0));
+	}
+	if(lead_id>0 && UV.x==1. && hinge>.0){
+		float loose=1.-smoothstep(.0,.114,UV2.y);
+		vec2 direction=normalize(VERTEX.xz+.00001);
+		float drag=dot(direction,hem_drag.xz);
+		// Ease the lee side out as the arm swings. Limit the return
+		// toward the body and keep the shoulder seam fixed.
+		float curl=direction.x*hem_drag.w-.4*hem_drag.y;
+		float wave=UV2.y*148.+4.*direction.y+curl*42.;
+		float crease=loose*min(.0021,abs(curl)*.31);
+		float slack=loose*clamp(.31*drag,-.0023,.0072)+crease*(.62+sin(wave));
+		NORMAL=normalize(NORMAL-vec3(.0,148.*crease*cos(wave),.0));
+		VERTEX.xz+=direction*slack+vec2(-direction.y,direction.x)*hem_drag.w*loose*.26;
+		VERTEX.y+=loose*(.37*hem_drag.y+.23*drag);
+		NORMAL=normalize(NORMAL+vec3(.0,slack*11.,.0));
+	}
 	if(lead_id>0 && UV.x==11. && VERTEX.y>-.267){
 		// At the centre seam fully follow the belt. On the outside,
 		// ease in over the thigh to give the knee its full range.
@@ -73,8 +221,8 @@ float mark(float distance, float aa) {
 // A sunset skyline in each mirrored lens. The horizon drifts with the
 // view direction while the brushed metal rim holds a sharp reflection.
 vec3 mirror_glass(vec3 n, vec3 reflected) {
-	float side = sign(local.x);
-	vec2 p = vec2((local.x - 0.054 * side) / 0.047, (local.y - 0.117) / 0.025);
+	float side = sign(object_point.x);
+	vec2 p = vec2((object_point.x - 0.054 * side) / 0.047, (object_point.y - 0.117) / 0.025);
 	p.x += reflected.x * 0.34;
 	p.y += reflected.y * 0.11;
 	float horizon = p.y + p.x * p.x * 0.11;
@@ -124,9 +272,38 @@ vec3 insignia(vec3 ink, vec2 at) {
 #include "res://scripts/watch.gdshaderinc"
 
 void fragment() {
+	vec3 local=object_point;
+	vec2 cut_uv=UV2;
 	vec3 color = COLOR.rgb;
 	int part = int(UV.x + 0.5);
 	vec3 n = normalize(local_normal);
+	if(part==80){
+		// Preserve the printing and textile coordinate systems on the
+		// connected Blender topology, including across a bending elbow.
+		vec3 p=dress_point.xyz;
+		float station=dress_point.w;
+		float side=sign(p.x);
+		float cuff=lead_id==2?.065:.136;
+		local=p-vec3(0.,.874,0.);
+		// The jersey is a separate mesh. Continue the jeans above its
+		// highest visible fold, including when a lifted thigh pushes it up.
+		if(p.y<(lead_id==0?.842:.984)+.004*sin(22.*p.x)){
+			part=11;
+			local.x-=side*.092;
+			cut_uv=vec2(side*local.x/.092,p.z/.086);
+			color=vec3(.201,.19,.294);
+		}else if(station>.018){
+			part=lead_id>0 && station>cuff?(side<0.?19:20):1;
+			local=vec3(side*(p.y-1.318),-station,p.z);
+			cut_uv=vec2(side*local.x/.068,cuff-station);
+			if(part==1)color=vec3(.412,.18,.526);
+			else color=vec3(1.);
+		}else{
+			part=2;
+			cut_uv=vec2(local.y+.026*smoothstep(.0,.060,-p.z),p.z/.12);
+			color=vec3(.412,.18,.526);
+		}
+	}
 	float occlusion = 1.0;
 	float fuzz = 0.0;
 	float seam_height=.0;
@@ -140,6 +317,13 @@ void fragment() {
 		vec2 cloth_xy = vec2(local.x+0.38*local.z,local.y);
 		float theta = atan(local.x,local.z+0.00001);
 		fold = (part==1 || part==11 || part==2) ? UV.y-1.0 : 0.0;
+		if(UV.x>79.){
+			float h=local.y;
+			float gather=part==2?exp(-abs(h-.034)*9.):exp(-abs(h+.397)*16.);
+			float drift=.41*sin(local.x*37.+sin(local.z*23.));
+			fold+=gather*(.058*sin(h*116.+drift*6.)+.027*cos(h*285.+drift*4.));
+			if(part==2)fold-=.13*(1.-smoothstep(.002,.008,abs(h+.026)));
+		}
 		fuzz = 0.062+fibre.z*0.035-fold*0.56;
 		color *= 0.99+fibre.x*0.58+fold;
 		if (part==2 && lead_id==0) {
@@ -152,18 +336,18 @@ void fragment() {
 	}
 	vec3 ivory = vec3(1.0, 0.95, 0.77);
 	if ((part == 1 && lead_id==0) || part == 11) {
-		float width = clamp(fwidth(UV2.y) * 0.45, 0.012, 0.26);
-		float outer = smoothstep(.15,.63,UV2.x);
-		float through = mix(UV2.y,(local.z-.001)/.082,smoothstep(-.011,.044,local.y));
+		float width = clamp(fwidth(cut_uv.y) * 0.45, 0.012, 0.26);
+		float outer = smoothstep(.15,.63,cut_uv.x);
+		float through = mix(cut_uv.y,(local.z-.001)/.082,smoothstep(-.011,.044,local.y));
 		float stripe = mark(abs(abs(through)-.252)-.114,width)*outer;
 		if(part==1)stripe*=1.-smoothstep(.062,.073,local.y);
 		if (part == 11) {
 			// Indigo releases along the raised knee and the outer seam.
 			float knee = 1.0-smoothstep(0.032,0.16,abs(local.y+0.395+fibre.x*0.06));
-			float wear = knee*smoothstep(0.25,0.87,-UV2.y);
+			float wear = knee*smoothstep(0.25,0.87,-cut_uv.y);
 			color = mix(color,vec3(0.398,0.401,0.55),0.35*wear);
 		}
-		color *= 1.0 - 0.21 * smoothstep(0.56, 0.91, abs(UV2.y));
+		color *= 1.0 - 0.21 * smoothstep(0.56, 0.91, abs(cut_uv.y));
 		float stitch = mark(abs(abs(abs(through)-.27)-.19)-.013,width)*outer;
 		color = mix(color, ivory * (0.87+fibre.x*0.59+fold), stripe);
 		color += ivory * stitch * 0.18;
@@ -193,25 +377,26 @@ void fragment() {
 				vec3 indigo=coated?vec3(.114,.126,.157):vec3(.152,.201,.294);
 				vec3 thread=coated?vec3(.106,.097,.106):vec3(.384,.251,.137);
 				float fade=exp(-pow(abs(local.y+.265)*6.,2.))*max(.0,-n.z);
+				if(!coated)fade+=.29*exp(-pow(abs(local.y+.05)*8.,2.));
 				float panel=local.z-.009-.005*sin(local.y*12.);
 				float seam=outer*mark(abs(panel)-.002,pitch+.001);
 				float topstitch=outer*stitch_line(abs(panel)-.004,local.y);
 				topstitch+=stitch_line(local.y+.734,local.x);
 				float front=smoothstep(.006,.046,-local.z);
-				float curve=local.y+.052+.052*pow(max(.0,UV2.x+.12),2.);
-				float entrance=front*smoothstep(-.23,-.175,UV2.x);
+				float curve=local.y+.052+.052*pow(max(.0,cut_uv.x+.12),2.);
+				float entrance=front*smoothstep(-.23,-.175,cut_uv.x);
 				seam+=entrance*mark(abs(curve)-.002,pitch+.001);
 				topstitch+=entrance*stitch_line(curve+.005,local.x);
-				float rivet=length(vec2((UV2.x+.128)*.127,curve+.005));
+				float rivet=length(vec2((cut_uv.x+.128)*.127,curve+.005));
 				float fly=.092-abs(local.x);
-				float inside=front*(1.-smoothstep(-.82,-.64,UV2.x));
+				float inside=front*(1.-smoothstep(-.82,-.64,cut_uv.x));
 				seam+=inside*mark(fly-.0019,pitch+.0005);
 				float placket=.022*smoothstep(-.106,-.065,local.y);
 				topstitch+=inside*step(.0,-local.x)*stitch_line(fly-placket,local.y);
 				color=indigo*(.988+fold+fibre.x*.69+(coated?.096:.31)*fade-.42*seam);
 				color+=thread*topstitch+front*vec3(.53,.303,.128)*mark(rivet-.0032,pitch+.0006);
 				seam_height=.00064*topstitch-.00145*seam;
-				if(coated)fuzz=-.073;
+				if(coated)fuzz=-.026;
 			}
 			vec2 seat=vec2(local.x,local.y+.103);
 			float hem=seat.y+.056-.39*abs(seat.x);
@@ -225,15 +410,15 @@ void fragment() {
 			color=mix(color,vec3(.746,.539,.337),seam*(lead_id==2?.169:.64));
 			color=mix(color,vec3(.823,.107,.243),lead_id==2?.0:tab);
 			seam_height+=flap*.0017;
-			float bend=local.y+.377+.032*UV2.x+.012*sin(UV2.x*5.8);
+			float bend=local.y+.377+.032*cut_uv.x+.012*sin(cut_uv.x*5.8);
 			float crease=sin(bend*186.+1.88*fibre.y)*exp(-bend*bend*176.);
-			float rear_fold=crease*smoothstep(.12,.94,UV2.y);
+			float rear_fold=crease*smoothstep(.12,.94,cut_uv.y);
 			seam_height+=.00115*rear_fold;
 			color*=1.+.059*rear_fold;
 		}
 		occlusion = 0.8 + 0.2 * smoothstep(-0.65, 0.09, n.y);
 		if (part == 11) {
-			occlusion *= 1.0 - 0.38 * smoothstep(lead_id>0?-.109:-.19, 0.0, local.y);
+			if(lead_id==0)occlusion*=1.-.38*smoothstep(-.19,.0,local.y);
 		}
 	} else if (part == 2 && lead_id==0) {
 		float panel = abs(local.x) - 0.121 - 0.27 * local.y;
@@ -296,7 +481,7 @@ void fragment() {
 	} else if (part == 5) {
 		vec3 ray=(INV_VIEW_MATRIX * vec4(reflect(-VIEW, NORMAL), 0.0)).xyz;
 		if(lead_id==2 && local.z>.084 && UV.y<.5){
-			color=aviator_glass(ray);
+			color=aviator_glass(ray,local);
 		}else if(lead_id==2 && local.z>.084){
 			// Smoked silver, with a broad moving reflection along the brow.
 			float h=clamp((local.y-.080)/.048+.11*ray.y,.0,1.);
@@ -309,18 +494,18 @@ void fragment() {
 		}
 	} else if (part == 6) {
 		vec3 warm = vec3(0.167, 0.079, 0.032);
-		float locks = hair_fibres(UV2,local,fibre.y);
+		float locks = hair_fibres(cut_uv,local,fibre.y);
 		color += warm * smoothstep(0.07, 0.81, n.y);
 		color *= locks*locks;
 		occlusion = 0.59 + 0.41 * smoothstep(0.065, 0.174, local.y);
 	} else if (part == 7 || part == 14) {
-		float rib = atan(UV2.y, UV2.x) * (local.y>.475?142.:63.);
+		float rib = atan(cut_uv.y, cut_uv.x) * (local.y>.475?142.:63.);
 		float weight = local.y>.475?.112:.21;
 		color *= .96+weight*cos(rib)*(1.-smoothstep(.92,3.,fwidth(rib)));
 		if(local.y>.475)occlusion*=.81+.13*smoothstep(.536,.545,local.y);
 	} else if (part == 16) {
-		float dist=UV2.y;
-		float along=UV2.x;
+		float dist=cut_uv.y;
+		float along=cut_uv.x;
 		float width=max(.00035,.65*fwidth(dist));
 		float rib=cos(along*2030.)*(1.-smoothstep(.0006,.0027,fwidth(along)));
 		float across=1.-smoothstep(.31,.69,UV.y);
@@ -339,11 +524,11 @@ void fragment() {
 		color *= vec3(0.99,0.97,0.956) + vec3(0.093,0.138,0.154)*pore;
 		color *= mix(vec3(0.923),vec3(1.072,1.002,0.98),warmth);
 	} else if (part == 8) {
-		color *= 0.91 + 0.19*UV2.y;
+		color *= 0.91 + 0.19*cut_uv.y;
 	} else if (part == 9) {
-		float gap = abs(fract(UV2.x * 8.0 + 0.5) - 0.5);
-		color *= 0.94 - 0.21 * mark(gap - 0.043, 0.043) * (1.0 - UV2.y);
-		color *= 1.0 - 0.18 * smoothstep(0.56,1.0,UV2.y);
+		float gap = abs(fract(cut_uv.x * 8.0 + 0.5) - 0.5);
+		color *= 0.94 - 0.21 * mark(gap - 0.043, 0.043) * (1.0 - cut_uv.y);
+		color *= 1.0 - 0.18 * smoothstep(0.56,1.0,cut_uv.y);
 	} else if (part == 10) {
 		float tread = smoothstep(0.44, 0.59, fract((local.z + abs(local.x) * 0.4) * 49.0));
 		float wear = smoothstep(0.037,0.077,abs(local.x))+smoothstep(0.127,0.199,-local.z);
@@ -372,6 +557,7 @@ void fragment() {
 	}
 	if(part==19 || part==20){
 		float across=atan(local.x,local.z)*.042;
+		vec3 field=skin_field(local,float(part)*.278);
 		vec2 surface=vec2(across,local.y);
 		vec4 skin=texture(arm_skin,surface*7.3);
 		vec4 speck=texture(arm_skin,surface*2.58+.37);
@@ -379,18 +565,33 @@ void fragment() {
 		float pore=skin.b-.5+.74*ridges.b;
 		float tint=speck.b-.5;
 		float elbow=exp(-pow(abs(local.y+.286)*26.,2.));
-		float hem=lead_id==1?-.17:-.082;
-		float under=1.-smoothstep(.0,.038,hem-local.y);
+		float hem=lead_id==1?-.181:-.129;
+		float under=1.-smoothstep(.0,.028,hem-local.y);
 		float knuckle=smoothstep(.478,.538,-local.y);
 		float wrist=exp(-pow(abs(local.y+.517)*94.,2.));
 		float crease=exp(-pow(abs(local.y+.282-.045*local.x+sin(across*54.)*.002)*340.,2.))*smoothstep(.018,.037,-local.z);
 		float arm=.108*pore+.073*tint-.043*skin.a-.041*crease;
-		vec2 relief=(skin.rg-.5)*.147+(speck.rg-.5)*.039+ridges.rg*.093;
-		NORMAL=normalize(NORMAL+vec3(relief,.0)*thread_fade);
+		color*=skin_tint(field,.58);
+		NORMAL=apply_skin_relief(VERTEX,NORMAL,field.b+.43*pore);
 		occlusion*=1.-under*.318-wrist*.046-knuckle*.024;
-		color*=vec3(.924,.996,1.017)+vec3(.027,-.042,-.056)*elbow;
+		color*=vec3(.966,1.04,1.086)+vec3(.027,-.042,-.056)*elbow;
 		float vein=abs(sin(local.y*9.+17.*local.z+1.032));
-		color*=vec3(.99,.978,.955)+arm-.042*vein;
+		color*=vec3(1.028,.963,.926)+arm-.042*vein;
+		float tendon=sin(across*76.+local.y*13.+sin(local.y*31.));
+		float palm=smoothstep(.265,.454,-local.y)*(1.-smoothstep(.48,.524,-local.y));
+		color*=1.+vec3(-.046,.005,.017)*palm*exp(-tendon*tendon*32.);
+		// Short, tapered hairs in cylindrical arm coordinates, filtered
+		// before individual fibres become smaller than a screen pixel.
+		if(lead_id==1){
+			vec2 cell=vec2(across*237.,local.y*121.+across*83.);
+			vec2 seed=floor(cell);
+			vec2 at=fract(cell)-.5;
+			float noise=fract(sin(dot(seed,vec2(7.27,21.71)))*755.7);
+			float fibre_x=at.x-.38*(noise-.5)+at.y*(noise-.42)+.26*at.y*at.y;
+			float strand=(1.-smoothstep(.009,.038+pitch*148.,abs(fibre_x)))
+				*(1.-smoothstep(.04,.46,abs(at.y)))*smoothstep(.36,.76,noise);
+			color*=1.-.24*strand*(1.-smoothstep(.00033,.0015,pitch));
+		}
 		if(part==19 && lead_id==2){
 			float theta=atan(local.z,-local.x);
 			vec2 uv=vec2(.5+(theta+.26)*.282,(-local.y-.114)*6.52);
@@ -398,19 +599,56 @@ void fragment() {
 			color=mix(color,color*vec3(.232,.206,.257),tattoo*.85);
 		}
 	}
+	if(lead_id>0 && part==11 && UV.x==80.){
+		// A narrow, soft contact shadow connects the folded edge and denim.
+		float hip = clamp(dress_point.x/.179,-1.,1.);
+		// Match the binding height in docs/detail/drape.py. The shirt
+		// casts one short shadow, leaving the indigo and twill underneath.
+		float line = (lead_id==1?.897:.896)+.005*hip+.008*hip*hip
+				-.008*smoothstep(.0,.11,-dress_point.z);
+		float gap=line-dress_point.y;
+		float contact=1.-smoothstep(.0,.022,abs(gap));
+		occlusion*=1.-.23*contact;
+	}
 	if(lead_id>0 && (part==1 || part==2) && shirt<.5){
 		bool her=lead_id==2;
-		vec3 dye=her?vec3(.098,.096,.132):vec3(.101,.119,.166);
+		vec3 dye=her?vec3(.102,.108,.153):vec3(.107,.124,.169);
 		// The undeformed panel coordinate keeps both lines of stitching
 		// parallel to the shaped hem, even while the pelvis twists.
-		float edge=part==2?UV2.x+.015:UV2.y-.013;
+		float edge=part==2?cut_uv.x+.015:cut_uv.y-.013;
 		float run=atan(local.x,local.z+.00001)*(part==2?.162:.063);
 		float stitches=stitch_line(abs(edge)-.0021,run);
 		float welt=1.-smoothstep(.001,.004,abs(edge));
-		color=dye*(1.+fibre.x*.83+fold+.47*stitches-.28*welt);
+		color=dye*(1.+fibre.x*.88+fold+.47*stitches-.28*welt);
+		// Small ripples sit in the troughs of the larger modeled folds.
+		float slack=part==2?(1.-smoothstep(.12,.305,local.y)):1.-smoothstep(.0,.134,cut_uv.y);
+		float bias=local.y+.021*sin(27.*local.x+local.y*18.)+.118*local.x;
+		float pull=sin(233.*bias+.57*sin(59.*run)+.51*fibre.y);
+		float ripple=slack*(.65*pull+.35*sin(397.*bias+.71*pull+23.*local.z));
+		vec2 bend=part==2?panel_folds(local,draw_fold(local)):vec2(local.x+.79*local.z,local.y+.24*local.x)*2.61;
+		vec3 pressed=texture(rumple,bend).rgb-vec3(.513,.0,.499);
+		float crush=part==2?.094+.91*compression(local):.36+.4*slack;
+		float cloth_relief=crush*(pressed.r+.085*pressed.b);
+		seam_height+=.00032*ripple+.00337*cloth_relief;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+		// Match the needle count across the front and back seam. Use a
+		// continuous gradient across the wrapping cylindrical coordinate.
+		float loops = part==2 ? 9. : 4.;
+		vec2 knit_uv = vec2(run*loops/((part==2?.162:.063)*TAU),local.y*8.);
+		vec3 yarn = texture(knit_tile,knit_uv).rgb-.5;
+		seam_height += dot(yarn,vec3(.000155,.000094,.00017));
+		color *= 1. + dot(yarn,vec3(.14,.27,.12)) * thread_fade;
+#endif
+		color*=1.034+.052*ripple+.559*cloth_relief+.063*pressed.b*thread_fade;
 		seam_height+=.000078*fibre.z+.00038*stitches-.00045*welt;
 		if(part==2){
-			float neck=UV2.x-.508;
+			float armhole=abs(local.x)-(her?.127:.154)+.43*(local.y-.419);
+			float cap=smoothstep(.32,.389,local.y)*(1.-smoothstep(.46,.503,cut_uv.x));
+			float seam=cap*(1.-smoothstep(.0009,.0038,abs(armhole)));
+			float tacking=cap*stitch_line(armhole+.004,local.y+local.z*.47);
+			seam_height+=.00061*tacking-.0013*seam;
+			color*=1.-.31*seam+.32*tacking;
+			float neck=cut_uv.x-.511;
 			float rib=smoothstep(-.001,.003,neck);
 			float binding=1.-smoothstep(.0006,.003,abs(neck));
 			float side=1.-smoothstep(.001,.0035,abs(local.z-.004));
@@ -418,17 +656,48 @@ void fragment() {
 			color*=1.-.264*binding-.23*side+rib*(.12+.073*cos(run*803.)*thread_fade);
 			color+=dye*.57*stitch_line(neck+.003,run);
 			seam_height+=.001*rib-.00077*side;
-			occlusion*=1.-(her?.26:.116)*shoulder-.19*smoothstep(.449,.523,UV2.x);
-			float height=her?.217:.246;
-			float center=her?.32:.316;
-			if(her && local.z>0.)center=.187;
-			vec2 tex=vec2(local.x*sign(local.z),center-local.y)/height+.5;
-			vec4 logo=texture(screen_print,tex);
-			if(min(min(tex.x,1.-tex.x),min(tex.y,1.-tex.y))>.0){
-				color=mix(color,logo.rgb*(.93+fibre.x*.48+fold),logo.a);
+			occlusion*=1.-(her?.26:.116)*shoulder-.19*smoothstep(.449,.523,cut_uv.x);
+			float height=her?.209:.218;
+			float center=her?.320:.304;
+			if(her && local.z>0.)center=.156;
+			// Follow the vertical arc across the chest, compensating for
+			// the steeper panel below the logo on the fitted cut.
+			float row=center-local.y;
+			if(her && local.z<.0){
+				row+=.009*(.69-smoothstep(.204,.322,local.y));
+				row-=.011*smoothstep(.364,.458,local.y);
+				height=.211;
 			}
+			vec2 tex=vec2(local.x*sign(local.z),row)/height+.5;
+			vec4 logo=texture(screen_print,tex);
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+			logo.a=mix(logo.a,smoothstep(.19,.81,logo.a),1.-smoothstep(.005,.024,length(fwidth(tex))));
+#endif
+			if(UV.x<79. && min(min(tex.x,1.-tex.x),min(tex.y,1.-tex.y))>.0){
+				vec3 ink=logo.rgb*(.975+fibre.x*.48+fold+.04*ripple);
+				// Fracture the ink along the cloth. As the print recedes
+				// retain the letters and mip away the pinholes.
+				vec3 weather=texture(rumple,tex*.63+vec2(.21,.14)).rgb;
+				float scuff=weather.g*thread_fade;
+				color=mix(color,ink*(1.+.16*cloth_relief),logo.a*(1.-.73*scuff));
+				seam_height+=.00018*logo.a*(1.-scuff);
+			}
+			// A folded woven tab is sewn into the front hem. Two short
+			// ecru bar tacks, a dark rolled edge and three wind stripes.
+			vec2 tab=vec2(local.x+(her?.119:.143),edge-.018);
+			tab.x+=.13*tab.y;
+			float label=1.-smoothstep(.0,.00076+pitch,max(abs(tab.x)-.015,abs(tab.y)-.009));
+			label*=smoothstep(.009,.045,-local.z)*(1.-smoothstep(.0019,.006,pitch));
+			float tacks=stitch_line(abs(tab.x)-.012,tab.y);
+			float breeze=sin((tab.y+tab.x*.145)*1623.);
+			float bar=smoothstep(.21,.64,breeze)*(1.-smoothstep(.006,.0085,abs(tab.x)));
+			bar*=1.-smoothstep(.004,.0063,abs(tab.y));
+			vec3 tag=her?vec3(.656,.091,.211):vec3(.843,.38,.087);
+			tag=mix(tag,vec3(.976,.88,.68),clamp(tacks+bar*thread_fade,.0,1.));
+			color=mix(color,tag*(.88+fibre.x-.093*abs(tab.y)*101.),label);
+			seam_height+=.00072*label;
 		}else{
-			occlusion*=.866+.134*smoothstep(-.896,-.033,UV2.x);
+			occlusion*=.866+.134*smoothstep(-.896,-.033,cut_uv.x);
 		}
 	}
 	if(shirt>.5 && (part==1 || part==2)) {
@@ -444,6 +713,19 @@ void fragment() {
 		}
 	}
 	if ((cloth || part == 12 || part == 15) ) {
+		if(part==11){
+			// Inverted wear on the peaks where the dye has rubbed away.
+			vec2 line=vec2(local.x+.76*local.z,local.y-.34*abs(local.x)+.2*local.z);
+			vec3 press=texture(rumple,line*vec2(1.16,1.88)).rgb;
+			float strain=exp(-pow(abs(local.y+.407)*11.,2.));
+			strain+=.69*exp(-pow(abs(local.y+.144)*19.,2.));
+			if(lead_id>0)strain+=.55*exp(-pow(abs(local.y+.021)*13.,2.));
+			strain+=.84*exp(-pow(abs(local.y+.728)*17.,2.));
+			float rub=strain*(press.r-.49);
+			seam_height+=.0037*rub;
+			float fade=lead_id==2?.57:1.;
+			color*=1.+fade*(.73*rub+.14*(press.b-.5)*thread_fade);
+		}
 		vec3 dx=dFdx(VERTEX), dy=dFdy(VERTEX);
 		vec3 u=cross(dy,NORMAL),v=cross(NORMAL,dx);
 		float area=dot(dx,u);
@@ -459,8 +741,13 @@ void fragment() {
 		if(lead_id>0 && (part==1 || part==2)){
 			// The cotton jersey and its screen print are finer than the
 			// original jacket fabric, particularly over the shoulders.
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+			NORMAL=normalize(mix(smooth_normal,NORMAL,.52));
+			relief*=.61;
+#else
 			NORMAL=normalize(mix(smooth_normal,NORMAL,.313));
 			relief*=.42;
+#endif
 		}
 		color *= 0.98 + relief;
 		fuzz += relief * 0.16;
@@ -476,8 +763,29 @@ void fragment() {
 	}
 	float top = smoothstep(-0.54, 0.76, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y);
 	color = art_color(color);
+	if(part==19 || part==20)color*=complexion.rgb;
 	ALBEDO = color * occlusion * (1.0 - wetness * 0.09);
 	EMISSION = ALBEDO * mix(0.026, 0.075, top) + mix(art_color(vec3(0.083, 0.061, 0.124)), art_color(vec3(0.42, 0.29, 0.16)), top) * rim * 0.41;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+	if(lead_id>0 && (part==19 || part==20)){
+		float response;
+		float sun=clamp(gas_sun.w,.0,1.);
+		EMISSION=ALBEDO*vec3(.085,.077,.072);
+		EMISSION+=skin_light(ALBEDO,NORMAL,VIEW,mat3(VIEW_MATRIX),sun,response);
+		EMISSION+=street_reflection(NORMAL,VIEW,mat3(VIEW_MATRIX),sun,wetness)*.61;
+		ALBEDO*=response;
+	} else if(cloth || part==19 || part==20 || part==13) {
+		EMISSION+=street_bounce(ALBEDO,NORMAL,VIEW,mat3(VIEW_MATRIX),cloth?0.:1.,wetness);
+		if(lead_id>0){
+			float dusk=1.-smoothstep(.03,.9,gas_sun.w);
+			float lamp=max(.0,dot(NORMAL,mat3(VIEW_MATRIX)*normalize(vec3(-.86,.42,.34))));
+			float window=max(.0,dot(NORMAL,mat3(VIEW_MATRIX)*normalize(vec3(.76,.36,.54))));
+			vec3 fill=vec3(1.,.75,.52)*(.12+.25*lamp)+vec3(.57,.68,1.)*.15*window;
+			EMISSION+=ALBEDO*fill*(.19+.81*dusk);
+			EMISSION+=vec3(1.,.45,.19)*lamp*rim*(.028+.29*dusk);
+		}
+	}
+#endif
 	if (part == 13) {
 		EMISSION += color * art_color(vec3(0.18,0.11,0.078));
 	}
@@ -548,7 +856,11 @@ void fragment() {
 
 void light() {
 	float facing = dot(normalize(NORMAL), LIGHT);
-	float tone = 0.047 + smoothstep(-0.27, 0.45, facing) * 0.14 + max(facing, 0.0) * 0.80;
+	vec3 tone = vec3(0.047 + smoothstep(-0.27, 0.45, facing) * 0.14 + max(facing, 0.0) * 0.80);
+	// Skin transmits more of the red light across its terminator. Use
+	// the same response as the face rather than the fabric lighting.
+	vec3 scatter=vec3(.345,.226,.185);
+	tone=mix(tone,.75*max(vec3(.0),(vec3(facing)+scatter)/(1.+scatter)),bare_limb);
 	vec3 shine = LIGHT_COLOR * ATTENUATION / 3.14159265;
 #if CURRENT_RENDERER == RENDERER_COMPATIBILITY
 	DIFFUSE_LIGHT += ALBEDO * shine * tone;

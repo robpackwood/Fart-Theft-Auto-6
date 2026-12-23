@@ -1,6 +1,8 @@
 # Gas City · Open City 3.4
 ## Dead Air
 
+> **Mac 3.5.1** uses free mouse look wherever this guide mentions right-dragging to look around. Move the mouse to turn the camera and middle-click to recenter on the street. **Shift+F1** opens Controls and **F1** opens screenshot notes.
+
 You cut one fart on live radio. Every listener gets a $39.99 bill. Flo was in a soundproof booth. She got two.
 
 **Play Story** opens the player picker on a new save. Choose with left or right, then press **Enter / A**. **The Finger** wears the “Pull my finger” tee. **Heartbreaker** wears gold aviators, buckled black boots and a “Breaking Hearts. Ripping Farts.” tee. Both prints appear on the front and back.
@@ -14,7 +16,7 @@ Use **Continue** to return to a checkpoint. **New Game** lets you back out with 
 - **Tab / Back** opens your phone. The pause menu has a Phone button too. The world waits while you read.
 - Change tabs with **Q and E / LB and RB**. Scroll with the arrows or left stick. Use **Enter / A**, choose an action with left or right, then confirm. **Esc / B** backs out one step. You can also click the buttons.
 - **Jobs** shows what’s available, which step you reached and what opens each locked job. **Put on hold** gets you back to free roam. Use **Start now**, **Resume**, **Replay** or **Set GPS** for an available job. At a GPS marker, use **Enter / R3**.
-- **Races** puts street races, the coastal lap and the 100 m sprint together. **Inbox** has tips, voice messages and links to jobs. Look for **Play message** or, after the finale, **Play single**.
+- **Races** puts street races, the coastal lap and the 109-yard sprint together. **Inbox** has tips, voice messages and links to jobs. Look for **Play message** or, after the finale, **Play single**.
 - With the phone open, **M / Y** browses the music collection. **1 / X** uses a bean paste packet for up to 40 gas. On a keyboard, **1** also works on the street.
 
 ### Choose a route
@@ -59,7 +61,7 @@ Open the map with **M / D-pad Up**. Select Jobs, Stores or City with **Q and E /
 **Pick two leads**
 
 1. **The van key** · Deliver **Fondue or Die** between 50 and 100 heat. Each toot adds 38. Win a rooftop bout with Barry in **Fart Club**.
-2. **The driver** · Keep **Hush Puppies** below 30 km/h and quiet over the final 42 m. Run **Gas Dash** and fart jump from the turquoise strips.
+2. **The driver** · Keep **Hush Puppies** below 19 mph and quiet over the final 46 yards. Run **Gas Dash** and fart jump from the turquoise strips.
 3. **The dock number** · Call in a noise complaint on yourself in **The Comforter**, lose the patrols and serve the chili. Finish the **Island Drive** coastal lap with the sea on your right.
 
 **Side stories** · Try the ten assignments in **Classic Run** anytime. After the show, help Jules in **Till Death Do Us Fart**. After **Carbon Copies**, look for **Tanks for Nothing**. Roll over three cans at North Pier, line up with the gold ring and jump-fart with **Space / A**. You carry your speed through the jump. A direct landing flattens the empty invoice mill in one go and pays $720.
@@ -70,20 +72,20 @@ Look out to sea from North Pier to spot the two striped cooling towers at **Gas 
 
 Open **M / D-pad Up → Stores** while free roaming. Pick a name to set a pin. Walk through the open door and use **E / Y** at the counter. Choose with up or down and buy with **Enter / A**. Back out with **Esc / B**. In free roam every building lot has a walkable interior. Walk directly toward the door on foot. Wait for a pursuit to end or put a time-sensitive job on hold before shopping.
 
-Use **WASD / Left stick** to explore. Look around with **Right mouse / Right stick**. Step back through the doorway to leave. Walk up to a resident and press **E / Y** to say hello, or try **F / RB** for a different reaction. Look for 115 single-location businesses. Taco Bell and White Castle have multiple locations for refueling. The other doors lead to homes, workplaces and public spaces.
+Use **WASD / Left stick** to explore. Look around with **Right mouse / Right stick**. Step back through the doorway to leave. Walk up to a resident and press **E / Y** to say hello, or try **F / RB** for a different reaction. Look for 115 single-location businesses. Taco Hut and Slider Palace have multiple locations for refueling. The other doors lead to homes, workplaces and public spaces.
 
 - Try on a shirt at **Let It Rip**, a hat at **The Wind Breaker** or glasses at **Poot Locker** before paying. Choose **Browse the collection** at **Flatulent Records** to listen to music. Ask a clerk for a short shift to earn $12 and a packet if you have room.
 - Choose **City** on the map for the police desks, film studio, lighthouse and free ferries. Walk through the marked gates at **North Pier** to visit the turbine hall or print floor directly. Leave through the same door to return to the pier. The tank mission starts separately from the phone.
 
 | Stop | What to try |
 |---|---|
-| Taco Bell, White Castle or The Dutch Oven | $5 for 40 gas, $12 for a full refill, $18 for a full refill and a packet, $7 for a packet alone. Short on cash? Pack takeout at the counter for $12 and a packet. |
+| Taco Hut, Slider Palace or The Dutch Oven | $5 for 40 gas, $12 for a full refill, $18 for a full refill and a packet, $7 for a packet alone. Short on cash? Pack takeout at the counter for $12 and a packet. |
 | De-Toot My Suit or Stink & Spin | Buy and change hats, shades and shirts. New characters keep their last eyewear choice. You can switch back to your signature shirt for free. |
 | Pane in the Butt | Buy a gag from The Whoopee Cushion. Cycle through your purchases and empty hands with **J / D-pad Left or Right** on foot. |
 | Toot Class Air | Enter an unlocked street race at the desk. |
 | The Dutch Oven | Sign up for unlocked kitchen and delivery jobs. |
 
-Driving? Stop near Taco Bell or White Castle and use **Q / X** for $12 curb service. If you want a timed sample run, select **Air inspection** on the map first and refill at White Castle.
+Driving? Stop near Taco Hut or Slider Palace and use **Q / X** for $12 curb service. If you want a timed sample run, select **Air inspection** on the map first and refill at Slider Palace.
 
 ### Take the elevator
 

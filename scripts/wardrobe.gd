@@ -8,6 +8,7 @@ const STOCK:=[
 ]
 var hat:MeshInstance3D
 var shades:MeshInstance3D
+var aviators:ShaderMaterial
 var hero:Node3D
 var wallet:RefCounted
 var accessories:={}
@@ -30,7 +31,7 @@ func setup(game:Node3D)->void:
 	hat.material_override=hero.finish(hero.PURPLE)
 	shades.material_override=hero.finish(hero.PURPLE)
 	wallet.changed.connect(wear)
-	cast_lead(game.campaign.logbook.avatar)
+	cast_lead(game.campaign.logbook.player_id)
 
 func cast_lead(id:int)->void:
 	if id!=0:
@@ -39,6 +40,13 @@ func cast_lead(id:int)->void:
 		jersey=jacket
 		last_shirt=-1
 	wear()
+
+# Heartbreaker’s gold frames follow her model, including on older saves
+# with an empty eyewear slot. Keep purchases intact for the other lead.
+func stock_for_lead()->Array:
+	if hero.lead_id==2:
+		return STOCK.filter(func(piece:Array)->bool:return piece[0]!="shades")
+	return STOCK
 
 func wear(slot:="",item:=0)->void:
 	var shirt:=clampi(item if slot=="shirt" else wallet.get_item("shirt"),0,3)
@@ -50,10 +58,15 @@ func wear(slot:="",item:=0)->void:
 	var fit:=Vector4i(hero.lead_id,shirt,0,0)
 	for key in ["hat","shades"]:
 		var id:int=item if slot==key else wallet.get_item(key)
+		if key=="shades" and hero.lead_id==2:id=1
 		fit[2 if key=="hat" else 3]=id
 		var part:=hat if key=="hat" else shades
 		part.visible=id in [1,2] or (key=="hat" and id==3)
 		if key=="hat":hero.face.finish.set_shader_parameter("cap",part.visible)
+		elif id==1 and hero.lead_id==2 and RenderingServer.get_current_rendering_method()=="forward_plus":
+			if not aviators:aviators=preload("res://scripts/block_light.gd").eyewear()
+			shades.material_override=aviators
+		else:shades.material_override=hero.finish(hero.PURPLE)
 		if part.visible:
 			var sku:String=key+str(id)+str(hero.lead_id)
 			if not accessories.has(sku):
@@ -176,8 +189,12 @@ func optics(id:int,aviator:=false)->void:
 func _lens_vertex(p:Vector2,side:float)->void:
 	var d:=p-Vector2(35,106)
 	var depth:=109.1-.321*d.x-.0061*d.x*d.x+.078*d.y-.0027*d.y*d.y
+	# Leave the nose pads and hinge seated. Ease the lower rim forward
+	# over a smiling cheek and carry the slope into the reflected view.
+	var lower:=maxf(.0,110.-p.y)
+	depth+=.0047*lower*lower
 	positions.append(Vector3(side*p.x,p.y,depth)*.001)
-	normals.append(Vector3(side*(.321+.0122*d.x),-.078+.0054*d.y,1.).normalized())
+	normals.append(Vector3(side*(.321+.0122*d.x),-.078+.0054*d.y+.0094*lower,1.).normalized())
 	colors.append(JET)
 	styles.append(Vector2(LENS,.4))
 	radial.append(Vector2.ZERO)

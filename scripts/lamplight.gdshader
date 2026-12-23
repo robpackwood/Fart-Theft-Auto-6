@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled, blend_add;
+#include "res://scripts/power_grid.gdshaderinc"
 uniform float wetness = 0.0;
 varying vec2 ground_position;
 
@@ -17,4 +18,5 @@ void fragment() {
 	float curb = smoothstep(0.08, 0.65, p.y);
 	float reflected = wetness * water * curb * (0.88 + 0.12 * cos(world.y * 29.0 - TIME * 6.5));
 	ALPHA = falloff * falloff * 0.31 + reflected * falloff * 0.38;
+	if(gas_city_power.x>.5)ALPHA*=lamp_supply(world)*1.98;
 }

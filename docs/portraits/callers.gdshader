@@ -23,8 +23,8 @@ void fragment(){
 	ground=mix(ground,vec3(.058,.028,.117),edge);
 	vec3 print_color=actor.rgb;
 	float luma=dot(print_color,vec3(.282,.592,.126));
-	print_color=mix(vec3(luma),print_color,1.27);
-	print_color=clamp((print_color-.35)*1.148+.36,.0,1.);
+	print_color=mix(vec3(luma),print_color,1.078);
+	print_color=clamp((print_color-.35)*1.061+.35,.0,1.);
 	print_color+=vec3(.022,.018,.068)*(1.-luma);
 	COLOR=vec4(mix(ground,print_color,actor.a),1.);
 }

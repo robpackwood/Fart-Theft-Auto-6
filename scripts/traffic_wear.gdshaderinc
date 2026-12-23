@@ -1,3 +1,21 @@
+uniform sampler2D bitumen_field : repeat_enable, filter_linear_mipmap;
+
+// In lane space the drag follows traffic. A single Cycles tile holds rubber,
+// fine splits and exposed chips. Use an explicit footprint at junctions
+// where the lane coordinate abruptly changes direction.
+vec3 bitumen_wear(vec2 lane_at, float pixel, float traffic, vec3 wheel, vec3 repair, float age) {
+	float fade = traffic*(1.0-smoothstep(.012,.062,pixel));
+	if (fade<=0.0) return vec3(0.0);
+	vec2 uv = lane_at*vec2(.211,.183);
+	uv.x += sin(lane_at.y*.82)*.012;
+	float lod = log2(max(1.0,pixel*.211*float(textureSize(bitumen_field,0).x)));
+	vec3 field = textureLod(bitumen_field,uv,lod).rgb;
+	float drag = (field.r-.39)*wheel.y*(1.-.72*repair.x);
+	float split = smoothstep(.35,.88,field.g)*(1.-repair.x)*(.22+.78*age);
+	float chip = (field.b-.28)*(.24+.56*wheel.z+.83*repair.z+repair.y);
+	return vec3(drag,split,chip)*fade;
+}
+
 // Road coordinates are in metres, laterally from the centre stripe and
 // lengthwise along an avenue. Fade these details across intersections.
 // Return rubber buildup, a polished strip, and light dirt either side.

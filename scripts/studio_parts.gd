@@ -20,6 +20,33 @@ enum { WOOD=4, VINYL, PAPER, FOAM, WIRE, LED, PAD }
 enum { LEAF_PRINT=26, CITRUS, DECO_FAN, SCALLOP, DELFT, JADE_TILE, ENCAUSTIC, MOSAIC,
 	WICKER, BOUCLE, HERRINGBONE, TWEED, KILIM, SAILCLOTH, OCHRE_LEAF, STELLA }
 
+# The Blender set is authored in metres. Decode once per shape. Appending
+# into the existing room mesh keeps its material, culling and draw count.
+const FITTINGS:=preload("res://assets/interiors/fittings.res")
+static var pieces:Dictionary={}
+
+func furnishing(label:String,at:Vector3,dye:Color,trim:=Color.WHITE,frame:=Basis.IDENTITY,finish:=-1)->void:
+	if not pieces.has(label):
+		pieces[label]=FITTINGS.surface_get_arrays(FITTINGS.surface_find_by_name(label))
+	var part:Array=pieces[label]
+	var points:PackedVector3Array=part[Mesh.ARRAY_VERTEX]
+	var ink:PackedColorArray=part[Mesh.ARRAY_COLOR]
+	var tags:PackedVector2Array=part[Mesh.ARRAY_TEX_UV]
+	var faces:PackedInt32Array=part[Mesh.ARRAY_INDEX]
+	var source:PackedVector3Array=part[Mesh.ARRAY_NORMAL]
+	var offset:=positions.size()
+	var rotation:=frame.inverse().transposed()
+	positions.append_array(Transform3D(frame,at)*points)
+	var palette:=[Color.WHITE,dye,trim]
+	for i in points.size():
+		var role:=roundi(tags[i].y)
+		colors.append(ink[i]*palette[role])
+		styles.append(Vector2(finish if role==1 and finish>=0 else tags[i].x,.0))
+		normals.append((rotation*source[i]).normalized())
+	radial.resize(positions.size())
+	for vertex in faces:
+		triangles.append(offset+vertex)
+
 func mount(parent:Node3D,finish:Material,at:=Vector3.ZERO)->MeshInstance3D:
 	var part:=MeshInstance3D.new()
 	part.mesh=bake()
@@ -373,3 +400,25 @@ func cushion(center:Vector3,size:Vector3,tint:Color,pattern:int,pose:Basis)->voi
 	seam.append(seam[0])
 	widths.append(.0046)
 	curve(seam,widths,tint.darkened(.218),.0,FOAM,5)
+
+# Curved leaf with independent front and rear winding and vein coordinates.
+func blade(base:Vector3,dir:Vector3,reach:float,rise:float,droop:float,breadth:float,tint:Color)->void:
+	var crosswise:=dir.cross(Vector3.UP)
+	var ink:=42 if tint.g>.394 else 43
+	var prev:Vector3
+	var prev_edge:Vector3
+	for sign_x in [-1.,1.]:
+		for i in 8:
+			var t:=i/7.
+			var chord:=pow(maxf(.0,sin(t*PI)),.73)*(.92+.28*t)+.009
+			var middle:=base+dir*reach*t+Vector3.UP*(rise*t-droop*t*t)
+			var edge:Vector3=middle+crosswise*breadth*chord*sign_x+Vector3.UP*(.27+.11*sin(19.*t))*breadth*chord
+			if i:
+				var c:=tint.darkened(.25*(1.-t))
+				_face(prev,prev_edge,edge,middle,c,ink)
+				_face(prev,middle,edge,prev_edge,c,ink)
+				var a:=positions.size()-8
+				for j in 8:
+					radial[a+j]=Vector2(.5+.5*sign_x*[.0,1.,1.,.0,.0,.0,1.,1.][j],t-(1./7. if j in [0,1,4,7] else .0))
+			prev=middle
+			prev_edge=edge

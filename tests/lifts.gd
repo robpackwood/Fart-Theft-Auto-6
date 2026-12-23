@@ -44,6 +44,7 @@ func _reach(f:Dictionary,level:int,walk:bool)->void:
 	else:press(JOY_BUTTON_DPAD_UP if pad else KEY_V,pad)
 	verify(elevator.phase==Lift.SELECT and elevator.panel.visible,"Call from %s level %d"%[f.title,origin])
 	if elevator.phase!=Lift.SELECT:return
+	verify(not g._mouse_look_active(),"Lift directory releases the pointer")
 	if trips<4:
 		press(JOY_BUTTON_B if pad else KEY_ESCAPE,pad)
 		verify(elevator.phase==Lift.IDLE and not elevator.panel.visible and elevator.level==origin,"Cancel lift")

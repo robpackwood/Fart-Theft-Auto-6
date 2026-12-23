@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Units := preload("res://scripts/units.gd")
+
 const T:=preload("res://scripts/air_type.gd")
 const Line:=preload("res://scripts/metro_line.gd")
 const Fog:=preload("res://scripts/cabin_fog.gd")
@@ -233,7 +235,7 @@ func show_status()->void:
 		var move:=Vector2(0,dist).rotated(ride.yaw)
 		var go:="forward" if move.y<.0 else "back"
 		if absf(move.x)>absf(move.y):go="left" if move.x<.0 else "right"
-		subtitle.text="Go to car %d   •   %d m"%[car+1,ceili(absf(dist)-4.69)]
+		subtitle.text="Go to car %d   •   %s"%[car+1,Units.remaining(absf(dist)-4.69)]
 		h.action.text="Walk "+go+" through the gangway to car %d"%(car+1)
 	elif not ride.line.running:
 		subtitle.text="Doors open   /   Hold it in"

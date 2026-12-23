@@ -2,6 +2,7 @@ shader_type spatial;
 
 #include "res://scripts/surface_grain.gdshaderinc"
 #include "res://scripts/palette.gdshaderinc"
+#include "res://scripts/stone_finish.gdshaderinc"
 #include "res://scripts/surface_relief.gdshaderinc"
 float room_lottery(vec2 id){return mineral_hash(id);}
 #include "res://scripts/after_hours.gdshaderinc"
@@ -59,17 +60,19 @@ void fragment() {
 	float cavity = 0.0;
 	vec3 scan;
 	uv = scan_surface(wall_height,wall_arm,uv,slope,scan_mean,scan_gain,depth_scale,scan);
-	vec3 detail = texture(wall_photo, uv).rgb;
+	// A mortar recess moves the lookup, not the size of the camera pixel.
+	// Use the undisplaced footprint for both the photograph and its normal.
+	vec3 detail = textureGrad(wall_photo,uv,dpdx/tile_size,dpdy/tile_size).rgb;
 	vec3 neutral = max(textureLod(wall_photo, vec2(0.5), 10.0).rgb,vec3(0.017));
 	vec3 contrast = detail / neutral;
 #if CURRENT_RENDERER != RENDERER_COMPATIBILITY
-	contrast = sqrt(contrast);
+	contrast = pow(max(contrast,vec3(.001)),vec3(.595));
 #endif
 	float grain = clamp(dot(contrast, vec3(0.33, 0.56, 0.11))-1.0,-0.63,0.72);
 	float weather=mineral_field(p*vec2(3.51,0.45));
 	float cracks=mineral_field(p*vec2(13.45,1.79));
 	float bloom=smoothstep(0.65,1.04,0.61*weather+0.54*cracks);
-	vec3 relief=texture(wall_normal,uv).rgb;
+	vec3 relief=textureGrad(wall_normal,uv,dpdx/tile_size,dpdy/tile_size).rgb;
 	float mottling = mineral_field(p * vec2(0.49, 0.63) + lot);
 	float stain = 0.81 + 0.28 * mottling;
 	float vertical = 1.0 - abs(normal_world.y);
@@ -107,7 +110,14 @@ void fragment() {
 		float firing = mineral_field(p*vec2(0.81,3.53)+lot);
 		masonry *= mix(vec3(0.88,0.80,0.74),vec3(1.13,1.14,1.09),firing);
 		masonry = mix(masonry,art_color(vec3(0.65,0.59,0.48))*(1.0+grain*0.71),mortar*0.41);
-		cavity = mortar*0.13;
+		// Stretch the firing variation along the beds. Keep mortar
+		// continuous across the independently colored regions.
+		float course = mineral_field(p*vec2(1.82,8.74)+lot*.127);
+		float kiln_shift = (course-.5)*(1.-mortar)*medium;
+		masonry *= 1.+vec3(.32,.43,.51)*kiln_shift;
+		float salts = smoothstep(.53,.85,.36*mottling+.42*cracks+.22*weather);
+		masonry=mix(masonry,art_color(vec3(.68,.614,.55)),salts*(.27+.32*mortar)*medium);
+		cavity = mortar*0.2;
 		roughness_shift += mortar*0.12;
 		damp = wet ? max(damp,mortar*0.78) : damp;
 	} else if (precast) {
@@ -165,6 +175,38 @@ void fragment() {
 	masonry*=0.97+0.094*weather-0.17*bloom;
 	masonry*=1.0-clamp((0.51-relief.g)*0.71,-0.16,0.21);
 	masonry *= mix(1.0,stain,0.44);
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+	// The grain mask above is in paint space for the mortar and salt
+	// thresholds. Restore the scan's contrast on the linear wall colour.
+	masonry *= clamp(1.0 + 0.88*grain + 0.38*scan.r,0.46,1.62);
+	if (near_detail>.0) {
+		// Split fine fired-clay variation from the colour of the block.
+		// Use the existing height map to cast contact shadows into joints.
+		vec2 du=dpdx/tile_size,dv=dpdy/tile_size;
+		vec3 base=textureGrad(wall_photo,uv,du*4.5,dv*4.5).rgb;
+		vec3 grit=(detail-base)/max(detail+base,vec3(.035));
+		masonry*=1.+clamp(grit,-.4,.46)*near_detail*.73;
+		if(depth_scale>0. && vertical>.5) {
+			vec2 sun=vec2(abs(normal_world.x)>.5?-sign(normal_world.x)*gas_sun.z:
+				sign(normal_world.z)*gas_sun.x,-gas_sun.y);
+			float incidence=max(.0,dot(gas_sun.xyz,normal_world));
+			vec2 step_uv=sun*depth_scale*.19;
+			float h1=textureGrad(wall_height,uv+step_uv,du,dv).r;
+			float h2=textureGrad(wall_height,uv+step_uv*2.4,du,dv).r;
+			float raised=max((h1-scan_mean.b)*scan_gain.b-.19*incidence,
+				(h2-scan_mean.b)*scan_gain.b-.456*incidence);
+			float recess=smoothstep(.09,.39,raised-scan.b)*near_detail;
+			masonry*=1.-recess*(.12+.42*gas_sun.w*smoothstep(.0,.28,incidence));
+			cavity+=.16*recess;
+		}
+	}
+#endif
+	float under_cap=vertical*(1.-smoothstep(.03,1.41,height*.5-wall_at.y));
+	float age=.46+.52*mineral_hash(lot+vec2(17.34,5.));
+	float paths=clamp(.21+.32*streak+.59*under_cap+.71*splash,.0,1.);
+	float absorb=brickwork?.86:(precast?.46:.62);
+	masonry=stone_finish(masonry,p,dpdx,dpdy,lot,age,absorb,paths,wet?1.:0.,
+		brickwork?.025:(precast?.49:.21),lift,roughness_shift);
 	ALBEDO = mix(masonry, masonry * vec3(0.69, 0.65, 0.58), splash * 0.41) * (1.0 - damp * 0.27);
 	bool main_wall=bay_plan.w>.5 && min(length(MODEL_MATRIX[0].xyz),length(MODEL_MATRIX[2].xyz))>8.85;
 	if (height > 2.10 && vertical > 0.5 && main_wall) {
@@ -210,6 +252,15 @@ void fragment() {
 		float stain_mask=below*path*medium*smoothstep(.38,.74,weather+.27*grain);
 		ALBEDO*=1.-vec3(.27,.32,.34)*stain_mask;
 		roughness_shift-=stain_mask*(wet?.18:.04);
+		// Moisture leaves longer chalk deposits below the parapet and
+		// darker splash marks at street level. Keep the grain in metres.
+		float vertical_run=smoothstep(.31,.77,weather+.37*grain);
+		float chalk_run=vertical_run*(1.-smoothstep(.02,.17+.68*vertical_run,eaves));
+		float damp_base=1.-smoothstep(.18,.46+.37*weather,floor_y);
+		float grime=medium*(.35+.65*vertical_run)*damp_base;
+		ALBEDO*=vec3(1.)-vec3(.36,.32,.27)*grime;
+		ALBEDO=mix(ALBEDO,vec3(.37,.32,.256),.09*chalk_run*medium);
+		roughness_shift+=medium*chalk_run*.076-grime*(wet?.21:.058);
 		if(gas_sun.w<.03) {
 			vec2 bump=(relief.xy-.5)*vec2(normal_world.z-normal_world.x,1.)*1.83;
 			float normal_incidence=clamp(1.+bump.y*1.31,.26,1.77);
@@ -282,9 +333,12 @@ void fragment() {
 	float determinant_uv = dot(tx,rx);
 	vec3 gradient = (rx*dFdx(lift)+ry*dFdy(lift))*sign(determinant_uv)/max(abs(determinant_uv),0.0000001);
 	NORMAL = normalize(NORMAL-gradient*medium);
-	ALBEDO *= 1.0+0.44*scan.r+0.21*scan.b;
+	ALBEDO *= 1.0+0.53*scan.r+0.23*scan.b;
 	NORMAL_MAP = relief;
 	NORMAL_MAP_DEPTH = mix(brickwork ? 0.94 : 0.73, 0.57, damp);
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+	NORMAL_MAP_DEPTH*=1.+.26*near_detail*(1.-damp);
+#endif
 	ROUGHNESS = clamp(mix(0.81,0.32,damp)+0.14*grain+scan.g-0.094*scan.b+roughness_shift,0.15,0.99);
 	AO = clamp(0.93 + grain * 0.41 - splash * 0.12 + min(0.0,scan.r) - cavity - pores*0.29,0.35,1.0);
 }

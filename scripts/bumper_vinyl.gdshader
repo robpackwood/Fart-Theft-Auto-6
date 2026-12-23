@@ -14,11 +14,17 @@ uniform bool silence_label = false;
 uniform bool lunch_label = false;
 uniform bool coast_label = false;
 uniform int single=0;
+uniform int odd_job=0;
 uniform bool title_belt = false;
 varying vec2 sheet;
 
 void vertex() {
 	sheet = VERTEX.xy + vec2(0.5);
+}
+
+float printed_line(vec2 p,vec2 a,vec2 b,float radius,float aa){
+	vec2 v=b-a;
+	return 1.-smoothstep(radius-aa,radius+aa,length(p-a-v*clamp(dot(p-a,v)/dot(v,v),.0,1.)));
 }
 
 void fragment() {
@@ -29,6 +35,42 @@ void fragment() {
 	float peel = wear * smoothstep(0.62, 0.99, grain);
 	float scratch = smoothstep(0.91, 0.99, grain) * smoothstep(0.0, 0.36, sheet.y) * 0.13;
 	ALBEDO = mix(ink.rgb * (0.91 + grain * 0.12), vec3(0.55, 0.47, 0.34), peel * 0.65 + scratch);
+	if(odd_job>0){
+		vec2 p=vec2((sheet.x-.098)*6.5,sheet.y-.5);
+		float aa=clamp(length(fwidth(p))*.56,.003,.079);
+		float line=min(edge.x*6.5,edge.y);
+		float border=1.-smoothstep(.011,.024+aa,abs(line-.071));
+		vec3 foil=odd_job==1?vec3(.243,.914,.681):vec3(1.,.6,.114);
+		ALBEDO=mix(ALBEDO,foil,border*.79);
+		float badge=.0;
+		if(odd_job==1){
+			// Clock face with the hands stopped eleven minutes past ten.
+			vec2 home=vec2(p.x,p.y+.056);
+			badge=1.-smoothstep(.015,.032+aa,abs(length(home)-.196));
+			badge=max(badge,printed_line(home,vec2(.0),vec2(.124,.072),.019,aa));
+			badge=max(badge,printed_line(home,vec2(.0),vec2(-.082,.047),.023,aa));
+			badge=max(badge,printed_line(vec2(abs(p.x),p.y),vec2(.0,.291),vec2(.263,.129),.039,aa));
+		}else if(odd_job==3){
+			vec2 q=vec2(abs(p.x),p.y);
+			badge=1.-smoothstep(.14,.14+aa,length(q*vec2(1.2,.83)));
+			badge=max(badge,1.-smoothstep(.062,.062+aa,length(q-vec2(.0,.19))));
+			for(int i=-1;i<=1;i++){
+				float h=float(i)*.086;
+				badge=max(badge,printed_line(q,vec2(.068,h),vec2(.19,h*1.5),.018,aa));
+			}
+			badge=max(badge,printed_line(q,vec2(.02,.211),vec2(.119,.30),.014,aa));
+			badge*=1.-printed_line(p,vec2(.0,-.11),vec2(.0,.102),.014,aa);
+		}else{
+			// Rounded bread heel, contact stripes and a lightning stamp.
+			float loaf=1.-smoothstep(.183,.183+aa,max(abs(p.x)-.027,abs(p.y+.053)));
+			loaf=max(loaf,1.-smoothstep(.114,.124+aa,length(vec2(max(.0,abs(p.x)-.113),p.y-.108))));
+			float spark=printed_line(p,vec2(.055,.144),vec2(-.049,.008),.03,aa);
+			spark=max(spark,printed_line(p,vec2(-.049,.008),vec2(.055,.008),.03,aa));
+			spark=max(spark,printed_line(p,vec2(.055,.008),vec2(-.044,-.144),.03,aa));
+			badge=loaf*(1.-spark);
+		}
+		ALBEDO=mix(ALBEDO,foil,badge*(.957+.04*grain));
+	}
 	if (single>0){
 		vec2 p=vec2((sheet.x-.091)*6.5,sheet.y-.5);
 		float r=length(p);

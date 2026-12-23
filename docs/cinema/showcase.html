@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gas City · Street Light</title>
+<style>
+:root{color-scheme:dark;--coal:#0a0f17;--ash:#192435;--main:#f5f5f2;--soft:#a8b7c8;--gold:#ffc757}
+*{box-sizing:border-box}
+body{margin:0;background:var(--coal);color:var(--main);font:15px/1.45 -apple-system,BlinkMacSystemFont,sans-serif}
+main{max-width:1620px;margin:auto;padding:26px clamp(16px,3.2vw,55px) 70px}
+header,nav,.buttons,footer,.controls,.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header,.row,footer,.controls{justify-content:space-between}
+header{margin-bottom:22px}
+.brand{display:flex;align-items:center;gap:18px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(24px,3vw,38px);letter-spacing:-1.3px;font-weight:730}
+h2{font-size:22px;letter-spacing:-.6px}
+.mark{font-family:Impact,'Arial Black',sans-serif;font-weight:950;line-height:.84;font-size:21px;letter-spacing:-1px;color:var(--gold);transform:skew(-8deg)}
+.kicker,.tag,.count{font:600 11px/1.2 ui-monospace,Menlo,monospace;text-transform:uppercase;letter-spacing:1.1px}
+.kicker,.count,p{color:var(--soft)}
+button,a{font:inherit;cursor:pointer}
+a{color:var(--gold);text-underline-offset:4px}
+button{border:1px solid transparent;color:#d6e1ed;border-radius:7px;padding:7px 12px;background:var(--ash);font-size:14px;font-weight:560}
+button:hover{border-color:#728097}
+button[aria-pressed=true]{background:var(--gold);color:#111927}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #7ad5ff;outline-offset:2px}
+nav{border-top:1px solid #273246;padding:12px 0}
+nav button{background:transparent;padding:7px 10px}
+nav button[aria-pressed=true]{background:#302a20;color:var(--gold)}
+section{position:relative;aspect-ratio:16/9;background:#101925;border-radius:10px;overflow:hidden;isolation:isolate}
+section img,section video,#slide{position:absolute;inset:0;width:100%;height:100%;margin:0}
+section img{pointer-events:none}
+#slide{opacity:0;cursor:ew-resize;touch-action:none}
+#stage:focus-within{outline:2px solid var(--gold)}
+#divider{position:absolute;height:100%;width:2px;background:white;transform:translateX(-1px);box-shadow:0 0 6px #0006;pointer-events:none}
+#divider:after{content:'‹  ›';position:absolute;top:50%;left:1px;white-space:pre;transform:translate(-50%,-50%);background:#fff;color:#172030;font-size:23px;line-height:37px;width:37px;text-align:center;border-radius:50%;box-shadow:0 1px 8px #0008}
+.tag{position:absolute;top:14px;background:#0a0f17cf;padding:8px 11px;border-radius:5px;color:#fff;pointer-events:none}
+#left{left:14px}#right{right:14px;color:var(--gold)}
+.controls{padding:15px 0}
+.row h2{margin-right:9px}
+#strip{display:flex;overflow-x:auto;gap:9px;padding:5px 2px 14px;scrollbar-width:thin}
+#strip button{flex:0 0 clamp(110px,12vw,163px);padding:2px;overflow:hidden;background:none;font-size:13px;text-align:left;color:var(--soft)}
+#strip img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:4px;margin-bottom:6px}
+#strip button span{display:block;padding:0 5px 5px}
+#strip [aria-pressed=true]{color:var(--gold);border-color:var(--gold)}
+article{border-top:1px solid #283143;padding:22px 0;display:grid;grid-template-columns:minmax(200px,1fr) minmax(320px,1.25fr);gap:26px}
+article p{margin-top:9px;max-width:65ch}
+table{width:100%;border-collapse:collapse;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+th,td{padding:6px 8px;border-bottom:1px solid #1e2b39;font-size:14px}
+td:first-child,th:first-child{text-align:left;padding-left:0}
+th{color:var(--soft);font-weight:500}td:last-child{color:var(--gold)}
+details{margin-top:12px}summary{cursor:pointer;color:var(--soft)}
+footer{border-top:1px solid #283143;padding-top:14px}
+[hidden]{display:none!important}
+@media(max-width:790px){article{display:block}.sheet{margin-top:15px;overflow:auto}nav{gap:2px}button{font-size:13px;padding:6px 8px}.kicker{font-size:10px}.controls{gap:12px}.tag{top:6px;font-size:9px}#left{left:6px}#right{right:6px}}
+.fullset{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.fullset img{display:block;width:100%;border-radius:6px;margin-bottom:5px}
+.fullset a{text-decoration:none;font-size:13px;font-weight:600}
+</style>
+</head>
+<body><main>
+<header><div class="brand"><div class="mark">GAS<br>CITY</div><h1>Street Light</h1></div><div class="kicker">After Hours &nbsp; / &nbsp; Metal &nbsp; / &nbsp; 2560 × 1440</div></header>
+<nav id="groups" aria-label="Scenes"></nav>
+<section id="stage" aria-label="Original game captures">
+<img id="before" alt="Version 3.5.4"><img id="after" alt="Version 3.6.0">
+<img id="art" src="Title.png" alt="Original title illustration" hidden>
+<div class="tag" id="left">Before · 3.5.4</div><div class="tag" id="right">After · 3.6.0</div>
+<div id="divider" hidden></div>
+<input id="slide" type="range" min="0" max="100" value="0" aria-label="Percentage of the earlier build visible">
+<video id="clip" preload="metadata" controls playsinline src="Stride.mp4" hidden></video>
+</section>
+<div class="controls">
+<div class="row"><button aria-label="Previous frame" id="prev">‹</button><button aria-label="Next frame" id="next">›</button><h2 id="title" aria-live="polite"></h2><span id="count" class="count"></span></div>
+<div class="buttons"><button data-value="100">Before</button><button data-value="50">Split</button><button data-value="0">After</button><button id="reference">Title art</button><button id="play">Watch both walks</button></div>
+</div>
+<p id="caption"></p><div id="strip" aria-label="Frames"></div>
+<article><div><h2>Frame times on the Mac</h2>
+<p>Each run follows Gust Avenue with live traffic and pedestrians on an Apple M5 Max. Both builds use High + RT at native 1440p with VSync on. The game traces simplified buildings in shaders. The results include display timing and exclude warm-up.</p>
+<p>The table shows median FPS across the recorded runs. Expand it for each six-second pass, including slow frames. Mac load varied between runs.</p></div>
+<div class="sheet"><table><thead><tr><th>Light</th><th>3.5.4 FPS</th><th>3.6.0 FPS</th></tr></thead><tbody id="summary"></tbody></table>
+<details><summary>Individual runs and frame times</summary><table><thead><tr><th>Version · run</th><th>FPS</th><th>Mean ms</th><th>p95 ms</th><th>1% low FPS</th></tr></thead><tbody id="runs"></tbody></table></details></div>
+</article>
+<article><div><h2>Inside the Mac app</h2>
+<p>These frames come from the installed 3.6.0 build on the same Mac. High + Auto rendered the world at 2560 × 1440 and scaled it to the fullscreen 3840 × 2160 output. Select a frame to open the original PNG or <a href="Fullscreen/Report.txt">read the app’s report</a>.</p></div>
+<div class="sheet fullset" id="fullset"></div></article>
+<article><div><h2>Reading the comparison</h2><p>Drag across a frame or select Split. Arrow keys move between views. Select Title art to see the original illustration. Select After to return to the game.</p></div>
+<div><p>Free roam uses the game camera, HUD and a fixed sequence of movement inputs. The other views use staged cameras inside Godot. The walk video follows each animated player at sunset. Rain, reflections and idle animation can shift between frames.</p></div></article>
+<footer><strong>Editable Blender scenes</strong><div class="buttons"><a href="Blender/Leads.blend">Heads and hair</a> · <a href="Blender/Boulevard.blend">Street details</a> · <a href="Blender/Garage.blend">Vehicle parts</a> · <a href="Blender/Cotton.blend">Clothing</a> · <a href="Blender/Materials.blend">Materials</a></div></footer>
+</main>
+<script>
+'use strict'
+const scenes=__VIEWS__
+const series=__METRICS__
+const keys=Object.keys(scenes)
+const frames=keys.flatMap(group=>Object.entries(scenes[group]).map(([id,label])=>({group,id,label})))
+const get=id=>document.getElementById(id)
+let index=0, group='', mode='frame'
+const press=(btn,b)=>btn.setAttribute('aria-pressed',String(b))
+const button=(parent,label,handler)=>{
+ const b=document.createElement('button')
+ b.textContent=label
+ b.onclick=handler
+ get(parent).appendChild(b)
+ return b
+}
+function show(next){
+ index=(next+frames.length)%frames.length
+ const f=frames[index]
+ if(group!==f.group){
+  group=f.group
+  Array.from(get('groups').children).forEach((b,i)=>press(b,keys[i]===group))
+  get('strip').replaceChildren()
+  frames.forEach(({id,label,group:g},i)=>{
+   if(g!==group)return
+   const b=button('strip','',()=>show(i))
+   const image=new Image()
+   image.alt=''
+   image.src='After/'+id+'.png'
+   const caption=document.createElement('span')
+   caption.textContent=label
+   b.append(image,caption)
+   b.dataset.index=i
+  })
+ }
+ for(const b of get('strip').children){
+  const on=Number(b.dataset.index)===index
+  press(b,on)
+  if(on)get('strip').scrollLeft=b.offsetLeft-get('strip').offsetLeft-get('strip').clientWidth/2+b.clientWidth/2
+ }
+ get('before').src='Before/'+f.id+'.png'
+ get('after').src='After/'+f.id+'.png'
+ get('count').textContent=(index+1)+' / '+frames.length
+ display('frame')
+}
+function display(next,v=Number(get('slide').value)){
+ mode=next
+ const normal=mode==='frame', video=mode==='video'
+ if(!video)get('clip').pause()
+ get('clip').hidden=!video
+ get('art').hidden=mode!=='art'
+ get('slide').hidden=!normal
+ get('slide').value=v
+ get('after').style.clipPath='inset(0 0 0 '+v+'%)'
+ get('left').hidden=!normal || v<16
+ get('right').hidden=!normal || v>84
+ get('divider').hidden=!normal || v===0 || v===100
+ get('divider').style.left=v+'%'
+ press(get('reference'),mode==='art')
+ press(get('play'),video)
+ for(const b of document.querySelectorAll('[data-value]'))press(b,normal && v===Number(b.dataset.value))
+ get('title').textContent=video?'Sunset walk':normal?frames[index].label:'Title illustration'
+ get('caption').textContent=video?'Two tracking shots · 3.6.0 · 30 fps':normal?
+ (group==='Free roam'?'In play with HUD':'In-engine camera')+' · Drag across the image to compare.':'Original artwork · Select Before, Split or After to return.'
+}
+keys.forEach(g=>button('groups',g,()=>show(frames.findIndex(x=>x.group===g))))
+get('slide').oninput=()=>display('frame')
+for(const b of document.querySelectorAll('[data-value]'))b.onclick=()=>display('frame',Number(b.dataset.value))
+get('reference').onclick=()=>display(mode==='art'?'frame':'art')
+get('play').onclick=()=>{display(mode==='video'?'frame':'video');if(mode==='video')get('clip').play().catch(()=>{})}
+get('next').onclick=()=>show(index+1)
+get('prev').onclick=()=>show(index-1)
+document.addEventListener('keydown',e=>{
+ if(e.target===get('slide') || mode==='video')return
+ if(e.key==='ArrowRight')show(index+1)
+ if(e.key==='ArrowLeft')show(index-1)
+})
+const median=values=>{const v=[...values].sort((a,b)=>a-b);return (v[Math.floor(v.length/2)]+v[Math.floor((v.length-1)/2)])/2}
+const add=(table,values)=>{const row=get(table).insertRow();for(const v of values)row.insertCell().textContent=v}
+series['3.6.0'][0].forEach((item,i)=>{
+ add('summary',[item.light,...Object.values(series).map(runs=>(Math.round(median(runs.map(r=>r[i].fps))*10)/10).toFixed(1))])
+ for(const [v,runs] of Object.entries(series))runs.forEach((r,j)=>add('runs',[v+' · '+(j+1)+' '+item.light,r[i].fps,r[i].avg,r[i].p95,r[i].low]))
+})
+const installed=__PACKAGED__
+;['day','sunset','rain'].forEach((tag,i)=>{
+ const link=document.createElement('a')
+ link.href='Fullscreen/Gust-'+tag+'.png'
+ const still=new Image()
+ still.src=link.href
+ still.alt=['Daylight','Sunset','Rain at night'][i]
+ link.append(still,still.alt+' · '+installed[i]+' FPS')
+ get('fullset').appendChild(link)
+})
+show(0)
+</script></body></html>

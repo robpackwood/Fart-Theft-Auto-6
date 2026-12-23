@@ -1,0 +1,134 @@
+Gas City 3.8.18, build 41. macOS regression results.
+Headless suites    90/92 on the first run, 92/92 including targeted retests.
+Godot 4.7.2 on Apple silicon. Each suite used a new isolated home.
+The first pass used a snapshot before the voicemail import and final test cleanup.
+The pier test identified a missing line. The corrected phone check plays Flo's line.
+The broad_phase assertions passed, but a title track was still active at shutdown.
+Test teardown now stops the title music in both broad_phase and junctions.
+The original results are preserved below. Targeted reruns follow.
+The headless runner ignores only the macOS ret != noErr certificate lookup in its sandbox.
+
+qa3818
+1/92 PASS cast 0.4s
+2/92 PASS heist_floor 0.4s
+3/92 PASS swim_stroke 0.5s
+4/92 PASS burglary 16.2s
+5/92 PASS pest_control 16.0s
+6/92 PASS critical_ass 14.8s
+7/92 PASS draft_program 14.4s
+8/92 PASS pond_flock 21.9s
+9/92 PASS story_log 0.3s
+10/92 PASS phone 14.7s
+11/92 PASS atlas 13.7s
+12/92 PASS copies 14.8s
+13/92 PASS races 33.9s
+14/92 PASS single 0.6s
+15/92 PASS finale 14.2s
+16/92 PASS story 17.5s
+17/92 PASS menu 15.0s
+18/92 PASS drive 16.4s
+19/92 PASS impacts 14.8s
+20/92 PASS wrecks 14.0s
+21/92 PASS street_objects 14.5s
+22/92 PASS street_visibility 13.3s
+23/92 PASS panic 13.8s
+24/92 PASS dash 19.7s
+25/92 PASS air 21.7s
+26/92 PASS locals 16.5s
+27/92 PASS audio 15.1s
+28/92 PASS dial_drive 14.5s
+29/92 PASS records 13.6s
+30/92 PASS street 14.6s
+31/92 PASS island 14.1s
+32/92 PASS portraits 2.0s
+33/92 PASS detail 13.7s
+34/92 PASS principals 13.6s
+35/92 PASS wardrobe 2.5s
+36/92 PASS locomotion 3.0s
+37/92 PASS render_report 16.5s
+38/92 PASS lighting 13.8s
+39/92 PASS lighting_forward 14.4s
+40/92 PASS weather 13.9s
+41/92 PASS rush 17.9s
+42/92 PASS harbor 10.4s
+43/92 PASS tide 13.7s
+44/92 PASS push 13.8s
+45/92 PASS nitrous 13.7s
+46/92 PASS garage 13.4s
+47/92 PASS recycle 13.6s
+48/92 PASS continuity 13.8s
+49/92 PASS fleet 13.9s
+50/92 PASS pursuit 13.8s
+51/92 PASS dispatch 13.5s
+52/92 PASS witness_call 5.4s
+53/92 PASS foot_patrol 13.4s
+54/92 PASS motor_pool 13.9s
+55/92 PASS alibi 14.0s
+56/92 PASS takeover 13.4s
+57/92 PASS pranks 13.4s
+58/92 PASS burritos 13.1s
+59/92 PASS counters 13.2s
+60/92 PASS walk_in 13.6s
+61/92 PASS open_city 39.8s
+62/92 PASS lifts 29.2s
+63/92 PASS boarding 13.9s
+64/92 PASS thresholds 14.1s
+65/92 PASS shifts 22.5s
+66/92 PASS bungalow 21.9s
+67/92 PASS quick_bites 14.3s
+68/92 PASS midway 15.5s
+69/92 PASS riot 15.5s
+70/92 PASS stunt 14.5s
+71/92 PASS timetable 0.3s
+72/92 PASS metro 15.3s
+73/92 FAIL pier 13.5s ERROR: Speech for pest
+74/92 PASS getaway 14.3s
+75/92 PASS boxing 14.9s
+76/92 PASS club 13.5s
+77/92 PASS tax 15.7s
+78/92 PASS booth 13.5s
+79/92 FAIL broad_phase 13.8s ERROR: 1 resources still in use at exit (run with --verbose for details).
+80/92 PASS junctions 13.5s
+81/92 PASS frame_history 15.2s
+82/92 PASS coast_lanes 13.8s
+83/92 PASS coast_drive 21.4s
+84/92 PASS street_guide 14.5s
+85/92 PASS traffic_flow 23.9s
+86/92 PASS footwork 2.7s
+87/92 PASS photo 16.4s
+88/92 PASS directory 15.5s
+89/92 PASS lunch 13.7s
+90/92 PASS kitchen 13.3s
+91/92 PASS lunch_drive 15.8s
+92/92 PASS venues 17.4s
+Failures ['pier', 'broad_phase']
+
+qa3818final
+1/7 PASS junctions 14.5s
+2/7 PASS pier 13.3s
+3/7 PASS pest_control 14.2s
+4/7 PASS audio 15.1s
+5/7 PASS phone 13.7s
+6/7 PASS story 17.3s
+7/7 PASS locomotion 3.1s
+Failures []
+
+qa3818close
+1/2 PASS broad_phase 15.1s
+2/2 PASS junctions 13.9s
+Failures []
+
+Metal 4.0 Forward+ renderer with Apple M5 Max
+The skyline run here is the clean repeat after a stall on exit.
+PASS surfaces              33 Cycles maps, 10 models, 32 display planes, eight garden views and 12 reflection faces
+PASS street_render         10 individual pass messages
+PASS title_render          23 individual pass messages
+PASS skyline_render        1 individual pass messages
+PASS motor_render          15 individual pass messages
+PASS portrait_render       17 individual pass messages
+PASS restaurant_render     12 individual pass messages
+PASS patrol_render         6 individual pass messages
+PASS harbor_render         4 individual pass messages
+PASS junctions             31 individual pass messages
+
+The packaged app and scene comparisons are measured separately.

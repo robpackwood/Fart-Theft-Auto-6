@@ -4,10 +4,10 @@
 **Platform:** Windows PC · Third-person 3D · Single-player · PlayStation controller and keyboard/mouse  
 **Status:** Design proposal. Concept graphics are visual targets, not screenshots of an implemented game.
 
-> One city. Every restaurant a White Castle. Absolutely no fresh air.
+> One city. Every restaurant a Slider Palace. Absolutely no fresh air.
 
 ## 1. The game in one minute
-Become Gas City's most notorious public nuisance by farting on as many different people as possible, chaining creative encounters, stealing ridiculous cars, and escaping an increasingly desperate police department. Refuel at White Castle, choose a gas flavor, and turn the city into a playground of wind tunnels, traffic jams, crowded plazas, and terrible decisions.
+Become Gas City's most notorious public nuisance by farting on as many different people as possible, chaining creative encounters, stealing ridiculous cars, and escaping an increasingly desperate police department. Refuel at Slider Palace, choose a gas flavor, and turn the city into a playground of wind tunnels, traffic jams, crowded plazas, and terrible decisions.
 
 The reward is a combination of satisfying movement, readable cause and effect, varied reactions, and escalating slapstick. A funny noise starts the joke; an NPC dropping a briefcase, chasing their papers into a fan, and accidentally exposing an entire bus stop finishes it.
 
@@ -22,7 +22,7 @@ The title screen must display the exact credit **“Coded by ChatGPT: Asstra”*
 - Keep the world cartoonish: exaggerated faces, rubbery tumbles, clothed characters, and theatrical disgust.
 
 ## 2. The core loop
-1. **Refuel:** Drive or walk into a White Castle, grab a slider loadout.
+1. **Refuel:** Drive or walk into a Slider Palace, grab a slider loadout.
 2. **Find opportunity:** Spot crowds, a desirable car, a mission, or an environmental setup.
 3. **Let rip:** Aim a blast, lay a cloud, or activate a gadget.
 4. **Chain reactions:** Tag new people and combine methods to raise the combo.
@@ -34,7 +34,7 @@ The title screen must display the exact credit **“Coded by ChatGPT: Asstra”*
 A normal free-roam run should take 3–8 minutes. Story missions target 5–10 minutes, with checkpoints before major set pieces. Free roam remains available after the finale.
 
 ### The first five minutes
-- Spawn outside White Castle in a tracksuit with a cape made from a receipt.
+- Spawn outside Slider Palace in a tracksuit with a cape made from a receipt.
 - Learn movement, camera, tap fart, and a small charged blast.
 - Tag a queue of impatient customers; the last one solemnly produces a numbered complaint ticket.
 - Steal a compact car with a guaranteed, forgiving introductory takeover.
@@ -73,15 +73,15 @@ A visible aim cone shows where the blast will go. The character pivots their clo
 
 Progress through **Small Toot → Local Disturbance → Municipal Menace → Public Enema No. 1 → Legend of the Wind**. Unlock choices change tactics: longer drift trails, quiet gas, improved air control, more efficient refueling, and expanded cabin management. Avoid requiring hours of grinding for basic fun.
 
-## 4. Every restaurant is a White Castle
-Every food-serving location in the city—including food trucks, mall counters, fancy rooftop dining, and the airport concession—is a White Castle. Distinguish them through architecture and staff rather than inventing competing restaurants.
+## 4. Every restaurant is a Slider Palace
+Every food-serving location in the city—including food trucks, mall counters, fancy rooftop dining, and the airport concession—is a Slider Palace. Distinguish them through architecture and staff rather than inventing competing restaurants.
 
 - **Flagship Castle:** Tutorial and mission hub.
-- **White Castle Express:** Drive-through refills during chases; stop briefly and risk being boxed in.
-- **White Castle Royale:** Velvet ropes, a chandelier, and a waiter presenting a slider under a silver dome.
-- **White Castle Afloat:** A riverboat with a drive-through lane for a boat nobody owns.
-- **White Castle Underground:** Subway kiosk beside a fan that makes every order everyone's problem.
-- **White Castle Corporate:** Executive boardroom with a White Castle inside a larger White Castle.
+- **Slider Palace Express:** Drive-through refills during chases; stop briefly and risk being boxed in.
+- **Slider Palace Royale:** Velvet ropes, a chandelier, and a waiter presenting a slider under a silver dome.
+- **Slider Palace Afloat:** A riverboat with a drive-through lane for a boat nobody owns.
+- **Slider Palace Underground:** Subway kiosk beside a fan that makes every order everyone's problem.
+- **Slider Palace Corporate:** Executive boardroom with a Slider Palace inside a larger Slider Palace.
 
 ### Fictional gameplay menu
 | Order | Gameplay effect | Tradeoff |
@@ -116,7 +116,7 @@ Variants:
 - **Electric car:** Display reads “Unrecognized emissions detected.”
 - **Convertible:** Weak Hot Boxing, excellent drive-by coverage.
 - **Police car:** Radio identifies the incident as “unauthorized rear discharge.”
-- **Ice-cream-shaped novelty van:** Sells White Castle, obviously.
+- **Ice-cream-shaped novelty van:** Sells Slider Palace, obviously.
 
 ## 6. Hot Boxing: risk, reward, and passenger comedy
 Here, **Hot Boxing** means accumulating cartoon fart gas inside an occupied vehicle.
@@ -195,11 +195,11 @@ Build a dense, compact city rather than empty driving distance. The full vision 
 
 | District | Identity | Mechanical purpose |
 |---|---|---|
-| Slider Strip | Neon White Castles, car lots, giant paper crowns | Tutorial, crowds, easy pursuit loops |
-| Bottoms Up Heights | Hills, mansions, velvet-rope White Castle | Jumps, narrow drives, high-value missions |
+| Slider Strip | Neon Slider Palaces, car lots, giant paper crowns | Tutorial, crowds, easy pursuit loops |
+| Bottoms Up Heights | Hills, mansions, velvet-rope Slider Palace | Jumps, narrow drives, high-value missions |
 | Industrial Discharge | Pipes, fans, laundromat, loading yards | Wind puzzles, disguise scent, truck missions |
 | Civic Scenter | City hall, plaza, police HQ, public transit | Dense reactions and major chases |
-| The Rear Pier | Boardwalk, riverboat White Castle, Ferris wheel | Stunts, open wind, finale skyline |
+| The Rear Pier | Boardwalk, riverboat Slider Palace, Ferris wheel | Stunts, open wind, finale skyline |
 
 Core characters:
 - **Frankie “The Forecast” Flatus:** Customizable protagonist; everyone blames the weather.
@@ -207,7 +207,7 @@ Core characters:
 - **Chief Hugh Midity:** Treats every incident like an international crisis.
 - **Dr. Windell Breaker:** Gadget inventor whose lab ventilation points directly at city hall.
 - **Connie Sewer:** Underground mechanic and getaway route expert.
-- **Patty Melt:** White Castle manager and mission dispatcher; immaculate customer service in impossible conditions.
+- **Patty Melt:** Slider Palace manager and mission dispatcher; immaculate customer service in impossible conditions.
 
 The story: the mayor is installing a citywide deodorizer that will turn public air into a subscription service. Frankie discovers the scheme while pursuing an entirely selfish ambition: becoming the city's most legendary farter. Missions gather allies and parts for a spectacularly unnecessary counterattack.
 
@@ -216,11 +216,11 @@ Each mission introduces a mechanic, then combines it with an existing skill. Gol
 
 | # | Mission | Objective and twist | Main mechanic |
 |---|---|---|---|
-| 1 | A Breath of Fresh Error | Tag five different people outside White Castle, then escape one patrol | Fart aim, unique targets, pursuit |
+| 1 | A Breath of Fresh Error | Tag five different people outside Slider Palace, then escape one patrol | Fart aim, unique targets, pursuit |
 | 2 | Grand Theft Farto | Take a show-off's car during a livestream; keep the critic passenger until the escape | Takeovers and Hot Boxing |
 | 3 | Silent But Deadly Serious | Plant delayed clouds along a ribbon-cutting route without direct detection | Stealth and timing |
 | 4 | The Fast and the Flatulent | Win a checkpoint race; choose between propulsion and crowd-scoring gas | Driving and fuel decisions |
-| 5 | The Italian Slob | Steal a Crave Crate delivery through narrow alleys; every “Italian” venue is White Castle | Route choice and fragile cargo |
+| 5 | The Italian Slob | Steal a Crave Crate delivery through narrow alleys; every “Italian” venue is Slider Palace | Route choice and fragile cargo |
 | 6 | Call of Doody | Hijack a portable-toilet convoy while S.W.A.T. deploys giant toilet-roll barricades | Convoy chase and cover |
 | 7 | Mission: Impassable | Ventilate a crowded elevator through timed floor openings | Contained timing puzzle |
 | 8 | Ocean's Number Two | Coordinate wind fans to interrupt a rooftop gala and extract in a limo | Environmental combinations |
@@ -234,7 +234,7 @@ Each mission introduces a mechanic, then combines it with an existing skill. Gol
 **Call of Doody** is the chosen spelling. Its mission-complete line is **“Doody calls. You answered.”**
 
 ### Call of Doody set piece
-A flatbed of portable toilets winds through Civic Scenter. First distract the escorts with a decoy; then take the truck. Every sharp turn produces a synchronized chorus of slamming toilet doors. S.W.A.T. builds a roadblock from enormous tissue rolls. Choose an alley escape or crash through the soft rolls for a confetti finish. Deliver the convoy to a White Castle “executive restroom expansion.” End on an employee stamping **MISSION ACCOMPLISHED: MOSTLY FLUSHED**.
+A flatbed of portable toilets winds through Civic Scenter. First distract the escorts with a decoy; then take the truck. Every sharp turn produces a synchronized chorus of slamming toilet doors. S.W.A.T. builds a roadblock from enormous tissue rolls. Choose an alley escape or crash through the soft rolls for a confetti finish. Deliver the convoy to a Slider Palace “executive restroom expansion.” End on an employee stamping **MISSION ACCOMPLISHED: MOSTLY FLUSHED**.
 
 ### Finale
 The mayor pilots a giant air-freshener machine shaped like a pine tree. First dodge visible suction lanes; then redirect fan vents; finally drive a fully charged delivery van up a ramp into the machine's intake zone. It releases a huge cartoon cloud shaped like the protagonist's face. The city immediately sells commemorative nose plugs. Free roam unlocks a golden toilet-shaped novelty car.
@@ -244,7 +244,7 @@ The mayor pilots a giant air-freshener machine shaped like a pine tree. First do
 - **Elevator Etiquette:** Everyone stares at the floor indicator while the music accelerates.
 - **Blame Chain:** NPCs accuse one another; a nearby mime argues entirely through gestures.
 - **Smellfie Spots:** Photo challenges judged on expression, composition, and cloud shape.
-- **Fart Parkour:** Rear Admiral dash between rooftops; refill via rooftop White Castle catering.
+- **Fart Parkour:** Rear Admiral dash between rooftops; refill via rooftop Slider Palace catering.
 - **Competitive Air Guitar:** Charge a blast to the beat at a street performance.
 - **Gaslight District:** Decoys make officers investigate the wrong street performer.
 - **Wind Court:** A courthouse challenge where every witness says, “He who denied it…”
@@ -254,7 +254,7 @@ The mayor pilots a giant air-freshener machine shaped like a pine tree. First do
 - **Weather Advisory:** Radio reports actual neighborhood wind and pursuit level in absurd language.
 - **Return to Sender:** A pedestrian with a leaf blower becomes a moving hazard.
 - **Pigeon Union:** Pigeons respond with a sternly worded formation in the sky.
-- **White Castle Loyalty:** Stamp a card across locations to unlock the paper-crown outfit.
+- **Slider Palace Loyalty:** Stamp a card across locations to unlock the paper-crown outfit.
 - **The Emissionary:** Optional pacifist-in-name-only challenge using exclusively indirect clouds.
 - **Achievement: Clean Getaway:** Escape six noses with zero gas remaining.
 - **Achievement: Trust Issues:** Survive three close calls with overcharge.
@@ -295,14 +295,14 @@ Provide adjustable dead zones, camera sensitivity, invert options, toggle sprint
 Basic rumble is the baseline. Adaptive triggers, controller-speaker jokes, and advanced haptics are optional experiments after hardware validation; they are not required for completion.
 
 ## 13. Graphics and sound direction
-**Style:** Colorful stylized 3D with chunky silhouettes, expressive faces, comic impact frames, soft shadows, glossy toy cars, and exaggerated architecture. Warm sunset lighting, cyan White Castle accents, purple shadows, and lime-green gas make the city readable.
+**Style:** Colorful stylized 3D with chunky silhouettes, expressive faces, comic impact frames, soft shadows, glossy toy cars, and exaggerated architecture. Warm sunset lighting, cyan Slider Palace accents, purple shadows, and lime-green gas make the city readable.
 
 **Palette:** Asphalt navy #17233B; gas lime #B7F53A; neon cyan #44D9F2; sunset coral #FF785F; warm paper #FFF1D5. Brown is a small punchline accent, not the entire game.
 
 ### Graphic deliverables and pipeline
 - Create a concept sheet showing title art, a gameplay target, character/vehicle style, and gadget silhouettes.
 - Build actual 3D assets separately: concept images are not rigged characters, collision meshes, or game-ready models.
-- Use a modular city kit: road straights/corners, sidewalks, shop shells, White Castle facades, props, ramps, and repeatable interiors.
+- Use a modular city kit: road straights/corners, sidewalks, shop shells, Slider Palace facades, props, ramps, and repeatable interiors.
 - Start with one rigged protagonist, six civilian appearance variants, two police variants, three cars, one restaurant exterior/interior, and three gadgets.
 - Author model meshes, UVs, rigs, and animations in Blender; export tested assets through glTF.
 - Use shared material palettes and atlases to keep the look coherent.
@@ -314,7 +314,7 @@ Basic rumble is the baseline. Adaptive triggers, controller-speaker jokes, and a
 Walk, run, jump, aim-pivot, quick toot, charged toot, stumble, disgust, nose pinch, window struggle, car entry/exit, steering, takeover, arrest, and victory. Facial poses and upper-body overlays provide variety without building dozens of full animation sets.
 
 ### Title screen
-A slowly rotating view of Gas City at sunset. A car rolls past with green fog inside; a passenger wipes a clear circle in the window. A White Castle sign flickers. The title reads **FART THEFT AUTO 6: GAS CITY** in an original chunky display treatment.
+A slowly rotating view of Gas City at sunset. A car rolls past with green fog inside; a passenger wipes a clear circle in the window. A Slider Palace sign flickers. The title reads **FART THEFT AUTO 6: GAS CITY** in an original chunky display treatment.
 
 Place **Coded by ChatGPT: Asstra** beneath the title. Menu: Continue, New Game, Free Roam, Settings, Credits, Quit. Starting a new game makes the menu clouds disperse with a tiny apologetic squeak.
 
@@ -358,7 +358,7 @@ Do not build all five districts before the first chase is fun. Complete one smal
 | Stage | Deliverable | Exit condition |
 |---|---|---|
 | A: Foundations | Windows project, action map, camera, walk/run, one car | A complete session can begin and end using a controller |
-| B: Fun laboratory | Small block, 12 NPCs, three fart moves, scores, White Castle | New players understand aiming, refueling, and combos without explanation |
+| B: Fun laboratory | Small block, 12 NPCs, three fart moves, scores, Slider Palace | New players understand aiming, refueling, and combos without explanation |
 | C: Crime loop | Takeovers, passengers, Hot Boxing, three pursuit levels, arrest | Steal → score → escape or arrest → resume works reliably |
 | D: Vertical slice | Slider Strip, three missions, three gadgets, saves, first art pass | 20–30 minutes of replayable play with no progression blockers |
 | E: Expansion | Five districts, campaign, more vehicles and gadgets | Every mission has a distinct playable hook and checkpoint recovery |
@@ -398,7 +398,7 @@ Tune from observed behavior. If testers stop laughing, shorten repeated animatio
 ## 17. Immediate implementation backlog
 1. Create the Godot project, pin the engine, and establish Windows exports.
 2. Add action bindings, controller-only menus, and the exact title credit.
-3. Graybox a six-block loop with White Castle and two escape alleys.
+3. Graybox a six-block loop with Slider Palace and two escape alleys.
 4. Implement the protagonist, camera, fart cone, and reactive civilians.
 5. Add unique-target scoring and the gas/refill economy.
 6. Add one drivable car, seat ownership, and safe takeover anchors.
@@ -407,7 +407,7 @@ Tune from observed behavior. If testers stop laughing, shorten repeated animatio
 9. Add three mission definitions and checkpoints.
 10. Replace grayboxes with the first cohesive art kit, then playtest and profile.
 
-**First playable promise:** Walk into White Castle, refuel, fart on a crowd, perform a spectacular car theft, Hot Box a complaining passenger, get chased, and either escape triumphantly or poop your pants during arrest.
+**First playable promise:** Walk into Slider Palace, refuel, fart on a crowd, perform a spectacular car theft, Hot Box a complaining passenger, get chased, and either escape triumphantly or poop your pants during arrest.
 
 ## Technical references
 - Godot, Controllers, gamepads, and joysticks: https://docs.godotengine.org/en/stable/tutorials/inputs/controllers_gamepads_joysticks.html

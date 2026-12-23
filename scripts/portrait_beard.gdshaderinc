@@ -26,6 +26,14 @@ float beard_region(vec3 p){
 	jaw*=smoothstep(.0,.014,y)+smoothstep(.057,.075,z)*(1.-smoothstep(.0,.014,y));
 	jaw*=1.-smoothstep(.069,.076,x);
 	float chin=1.-smoothstep(.014,.041,x+.46*(.019-y));
+	// Short growth under the chin. Feather out through the cheeks
+	// instead of carrying a barbered line up to the sideburns.
+	if(lead_id==1){
+		float tip=1.-smoothstep(.019,.058,x);
+		float low=1.-smoothstep(.014,.059,y);
+		jaw*=.18+.48*low+.34*tip;
+		side*=.27;
+	}
 	float shape=max(jaw,side);
 	if(beard_shape==2)shape=jaw*chin;
 	if(beard_shape==3)shape=.0;

@@ -4,7 +4,7 @@ const RAW := "res://.build-tools/portraits/"
 const OUT := "res://assets/portraits/"
 
 func bake_tex(label: String, path: String, head_only := false) -> void:
-	var src := Image.load_from_file(RAW+path)
+	var src := Image.load_from_file(path if path.begins_with("res://") else RAW+path)
 	if head_only:
 		assert(src.get_width()==2048 && src.get_height()==2048)
 		var atlas := Image.create(768,2048,false,src.get_format())
@@ -40,6 +40,33 @@ func _initialize():
 		quit()
 		return
 	var data:Dictionary=JSON.parse_string(FileAccess.get_file_as_string(RAW+"data.json"))
+	if "likeness" in OS.get_cmdline_user_args():
+		bake_tex("players_front", "res://docs/portraits/players-front.png")
+		for actor in ["finger","singer"]:
+			var preset:Dictionary=data.cast.lead if actor=="finger" else data.cast.singer
+			build(actor,preset,true)
+			build(actor+"_groom",preset,false)
+		quit()
+		return
+	if "sweep" in OS.get_cmdline_user_args():
+		build("finger",data.cast.lead,true)
+		build("finger_groom",data.cast.lead,false)
+		build("singer_groom",data.cast.singer,false)
+		quit()
+		return
+	if "style" in OS.get_cmdline_user_args():
+		build("singer",data.cast.singer,true)
+		build("singer_groom",data.cast.singer,false)
+		quit()
+		return
+	if "sculpt" in OS.get_cmdline_user_args():
+		for actor in data.cast.keys()+["finger"]:
+			var preset:Dictionary=data.cast.lead if actor=="finger" else data.cast[actor]
+			build(actor,preset,true)
+			if FileAccess.file_exists(RAW+"sculpt/"+actor+"_groom.vertices"):
+				build(actor+"_groom",preset,false)
+		quit()
+		return
 	if not "mesh" in OS.get_cmdline_user_args():
 		bake_tex("sunwarm", "skins/mindfront_aksel_skin/Aksel_Skin_diffuse.png", true)
 		bake_tex("mature", "skins/mindfront_skin_male_african_middleage/skin_male_african_middleage.png",true)
@@ -68,12 +95,18 @@ func _initialize():
 			build(actor+suffix,data.cast[actor],suffix=="")
 	quit()
 
-func build(label:String,preset:Dictionary,lods:bool):
+func build(label:String,preset:Dictionary,lods:bool, fitted_dir:=""):
 	var source:=RAW+"performance/" if lods and "performance" in OS.get_cmdline_user_args() else RAW
 	if "haircuts" in OS.get_cmdline_user_args() and FileAccess.file_exists(RAW+"haircuts/"+label+".vertices"):
 		source=RAW+"haircuts/"
 	if "detail" in OS.get_cmdline_user_args() and lods:
 		source=RAW+"detail/"
+	if "sculpt" in OS.get_cmdline_user_args():
+		source=RAW+"sculpt/"
+	if "style" in OS.get_cmdline_user_args():source=RAW+"style/"
+	if "sweep" in OS.get_cmdline_user_args():source=RAW+"sweep/"
+	if "likeness" in OS.get_cmdline_user_args():source=RAW+"likeness/"
+	if not fitted_dir.is_empty(): source=fitted_dir
 	var attributes:=FileAccess.get_file_as_bytes(source+label+".vertices").to_float32_array()
 	var vertices:=PackedVector3Array()
 	var normals:=PackedVector3Array()
@@ -90,6 +123,15 @@ func build(label:String,preset:Dictionary,lods:bool):
 	arrays[Mesh.ARRAY_NORMAL]=normals
 	arrays[Mesh.ARRAY_TEX_UV]=uv
 	arrays[Mesh.ARRAY_TEX_UV2]=layout
+	if lods and ("likeness" in OS.get_cmdline_user_args() or not fitted_dir.is_empty()):
+		# The four custom channels already carry the animated normals,
+		# expression offsets and skin transport. Store two UVs in RGBA8.
+		var coords:=FileAccess.get_file_as_bytes(source+label+".projection").to_float32_array()
+		assert(coords.size()==vertices.size()*4)
+		var colors:=PackedColorArray()
+		for i in range(0,coords.size(),4):
+			colors.push_back(Color(coords[i],coords[i+1],coords[i+2],coords[i+3]))
+		arrays[Mesh.ARRAY_COLOR]=colors
 	arrays[Mesh.ARRAY_INDEX]=FileAccess.get_file_as_bytes(source+label+".elements").to_int32_array()
 	var levels := {}
 	if lods:
@@ -100,7 +142,7 @@ func build(label:String,preset:Dictionary,lods:bool):
 			levels[builder.get_surface_lod_size(0,i)] = builder.get_surface_lod_indices(0,i)
 	# Blend data shares the exact vertex order of the indexed surface.
 	var flags := 0
-	for slot in 3:
+	for slot in (4 if lods and FileAccess.file_exists(source+label+".channel3") else 3):
 		var packed:=FileAccess.get_file_as_bytes(source+label+".channel"+str(slot)).to_float32_array()
 		arrays[Mesh.ARRAY_CUSTOM0+slot] = packed
 		flags |= Mesh.ARRAY_CUSTOM_RGBA_FLOAT << (Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT+slot*Mesh.ARRAY_FORMAT_CUSTOM_BITS)

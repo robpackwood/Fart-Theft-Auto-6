@@ -21,36 +21,44 @@ vec3 impact_wave(vec2 st, float elapsed) {
 	float phase_at = fract(cycle);
 	vec2 centre = vec2(mineral_hash(index_at+floor(cycle)),mineral_hash(index_at.yx-floor(cycle)-38.0));
 	vec2 radial = fract(st)-0.5-(centre-0.5)*0.49;
+	// Wind advects the crest as a drop dissipates. Varying the phase
+	// and size keeps adjacent splashes from reading as identical rings.
+	radial+=vec2(.009,.016)*phase_at*gas_front.y;
 	float d = length(radial);
-	float wave_at = d-phase_at*0.28;
-	float wave = cos(wave_at*110.0);
+	float wave_at = d-phase_at*(.215+.09*centre.x);
+	float wave = cos(wave_at*(102.+29.*centre.y));
 	float fade = (1.0-smoothstep(0.0,0.094,abs(wave_at)))*(1.0-smoothstep(0.48,1.0,phase_at));
-	fade *= smoothstep(0.0,0.043,phase_at)*(1.0-smoothstep(0.21,0.255,d));
+	fade *= (.44+.56*centre.y)*smoothstep(0.0,0.043,phase_at)*(1.0-smoothstep(0.21,0.255,d));
 	return vec3(radial/max(d,0.004)*wave, max(0.0,wave))*fade*step(1.0-gas_front.y,fract(key*41.379));
 }
 
 vec3 water_rings(vec2 at_m, float footprint, float coverage) {
-	if (gas_front.y<0.01 || coverage<0.01 || footprint>0.085) return vec3(0.0);
+	if (gas_front.y<0.01 || coverage<0.06 || footprint>0.085) return vec3(0.0);
 	vec3 first = impact_wave(at_m*1.18,TIME);
-	vec3 second = impact_wave(at_m*1.83+vec2(1.6,27.1),TIME*0.86);
+	mat2 turn = mat2(vec2(.8,.6),vec2(-.6,.8));
+	vec3 second = impact_wave(turn*at_m*1.83+vec2(1.6,27.1),TIME*0.86);
+	second.xy=transpose(turn)*second.xy;
 	return (first+second*0.71)*coverage*(1.0-smoothstep(0.013,0.085,footprint));
 }
 
 vec3 mirror_road(vec3 at_m, vec3 incident, vec3 plane_up, vec2 stones, vec3 waves, float coverage) {
 	// A thin film scatters the reflections. Deep patches reflect the same
 	// off-camera windows as the car paint, perturbed at moving wave crests.
-	vec2 slope_at = stones*mix(0.53,0.028,coverage)+waves.xy*0.034;
+	vec2 slope_at = stones*mix(0.53,0.041,coverage)+waves.xy*0.046;
 	vec3 water_up = normalize(plane_up+vec3(slope_at.x,0.0,slope_at.y));
 	vec3 reflected_ray = reflect(incident,water_up);
 	float view_angle = 1.0-clamp(dot(-incident,water_up),0.0,1.0);
-	float fresnel = 0.23 + 0.65*pow(view_angle,3.5);
+	float fresnel = 0.16 + 0.79*pow(view_angle,4.5);
 	vec3 bounce = trace_city(at_m+plane_up*0.072,reflected_ray,mix(0.33,0.055,coverage));
 	float water_glint = 0.31+fresnel*0.67;
 	float film_glint = 0.055+fresnel*0.138;
 	float spec = mix(film_glint,water_glint,coverage);
 #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
 	// In linear space leave room for screen-space reflections at the surface.
-	spec *= 0.65;
+	// Reduce the proxy on smooth near water where the car and
+	// pedestrian reflections are resolved. Retain it at grazing angles.
+	spec *= mix(.48,.76,smoothstep(.32,.92,view_angle));
+	bounce *= mix(vec3(.88,.935,1.),vec3(1.),coverage);
 #endif
 	return bounce*spec;
 }

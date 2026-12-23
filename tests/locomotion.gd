@@ -139,6 +139,7 @@ func run() -> void:
 			moving[clip]=true
 			var peaks:=sample(actor,MOVES[j],RATES[j])
 			var delta:=peaks-previous
+			if j>0:print("DATA gait ",id," ",MOVES[j]," foot height, hand height and lean changes ",delta)
 			increasing=increasing and delta.x>.1 and delta.y>.08 and delta.z>.03
 			previous=peaks
 		actor.free()

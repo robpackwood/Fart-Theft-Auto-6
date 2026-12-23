@@ -1,0 +1,33 @@
+Metro on Metal, Apple M5 Max at 2560 x 1440
+Elapsed frame intervals from forced rendering, with no display swap. These runs do not measure live gameplay FPS. Godot’s viewport GPU timer returned zero.
+
+Interleaved in a frozen 3.8.15 city. The first value of each pair uses the 3.8.14 rolling stock. The second uses the new Blender cars. Median of 124 measured frames each, across four alternating blocks per model. Same camera and lighting within each pair. Riders and traffic held still.
+DATA Day Gust 0.0 medians 15.244 / 14.549 ms, draws [1247, 1248] geometry [1468773, 1436093] shadows [1554307, 1478019]
+DATA Day Gust 0.5 medians 13.961 / 13.734 ms, draws [1086, 1089] geometry [1355019, 1321991] shadows [1309473, 1232981]
+DATA Day Gust 1.0 medians 18.104 / 17.863 ms, draws [946, 947] geometry [1035455, 1007931] shadows [805964, 712436]
+DATA Day Windward medians 15.015 / 14.135 ms, draws [627, 638] geometry [909480, 967632] shadows [344168, 321380]
+DATA Day platform medians 17.546 / 16.692 ms, draws [876, 885] geometry [852564, 908236] shadows [525049, 500909]
+DATA Rain Gust 0.0 medians 17.689 / 16.806 ms, draws [1466, 1466] geometry [1557141, 1522381] shadows [0, 0]
+DATA Rain Gust 0.5 medians 17.201 / 15.915 ms, draws [1221, 1225] geometry [1407115, 1374109] shadows [0, 0]
+DATA Rain Gust 1.0 medians 17.952 / 15.256 ms, draws [1047, 1050] geometry [1074185, 1045429] shadows [0, 0]
+DATA Rain Windward medians 14.730 / 13.793 ms, draws [651, 662] geometry [913622, 971774] shadows [0, 0]
+DATA Rain platform medians 17.589 / 16.837 ms, draws [906, 917] geometry [855068, 910740] shadows [0, 0]
+
+Separate launches at fixed train stops, 40 warm-up frames followed by 96 measured frames per view. Compare the original 3.8.14 results below with 3.8.15 at the bottom. Elapsed times vary with system load.
+DATA Windward cab median 6.11 ms, GPU 0.00 ms, 1462 draws, 1278740 visible, 895732 shadow
+DATA Windward far median 7.18 ms, GPU 0.00 ms, 1808 draws, 1518031 visible, 778290 shadow
+DATA Windward interior median 6.51 ms, GPU 0.00 ms, 1633 draws, 1362371 visible, 824388 shadow
+DATA Windward platform median 5.58 ms, GPU 0.00 ms, 991 draws, 962396 visible, 704901 shadow
+DATA Crosstown cab median 6.47 ms, GPU 0.00 ms, 1141 draws, 1173174 visible, 0 shadow
+DATA Crosstown far median 6.98 ms, GPU 0.00 ms, 1968 draws, 1480922 visible, 0 shadow
+DATA Crosstown interior median 6.39 ms, GPU 0.00 ms, 1715 draws, 1385855 visible, 0 shadow
+DATA Crosstown platform median 4.84 ms, GPU 0.00 ms, 593 draws, 845660 visible, 0 shadow
+
+DATA Windward cab median 6.46 ms, GPU 0.00 ms, 1470 draws, 1277700 visible, 839568 shadow
+DATA Windward far median 7.25 ms, GPU 0.00 ms, 1816 draws, 1498023 visible, 717166 shadow
+DATA Windward interior median 7.32 ms, GPU 0.00 ms, 1646 draws, 1405899 visible, 787000 shadow
+DATA Windward platform median 5.74 ms, GPU 0.00 ms, 1001 draws, 1021752 visible, 698685 shadow
+DATA Crosstown cab median 6.51 ms, GPU 0.00 ms, 1153 draws, 1186734 visible, 0 shadow
+DATA Crosstown far median 7.54 ms, GPU 0.00 ms, 1975 draws, 1460914 visible, 0 shadow
+DATA Crosstown interior median 6.27 ms, GPU 0.00 ms, 1724 draws, 1435483 visible, 0 shadow
+DATA Crosstown platform median 5.47 ms, GPU 0.00 ms, 603 draws, 905016 visible, 0 shadow

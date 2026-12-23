@@ -16,6 +16,7 @@ const PAINT:=[Color("05938d"),Color("e25526")]
 const TRIM:=[Color("58f3d3"),Color("ffce63")]
 const HEIGHT:=[9.463,15.834]
 const DWELL:=8.48
+const LEAF_X:=1.504
 const OPEN_TIME:=.736
 const CLOSE_TIME:=1.08
 const CRUISE:=15.43
@@ -98,7 +99,11 @@ func _pose()->void:
 	for i in doors.size():
 		var door:=doors[i]
 		var slide:=opening if door.position.x*edge>.0 else .0
-		door.position.z=door.get_meta("closed")+slide*(.829 if i%2 else -.829)
+		# Plug doors lift clear of the stainless trim before travelling
+		# along the body. Keep both phases within the existing dwell time.
+		door.position.x=signf(door.position.x)*(LEAF_X+.074*smoothstep(.0,.139,slide))
+		var travel:=maxf(.0,(slide-.139)/.861)
+		door.position.z=door.get_meta("closed")+travel*(.829 if i%2 else -.829)
 
 func _travel()->void:
 	var e:=minf(ramp,minf(duration-elapsed,elapsed))

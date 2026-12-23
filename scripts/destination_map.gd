@@ -1,5 +1,7 @@
 extends PanelContainer
 
+const Units := preload("res://scripts/units.gd")
+
 const FREIGHT_AUDIT := "Suspicious Freight"
 const DRIVE_THROUGHS := "Drive-Through Receipts"
 const SHOP_NOTICES := "Window Shopper"
@@ -24,6 +26,7 @@ const TRANSIT_NOTICES := "Route 07 Timetable Audit"
 const TRANSIT_RETURN := "Return to Sender"
 const AIR_MILES := "Air Miles"
 const AIR_INSPECTION := "Air inspection"
+const NEAREST_PALACE := "Nearest Slider Palace"
 const PUBLIC_WORKS := "Public Works Inspection"
 const REFUND_OFFICE := "Refund Office"
 const PUBLIC_CLOTHESLINE := "Public Clothesline"
@@ -133,7 +136,7 @@ func open() -> void:
 		_add(ACTIVE_MISSION,game.tax.target,game.tax.TITLES[game.tax.stage])
 	if game.wedding.active and game.wedding.target.is_finite():
 		_add(ACTIVE_MISSION, game.wedding.target, game.wedding.stage_title())
-	_add("Nearest White Castle", _nearest_restaurant())
+	_add(NEAREST_PALACE, _nearest_restaurant())
 	_add(game.city.directory.OVEN, game.city.DutchOven.DOOR, "Restaurant  •  Lunch Rush")
 	var shops := Button.new()
 	shops.text = "Shop directory    ·    %d places to eat and shop" % game.city.directory.signs.size()
@@ -162,7 +165,7 @@ func open() -> void:
 	for id in game.city.island.Avenues.ROUTES.size():
 		var curve:Vector2=game.city.island.Avenues.at(id,.5)
 		_add(game.city.island.Avenues.NAMES[id],Vector3(curve.x,0,curve.y),"Winding avenue")
-	_add("Port Puff Summit",Vector3(-414,0,-69),"37 m above sea level")
+	_add("Port Puff Summit",Vector3(-414,0,-69),"40 yd above sea level")
 	for stop in [["Lighthouse Beach",0.0],["South Breeze",PI*0.5],["Port Puff",PI],["Windward Heights",PI*1.5]]:
 		var pin:Vector2 = game.city.island.shore(stop[1],39.0)
 		_add(stop[0],Vector3(pin.x,0,pin.y),"Coastal highway")
@@ -335,7 +338,7 @@ func open() -> void:
 		destinations.add_child(abandon)
 	if game.mission == 10 and game.delivery_time <= 0.0 and game.inspection_time <= 0.0:
 		if game.campaign.live and game.replay_delivery<0 and game.campaign.logbook.active=="":
-			_add(AIR_INSPECTION,_nearest_restaurant(),"White Castle - curb refill starts timer")
+			_add(AIR_INSPECTION,_nearest_restaurant(),"Slider Palace - curb refill starts timer")
 		for route_id: int in game.ROUTES:
 			var replay := Button.new()
 			var route: Dictionary = game.ROUTES[route_id]
@@ -387,7 +390,7 @@ func _open_directory() -> void:
 	back.focus_entered.connect(_directory_hint.bind("",Vector3.INF))
 	destinations.add_child(back)
 	var here:Vector3 = game.current_car.position if game.current_car else game.player.position
-	var featured := [book.OVEN,book.DELI,book.CHEESE,"TACO BELL","WHITE CASTLE","DE-TOOT MY SUIT","FARTCADE","TOOT CLASS AIR"]
+	var featured := [book.OVEN,book.DELI,book.CHEESE,"TACO HUT","SLIDER PALACE","DE-TOOT MY SUIT","FARTCADE","TOOT CLASS AIR"]
 	var brands: Array = book.signs.keys()
 	brands.sort()
 	for item in featured:brands.erase(item)
@@ -409,7 +412,7 @@ func _open_directory() -> void:
 		gap.offset_right = -12.
 		gap.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		gap.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		gap.text = "%d m" % roundi(here.distance_to(at))
+		gap.text = Units.distance(here.distance_to(at))
 		gap.add_theme_color_override("font_color",Color("8ee0d5"))
 		entry.add_child(gap)
 	scroll.scroll_vertical = 0
@@ -420,7 +423,8 @@ func close_directory() -> void:
 	destinations.get_node("Directory").grab_focus()
 
 func _nearest_restaurant() -> Vector3:
-	return _nearest_point(game.city.castle_stops)
+	var origin:Vector3=game.current_car.position if game.current_car else game.player.position
+	return game.city.directory.nearest(game.city,"SLIDER PALACE",origin)
 
 func _nearest_point(points: Array[Vector3]) -> Vector3:
 	var nearest := Vector3.ZERO
@@ -633,11 +637,11 @@ func _select_delivery(route_id: int) -> void:
 	game.replay_delivery = route_id
 	hide()
 	if route_id >= 0:
-		_set_pin("Nearest White Castle", _nearest_restaurant())
+		_set_pin(NEAREST_PALACE, _nearest_restaurant())
 		var route: Dictionary = game.ROUTES[route_id]
-		game.message("%s · %d STOPS · %ds\nRefill from a car at the marked White Castle to start." % [route.name, route.points.size(), int(route.time)], 4.5)
+		game.message("%s · %d STOPS · %ds\nRefill from a car at the marked Slider Palace to start." % [route.name, route.points.size(), int(route.time)], 4.5)
 	else:
-		if destination_name == "Nearest White Castle":
+		if destination_name == NEAREST_PALACE:
 			_set_pin("", Vector3.INF)
 		game.message("DELIVERY SELECTION CLEARED", 2.0)
 
@@ -678,7 +682,10 @@ func _set_pin(words: String, at: Vector3) -> void:
 	route_origin = Vector3.INF
 	destination = at
 	destination_name = words
-	shop_curb = game.city.directory.curb(game.city,words,at)
+	# Both mission entries use a friendly label. Resolve their road
+	# approach with the actual directory name, just like a shop pin.
+	var shop:="SLIDER PALACE" if words in [NEAREST_PALACE,AIR_INSPECTION] else words
+	shop_curb = game.city.directory.curb(game.city,shop,at)
 	game._update_ordinance_reading_ring()
 
 func pin_market_delivery() -> void:
@@ -889,7 +896,7 @@ func guidance(at: Vector3) -> String:
 			if destination_name==game.city.directory.OVEN:return "◆ THE DUTCH OVEN  •  RESTAURANT"
 			if game.city.shop_notices.has(destination) and direct_distance<=.7:
 				return "◆ READ SHOP NOTICE  "+("L1" if game.using_pad else "[G]")
-			return "◆ "+destination_name+"  •  %dm" % roundi(direct_distance)
+			return "◆ "+destination_name+"  •  "+Units.distance(direct_distance)
 		if destination_name == "Photo Tour":
 			return "◆ FRAME THE LANDMARK IN PHOTO MODE [P]"
 		if destination_name == LOST_PROPERTY:
@@ -962,7 +969,7 @@ func guidance(at: Vector3) -> String:
 			if game.replay_cargo != null and game.replay_cargo.get_parent() != game.current_car:
 				return "◆ RETURN TO CARGO CAR"
 			return "◆ " + game._delivery_stop_text(game.replay_delivery).replace("\n", " · ")
-		return "◆ EXIT CAR · DROP-OFF ON FOOT" if target != destination else "◆ ARRIVED  %dm" % int(direct_distance)
+		return "◆ EXIT CAR · DROP-OFF ON FOOT" if target != destination else "◆ ARRIVED  "+Units.distance(direct_distance)
 	refresh_route(at)
 	if route.size() < 2:
 		return "◆ ROUTE BLOCKED"
@@ -974,8 +981,8 @@ func guidance(at: Vector3) -> String:
 	var directions := ["↑", "↗", "→", "↘", "↓", "↙", "←", "↖"]
 	var heading := posmod(roundi(atan2(offset.x, -offset.z) / (PI / 4.0)), 8)
 	if route_is_partial():
-		return "◆ %s  %dm · PARTIAL ROUTE" % [directions[heading], int(distance)]
-	return "◆ %s  %dm" % [directions[heading], int(distance)]
+		return "◆ %s  %s · PARTIAL ROUTE" % [directions[heading], Units.distance(distance)]
+	return "◆ %s  %s" % [directions[heading], Units.distance(distance)]
 
 func current_seed_stop(at: Vector3) -> bool:
 	return game.current_car == null and destination_name == game.SEED_ERRAND and at.distance_squared_to(destination) < 0.49

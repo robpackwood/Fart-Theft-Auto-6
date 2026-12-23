@@ -13,6 +13,9 @@ const NOSE:=-PI*.5
 static func surface()->ShaderMaterial:
 	var material:=ShaderMaterial.new()
 	material.shader=preload("res://scripts/novelty.gdshader")
+	const Finishes=preload("res://scripts/surface_library.gd")
+	Finishes.metal(material)
+	Finishes.timber(material)
 	return material
 
 func plunger()->void:

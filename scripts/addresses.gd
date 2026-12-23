@@ -180,7 +180,7 @@ func build(g:Node3D)->void:
 			var out:Vector3=land.suburbs.facings[cell]
 			var district:String=land.suburbs.NAMES[land.suburbs.houses[cell]]
 			var style:int=land.suburbs.styles[cell]
-			var number:=100+(cell.x+40)*80+cell.y+40
+			var number:int=land.suburbs.number(cell)
 			_add(c,spot+out*4.,out,"%d %s"%[number,district],HOUSES[style],VISITS[key%4],60+style,"house")
 		else:
 			var out:=Vector3.RIGHT*(1 if cell.x%2==0 else -1) if key%2 else Vector3.BACK*(1 if cell.y%2==0 else -1)
@@ -192,7 +192,7 @@ func build(g:Node3D)->void:
 			elif satellite.has(cell):
 				_independent(c,edge,out,satellite[cell])
 			else:
-				var code:=100+(cell.x+40)*80+cell.y+40
+				var code:int=land.suburbs.number(cell)
 				var street:String=STREETS[posmod(cell.x if out.z else cell.y,STREETS.size())]
 				var label:="%d %s %s"%[code,street,"Ave" if out.x else "St"]
 				if key%5<3:

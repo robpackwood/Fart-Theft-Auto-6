@@ -26,6 +26,7 @@ const LEG_PROFILE:=[
 	[-0.055,0.094,0.116,0.01],[0.007,0.083,0.094,0.011],
 	[0.039,0.052,0.071,0.009],[0.049,0.002,0.002,0.008]
 ]
+const Capture:=preload("res://scripts/captured_pose.gd")
 const Stride := preload("res://scripts/stride.gd")
 const ANKLE := Stride.ANKLE
 var shoe_targets := PackedVector3Array([Vector3.ZERO,Vector3.ZERO])
@@ -56,10 +57,17 @@ static func palm_material() -> ShaderMaterial:
 	var skin := ShaderMaterial.new()
 	skin.shader = preload("res://scripts/hand.gdshader")
 	skin.set_shader_parameter("palm",preload("res://assets/portraits/palm_color.res"))
+	skin.set_shader_parameter("complexion_field",preload("res://assets/portraits/complexion_field.res"))
 	skin.set_shader_parameter("pores",preload("res://assets/portraits/epidermis.res"))
 	return skin
 
 var grip := 0.
+var jersey:MeshInstance3D
+const ClothMotion:=preload("res://scripts/fabric_motion.gd")
+var fabric:=ClothMotion.new()
+var cotton:=preload("res://scripts/shirt_dynamics.gd").new()
+var sleeve_motion:=[ClothMotion.new(),ClothMotion.new()]
+var performer:=preload("res://scripts/performer.gd").new()
 var pelvis: Node3D
 var body: Node3D
 var head: Node3D
@@ -68,6 +76,8 @@ var pride := 0.
 var mood := Vector4.ZERO
 var speech_pose := Vector4.ZERO
 var listening:=.0
+var greeting:=2.
+var passing_by:=false
 var focus_turn:=Vector2.ZERO
 var game: Node3D
 var effort := 0.0
@@ -82,8 +92,8 @@ func finish(color: Color) -> ShaderMaterial:
 		var surface := ShaderMaterial.new()
 		surface.shader = FINISH
 		Parts.dress(surface, 3)
+		surface.set_shader_parameter("complexion_field",preload("res://assets/portraits/complexion_field.res"))
 		surface.set_shader_parameter("patches",preload("res://assets/type/locals.res"))
-		surface.set_shader_parameter("weave",preload("res://scripts/material_grain.gd").grain())
 		finishes[color] = surface
 	return finishes[color]
 
@@ -106,6 +116,11 @@ func _ready() -> void:
 		_build_arm(side)
 		_build_leg(side)
 	_pose(0.0)
+	# Keep the fitting forms for the cabin, outfit previews and IK
+	# measurements. The continuous rig is the visible body on foot.
+	jacket.hide()
+	for part in sleeves+trousers:part.hide()
+	performer.attach(self)
 
 func choose_lead(id:int)->void:
 	if id==0 or lead_id==id:return
@@ -116,15 +131,30 @@ func choose_lead(id:int)->void:
 	var woman:=id==2
 	var make:=preload("res://scripts/player_tee.gd")
 	jacket.mesh=make.new().shirt(woman)
+	if not jersey:
+		jersey=MeshInstance3D.new()
+		jersey.name="Cotton"
+		body.add_child(jersey)
+		jersey.material_override=finish(PURPLE)
+		jersey.set_instance_shader_parameter("hinge",-1.)
+	# Blender settled the outer shell over the hips. Keep the live waist,
+	# shoulder and knee controls on the same node.
+	jersey.mesh = preload("res://assets/detail/singer_tee.res") if woman else preload("res://assets/detail/finger_tee.res")
+	fabric.reset()
+	cotton.reset()
+	cotton.publish(jersey)
+	for spring in sleeve_motion:spring.reset()
 	var material:=finish(PURPLE)
 	material.set_shader_parameter("lead_id",id)
+	material.set_shader_parameter("knit_tile",preload("res://assets/detail/twill.res"))
 	material.set_shader_parameter("arm_skin",preload("res://assets/portraits/epidermis.res"))
 	fingers.set_shader_parameter("bare_arm",true)
 	material.set_shader_parameter("screen_print",preload("res://assets/type/hearts.res") if woman else preload("res://assets/type/finger.res"))
 	material.set_shader_parameter("inkwork",preload("res://assets/type/inkwork.res"))
 	for i in 2:
 		cuffs[i].hide()
-		sleeves[i].mesh=make.new().arm(woman,i==0)
+		sleeves[i].mesh=make.new().sleeve_and_trim(woman,i==0)
+		sleeves[i].show()
 		arms[i].position.x=shoulder_span()*(-1. if i==0 else 1.)
 		var scale_hand:=.993 if woman else 1.058
 		palms[i].scale=Vector3(scale_hand if i==0 else -scale_hand,scale_hand,scale_hand)
@@ -145,9 +175,11 @@ func choose_lead(id:int)->void:
 			footwear.mesh=shoe.bake()
 			ankle_cuffs[i].mesh=original_cuffs[i]
 	pelvis.get_child(0).hide()
-	head.position.y=.546 if woman else .54
+	head.position.y=.524 if woman else .54
 	face.cast_lead(woman)
-	face.scale=Vector3(1.105,1.052,1.054) if woman else Vector3(.995,.965,.969)
+	fingers.set_shader_parameter("complexion",face.complexion)
+	performer.select_body(woman)
+	face.scale=Vector3(1.063,1.039,1.023) if woman else Vector3(.995,.965,.969)
 
 func shoulder_span()->float:
 	return .153 if lead_id==2 else .178 if lead_id==1 else .198
@@ -416,6 +448,9 @@ func listen_to(talker:MeshInstance3D,dt:float)->void:
 			var look:=Vector2(clampf(offset,-.854,.854),clampf(atan2(delta.y,Vector2(delta.x,delta.z).length()),-.244,.219))
 			focus_turn=focus_turn.lerp(look,1.-exp(-dt*8.64))
 			face.partner_eye=eyes
+	if interest>.34 and listening<.015 and greeting>=2.:
+		greeting=.0
+		passing_by=speed>.083
 	listening=lerpf(listening,interest,1.-exp(-dt*(11.32 if interest>listening else 5.12)))
 	if listening<.001 and interest==.0:_unfocus()
 
@@ -446,6 +481,7 @@ func _process(delta: float) -> void:
 	heading = facing
 	speed = move_toward(speed, effort, delta * 6.6)
 	stride = game.runner.phase
+	greeting=minf(2.,greeting+delta)
 	var spatial=game.sound.voices.locals
 	if spatial.duration>.0 or listening>.0:
 		var talking:bool=not game.pranks.enabled and not game.backlot.carrying and game.boxing.ready<.1 and game.jump_height<.05
@@ -498,6 +534,10 @@ func _pose(kick: float) -> void:
 	var rebound := -cos(2.0 * stride - 1.34)
 	var walking := smoothstep(0.,.091,speed)
 	var jog := smoothstep(.205,.61,speed)
+	# At walking pace transfer weight onto the loaded leg. Let the chest
+	# settle just after contact, and the wrists lag behind the elbows.
+	var stroll := walking*(1.-jog)*(1.-airborne)*(1.-kick)
+	var weight_shift := sin(stride-.11)*stroll
 	var stride_roll := -.021-.017*cos(2.*stride)
 	var stride_lift := -.036+rebound*(.029+run*.022)
 	var bounce := walking*lerpf(stride_roll,stride_lift,jog)
@@ -505,22 +545,44 @@ func _pose(kick: float) -> void:
 	var inertia: Vector3 = get_parent().basis.inverse() * game.runner.load
 	var bout: RefCounted = game.boxing
 	var fighting: float = bout.ready*(1.-airborne)*(1.-kick)
+	var style:=lerpf(.33 if lead_id==2 else .46,.38 if lead_id==2 else .29,jog)
+	var take:=Capture.player(stride,clock,walking,jog,style if lead_id>0 else .0)
+	var capture_weight:=(1.-kick)*(1.-airborne)*(1.-fighting)
+	var travel:=take[Capture.TRAVEL]
 	var hip_height := HIP + bounce - 0.072 * kick - landing - .039*fighting*still
 	var shift := (0.024 + 0.015 * stance) * still - 0.022 * sway - 0.059 * kick
+	shift=lerpf(shift,-.026*sin(stride-.11),stroll)
+	shift=lerpf(shift,travel.x*.84,stroll*.66)
+	hip_height+=travel.y*capture_weight*(.42-.25*jog)
 	var track := .082-.042*walking-.014*move+.077*kick+.084*airborne
 	if lead_id:track-=still*(.061 if lead_id==2 else .036)
 	hip_height = _support(hip_height,shift,walking,track,airborne)
 	pelvis.position = Vector3(shift, hip_height, 0.0)
-	pelvis.rotation.y = -0.067 * sway
+	pelvis.rotation=Vector3(0.,lerpf(-.067*sway,-.094*cos(stride-.12),stroll),-.038*weight_shift)
+	pelvis.rotation=pelvis.rotation.lerp(take[Capture.HIPS],.63*capture_weight)
 	body.position = Vector3(shift, hip_height + breath * 0.005, 0.025 * kick)
 	body.rotation = Vector3(-0.035 * still - 0.126 * move - 0.132 * run - 0.33 * kick,
 		(0.21 + stance * 0.051) * still + sway * 0.25 - 0.57 * kick,
 		(0.068 + stance * 0.028) * still + 0.054 * sway + 0.11 * kick)
+	body.rotation.y=lerpf(body.rotation.y,.112*cos(stride-.25),stroll)
+	body.rotation.z=lerpf(body.rotation.z,.042*sin(stride-.21),stroll)
+	body.rotation.x+=.014*sin(2.*stride-.76)*walking*(1.-airborne)
 	# Hold a glance, then turn the head a fraction before the shoulders.
 	var glance := smoothstep(0.52, 0.91, sin(clock * 0.94))
 	head.rotation = Vector3(0.052 + 0.019 * breath + 0.151 * run + 0.184 * kick,
 		(-0.257 + glance * 0.46) * still - sway * 0.195 - 0.75 * kick,
 		(-0.121 + 0.081 * glance) * still + 0.176 * kick)
+	head.rotation.y=lerpf(head.rotation.y,-.076*cos(stride-.36)+glance*.13,stroll)
+	head.rotation.z=lerpf(head.rotation.z,-.031*weight_shift,stroll)
+	head.rotation.x-=.012*sin(2.*stride-1.02)*walking*(1.-airborne)
+	# Retain the recorded phase between chest, shoulders and arms.
+	# Focus, steering, and upper-body interactions have final say.
+	var thorax:=take[Capture.CHEST]
+	var counter:=take[Capture.HEAD]-thorax
+	body.rotation+=thorax*capture_weight*Vector3(.83,.92,.73)
+	body.rotation.y-=capture_weight*(.067*stroll*cos(stride-.25)+.13*sway*(1.-stroll))
+	head.rotation+=counter*capture_weight*Vector3(.65,.72,.67)
+	head.rotation.y+=capture_weight*(.041*stroll*cos(stride-.36)+.097*sway*(1.-stroll))
 	body.rotation = body.rotation.lerp(Vector3(-0.25, -0.31, 0.17), airborne)
 	head.rotation = head.rotation.lerp(Vector3(0.36, 0.29, -0.11), airborne)
 	body.rotation.x += inertia.z * 0.006 - landing * 1.55
@@ -590,13 +652,61 @@ func _pose(kick: float) -> void:
 		# passes the hip, open the elbow to clear the gathered jacket.
 		var clearance := lerpf(0.28,0.36,run)*smoothstep(-0.67,0.12,swing)
 		elbows[i].rotation = rest_elbow.lerp(Vector3(flex, side * (0.24-clearance), side * (-0.22+clearance*0.46)), move)
+		var stroll_swing:=cos(phase-.14)
+		var arc:=.31 if lead_id==2 else .344
+		# Narrower shoulders need a little more abduction as the hand
+		# passes the hip. Preserve clearance on the inside of a turn.
+		# Tuck the upper arm back toward the ribs away from the hip.
+		var spread_arm:=.233+(.198-shoulder_span())*1.91+.04*stroll_swing+.31*bank
+		if lead_id!=0:spread_arm-=.047*stroll_swing*stroll_swing
+		arms[i].rotation=arms[i].rotation.lerp(Vector3(-.181-arc*stroll_swing,side*.13,side*spread_arm),stroll)
+		elbows[i].rotation=elbows[i].rotation.lerp(Vector3(.364-.122*cos(phase-.48),side*.091,-side*.12),stroll)
+		var swing_pose:=take[Capture.ARM+i*Capture.SIDE]
+		var socket:=take[Capture.SHOULDER+i*Capture.SIDE]
+		var swing_capture:=swing_pose.x-thorax.x
+		var load:=capture_weight*(1.-.4*absf(turn))
+		var captured_swing:=-.18-.188*jog+(1.57+.93*jog)*swing_capture
+		arms[i].rotation.x=lerpf(arms[i].rotation.x,captured_swing,walking*load*(.62-.31*run))
+		arms[i].rotation.x+=swing_capture*load*(1.-walking)*.51
+		# Transfer the shoulder roll independently of the forearm.
+		# Let it settle towards the ribs on the backward half stride.
+		var sprint_roll:=clampf(swing_pose.z*.26,-.027,.027)
+		var shoulder_roll:=lerpf(sprint_roll,clampf(swing_pose.z*.41,-.043,.043),stroll)
+		var release:=smoothstep(-.34,.08,arms[i].rotation.x)*stroll
+		arms[i].rotation.z+=(shoulder_roll-side*release*.042)*load
+		elbows[i].rotation.y+=load*stroll*clampf((swing_pose.y-thorax.y)*.36,-.059,.059)
+		# Bend the elbow as soon as the stride becomes a run. The
+		# maximum speed setting adds arm drive for the final sprint.
+		var drive:=jog*(1.-run)*load
+		elbows[i].rotation.x+=drive*(.527-.126*cos(phase-.46))
+		elbows[i].rotation.z-=drive*side*.096*smoothstep(-.45,.14,arms[i].rotation.x)
+		elbows[i].rotation.x+=swing_pose.y*load*(.47+.21*jog)
 		var reach_up := Vector3(2.63, -0.1, -0.43) if i == 0 else Vector3(-1.22, -0.09, 0.94)
 		arms[i].rotation = arms[i].rotation.lerp(reach_up, airborne)
 		elbows[i].rotation = elbows[i].rotation.lerp(Vector3(0.43, 0, -0.14 * side), airborne)
 		arms[i].position.y = SHOULDER+0.0075*move*swing+0.0025*breath
+		if lead_id!=0:arms[i].position.y-=.008*(1.-maxf(run,airborne))
 		arms[i].position.z = -0.016*move*swing+0.003*side*breath
-		var follow := sin(phase-0.23)*move
+		arms[i].position.y+=.0039*stroll*stroll_swing
+		arms[i].position.z+=.014*stroll*stroll_swing
+		arms[i].position.y+=socket.y*load*(.44+.22*stroll)
+		arms[i].position.z+=socket.z*load*.39
+		var follow := sin(phase-.23)*move+.39*stroll*sin(phase-.53)
 		wrists[i].rotation = Vector3(0.061*breath+follow*0.19+kick*0.23,side*(0.16+0.17*follow),-side*(0.071+0.088*follow))
+		if i==1 and greeting<1.667 and lead_id>0 and not game.backlot.carrying:
+			var time:=greeting*.6
+			var weight:=smoothstep(.0,.23,time)*(1.-smoothstep(.72,1.,time))
+			weight*=capture_weight*(1.-smoothstep(.23,.58,speed))
+			var clip:=Capture.passing if passing_by else Capture.greet
+			var upper:=Capture.direction(clip,time,0)
+			var fore:=Capture.direction(clip,time,1)
+			var arm_basis:=Basis(Quaternion(Vector3.DOWN,upper))
+			var fore_basis:=Basis(Quaternion(upper,fore))*arm_basis
+			arms[i].basis=arms[i].basis.slerp(arm_basis,weight)
+			elbows[i].basis=elbows[i].basis.slerp(arm_basis.transposed()*fore_basis,weight)
+			var palm:=fore_basis.transposed()*Vector3(.24,.91,-.34).normalized()
+			var lifted:=Basis(Quaternion(Vector3.DOWN,palm))*Basis(Vector3.UP,.56)
+			wrists[i].basis=wrists[i].basis.slerp(lifted,weight*smoothstep(-.29,.32,fore.y))
 		if fighting>0.:
 			var active:=side==shift_side
 			var reach:float=bout.glove if active else 0.
@@ -607,11 +717,17 @@ func _pose(kick: float) -> void:
 			arms[i].rotation=Vector3(-.152-.34*wave,.087,.327+.056*wave)
 			elbows[i].rotation=Vector3(.299+.084*wave,.143,-.137)
 			wrists[i].rotation=Vector3(-.035,.097,-.039)
-			palms[i].set_instance_shader_parameter("grip",.921)
+			palms[i].set_instance_shader_parameter("grip",.43)
 			game.backlot.in_hand(wrists[i],wave)
 		_bend(sleeves[i],elbows[i])
 		# Inverse kinematics keep shoes in contact while the hips rock.
 		var step := shoe_targets[i]
+		# Only influence the lifted shoe. The grounded part of each stride
+		# is solved against the road, including steps and sloping ground.
+		var contact:=Stride.contact_span(Stride.length_at(speed*Stride.SPRINT))
+		var flight:=inverse_lerp(contact,2.,fposmod(phase,TAU)/PI)
+		var swing_foot:=smoothstep(.0,.25,minf(flight,1.-flight))*walking*capture_weight
+		step.y+=take[Capture.ANKLE+i*Capture.SIDE].y*.245*swing_foot
 		step.z+=side*.163*fighting*still
 		step.x+=side*.057*fighting*still
 		step += Vector3(-kick * 0.16 * i, kick * 0.19 * i, -kick * 0.58 * i)
@@ -631,7 +747,38 @@ func _pose(kick: float) -> void:
 		var shoe_angle := Basis(Vector3.UP, -side * (0.26 - 0.18 * walking - 0.028 * move)) * Basis(Vector3.RIGHT, step.z)
 		feet[i].basis = (legs[i].basis * knees[i].basis).transposed() * shoe_angle
 		_fit_boot(i)
+		if not (i==1 and game.backlot.carrying):_clear_thigh(i,side,(1.-fighting)*(1.-airborne))
 	_update_shadow()
+
+# Sweep the palm and fingertips against a tapered thigh in its moving
+# frame. Ease into the correction before contact and keep the wrist free.
+func _clear_thigh(i:int,side:float,amount:float)->void:
+	var palm:=arms[i].transform*elbows[i].transform*wrists[i].transform
+	var to_leg:=legs[i].transform.affine_inverse()*body.transform*palm
+	var opening:=.0
+	for offset:float in [.015,.079,.148]:
+		var sample_point:=Vector3(.0,-offset,-.012)
+		# The fingers can clear the thigh yet catch the hem higher up
+		# during a run. Expand the torso ellipse by the palm radius.
+		# Use the same shoulder correction for both contact surfaces.
+		var hand:=palm*sample_point
+		var overlap:=smoothstep(-.12,-.062,hand.y)*(1.-smoothstep(.244,.318,hand.y))
+		var front:=maxf(.0,absf(hand.z)-.052)/.16
+		if front<1. and overlap>.0:
+			var width:=.208*sqrt(1.-front*front)+.051
+			var distance_to_axis:=maxf(.215,SHOULDER-hand.y)
+			var clear:=maxf(.0,width-hand.x*side)
+			opening=maxf(opening,overlap*clear*.515/distance_to_axis)
+		var p:=to_leg*sample_point
+		var radius:=.175-.027*smoothstep(.0,.31,-p.y)
+		var depth:=maxf(.0,absf(p.z-.005)-.042)
+		var height:=maxf(.0,p.y-.042)
+		var gap:=radius*radius-depth*depth*.76-height*height
+		if gap>.0:
+			var reach:=sqrt(gap)
+			var penetration:=minf(reach,reach-side*p.x)
+			opening=maxf(opening,penetration)
+	arms[i].rotation.z+=side*amount*minf(.23,opening*2.06)
 
 func _fit_boot(i:int)->void:
 	if lead_id!=2:return
@@ -652,6 +799,47 @@ func _waist()->void:
 	var rotation_at_waist := waist.basis.get_rotation_quaternion()
 	jacket.set_instance_shader_parameter("rotation_at_joint",Vector4(rotation_at_waist.x,rotation_at_waist.y,rotation_at_waist.z,rotation_at_waist.w))
 	jacket.set_instance_shader_parameter("waist",waist.origin)
+	if jersey:
+		jersey.set_instance_shader_parameter("waist",waist.origin)
+		jersey.set_instance_shader_parameter("rotation_at_joint",Vector4(rotation_at_waist.x,rotation_at_waist.y,rotation_at_waist.z,rotation_at_waist.w))
+
+func drape(dt:float)->void:
+	if not jersey:return
+	var anchor:=body.global_transform.translated_local(Vector3(.0,.32,.0))
+	if not fabric.previous.is_finite() or fabric.previous.distance_squared_to(anchor.origin)>1.44:
+		cotton.reset()
+	var movement:=fabric.step(anchor,dt,float(game.city.wet))
+	if lead_id==2:
+		# Express the shoulder rest frame in animated portrait space.
+		# The free ends follow the chest when the head turns or nods.
+		var undo:=Transform3D(head.basis.transposed(),Vector3.ZERO)
+		var sleeve:=arms[1].basis*Vector3.DOWN
+		var raise:=smoothstep(-.13,.59,sleeve.y)*smoothstep(.05,.57,-sleeve.z)
+		face.finish.set_shader_parameter("sleeve_lift",raise)
+		face.finish.set_shader_parameter("shoulder_frame",face.transform.affine_inverse()*undo*face.transform)
+	var lift:=Vector2.ZERO
+	var pull:=Vector2.ZERO
+	var arms_in_body:=body.basis.transposed()
+	for i in 2:
+		var direction:=arms_in_body*(arms[i].basis*Vector3.DOWN)
+		pull[i]=clampf(direction.z*.46+(.98+direction.y)*.49,-.37,1.)
+		var thigh:=pelvis.basis.transposed()*(legs[i].basis*Vector3.DOWN)
+		lift[i]=smoothstep(.395,.985,-thigh.z)
+	cotton.solve(dt,movement,lift,pull,game.city.wet,lead_id==2)
+	if lead_id==2:
+		var rib:Vector3=body.global_transform*Vector3(0,.326,-.128)
+		cotton.settle_chest(dt,rib.y,speed,game.city.wet)
+	cotton.publish(jersey)
+	jersey.set_instance_shader_parameter("knee_lift",lift)
+	jersey.set_instance_shader_parameter("shoulder_pull",pull)
+	jersey.set_instance_shader_parameter("hem_drag",movement)
+	# Follow each moving upper arm in its own frame. A short sleeve
+	# follows a smaller arc and carries less loose cloth around the cuff.
+	var reach:=.124 if lead_id==2 else .184
+	for i in 2:
+		var cuff:Transform3D=arms[i].global_transform.translated_local(Vector3.DOWN*reach)
+		var offset:Vector4=sleeve_motion[i].step(cuff,dt,float(game.city.wet))
+		sleeves[i].set_instance_shader_parameter("hem_drag",offset*(.74 if lead_id==2 else 1.))
 
 # The complete street rig rides the wheel, including purchased clothing.
 func ride_pose(dt:float,glance:float,pitch:float,sway:float,kick:float)->void:

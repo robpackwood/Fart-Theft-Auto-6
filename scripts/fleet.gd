@@ -1,7 +1,7 @@
 extends RefCounted
 
 # The contact patch, hubs and bumpers stay anchored to the common chassis.
-# Bodies are formed once per variant, at both the close and distant LOD.
+# The Blender shell and distant profile share all five material roles.
 const SPECS:=[
 	{},
 	{"name":"JET STREAM R","power":32.,"brakes":39.,"top":62.,"turn":1.93},
@@ -20,15 +20,17 @@ const MASS:=[1320.,1220.,1260.,1430.,1510.,1825.,2190.,2340.,1440.,2300.]
 var shells:Dictionary={}
 var coaches:Dictionary={}
 const Coachwork:=preload("res://scripts/coachwork.gd")
+const Sculpted:=preload("res://assets/detail/coachwork.res")
 
 static func length_ratio(id:int)->float:
 	return LENGTH[id]
 
 func coach(id:int,near:bool)->ArrayMesh:
-	var key:=id+(0 if near else 10)
-	if not coaches.has(key):
-		coaches[key]=Coachwork.new().make(id,length_ratio(id),near)
-	return coaches[key]
+	if near:
+		return Sculpted.get_meta("series_%d"%id)
+	if not coaches.has(id):
+		coaches[id]=Coachwork.new().make(id,length_ratio(id),false)
+	return coaches[id]
 
 # Two old beaters retain their battered donor panels.
 func fit(car:Node3D,body:MeshInstance3D,trim:RefCounted) -> void:

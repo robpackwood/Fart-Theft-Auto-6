@@ -22,7 +22,6 @@ var local:=Vector3.ZERO
 var yaw:=.0
 var pitch:=.0
 var first:=false
-var dragging:=false
 var wait:=.0
 var transition:=Callable()
 var destination:=Vector3.ZERO
@@ -76,7 +75,6 @@ func begin(s:Dictionary)->void:
 	crossing=false
 	exit_next=false
 	first=false
-	dragging=false
 	cooldown=.0
 	hud.callout.hide()
 	g.street_guide.cancel()
@@ -209,15 +207,11 @@ func _action()->void:
 	elif line.board_time(stop.index)>5. and (line.running or line.last!=stop.index):_fade(_summon.bind(way))
 	else:hud.alert("Wait for the doors to open",1.17)
 
+func mouse_look(motion: Vector2) -> void:
+	yaw = wrapf(yaw - motion.x * .0041, -PI, PI)
+	pitch = clampf(pitch - motion.y * .0032, -.69, .67)
+
 func handle(event:InputEvent)->void:
-	if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_RIGHT:
-		dragging=event.pressed
-		return
-	if event is InputEventMouseMotion:
-		if dragging:
-			yaw=wrapf(yaw-event.relative.x*.0041,-PI,PI)
-			pitch=clampf(pitch-event.relative.y*.0032,-.69,.67)
-		return
 	var key:=KEY_NONE
 	var button:=JOY_BUTTON_INVALID
 	if event is InputEventKey and event.pressed and not event.echo:key=event.keycode

@@ -53,6 +53,18 @@ func motion(entering:bool,shop:Dictionary)->void:
 		g._process(.052)
 		if not film.active:break
 		preview(film,film.visitor and film.interior)
+		if film.visitor:
+			var inner:MeshInstance3D=s.visit.leaf
+			var door:MeshInstance3D=shop.door
+			var expected:=Basis(Vector3.UP,film.swing) if film.interior else door.basis
+			check(inner.visible and inner.mesh==door.mesh and inner.basis.is_equal_approx(expected),
+				"Both sides must turn on the same hinge at "+shop.title)
+			if not film.interior:
+				# Project the same point on each side to the preview plane. A
+				# disagreement makes the handle jump at the room boundary.
+				var outer_at:Vector3=s.windows.threshold.affine_inverse()*door.global_position
+				var inner_at:=inner.position-Vector3(0,1.134,3.964)
+				check(outer_at.distance_to(inner_at)<.001,"Preview alignment "+shop.title)
 		staff(shop)
 		var at:Vector3=film.actor.rig.global_position
 		check(at.is_finite() and film.actor.rig.guided and g.player.visible,"Actor missing "+shop.title)

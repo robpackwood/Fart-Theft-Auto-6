@@ -54,3 +54,157 @@ void resident_skin(vec2 at,vec2 uv, float face,float lip,float cheek,
 	float upper=oval(at,vec2(.005,centre+.014),vec2(.013,.005))*face;
 	skin=mix(skin,flesh*(1.-.1*stubble_mask),.38*upper);
 }
+
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+// These masks live on the unposed skin. The lid and lip loops carry them
+// along as the jaw opens and the cheek rises, including on the crowd LODs.
+void skin_folds(vec2 f,float face,float fine,float pore,float grain,vec3 dx,vec3 dy,
+		inout vec3 pigment,inout vec3 normal) {
+	float side=sign(rest.x);
+	float maturity=clamp(age+.17*nuance.x,0.,1.);
+	float smile_push=smoothstep(.02,.71,expression)*(1.-speech.y);
+	float raised=clamp(.29+.32*maturity+.69*smile_push,0.,1.);
+	float wear=.22+.55*maturity+.42*smile_push;
+	float y=f.y+.00058*grain+.00033*pore;
+	float x=f.x+.00031*grain;
+	float upper=lead_id==2?.048:mouth_height;
+	float track=.0155+.72*(.068-y)-9.*(.068-y)*(.068-y);
+	float fold=oval(vec2(x,y),vec2(track,.057),vec2(.00146,.0125));
+	float mound=oval(f,vec2(track+.004,.059),vec2(.004,.014));
+	float corner=oval(f,vec2(.024,upper+.001),vec2(.0038,.0037));
+	float under=oval(f,vec2(.002,upper-.012),vec2(.014,.0043));
+	float alar=oval(f,vec2(.0106,.067+.21*(x-.010)),vec2(.0049,.002));
+	float tear_trough=.101+.22*(x-iris_center)+9.*(x-iris_center)*(x-iris_center);
+	float trough=oval(vec2(x,y),vec2(iris_center-.002,tear_trough),vec2(.016,.0015));
+	float roll=oval(f,vec2(iris_center,tear_trough+.0033),vec2(.014,.0022));
+	float socket=oval(f,vec2(iris_center,.116),vec2(.021,.011));
+	float crease=oval(f,vec2(iris_center,.1196-15.*(x-iris_center)*(x-iris_center)),
+		vec2(.015,.00077))*(1.-closure);
+	float temple=oval(f,vec2(.052,.108),vec2(.008,.008));
+	float spread=x-.045;
+	float ray=exp(-abs(y-.110+.32*spread+12.*spread*spread)*1720.);
+	ray+=.84*exp(-abs(y-.112-.087*spread)*1640.)+.62*exp(-abs(y-.113-.43*spread)*1940.);
+	float fan=temple*ray*wear;
+	float forehead=oval(f,vec2(.012,.153),vec2(.041,.013));
+	float brow_y=y+.0012*sin(rest.x*92.+phase)+.66*x*x;
+	float furrow=forehead*(exp(-abs(brow_y-.156)*1040.)
+		+.68*exp(-abs(brow_y-.149+.0008*side)*1240.))*(maturity+.84*reaction.x);
+	float small=face*fine;
+	float blood=oval(f,vec2(.043,.081),vec2(.026,.016))
+		+.71*oval(f,vec2(.004,.074),vec2(.017,.011));
+	// Light passes through the thin edges of a fold. The warmer shadow
+	// under its lip gives way to a narrow band of exposed cheek.
+	if(lead_id>0)blood*=.23;
+	if(lead_id==2){
+		// Preserve the crease at the eyelid margin but ease the secondary
+		// trough and smile folds when the cheek is at rest.
+		socket*=.44;
+		trough*=.18;
+		roll*=.42;
+		fold*=.27+.57*smile_push;
+		fan*=.41;
+		under*=.44;
+		alar*=.29;
+	}
+	pigment*=1.+face*(vec3(.108,-.071,-.084)*blood*(.79+.48*grain)
+		-vec3(.105,.16,.19)*socket-.23*under-.33*alar-.21*corner);
+	float indent=raised*.19*fold+.16*wear*trough+.28*crease+.22*fan+.101*furrow;
+	if(lead_id==1){
+		float tail=oval(f,vec2(.054,.108),vec2(.012,.008));
+		float roll_y=.100+.16*spread+20.*spread*spread;
+		float pouch=oval(f,vec2(.036,roll_y),vec2(.017,.0018));
+		indent+=.13*pouch+.23*tail*ray*wear;
+	}
+	pigment*=1.+small*(.105*raised*mound+.089*roll-vec3(.86,1.,1.02)*indent);
+	// Perturb in the surface's own directions, independent of camera roll.
+	// The height field is in metres and fades before a fold is subpixel.
+	float h=small*(.00021*raised*mound+.00012*roll-.00047*indent);
+	vec3 a=cross(dy,normal),b=cross(normal,dx);
+	float det=dot(dx,a);
+	vec3 gradient=(a*dFdx(h)+b*dFdy(h))*sign(det)/max(abs(det),1.e-10);
+	normal=normalize(normal-gradient*min(1.,.33/max(.001,length(gradient))));
+}
+
+// Broad light reflected from the street and a cooler strip of open sky.
+// Keep pigment in bind space and light in world space, so highlights travel
+// across the face independently of the complexion during speech and turns.
+void dermis(vec2 f,float face,float cheek,float nose,float ear,float lip,
+		float socket,float throat,float grain,float pore,float near_skin,float beard,
+		vec3 n,vec3 eye,mat3 camera,inout vec3 pigment,inout vec3 indirect,inout float finish) {
+	float bone=oval(f,vec2(.046,.084),vec2(.024,.016))*face;
+	float orbit=oval(f,vec2(iris_center,.115),vec2(.021,.009))*face;
+	float hollow=oval(f,vec2(.049,.05),vec2(.021,.017))*face;
+	float ala=oval(f,vec2(.010,.067),vec2(.005,.0028))*face;
+	float bridge=oval(f,vec2(0.,.092),vec2(.007,.022))*face;
+	float arch=oval(f,vec2(.033,.124),vec2(.021,.0055))*face;
+	float flush=(.61*bone+.41*cheek+.53*ear+.39*nose+.24*lip)*(.76+grain+.23*pore);
+	if(lead_id==1)flush*=1.-.42*max(bone,cheek);
+	if(lead_id==2)flush*=.56;
+	float mottling=(.128*grain+.067*pore)*near_skin*(1.-.63*socket);
+	if(lead_id==2)mottling*=.51;
+	if(lead_id>0){
+		pigment*=vec3(1.016,1.011,1.018)+vec3(.039,-.022,-.031)*flush+.67*mottling;
+		pigment*=1.+.035*bridge-.043*orbit-.023*hollow-.045*arch-.069*ala;
+	}else{
+		pigment*=vec3(1.069,.974,.891)+vec3(.114,-.058,-.097)*flush+mottling;
+		pigment*=1.+.058*bridge-.062*orbit-.103*hollow-.08*arch-.18*ala;
+	}
+	// The two spare blend components carry the baked cosine integral
+	// and thin-tissue transmission. These are per head, including the ears.
+	float occluded=skin_transport.x*(1.-.58*lip*jaw_open);
+	if(lead_id==2){
+		float eyelid=oval(f,vec2(iris_center,.108),vec2(.024,.015));
+		occluded*=1.-.55*eyelid;
+	}
+	float concave=max(.0,skin_curve);
+	pigment*=1.-vec3(.48,.63,.69)*occluded;
+	pigment*=1.-(.088*concave+.022*skin_curve)*near_skin;
+	float line=f.y-.099-7.8*(f.x-iris_center)*(f.x-iris_center);
+	float bag=oval(f,vec2(iris_center+.007,.099),vec2(.018,.006))*face;
+	if(lead_id==2)bag*=.19;
+	pigment*=1.-bag*(.048+.16*age)*exp(-abs(line)*628.)-(lead_id>0?.094:.27)*throat;
+	float chin_shadow=smoothstep(-.071,.008,rest.y)*(1.-smoothstep(.006,.028,rest.y))
+		*smoothstep(-.013,.044,rest.z)*(1.-smoothstep(.046,.078,rest.z));
+	pigment*=1.-(lead_id>0?.203:.33)*chin_shadow;
+	float sun=clamp(gas_sun.w,.0,1.);
+	vec3 sky=camera*normalize(vec3(-.82,.64,.51));
+	vec3 warm=camera*normalize(vec3(.79,.37,.17));
+	float key=max(.0,dot(n,sky));
+	float reflected=max(.0,dot(n,warm));
+	float top=dot(n,camera[1]);
+	float grazing=1.-clamp(dot(n,eye),.0,1.);
+	float spec=clamp(.83+.35*nose+.21*lip-.29*beard+.59*grain-.46*pore,.22,1.5);
+	finish=clamp(finish-.056+.068*pore,.24,.92);
+	// Two broad lobes under the direct light shader. Broadband fill keeps
+	// dark complexions readable even with the sun behind the head.
+	float sheen=max(.0,dot(n,normalize(sky+eye)));
+	float film=max(.0,dot(n,normalize(warm+eye)));
+	float protect=(1.-.22*orbit-.08*throat)*(1.-.45*beard)*(1.-.74*occluded);
+	float response;
+	indirect*=.62;
+	vec3 fill;
+	if(lead_id>0){
+		fill=skin_light(pigment,n,eye,camera,sun,response);
+	}else{
+		response=mix(.754,.94,key)+.091*skin_depth;
+		fill=pigment*vec3(1.,.74,.555)*(.21*reflected+.076*max(.0,top));
+		fill+=pigment*vec3(1.,.895,.819)*(.74+.24*skin_depth)*key;
+		fill*=.29+.71*sun;
+		fill+=response*pigment*vec3(.39,.219,.114)*reflected*(1.-sun);
+	}
+	pigment*=response;
+	vec3 sheen_light=vec3(.94,.949,1.)*spec*(.032*pow(sheen,19.)+.097*pow(sheen,86.));
+	sheen_light+=vec3(1.,.769,.56)*spec*.041*pow(film,35.);
+	sheen_light+=vec3(1.,.766,.53)*.124*grazing*grazing*max(.0,.48+top);
+	if(lead_id==2){
+		float cheek_turn=oval(f,vec2(.025,.094),vec2(.022,.009))*face;
+		sheen_light*=1.-.84*cheek_turn;
+	}
+	indirect+=(fill+sheen_light*(.29+.71*sun))*protect*cavity;
+	indirect+=street_reflection(n,eye,camera,sun,reaction.z)*protect*cavity*(.64+.27*ear);
+	float through=skin_transport.y*(.14+ear+.28*nose+.25*lip);
+	float backlight=max(.0,-dot(eye,camera*gas_sun.xyz));
+	indirect+=vec3(.245,.048,.016)*sun*through*backlight;
+	indirect+=pigment*vec3(.16,.098,.067)*throat*(.41+.59*sun);
+}
+#endif

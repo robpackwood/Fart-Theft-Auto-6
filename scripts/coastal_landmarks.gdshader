@@ -30,7 +30,7 @@ void vertex() {
 		vec2 p=MODEL_MATRIX[3].xz;
 		vec2 orbit;
 		float crest;
-		vec3 field=offshore_swell(p,TIME,offshore_gain()*draft_gain,.12,orbit,crest);
+		vec3 field=offshore_swell(p,tide_clock(TIME),offshore_gain()*draft_gain,.12,orbit,crest);
 		vec2 length_axis=normalize(MODEL_MATRIX[0].xz);
 		vec2 beam_axis=normalize(MODEL_MATRIX[2].xz);
 		float pitch=dot(field.xy,length_axis)*(movement==4?.42:.75);

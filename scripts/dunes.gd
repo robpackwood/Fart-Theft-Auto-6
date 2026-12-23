@@ -110,6 +110,17 @@ func _lawn_mesh(rng: RandomNumberGenerator) -> ArrayMesh:
 			for point: Vector3 in [base - side, base + side, tip]:
 				blades.set_uv(Vector2(tint, float(point == tip)))
 				blades.add_vertex(point)
+	# Scatter a low layer of broader leaves between the blades. Reserve
+	# the second UV band for the clover's color and tapered wind response.
+	var herbs := preload("res://assets/detail/clover.res").surface_get_arrays(0)
+	for index: int in herbs[Mesh.ARRAY_INDEX]:
+		var at: Vector3 = herbs[Mesh.ARRAY_VERTEX][index]
+		var shade: Color = herbs[Mesh.ARRAY_COLOR][index]
+		var normal: Vector3 = herbs[Mesh.ARRAY_NORMAL][index]
+		if normal.y<0: normal=-normal
+		blades.set_normal((normal+Vector3.UP*.63).normalized())
+		blades.set_uv(Vector2(2.+shade.r,smoothstep(.015,.14,at.y)))
+		blades.add_vertex(at)
 	return blades.commit()
 
 func _plant_lawns(city: Node3D) -> void:

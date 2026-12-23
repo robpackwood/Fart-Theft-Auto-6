@@ -117,6 +117,13 @@ func rest(phase:float,seated:bool)->Dictionary:
 			EAR:
 				side_bend-=.05*reach
 				look-=.12*reach
+	if not seated:
+		var take:=Capture.sample(Capture.idle,phase+stance*.88)
+		var ease:=1.-.77*reach
+		lean-=take[Capture.CHEST].x*ease
+		yaw+=take[Capture.CHEST].y*ease
+		look+=take[Capture.HEAD].y*.68*ease
+		nod-=take[Capture.HEAD].x*.8*ease
 	var torso:=Basis(Vector3.UP,yaw)
 	pose["Spine"]=turn*Basis(FORWARD,side_bend)*Basis(Vector3.BACK,.015-.009*breath)
 	pose["Spine1"]=turn*Basis(FORWARD,side_bend*.87)*Basis(Vector3.BACK,-lean*.43)
@@ -208,10 +215,19 @@ func _arm_at_rest(pose:Dictionary,prefix:String,side:float,trunk:Vector3,yaw:Bas
 					fingers=Vector3(.07,.08,1.)
 			EAR:
 				if side<0.:
+					# Mirror the captured phone hand onto the left side.
+					# Map the shoulder-relative motion into the reach solver's
+					# forward/up/right frame, retaining the earpiece offset.
+					var onset:=.59+fposmod(stance*.448,1.29)
+					var t:=clampf((phase-onset)/3.27,.0,1.)
+					var arm_axis:=Capture.direction(Capture.phone,t,0)
+					var hand_axis:=Capture.direction(Capture.phone,t,1)
+					var wrist:=.31*arm_axis+.254*hand_axis
 					target=Vector3(.111,.223,-.187+.007*breath)
+					target+=Vector3(-wrist.z-.19,wrist.y-.033,-wrist.x-.094).limit_length(.033)*.68
+					pole=Vector3(-arm_axis.z,arm_axis.y,-.61-arm_axis.x)
 					fingers=Vector3(-.418,.74,.626)
 					back=Vector3(.15,.0,-1.)
-					pole=Vector3(.584,-.47,-.87)
 	if target!=Vector3.ZERO:
 		var to:=target-socket if gesture==LAP else yaw*target-socket
 		_reach(pose,prefix,side,amount,to,yaw*pole,yaw*fingers,yaw*back)

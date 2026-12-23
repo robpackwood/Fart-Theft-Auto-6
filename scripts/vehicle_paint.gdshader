@@ -281,19 +281,22 @@ void fragment() {
 	float lower_light = smoothstep(0.23,0.39,panel.y) * (1.0 - smoothstep(0.38,0.62,panel.y));
 	float pearl = 0.46 + 0.49 * shoulder + 0.27 * flank_light + 0.15 * lower_light;
 	vec3 pigment = ALBEDO;
-	ALBEDO *= pearl;
+	// Roll the base coat into shadow along the lower door and under
+	// the nose. Clearcoat still sees the street even on a dark panel.
+	float lower_return = smoothstep(.26,.86,panel.y);
+	ALBEDO *= pearl*mix(.61,.92,lower_return);
 	float gloss = (finish == 2 ? 0.67 : 1.0) * (1.0 - film*0.63);
 	float sun = night ? 0.26 : 1.0;
-	EMISSION = (pigment * (0.14 + 0.17*flank_light + 0.065*lower_light) +
+	EMISSION = (pigment * (.073 + .124*flank_light + .049*lower_light) +
 		rim * art_color(vec3(0.34,0.38,0.45)) * (0.39 + 0.61*max(0.0,coat.x))) * sun;
-	EMISSION += city * (0.174 + 0.39*fresnel + water*0.10 + shoulder*0.026) * gloss;
+	EMISSION += city * (.134 + .497*fresnel + water*.094 + shoulder*.018) * gloss;
 	// Each fleck is fixed in the lacquer. Its reflection changes with view.
 	float alignment = clamp(1.0-abs(flake-(0.82+0.14*ray.y)),0.0,1.0);
 	float sparkle = 1.0-smoothstep(0.003,0.009,max(length(dFdx(panel)),length(dFdy(panel))));
 	float flake_mask = smoothstep(0.897,0.99,alignment)*sparkle*(0.34+1.30*mica);
 	EMISSION += city*interference*flip*0.081;
 	float pin = pow(max(0.0,dot(sun_axis,ray)),6.0) + 0.08*shoulder;
-	EMISSION += (sun_tint.rgb+pigment)*flake_mask*(0.018+pin*0.12)*(1.0-dust*0.83)*sun_strength;
+	EMISSION += (sun_tint.rgb+pigment)*flake_mask*(.006+pin*.077)*(1.0-dust*0.83)*sun_strength;
 	EMISSION += pigment*reflective*(.22+.28*(1.-angle));
 	EMISSION *= (1.0 - dust*0.27 - grit*0.18)*(1.0-scuff*0.87);
 	float metallic = finish == 1 ? 0.64 : (finish == 2 ? 0.16 : 0.37);
@@ -303,10 +306,17 @@ void fragment() {
 	ROUGHNESS = clamp(mix(finish_roughness, 0.17, water * 0.66) + dust * 0.28 + (grain-0.5)*0.10
 		+ (flake - 0.5) * detail * 0.08 + film * 0.22 - runoff * 0.043 + grit*0.13,0.09,0.96);
 	CLEARCOAT = mix((finish == 2 ? 0.29 : 0.74) - dust * 0.24, 0.88, water * 0.62) * (1.0 - film * 0.55);
-	CLEARCOAT_ROUGHNESS = mix(0.23 + dust * 0.25, 0.13, water) - bead * 0.06;
+	CLEARCOAT_ROUGHNESS = mix(.166 + dust * 0.29, .103, water) - bead * 0.06;
 	ROUGHNESS = mix(ROUGHNESS,0.78-0.36*scrape,scuff);
 	METALLIC = mix(METALLIC,0.09+0.73*scrape,scuff);
 	CLEARCOAT = clamp(CLEARCOAT+0.19*(mica-0.4),0.0,1.0)*(1.0-scuff)*(1.0-0.37*grit);
+	// Light falls off under the sill. The belt above it still reflects
+	// the street, with a broader lobe on panels coated in spray.
+	float return_lip=1.-smoothstep(.16,.53,panel.y);
+	float mist_band=return_lip*water*clamp(.84+.31*grain,0.,1.);
+	ALBEDO*=1.-.23*return_lip;
+	EMISSION*=1.-.41*return_lip-.14*mist_band;
+	CLEARCOAT_ROUGHNESS+=.126*mist_band;
 	// Sun-bleached primer, creeping corrosion and an unmatched salvage
 	// panel. Stains travel with the metal and remain after crash repair.
 	if (finish>=5) {

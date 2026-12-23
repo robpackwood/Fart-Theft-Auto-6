@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gas City · Street Details</title>
+<style>
+@font-face{font-family:Barlow;src:url(Views/BarlowCondensed-BlackItalic.ttf)}
+*{box-sizing:border-box}
+body{margin:0;background:#101316;color:#f3f0e5;font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--gold:#ffbf39;--line:#343b42}
+main{margin:auto;width:min(calc(100% - 60px),calc(177.78vh - 493px),1800px);min-width:min(880px,calc(100% - 60px));padding:18px 0 32px}
+header,.meta,footer,.toolstrip,nav,.toggles{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header,footer,.meta,.toolstrip{justify-content:space-between}
+header{border-bottom:1px solid var(--line);padding-bottom:12px}
+.logo{font:26px/1 Barlow;color:var(--gold);text-transform:uppercase;white-space:nowrap}
+.logo span{color:#fff8e0}
+h1{font:clamp(34px,4vw,56px)/1.05 Barlow;margin:0;text-transform:uppercase}
+.meta{padding:13px 0 14px;align-items:end}
+#count{font:650 13px ui-monospace,monospace;letter-spacing:.11em;color:var(--gold);padding-bottom:4px}
+button,a{color:inherit;cursor:pointer;background:none;border:1px solid #52585e;padding:.55em 1em;line-height:1.2;font-family:inherit;font-weight:650;font-size:14px;border-radius:5px;text-decoration:none}
+button:hover,a:hover{border-color:var(--gold);color:var(--gold)}
+button[aria-pressed=true]{background:var(--gold);color:#18160e;border-color:var(--gold)}
+:focus-visible{outline:3px solid #84dfff;outline-offset:3px}
+#stage{position:relative;isolation:isolate;--x:50%;overflow:hidden;aspect-ratio:16/9;background:#090b0d;user-select:none}
+#stage img{width:100%;height:100%;position:absolute;inset:0;pointer-events:none}
+#old{clip-path:inset(0 calc(100% - var(--x)) 0 0)}
+#stem{position:absolute;top:0;bottom:0;left:var(--x);width:2px;transform:translateX(-50%);background:#fffbec;box-shadow:0 0 4px #0009}
+#stem:after{content:"‹   ›";white-space:pre;position:absolute;top:50%;width:42px;height:42px;transform:translate(-50%,-50%);background:var(--gold);border-radius:50%;color:#151611;font:bold 22px/40px system-ui;text-align:center;box-shadow:0 1px 8px #0006}
+#slider{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;touch-action:pan-y}
+#stage:focus-within{outline:3px solid var(--gold);outline-offset:3px}
+label{position:absolute;top:14px;margin:0 14px;padding:5px 10px;font-weight:650;letter-spacing:.06em;font-size:12px;background:#0b0e13df;color:white;text-transform:uppercase;border-radius:4px}
+#right{right:0;color:var(--gold)}
+.toolstrip{padding:14px 0;border-bottom:1px solid var(--line)}
+#list{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:9px;margin:15px 0}
+#list button{font-size:12px;text-align:left;padding:0;overflow:hidden;border-radius:4px}
+#list img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}
+#list span{padding:6px;display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+footer{color:#b0b8be;font-size:13px}
+footer a{padding:0;border:0;color:#f3f0e5;text-decoration:underline;text-underline-offset:3px}
+details{width:100%;padding-top:10px;border-top:1px solid var(--line)}
+summary{cursor:pointer;display:list-item;font-weight:650;color:var(--gold)}
+#sources{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:.9em 1em;margin:14px 0}
+#nav{gap:4px}
+#nav button{border:0;color:#bfc6cb;padding:.53em .7em}
+#nav button:hover{color:var(--gold);background:#292d31}
+#nav button[aria-pressed=true]{color:var(--gold);background:#ffbf391a}
+#chapters{color-scheme:dark;border-radius:6px;background-color:#20252b;border:1px solid #52585e;color:#fff;font:600 14px -apple-system,BlinkMacSystemFont,sans-serif;padding:8px 10px;max-width:100%;cursor:pointer}
+#chapters:hover{border-color:var(--gold)}
+@media(max-width:1280px){#nav{order:3;width:100%;justify-content:space-between}}
+@media(max-width:700px){#nav{justify-content:center;gap:1px;padding:2px 0}#nav button{padding:.7em .45em;flex-grow:1}#chapters{flex:1 1 240px}}
+@media(max-width:430px){#nav button{flex-basis:23%;min-height:36px}}
+@media(max-width:700px){main{width:94%;min-width:0}header{gap:7px}nav,.toggles{gap:5px}button,a{font-size:12px;padding:.53em .72em}label{font-size:10px;top:6px;margin:0 6px}#stem:after{width:30px;height:30px;line-height:27px;font-size:17px}#list{grid-template-columns:repeat(3,1fr)}}
+</style>
+<main>
+<header><div class="logo">Gas City <span> / Street Details</span></div><nav aria-label="Subjects" id="nav"></nav><select id="chapters" aria-label="Browse all collections"></select></header>
+<section class="meta"><h1 aria-live="polite" id="name"></h1><div id="count"></div></section>
+<div id="stage">
+<img id="new" alt="Updated view"><img id="old" alt="Original view">
+<label id="left" for="slider">Before</label><label id="right" for="slider">After</label><div id="stem"></div>
+<input id="slider" type="range" min="0" max="100" value="50" aria-label="Percentage of original view shown">
+</div>
+<div class="toolstrip">
+<div class="toggles" id="toggle"><button data-n="100">Before</button><button data-n="50">Compare</button><button data-n="0">After</button></div>
+<nav aria-label="Browse"><a id="open" target="_blank" rel="noopener">Full size ↗</a><button id="prev" aria-label="Previous image">←</button><button id="next" aria-label="Next image">→</button></nav>
+</div>
+<div id="list" aria-label="Scenes"></div>
+<footer><span><b id="total"></b> · 2560 × 1440 · Metal · Gas City 3.8.0 and the Blender pass</span><details id="models"><summary>Editable Blender scenes</summary><div id="sources"><!--blends--></div></details></footer>
+</main>
+<script>
+const groups=/*groups*/, el=id=>document.getElementById(id);
+let current=0,which=0;
+// Keep named bookmarks stable while grouping the collections by subject.
+const subjects=[
+ ['Cars','Front',/^(Front|Rear|Wheels|Headlights)( · Night rain)?$/],
+ ['Streets','Roads',/^(Roads|Street names|Park benches|The Evening Draft|Street bins|Street planters|After impact|Signals|Streetlights|Trees|Flowers|Palms)$/],
+ ['Shops','Shops',/^(Street entrances|Through the door|Independent shops|Display|Shops|Restaurant|Ceramic walls|Shop elevations|Wall fans|Corner signs|Diner roofs)/],
+ ['Homes','6 Breezy Pines exterior',/^(6 Breezy Pines|Patio house|Hill villa|Townhouse|Roof tiles|House doors|Apartment doors|Apartment windows)/],
+ ['Metro','Metro · Windward',/^(Metro|Elevated railway|Rails and sleepers|Street lifts|Platforms)/],
+ ['River','River · Red tender',/^(River|Bridges) ·/],
+ ['City','Gust Avenue · Day',/.*/]
+];
+const topic=name=>subjects.find(([,first,rule])=>rule.test(name))[0];
+const view=(id,suffix)=>'Views/'+id+'-'+suffix+'.jpg';
+function press(thing,yes){thing.setAttribute('aria-pressed',String(yes))}
+function reveal(n){
+ el('slider').value=n;el('stage').style.setProperty('--x',n+'%');
+ el('stem').hidden=n===100||n===0;el('left').hidden=n<16;el('right').hidden=n>84;
+ for(let b of el('toggle').children)press(b,n===+b.dataset.n||(+b.dataset.n===50&&n>0&&n<100));
+ el('open').href=el(n===100?'old':'new').src;
+}
+function show(i){
+ const group=groups[current][1]; which=(i+group.length)%group.length;
+ const [key,title]=group[which];
+ if(location.hash.slice(1)!==key) {
+  try { history.replaceState(null,'','#'+key) } catch (_) { /* Local viewers may restrict history. */ }
+ }
+ el('name').textContent=title;el('count').textContent=String(which+1).padStart(2,'0')+' / '+String(group.length).padStart(2,'0');
+ for(const suffix of ['new','old']){
+  const img=el(suffix);img.alt=title+(suffix==='new'?' after':' before');img.src=view(key,suffix);
+ }
+ Array.from(el('list').children).forEach((e,n)=>press(e,n===which));
+ reveal(+el('slider').value);
+}
+function category(i,selected){
+ current=i;
+ el('chapters').value=String(i);
+ const active=topic(groups[i][0]);
+ for(const btn of el('nav').children)press(btn,btn.textContent===active);
+ el('list').replaceChildren();
+ groups[i][1].forEach(([id,title],n)=>{
+  const btn=document.createElement('button'),pic=new Image(),text=document.createElement('span');
+  pic.alt='';pic.loading='lazy';pic.src=view(id,'new');text.textContent=title;btn.title=title;
+  btn.append(pic,text);btn.onclick=()=>show(n);el('list').append(btn);
+ });
+ const cars=active==='Cars';
+ show(selected ?? (cars?Math.min(which,groups[i][1].length-1):0));
+}
+for (const name of ['City','Streets','Cars','Shops','Homes','Metro','River']){
+ const choices=groups.map(([title],i)=>i).filter(i=>topic(groups[i][0])===name);
+ if(!choices.length)continue;
+ const menu=document.createElement('optgroup');
+ menu.label=name;
+ const first=subjects.find(([t])=>name===t)[1];
+ choices.sort((a,b)=>Number(groups[b][0]===first)-Number(groups[a][0]===first));
+ for(const i of choices)menu.append(new Option(groups[i][0],String(i)));
+ el('chapters').append(menu);
+ const btn=document.createElement('button');
+ btn.textContent=name;
+ btn.onclick=()=>category(choices[0],0);
+ el('nav').append(btn);
+}
+el('chapters').onchange=e=>category(+e.target.value);
+el('total').textContent=groups.reduce((n,[,items])=>n+items.length,0)+' comparisons';
+el('models').querySelector('summary').textContent=el('sources').childElementCount+' editable Blender scenes';
+el('slider').oninput=e=>reveal(+e.target.value);
+for(let b of el('toggle').children)b.onclick=()=>reveal(+b.dataset.n);
+el('prev').onclick=()=>show(which-1);el('next').onclick=()=>show(which+1);
+document.onkeydown=e=>{if(e.defaultPrevented||e.metaKey||e.altKey||e.ctrlKey||e.target.matches('input,select'))return;if(e.key==='ArrowLeft')show(which-1);if(e.key==='ArrowRight')show(which+1)};
+function goToScene(id){
+ for(let i=0;i<groups.length;i++){
+  const index=groups[i][1].findIndex(([key])=>key===id);
+  if(index>=0){category(i,index);return}
+ }
+ category(0,0);
+}
+window.addEventListener('hashchange',()=>goToScene(location.hash.slice(1)));
+goToScene(location.hash.slice(1));
+</script></html>

@@ -7,6 +7,11 @@ uniform sampler2D prints:source_color,filter_linear_mipmap_anisotropic,repeat_di
 uniform sampler2D twill:source_color,filter_linear_mipmap_anisotropic,repeat_enable;
 uniform sampler2D grain:source_color,filter_linear_mipmap_anisotropic,repeat_enable;
 uniform sampler2D grain_n:hint_normal,filter_linear_mipmap_anisotropic,repeat_enable;
+// Seamless linear Cycles bakes. Packed data changes the finish and
+// specular response together so pores do not reflect like the lacquer.
+uniform sampler2D walnut:filter_linear_mipmap_anisotropic,repeat_enable;
+uniform sampler2D terrazzo:filter_linear_mipmap_anisotropic,repeat_enable;
+uniform sampler2D boucle:filter_linear_mipmap_anisotropic,repeat_enable;
 uniform vec2 phase=vec2(.0);
 uniform vec2 extent=vec2(4.4,4.);
 uniform vec3 lining:source_color=vec3(.57,.64,.69);

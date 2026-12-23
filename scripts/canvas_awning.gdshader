@@ -1,4 +1,5 @@
 shader_type spatial;
+uniform sampler2D canvas_fibres:repeat_enable,filter_linear_mipmap_anisotropic;
 uniform vec4 dye : source_color;
 uniform bool wet = false;
 instance uniform bool windsock = false;
@@ -53,6 +54,8 @@ void fragment() {
 		stitch = (1.0 - smoothstep(0.002, 0.005, abs(seam_distance - 0.011))) * thread * close_detail;
 		fold += sin(p.y * 51.0 + p.x * 9.0) * 0.048;
 	}
+	vec3 canvas=texture(canvas_fibres,p*2.67).rgb;
+	weave+=close_detail*(.34*(canvas.r-.5)+.17*(canvas.g-.54)+.07*(canvas.b-.5));
 	ALBEDO = dye.rgb * (0.91 + weave + fold - hem * 0.10 + stitch * 0.23) * (1.0 - moisture * 0.26);
 	ROUGHNESS = mix(0.94, 0.64, moisture);
 }

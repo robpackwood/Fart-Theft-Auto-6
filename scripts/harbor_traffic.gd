@@ -60,7 +60,7 @@ func _clear()->void:
 	chart.set_shader_parameter("skiff",Vector4.ZERO)
 	chart.set_shader_parameter("ferry",Vector4.ZERO)
 
-func track(eye:Vector3,coast:float,time:float)->void:
+func track(eye:Vector3,coast:float,time:float,lane_delay:=Vector2.ZERO)->void:
 	if coast>565.:
 		if nearby:_clear()
 		return
@@ -70,18 +70,19 @@ func track(eye:Vector3,coast:float,time:float)->void:
 	shown=0
 	var index:=0
 	for k in 2:
+		var lane_time:=time+lane_delay[k]
 		var nearest:=255.*255.
 		var craft_pose:=Vector4.ZERO
 		var pigment:=Color.BLACK
 		for i in CRAFT[k]:
 			var ship:=vessels[index]
 			index+=1
-			var center:=position_at(k,i,time)
+			var center:=position_at(k,i,lane_time)
 			var gap:=eye.distance_squared_to(center)
 			if gap>527.*527.:
 				if ship.visible:ship.hide()
 				continue
-			var dir:=(position_at(k,i,time+.55)-position_at(k,i,time-.55)).normalized()
+			var dir:=(position_at(k,i,lane_time+.55)-position_at(k,i,lane_time-.55)).normalized()
 			ship.transform=Transform3D(Basis(dir,Vector3.UP,dir.cross(Vector3.UP)),center)
 			if not ship.visible:ship.show()
 			shown+=1

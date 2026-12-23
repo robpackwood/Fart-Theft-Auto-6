@@ -1,0 +1,128 @@
+extends SceneTree
+
+# Run with a real renderer. A headless dummy texture can have a plausible
+# size even when its array layers have been discarded by the packer.
+const PIECES:=preload("res://assets/interiors/fittings.res")
+const WINDOWS:=preload("res://assets/interiors/window_sets.res")
+const YARD:=preload("res://assets/interiors/yard.res")
+const FLOCK:=preload("res://assets/interiors/ducks.res")
+const DELI:=preload("res://assets/interiors/deli.res")
+const HERITAGE:=preload("res://assets/materials/heritage.res")
+const TILES:=[
+	"complexion_field","jersey","weathering","mineral","walnut","terrazzo","boucle",
+	"slate","glazing","lawn","macadam","fissures","concrete","enamel",
+	"spindrift","tideline","shoal","rumple","griddle","awning","pressed","clinker","catseye","down","vapor"]
+var failures:=0
+
+func check(ok:bool,what:String)->void:
+	if ok:return
+	failures+=1
+	push_error("FAIL "+what)
+
+func tile(label:String)->void:
+	var path:="res://assets/portraits/" if label=="complexion_field" else "res://assets/materials/"
+	var texture:=load(path+label+".res") as Texture2D
+	check(texture!=null,label+" texture exists")
+	if not texture:return
+	channels(label,texture.get_image())
+
+func channels(label:String,data:Image,sizes:=[1536,2048])->void:
+	check(data!=null and data.has_mipmaps() and data.get_width() in sizes
+		and data.get_width()==data.get_height(),label+" square mip chain")
+	if not data:return
+	var low:=Vector3.ONE
+	var high:=Vector3.ZERO
+	for y in range(12,data.get_height(),43):
+		for x in range(9,data.get_width(),39):
+			var c:=data.get_pixel(x,y)
+			var ink:=Vector3(c.r,c.g,c.b)
+			low=low.min(ink)
+			high=high.max(ink)
+	var span:=high-low
+	check(span[span.min_axis_index()]>.032,label+" contains detail in all three channels")
+
+func model(label:String,library:ArrayMesh=PIECES,max_role:=2)->void:
+	var slot:=library.surface_find_by_name(label)
+	check(slot>=0,label+" exists")
+	if slot<0:return
+	var data:=library.surface_get_arrays(slot)
+	var p:PackedVector3Array=data[Mesh.ARRAY_VERTEX]
+	var n:PackedVector3Array=data[Mesh.ARRAY_NORMAL]
+	var uv:PackedVector2Array=data[Mesh.ARRAY_TEX_UV]
+	var indices:PackedInt32Array=data[Mesh.ARRAY_INDEX]
+	var valid:=p.size()>100 and n.size()==p.size() and uv.size()==n.size()
+	for k in p.size():
+		valid=valid and p[k].is_finite() and n[k].is_finite() and absf(n[k].length()-1.)<.01
+		valid=valid and uv[k].x>=0. and uv[k].x<=45. and uv[k].y>=.0 and uv[k].y<=max_role
+	for k in indices:
+		valid=valid and k>=0 and k<p.size()
+	check(valid and indices.size()%3==0 and indices.size()>120,label+" valid indexed triangles, finish and palette")
+
+func light_cubes()->void:
+	const Lights:=preload("res://scripts/block_light.gd")
+	var day:Cubemap=Lights.MORNING
+	var night:Cubemap=Lights.NIGHT
+	check(day.get_layers()==6 and night.get_layers()==6 and day.has_mipmaps() and night.has_mipmaps(),"Twelve filtered street exposures")
+	for face in 6:
+		var a:=day.get_layer_data(face)
+		var b:=night.get_layer_data(face)
+		if not a or not b:
+			check(false,"Unreadable street exposure %d"%face)
+			continue
+		check(a.get_size()==Vector2i(512,512) and a.get_size()==b.get_size(),"Reflection map size %d"%face)
+		var contrast:=.0
+		var difference:=.0
+		for y in range(5,512,17):
+			for x in range(9,512,17):
+				var d:=a.get_pixel(x,y).get_luminance()-b.get_pixel(x,y).get_luminance()
+				contrast+=d
+				difference+=absf(d)
+		check(contrast>2. and difference>3.,"Separate light states on face %d"%face)
+
+func _initialize()->void:
+	if DisplayServer.get_name()=="headless":
+		print("The surface test needs a live renderer.")
+		quit(2)
+		return
+	light_cubes()
+	for label in TILES:tile(label)
+	for label in ["follicle","twill","touring","limestone","pinnae","tar"]:
+		var tile_map:=load("res://assets/detail/"+label+".res") as Texture2D
+		check(tile_map!=null,label+" detail texture exists")
+		if tile_map:channels(label,tile_map.get_image(),[1536 if label=="tar" else 1024])
+	check(HERITAGE.get_layers()==2 and HERITAGE.has_mipmaps(),"Metal and floor share one packed array")
+	channels("patina",HERITAGE.get_layer_data(0))
+	channels("linoleum",HERITAGE.get_layer_data(1))
+	for label in ["Mallard","Duckling","Font"]:model(label,FLOCK,7)
+	for label in ["Dill","Hero","Service"]:model(label,DELI,7)
+	for label in ["chair","palm","pillow","quilt"]:model(label)
+	check(WINDOWS.get_layers()==32 and WINDOWS.has_mipmaps(),"Sixteen two-plane display sets")
+	for i in WINDOWS.get_layers():
+		var view:=WINDOWS.get_layer_data(i)
+		if not view:
+			check(false,"Unreadable plane %d"%i)
+			continue
+		var solid:=0
+		var clear:=0
+		for x in range(8,view.get_width(),21):
+			for y in range(8,view.get_height(),23):
+				var a:=view.get_pixel(x,y).a
+				if a>.9:solid+=1
+				if a<.1:clear+=1
+		check(solid>0 and (i%2==0 or clear>0),"Window plane %d coverage"%i)
+	check(YARD.get_layers()==8 and YARD.has_mipmaps(),"Four pairs of garden views")
+	for i in 4:
+		var day:=YARD.get_layer_data(i)
+		var night:=YARD.get_layer_data(i+4)
+		if not day or not night:
+			check(false,"Unreadable yard view %d"%i)
+			continue
+		var contrast:=.0
+		for x in range(11,day.get_width(),51):
+			for y in range(27,day.get_height(),47):
+				contrast+=day.get_pixel(x,y).get_luminance()-night.get_pixel(x,y).get_luminance()
+		check(day.get_size()==Vector2i(1280,720) and contrast>1.,"Day and night exposures %d"%i)
+	if failures==0:
+		print("%d Cycles maps, 10 models, 32 display planes, eight garden views and 12 reflection faces"%(TILES.size()+8))
+		print("PASS surfaces")
+	quit(1 if failures else 0)

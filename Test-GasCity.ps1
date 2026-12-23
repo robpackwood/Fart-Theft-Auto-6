@@ -17,7 +17,7 @@ $previousAppData = $env:APPDATA
 $previousLocalAppData = $env:LOCALAPPDATA
 $options = @('--headless', '--audio-driver', 'Dummy', '--path', $PSScriptRoot)
 try {
-    $suites = @('story_log','phone','atlas','copies','races','single','finale','story', 'menu', 'drive', 'impacts', 'wrecks', 'street_objects', 'street_visibility', 'panic', 'dash', 'air', 'locals', 'audio', 'dial_drive', 'records', 'street', 'island', 'portraits', 'principals', 'wardrobe', 'locomotion', 'render_report', 'lighting', 'lighting_forward', 'weather', 'rush', 'harbor', 'tide', 'push', 'nitrous', 'garage', 'recycle', 'continuity', 'fleet', 'pursuit', 'dispatch', 'witness_call', 'foot_patrol', 'motor_pool', 'alibi', 'takeover', 'pranks', 'burritos', 'counters', 'walk_in', 'open_city', 'lifts', 'boarding', 'thresholds', 'shifts', 'bungalow', 'quick_bites', 'midway', 'riot', 'stunt', 'timetable', 'metro', 'pier', 'getaway', 'boxing', 'club', 'tax', 'booth', 'broad_phase', 'junctions', 'frame_history', 'coast_lanes', 'coast_drive', 'street_guide', 'traffic_flow', 'footwork', 'photo', 'directory', 'lunch', 'kitchen', 'lunch_drive', 'venues')
+    $suites = @('cast','heist_floor','swim_stroke','burglary','pest_control','critical_ass','draft_program','pond_flock','story_log','phone','atlas','copies','races','single','finale','story', 'menu', 'drive', 'impacts', 'wrecks', 'street_objects', 'street_visibility', 'panic', 'dash', 'air', 'locals', 'audio', 'dial_drive', 'records', 'street', 'island', 'portraits', 'detail', 'principals', 'wardrobe', 'locomotion', 'render_report', 'lighting', 'lighting_forward', 'weather', 'rush', 'harbor', 'tide', 'push', 'nitrous', 'garage', 'recycle', 'continuity', 'fleet', 'pursuit', 'dispatch', 'witness_call', 'foot_patrol', 'motor_pool', 'alibi', 'takeover', 'pranks', 'burritos', 'counters', 'walk_in', 'open_city', 'lifts', 'boarding', 'thresholds', 'shifts', 'bungalow', 'quick_bites', 'midway', 'riot', 'stunt', 'timetable', 'metro', 'pier', 'getaway', 'boxing', 'club', 'tax', 'booth', 'broad_phase', 'junctions', 'frame_history', 'coast_lanes', 'coast_drive', 'street_guide', 'traffic_flow', 'footwork', 'photo', 'directory', 'roadside', 'lunch', 'kitchen', 'lunch_drive', 'venues')
     $modes = @($CheckDevNotes, $CheckJunctions, $CheckGraphics, $DriveLaps, $SimulateLaps, $CheckPresentation) | Where-Object { $_ }
     if (@($modes).Count -gt 1) { throw 'Choose a single test mode per run.' }
     if ($Suite.Count) {
@@ -39,7 +39,7 @@ try {
     if ($DriveLaps -gt 0 -or $SimulateLaps -gt 0) { $suites = @('endurance') }
     if ($CheckJunctions) { $suites = @('junctions') }
     if ($CheckGraphics) {
-        $suites = @('title_render','street_render','skyline_render','motor_render','portrait_render','restaurant_render','patrol_render','harbor_render')
+        $suites = @('surfaces','title_render','street_render','skyline_render','motor_render','portrait_render','restaurant_render','patrol_render','harbor_render')
     }
     $failed = @()
     foreach ($suite in $suites) {

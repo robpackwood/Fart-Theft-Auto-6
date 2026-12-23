@@ -1,4 +1,5 @@
 shader_type spatial;
+#include "res://scripts/formed_concrete.gdshaderinc"
 uniform vec4 connectors[4];
 #include "res://scripts/palette.gdshaderinc"
 #include "res://scripts/river_channel.gdshaderinc"
@@ -9,6 +10,8 @@ uniform vec4 connectors[4];
 #include "res://scripts/surface_relief.gdshaderinc"
 #include "res://scripts/surface_grain.gdshaderinc"
 #include "res://scripts/road_fines.gdshaderinc"
+#include "res://scripts/road_grit.gdshaderinc"
+#include "res://scripts/pavement_finish.gdshaderinc"
 #include "res://scripts/ground_weather.gdshaderinc"
 #include "res://scripts/traffic_wear.gdshaderinc"
 #include "res://scripts/rain_puddles.gdshaderinc"
@@ -151,6 +154,12 @@ void fragment(){
 			avenue*=1.0-smoothstep(119.4,121.0,min(p.x,276.0-p.x));
 			turf*=1.0-smoothstep(119.4,121.0,min(p.x,276.0-p.x));
 		}
+		if(wharf && deck<=.0 && abs(p.y)>590.){
+			// The coastal verges become paved walks over the channel.
+			float crossing_mix=1.-smoothstep(16.03,16.37,abs(p.x-138.));
+			turf*=1.-crossing_mix;
+			sand_end=max(sand_end,crossing_mix);
+		}
 		bool riverside = p.x>=161.0 && p.x<=253.0 && p.y>=23.0 && p.y<=69.0;
 		vec2 pocket = vec2(0.0);
 		if (riverside) pocket = riverside_paving(p,axis,width,turf,avenue);
@@ -170,6 +179,12 @@ void fragment(){
 			float border = 1.0-smoothstep(4.52,5.01,line);
 			float edge_soil = smoothstep(6.02,7.3,line+drift.x*0.77);
 			vec3 walk = texture(paving,slab_uv).rgb*tint*(1.08-0.56*seams+0.10*drift.y);
+#if CURRENT_RENDERER != RENDERER_COMPATIBILITY
+			// Outer terrain shares a sampler budget with the coast, grass,
+			// live lamps and weather. Keep the base paving scan on OpenGL.
+			vec3 brush=broom_marks(p,dx,dy);
+			walk*=concrete_tone(brush,wetness);
+#endif
 			walk *= vec3(1.0,0.99,0.98)*(1.0-0.23*edge_soil);
 			walk *= 1.0+0.21*border-0.33*(1.0-smoothstep(0.006,0.029+width,abs(line-4.69)))*(1.0-smoothstep(14.0,39.0,dist));
 			ground = mix(ground,walk,sand_end);
@@ -215,7 +230,7 @@ void fragment(){
 			vec3(0.810,0.790,0.469),vec3(1.68,2.58,15.0),
 			paved > 0.0 ? 0.0026 : 0.0,road_scan);
 		scan = mix(scan,road_scan,paved);
-		vec3 asphalt=texture(road,road_uv).rgb;
+		vec3 asphalt=textureGrad(road,road_uv,dx*0.32,dy*0.32).rgb;
 		float noise=texture(road,p*0.08-drift*0.22).r;
 		float rubber = 0.0;
 		// Uneven resurfacing, abraded paint and polished wheel tracks
@@ -225,12 +240,19 @@ void fragment(){
 		vec3 gravel_bump = unrotate_grain(texture(paving_norm,gravel_uv).rgb);
 		float stone = gravel_bump.r-0.5;
 		float tar = texture(paving,gravel_uv).g;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+		// These two samples drive paint wear and tyre masks calibrated
+		// against the original photographs. Keep the road colour linear.
+		noise = sqrt(noise);
+		tar = sqrt(tar);
+#endif
 		float grit = (noise+tar-0.67) * 0.5;
 		float dust = smoothstep(3.48,4.52,across+grit*0.54);
 		float bleach = smoothstep(0.11,0.89,mineral_field(p*0.036)+0.42*drift.x+grit*0.41);
 		asphalt *= mix(vec3(0.73,0.89,1.08),vec3(1.18,1.17,1.13),bleach);
 		// The same lane masks follow the ring road with a closed length
 		// coordinate. The inland grid has 46 m blocks, plus two main axes.
+		vec3 wear_detail = vec3(0.);
 		float polish = 0.0;
 		float sealed = 0.0;
 		if (paved>0.0 && dist<186.0) {
@@ -252,6 +274,8 @@ void fragment(){
 			vec3 repair = patch_course(street_at,46.0,age,grit+3.4*stone,pixel);
 			straight *= 1.0-smoothstep(105.0,184.0,dist);
 			rubber = (wheels.x*0.71+wheels.y*0.36)*straight;
+			wear_detail = bitumen_wear(street_at,pixel,straight,wheels,repair,bleach);
+			rubber = clamp(rubber+.4*wear_detail.x,0.,1.15);
 			float chip = mineral_field(p*1.25);
 			float crack_at = abs(across-(2.92+0.64*age)+0.18*chip+0.14*stone+0.28*drift.x);
 			float fracture = (1.0-smoothstep(0.006,0.031,crack_at))*near_mask*step(0.48,age);
@@ -264,8 +288,22 @@ void fragment(){
 		asphalt += (asphalt-textureLod(road,road_uv,6.0).rgb*0.87)*wear*0.76;
 		asphalt += art_color(vec3(0.13,0.094,0.071))*dust;
 		vec4 fines=road_fines(p,max(length(dx),length(dy)),dust)*paved;
-		asphalt*=1.0+fines.z*(1.0-0.57*sealed);
+		vec3 bed=pavement_grain(p,dx,dy);
+		vec3 stress=pavement_stress(p,dx,dy);
+		vec2 wear_field=stress.xy*(1.-.83*sealed);
+		asphalt*=1.+.71*fines.z*(1.-.57*sealed)+.37*bed.r-.33*bed.g;
+		asphalt*=1.-.72*wear_field.x-.15*wear_field.y+.29*(stress.b-.5);
+		asphalt*=1.+.29*wear_detail.z-.28*wear_detail.x-.37*wear_detail.y;
+		vec2 road_slope=planar_slope(dx,dy,bed.b*.00106-bed.g*.00092-.0038*wear_field.x-.00171*wear_field.y-.0025*wear_detail.y+.0012*wear_detail.z);
+		fines.xy+=vec2(-road_slope.x,road_slope.y)*.41;
 		float worn = clamp(fines.w+(0.09+0.24*bleach+0.77*stone+grit*0.44+0.55*sealed)*wear,0.0,0.93);
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+		vec4 grit_detail=aggregate_grit(p,dx,dy)*paved*(1.-.66*sealed-.23*rubber);
+		asphalt*=1.+clamp(1.52*grit_detail.z-.18*grit_detail.w,-.58,.86);
+		worn=min(.97,worn+.62*grit_detail.w);
+		fines.xy+=.71*grit_detail.xy;
+#endif
+		worn=mix(worn,1.,clamp(.36*bed.g+.88*wear_field.x+.18*wear_field.y,.0,1.));
 		asphalt=mix(asphalt,art_color(vec3(0.98,0.72,0.25)),max(marks,continuous)*(0.85-worn*0.85));
 		asphalt=mix(asphalt,art_color(vec3(0.97,0.93,0.83)),max(edge,stripe*clear)*(0.78-worn*0.78));
 		// Paired amber reflectors outside the double lines, clear of turnouts.
@@ -280,9 +318,9 @@ void fragment(){
 			light+=art_color(vec3(1.0,0.51,0.048))*stud*(night ? 0.72 : 0.16);
 		}
 		reflectance = mix(0.5,wet ? 0.36 : 0.26,paved);
-		gloss = mix(gloss,mix(0.24,clamp(0.83-0.07*rubber+0.23*grit-polish,0.56,0.93),1.0-stud),paved);
+		gloss = mix(gloss,mix(0.24,clamp(0.83-0.07*rubber+0.23*grit+.14*bed.g-.1*bed.r-polish,0.56,0.93),1.0-stud),paved);
 		ground=mix(ground,asphalt,paved);
-		vec3 road_bump = texture(road_norm,road_uv).rgb;
+		vec3 road_bump = textureGrad(road_norm,road_uv,dx*0.32,dy*0.32).rgb;
 		road_bump.xy += fines.xy + (gravel_bump.xy-0.5)*(0.18+0.44*bleach+0.25*dust);
 		road_bump.xy = mix(road_bump.xy,vec2(0.5),0.22*rubber+0.51*sealed);
 		bump=mix(bump,road_bump,paved);

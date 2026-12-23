@@ -48,7 +48,10 @@ void fragment() {
 	float top = side_limits.y>0. ? side_limits.y-.101 : (sedan_rear_glass ? 1.316 : 1.425);
 	float bottom = side_limits.y>0. ? side_limits.x : .94;
 	float border = smoothstep(top-.118,top,height);
-	float tint_alpha = 0.354 + side*(0.083+0.13*body_finish.x) + 0.24 * border + 0.34 * sheen + 0.11 * wetness;
+	float tint_alpha = 0.418 + side*(0.085+0.105*body_finish.x) + 0.27 * border + 0.29 * sheen + 0.11 * wetness;
+	// The dashboard, pillars and roof shade the edges of the laminated pane.
+	float lower_seal=1.-smoothstep(bottom+.015,bottom+.098,height);
+	tint_alpha += lower_seal*.13 + .046*smoothstep(.24,.76,along);
 	tint_alpha += 0.16*smoothstep(0.4,0.71,along);
 	if (rear_defroster) {
 		float post = min(abs(pane.z - 0.32), abs(pane.z - 0.91));
@@ -144,6 +147,13 @@ void fragment() {
 	float haze = (0.18+0.74*seal)*smoothstep(0.34,0.73,0.57*stain+0.43*grime);
 	haze *= (1.0-swept)*mix(0.24,0.91,body_finish.z)*(1.0-0.68*wetness);
 	vec3 lamination = mix(vec3(0.89,1.025,1.068),vec3(0.89,1.098,0.964),body_finish.y);
+	float grazing=1.-clamp(abs(dot(NORMAL,VIEW)),.0,1.);
+	// Preserve the occupants through the front pane. At grazing angles
+	// the two laminated surfaces mask the cabin with a tinted reflection.
+	float grazing_film=grazing*grazing*grazing;
+	float clarity=(1.-edge_dark)*(1.-haze)*(1.-.4*wetness);
+	ALPHA*=mix(1.,.86+.14*grazing_film,clarity);
+	EMISSION*=mix(1.,.79+.26*grazing_film,clarity);
 	EMISSION *= lamination*(1.0-0.78*edge_dark-0.15*haze);
 	ALBEDO = mix(ALBEDO,art_color(vec3(0.044,0.065,0.079)),edge_dark);
 	ALBEDO += art_color(vec3(0.28,0.28,0.24))*haze;

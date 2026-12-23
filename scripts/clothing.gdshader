@@ -1,4 +1,5 @@
 shader_type spatial;
+#include "res://scripts/skin_field.gdshaderinc"
 #include "res://scripts/palette.gdshaderinc"
 
 #include "res://scripts/fibres.gdshaderinc"
@@ -30,6 +31,11 @@ uniform int wardrobe = 0;
 // Shared with Cut in citizen_tailor.gd. A uniform keeps the same
 // material and draw call for the fabric, trim and exposed forearms.
 uniform int pattern = 0;
+#ifdef GAS_CUT
+// citizen_rig.gd supplies a fixed cut on Metal. Unused branches then
+// disappear before the driver builds the fragment pipeline.
+#define pattern GAS_CUT
+#endif
 const int VARSITY=0;
 const int SPORT=1;
 const int FLANNEL=2;
@@ -41,11 +47,30 @@ const int BEACH=7;
 const int DUTY=8;
 const int FREIGHT=9;
 uniform float wetness = 0.0;
+#include "res://scripts/cotton.gdshaderinc"
+instance uniform vec4 hem_drag = vec4(0.);
 varying vec3 local_world;
 varying vec3 facing;
 
 void vertex() {
 	local_world = vec3(UV.x, UV2.x, UV.y);
+	// Keep the jacket opening, pocket welt, studs and lining together.
+	// Exclude trouser cloth, skin and duty belts from the free hem.
+	int piece=int(UV2.y+.5)-3;
+	bool panel=piece==18 || piece==5 || (piece>=12 && piece<=16);
+	if(panel && UV2.x<1.176 && abs(UV.x)<.26 && pattern!=DUTY){
+		float free_edge=1.-smoothstep(.776,1.176,UV2.x);
+		vec2 ray=normalize(UV+vec2(.00001));
+		vec2 stations=cloth_offset(ray);
+		float active_ring=1.-smoothstep(5.1,6.,length(MODELVIEW_MATRIX[3].xyz));
+		float lift=mix(max(-.004,dot(hem_drag.xz,ray)),
+			mix(stations.x,stations.y,smoothstep(.866,1.043,UV2.x)),active_ring);
+		float ripple=sin(63.*UV2.x+4.7*ray.x+ray.y);
+		vec2 sway=ray*(lift+hem_drag.y*.17*ripple)+vec2(-ray.y,ray.x)*hem_drag.w;
+		float height=.65*hem_drag.y+ray.x*hem_drag.w+.36*abs(lift);
+		VERTEX+=vec3(sway.y,height,-sway.x)*(.71*free_edge/length(MODEL_MATRIX[0].xyz));
+		NORMAL=normalize(NORMAL+vec3(.0,free_edge*(lift*4.+ripple*hem_drag.y*7.),.0));
+	}
 	if (UV2.y < 1.5) {
 		local_world = VERTEX;
 		if (hat_flight > 0.0 && hat_flight < 1.0) {
@@ -134,7 +159,13 @@ void fragment() {
 		bool arm_panel = detail == 6;
 		bool jacket_panel = detail == 18;
 		bool woven = detail==0 || jacket_panel || arm_panel;
+		// Changing outfits swaps the cut shader along with the mesh.
+		// Elide resort and duty embroidery on all other Metal pipelines.
+#ifdef GAS_CUT
+		bool beach_cut = pattern==BEACH;
+#else
 		bool beach_cut = seaside || pattern==BEACH;
+#endif
 		bool light_shirt = pattern==TEE || beach_cut;
 		float center = abs(local_world.x);
 		float width = max(length(dFdx(local_world)), length(dFdy(local_world)));
@@ -145,13 +176,15 @@ void fragment() {
 		float bunch = (1.0-smoothstep(0.012,arm_panel?0.118:0.156,distance_to_fold))*close_detail;
 		float cross_panel = arm_panel ? height-1.3 : local_world.x;
 		float along_panel = arm_panel ? center : height;
-		float phase = along_panel*88.0+sin(cross_panel*23.0+local_world.z*12.7+blink_phase*TAU)*2.61;
-		float rolls = sin(phase)*0.61+sin(phase*1.8+cross_panel*39.0)*0.19;
-		float crease_mask = 1.0-smoothstep(0.04,0.74,abs(cos(phase*0.61+cross_panel*8.1)));
-		float folds = (rolls-crease_mask*0.61)*bunch;
-		if(light_shirt || pattern==BLAZER || pattern==DUTY)folds*=.58;
-		float wrinkle = folds*0.125;
-		float compression = sin(cross_panel*74.0+sin(along_panel*16.0+local_world.z*9.4)*1.42);
+		// Change the cut along the bolt without changing the anchor during
+		// animation. The red channel carries both shoulders of each crease.
+		vec2 panel=vec2(cross_panel+.61*local_world.z,along_panel-.22*cross_panel);
+		panel.x+=.13*float(pattern)+blink_phase;
+		vec3 washed=texture(rumple,panel*vec2(1.97,2.56)).rgb;
+		float folds=(washed.r-.513)*bunch*3.39;
+		if(light_shirt || pattern==BLAZER || pattern==DUTY)folds*=.74;
+		float wrinkle=folds*.159+.1*(washed.b-.5)*close_detail;
+		float compression=(washed.b-.5)*1.18;
 		float needle = smoothstep(0.24,0.47,fract(height*131.0));
 		float knee = 1.0 - smoothstep(0.025, 0.16, abs(height - 0.43));
 		float seam_height = 0.0;
@@ -291,13 +324,13 @@ void fragment() {
 				vec2 q=vec2(local_world.x*(back_print?-1.:1.),at-height);
 				if(!full)q+=vec2(-.092,.071);
 				q.x+=.0016*folds;
-				q.y+=.0019*rolls+.0012*fabric.x;
+				q.y+=.0019*folds+.0012*fabric.x;
 				q=q/span+.5;
 				vec2 tile=vec2(float(transfer_id%4),float(transfer_id/4));
 				vec4 logo=texture(graphics,(tile+clamp(q,.017,.983))/vec2(4.,3.));
 				float mask=1.-smoothstep(.457,.49,max(abs(q.x-.5),abs(q.y-.5)));
 				mask*=smoothstep(.025,.073,abs(local_world.z));
-				float wear=clamp(.95+.16*fabric.y-.31*crease_mask*bunch,.46,1.);
+				float wear=clamp(.95+.16*fabric.y-.29*washed.g*bunch,.46,1.);
 				cloth=mix(cloth,logo.rgb,logo.a*mask*wear);
 			}
 		}
@@ -565,9 +598,9 @@ void fragment() {
 			if(office_badge)body=office_pass(local_world,body,front,close_detail,hardware);
 			if(stall>0)body=festival_livery(body,local_world,front,back,weave_detail);
 		}
-		if(air_uniform && !pants && !beach_cut)body=air_shirt(local_world,detail,body,fabric.x,close_detail,hardware);
+		if(pattern==DUTY && air_uniform && !pants && !beach_cut)body=air_shirt(local_world,detail,body,fabric.x,close_detail,hardware);
 		float skin = max(neck, hands);
-		float raised = seam_height+(folds*0.0027+compression*0.00068*top)*smoothstep(0.111,0.174,height);
+		float raised = seam_height+(folds*0.0027+compression*0.00037*top)*smoothstep(0.111,0.174,height);
 		float strength = woven || pants || detail==20 || detail==28 ? 1.0 : 0.0;
 		vec3 drape_normal = fabric_relief(VERTEX,NORMAL,raised);
 		NORMAL = normalize(mix(NORMAL,drape_normal,close_detail*strength*(1.0-skin)*0.85));
@@ -601,6 +634,9 @@ void fragment() {
 			skin_tone=exposed_skin(VERTEX,local_world,detail,blink_phase,skin_tone,NORMAL);
 		}
 		float response = clamp(.99+.47*fabric.x+wrinkle+texture_value*.61,.48,1.47);
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+		response=clamp(response*(1.+.28*fabric.x+.31*texture_value+.51*wrinkle),.38,1.63);
+#endif
 		if(hardware>.1 || detail==2 || detail==28 || (raincoat && !beach_cut))response=mix(response,1.,.5);
 		if (pattern==BLAZER || pattern==FLANNEL) {
 			response=mix(response,1.,.43*front*(1.-smoothstep(.0,.086,center)));
@@ -642,4 +678,7 @@ void fragment() {
 		EMISSION=ALBEDO*art_color(vec3(.324,.255,.224))*(.82+.31*highlight);
 		SPECULAR=.26;
 	}
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+	EMISSION=EMISSION*.49+street_bounce(ALBEDO,NORMAL,VIEW,mat3(VIEW_MATRIX),exposed?1.:0.,wetness);
+#endif
 }

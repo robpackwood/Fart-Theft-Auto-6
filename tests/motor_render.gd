@@ -81,6 +81,7 @@ func build() -> MeshInstance3D:
 	drum.bottom_radius = .33
 	var tire := ShaderMaterial.new()
 	tire.shader = preload("res://scripts/wheel_distance.gdshader")
+	tire.set_shader_parameter("wheel_faces",preload("res://assets/detail/street_wheels.res"))
 	drum.material = tire
 	var wheel := MeshInstance3D.new()
 	wheel.mesh = drum

@@ -119,8 +119,6 @@ func run()->void:
 	check(states.size()>=7 and changes-first>=6 and abrupt==0 and invalid==0,"Natural fronts and gradual grip without rain indoors")
 	check(c.rain_sheets.get_instance_id()==rain_sheet_id and c.rain_sheets.get_child_count()==4,"All conditions reuse the original particle sheets")
 	w.select(c,g.camera,w.BREEZE,false)
-	g.queue_free()
-	await process_frame
-	await process_frame
+	await preload("res://tests/audio_shutdown.gd").finish(self,g)
 	if not failures:print("PASS weather")
 	quit(1 if failures else 0)

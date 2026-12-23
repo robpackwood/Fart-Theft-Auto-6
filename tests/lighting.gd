@@ -15,6 +15,21 @@ func check(ok: bool, label: String) -> void:
 		failures += 1
 		push_error("FAIL " + label)
 
+func signs_follow_sky(city: Node3D) -> bool:
+	var art:RefCounted=city.boulevard
+	for finish:ShaderMaterial in [art._flight_finish, art._neon_finish, art._diner_finish, art.cabinet_finish, art.cooling, city.diner_trim.finish]:
+		if finish.get_shader_parameter("night")!=city.night or finish.get_shader_parameter("wet")!=city.wet:
+			return false
+	for finish:ShaderMaterial in [city.island.suburbs.paint,city.island.suburbs.joinery,city._frontage._attic.material]:
+		if finish.get_shader_parameter("wet")!=city.wet:return false
+	if city.independent_windows.cases.get_shader_parameter("wet")!=city.wet:return false
+	if city.shopfronts.entrances.material.get_shader_parameter("wet")!=city.wet:return false
+	for finish:ShaderMaterial in city.billboard_panels.values()+city.independent_windows.finishes.values():
+		if finish.get_shader_parameter("night")!=city.night or finish.get_shader_parameter("wet")!=city.wet:return false
+	for facade:ShaderMaterial in city._facade_materials.values():
+		if facade.shader==preload("res://scripts/stoneware.gdshader") and facade.get_shader_parameter("wet")!=city.wet:return false
+	return true
+
 func casters(node: Node) -> int:
 	var count := 0
 	if node is GeometryInstance3D and node.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
@@ -51,6 +66,21 @@ func test() -> void:
 	toggle.pressed = true
 	if forward:
 		check(game.get_meta("quality_name","") == "High" and root.msaa_3d == Viewport.MSAA_2X, "A new Forward+ profile starts with the High preset")
+		check(root.screen_space_aa==Viewport.SCREEN_SPACE_AA_FXAA and not root.use_taa,"Filter thin specular edges without temporal history")
+		check(root.anisotropic_filtering_level == Viewport.ANISOTROPY_16X and root.texture_mipmap_bias < 0.,
+			"Native High retains finer mip levels and filters oblique street surfaces")
+		var output: RefCounted = game.pacing
+		check(is_equal_approx(output.render_scale(Vector2i(3840,2160)),2./3.) and
+			is_equal_approx(output.render_scale(Vector2i(2560,1440)),1.) and
+			is_equal_approx(output.render_scale(Vector2i(1600,900)),1.),"Auto targets 1440p on a large output and preserves smaller windows")
+		var retina:Vector2i=output.fit_canvas(Vector2i(3024,1896),Vector2i(1280,720))
+		check(retina==Vector2i(3024,1701) and output.fit_canvas(Vector2i(3440,1440),Vector2i(1280,720))==Vector2i(2560,1440),
+			"Remove letterbox and pillarbox bars from the world pixel budget")
+		check(Vector2i((Vector2(retina)*output.render_scale(retina)).round())==Vector2i(2560,1440),
+			"A letterboxed Retina canvas reaches the full 1440p budget")
+		output.automatic = false
+		check(is_equal_approx(output.render_scale(Vector2i(3840,2160)),1.),"Fixed High is native at 4K")
+		output.automatic = true
 		toggle.meta_pressed = true
 		game._unhandled_input(toggle)
 		check(not game.city.forward_lighting.balanced, "Command-Q never toggles the quality preset")
@@ -58,6 +88,8 @@ func test() -> void:
 		game._unhandled_input(toggle)
 		var prefs := ConfigFile.new()
 		check(game.city.forward_lighting.balanced and root.msaa_3d == Viewport.MSAA_DISABLED and is_equal_approx(root.scaling_3d_scale,0.78), "Q switches the lighting and internal 3D resolution together")
+		check(root.anisotropic_filtering_level == Viewport.ANISOTROPY_4X and is_zero_approx(root.texture_mipmap_bias),
+			"Balanced restores the lighter filter and leaves mip selection to FSR")
 		check(prefs.load("user://graphics.cfg") == OK and prefs.get_value("graphics","balanced",false), "Quality is persisted outside campaign files")
 		game._unhandled_input(toggle)
 		check(not game.city.forward_lighting.balanced and is_equal_approx(root.scaling_3d_scale,1.0), "A second Q restores native 3D resolution")
@@ -87,6 +119,9 @@ func test() -> void:
 	check(clear != null and clear.get_width() == 4096,"A full-resolution HDR sky feeds the reflection environment")
 	var daylight: float = sun.light_energy
 	var high_distance := sun.directional_shadow_max_distance
+	var high_steps := sky.ssr_max_steps
+	if forward:
+		check(high_steps==52 and sky.ssr_depth_tolerance<.25,"High uses short screen rays with tighter object intersections")
 	var dry_haze := sky.fog_density
 	if forward:
 		check(sun.directional_shadow_mode == DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
@@ -94,6 +129,9 @@ func test() -> void:
 		check(sky.volumetric_fog_length <= high_distance and city.fill.light_volumetric_fog_energy == 0.0,
 			"The sun lights the near fog volume inside the shadow range")
 	city.toggle_rain(game.camera)
+	for paint:ShaderMaterial in game.metro.station_paints:
+		check(paint.get_shader_parameter("wet")==true,"Both lines have wet station materials")
+	check(game.metro.ironwork.get_shader_parameter("wet")==true,"Rain wets the elevated track and supports")
 	check(panoramas.get_shader_parameter("plate") != clear, "Storm panorama follows the weather")
 	check(city.wet and sky.fog_density > dry_haze and sun.light_energy < daylight, "Rain thickens haze and softens direct sun")
 	check(matches_reflections(city, forward), "Reflections and wet pavement agree on the full quality path")
@@ -101,13 +139,15 @@ func test() -> void:
 		var p: RefCounted = game.pacing
 		for i in 18:p.review(100.,115.)
 		p.apply(root,lights)
+		check(is_zero_approx(root.texture_mipmap_bias), "Auto scaling avoids a second mip adjustment during upscaling")
 		check(lights.lighter and not lights.balanced and matches_reflections(city,true)
-			and sky.ssil_enabled and sky.volumetric_fog_enabled and sky.ssr_max_steps==64
+			and sky.ssil_enabled and sky.volumetric_fog_enabled and sky.ssr_max_steps==36
 			and sun.directional_shadow_mode==DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 			and sky.volumetric_fog_length<=sun.directional_shadow_max_distance,
 			"Auto eases shadow and SSR cost while keeping live rain reflections and indirect light")
 		game._toggle_scaling()
-		check(not lights.lighter and sky.ssr_max_steps==112 and matches_reflections(city,true)
+		check(root.texture_mipmap_bias < 0., "Fixed High restores native texture detail")
+		check(not lights.lighter and sky.ssr_max_steps==high_steps and matches_reflections(city,true)
 			and is_equal_approx(root.scaling_3d_scale,1.) and is_equal_approx(sun.directional_shadow_max_distance,high_distance),
 			"Fixed High restores full shadows, reflections and resolution together")
 		game._toggle_scaling()
@@ -124,15 +164,25 @@ func test() -> void:
 			and sun.directional_shadow_max_distance < high_distance,
 			"Balanced shadows cover a shorter range in two cascades")
 	city.change_time()
+	check(signs_follow_sky(city), "Shop signs, rooftop sculptures and The Draft follow the storm at night")
 	check(city.night and not sky.volumetric_fog_enabled and matches_reflections(city, false),
 		"Changing to night preserves balanced effects")
 	lights.set_balanced(false)
 	check(matches_reflections(city, forward) and sky.volumetric_fog_enabled == forward
 		and is_equal_approx(sun.directional_shadow_max_distance, high_distance),
 		"Switching back to full recovers wet night settings")
+	if forward:
+		check(not sky.ssil_enabled and not sun.shadow_enabled and sky.ssr_max_steps==44,
+			"Overcast night keeps reflections and removes the occluded moon")
+
 	city.toggle_rain(game.camera)
+	if forward:check(sun.shadow_enabled and sky.ssil_enabled and sky.ssr_max_steps==high_steps,"Clear skies restore moon and bounce light")
+	for paint:ShaderMaterial in game.metro.station_paints:
+		check(paint.get_shader_parameter("wet")==false,"Both lines return to dry station materials")
+	check(game.metro.ironwork.get_shader_parameter("wet")==false,"The railway returns to its dry finish")
 	var moon := sun.rotation
 	city.toggle_golden_hour()
+	check(signs_follow_sky(city), "The Draft and the streets below return to dry sunset finishes")
 	check(city.golden_hour and not city.night and not city.wet and sun.rotation != moon
 		and matches_reflections(city, false), "Sunset moves the sun and restores dry materials")
 	# A temporary flash must not turn expensive effects back on or leave

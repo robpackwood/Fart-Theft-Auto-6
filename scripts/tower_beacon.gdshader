@@ -1,4 +1,5 @@
 shader_type spatial;
+#include "res://scripts/power_grid.gdshaderinc"
 
 uniform bool night = false;
 uniform vec4 accent:source_color=vec4(0.0);
@@ -20,5 +21,10 @@ void fragment() {
 		ALBEDO=accent.rgb*.38;
 		METALLIC=.28;
 		EMISSION=accent.rgb*(night?.94+hot*.64:.23);
+	}
+	if(gas_city_power.x>.5){
+		float current=city_supply(MODEL_MATRIX[3].xyz);
+		ALBEDO*=mix(.38,1.,current);
+		EMISSION*=mix(.034,1.51,current);
 	}
 }

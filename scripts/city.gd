@@ -1,5 +1,7 @@
 extends Node3D
 
+const Units := preload("res://scripts/units.gd")
+
 signal rain_changed
 signal time_changed(is_night: bool)
 
@@ -98,6 +100,7 @@ var terrace_airmail_ring: MeshInstance3D
 var terrace_airmail_brass: ShaderMaterial
 var fountain_audio: Array[AudioStreamPlayer3D] = []
 var fountain_sprays: Array[CPUParticles3D] = []
+var flock:=preload("res://scripts/pond_flock.gd").new()
 var pond_duck: Node3D
 var garden_flower_beds: Array[MultiMeshInstance3D] = []
 var garden_plant_labels: Dictionary[Vector3, String] = {}
@@ -136,11 +139,18 @@ var lost_found := preload("res://scripts/lost_found.gd").new()
 var transit := preload("res://scripts/transit_courier.gd").new()
 var museum := preload("res://scripts/museum.gd").new()
 var leaves := preload("res://scripts/leaf_sprays.gd").new()
-var branch_mesh := CylinderMesh.new()
 var bark := ShaderMaterial.new()
+const TREE_BOX := preload("res://assets/detail/tree_box.res")
+var tree_box := ShaderMaterial.new()
 var planter_soil := ShaderMaterial.new()
 var shop_glass: Array[ShaderMaterial] = []
 var neon_signs: Array[Label3D] = []
+const BILLBOARD := preload("res://assets/detail/billboards.res")
+const POSTER_BOLD := preload("res://assets/type/BarlowCondensed-ExtraBold.ttf")
+const POSTER_SLANT := preload("res://assets/type/BarlowCondensed-BlackItalic.ttf")
+const POSTER_COPY := preload("res://assets/type/Barlow-SemiBold.ttf")
+var _poster_faces: Dictionary = {}
+var independent_windows := preload("res://scripts/independent_windows.gd").new()
 var billboard_panels: Dictionary = {}
 var billboard_letters: Array[Label3D] = []
 var restaurant_signs: Array[Label3D] = []
@@ -161,6 +171,9 @@ var paint_materials: Dictionary = {}
 var roof_materials: Dictionary = {}
 var tower_tops: Dictionary = {}
 var plates:Dictionary[Vector2i,Dictionary]={}
+const STREETLIGHTS:=preload("res://assets/detail/streetlights.res")
+var streetlight_finish:=ShaderMaterial.new()
+var office_shell := preload("res://scripts/office_shell.gd").new()
 var tower_beacon := ShaderMaterial.new()
 var crown_lenses:Array[ShaderMaterial]=[]
 var tower_glass: Dictionary[Vector2i,ShaderMaterial] = {}
@@ -197,6 +210,7 @@ var facade_batches := FacadeBatches.new()
 var fittings := preload("res://scripts/street_fittings.gd").new()
 var _cube := BoxMesh.new()
 var park_paving := ShaderMaterial.new()
+const CURBS := preload("res://assets/detail/curbs.res")
 var sidewalk := ShaderMaterial.new()
 var facade_sidewalk: ShaderMaterial
 var sidewalk_tiles: Dictionary = {}
@@ -210,6 +224,7 @@ var wet := false
 var asphalt := ShaderMaterial.new()
 var lot_asphalt: ShaderMaterial
 var storm_grate := ShaderMaterial.new()
+var _foundry: Resource
 var utility_cover := ShaderMaterial.new()
 var rain_sheets: Node3D
 var rain_material := ShaderMaterial.new()
@@ -219,6 +234,7 @@ var _facade_materials: Dictionary = {}
 const DutchOven := preload("res://scripts/dutch_oven.gd")
 const Frontage := preload("res://scripts/frontage.gd")
 var _frontage := Frontage.new()
+var diner_trim := preload("res://scripts/diner_trim.gd").new()
 var lettering := preload("res://scripts/lettering.gd").new()
 
 func _process(_delta: float) -> void:
@@ -237,15 +253,11 @@ func _notification(what: int) -> void:
 func build() -> void:
 	newsprint.shader = preload("res://scripts/newsprint.gdshader")
 	tower_beacon.shader = preload("res://scripts/tower_beacon.gdshader")
-	branch_mesh.radial_segments = 9
-	branch_mesh.rings = 1
-	branch_mesh.top_radius = 0.30
-	branch_mesh.bottom_radius = 0.50
-	branch_mesh.height = 1.0
 	bark.shader = preload("res://scripts/tree_bark.gdshader")
 	bark.set_shader_parameter("grain", preload("res://assets/materials/bark_brown_02_diff.jpg"))
 	bark.set_shader_parameter("relief",preload("res://assets/materials/bark_brown_02_nor_gl.jpg"))
 	sidewalk.shader = preload("res://scripts/sidewalk.gdshader")
+	preload("res://scripts/surface_library.gd").pavers(sidewalk)
 	sidewalk.set_shader_parameter("pebble", preload("res://assets/asphalt_07_Diffuse.jpg"))
 	sidewalk.set_shader_parameter("concrete", preload("res://assets/materials/gravel_concrete_03_diff.jpg"))
 	sidewalk.set_shader_parameter("concrete_normal", preload("res://assets/materials/gravel_concrete_03_nor_gl.jpg"))
@@ -266,13 +278,17 @@ func build() -> void:
 	park_grass.set_shader_parameter("paving", preload("res://assets/materials/leafy_grass_diff.jpg"))
 	park_grass.set_shader_parameter("paving_normal",preload("res://assets/materials/leafy_grass_nor_gl.jpg"))
 	park_grass.set_shader_parameter("soil", preload("res://assets/materials/brown_mud_leaves_01_diff.jpg"))
-	for stock in 5:
+	for stock in 16:
 		var display := ShaderMaterial.new()
 		display.shader = preload("res://scripts/shop_window.gdshader")
-		display.set_shader_parameter("stock_layout", float(stock % 3) if stock<4 else 3.)
-		display.set_shader_parameter("open_at_night", stock >= 3)
+		preload("res://scripts/surface_library.gd").rooms(display)
+		preload("res://scripts/surface_library.gd").glass(display)
+		display.set_shader_parameter("stock_layout", float(stock))
+		display.set_shader_parameter("open_at_night", stock==11 or stock==12 or stock==15)
 		shop_glass.append(display)
 	_glass.shader = preload("res://scripts/window_glass.gdshader")
+	preload("res://scripts/surface_library.gd").rooms(_glass)
+	preload("res://scripts/surface_library.gd").glass(_glass)
 	_rng.seed = 604
 	add_child(park_notices)
 	add_child(drive_through)
@@ -286,19 +302,27 @@ func build() -> void:
 	add_child(signals)
 	signals.build(self)
 	boulevard.crossing_panels(signals)
+	streetlight_finish.shader=preload("res://scripts/streetlights.gdshader")
+	preload("res://scripts/surface_library.gd").metal(streetlight_finish)
 	lamp_plane.size = Vector2(6.4, 4.1)
 	prop_shadow_material.shader = preload("res://scripts/contact_shadow.gdshader")
 	lamp_pool_material.shader = preload("res://scripts/lamplight.gdshader")
 	leaves.build()
+	tree_box.shader = preload("res://scripts/tree_box.gdshader")
+	tree_box.set_shader_parameter("limestone", preload("res://assets/detail/limestone.res"))
+	preload("res://scripts/surface_library.gd").stone(tree_box)
+	preload("res://scripts/surface_library.gd").metal(tree_box)
 	planter_soil.shader = preload("res://scripts/planter_soil.gdshader")
 	planter_soil.set_shader_parameter("aggregate", preload("res://assets/materials/brown_mud_leaves_01_diff.jpg"))
 	planter_soil.set_shader_parameter("soil_bump", preload("res://assets/materials/brown_mud_leaves_01_nor_gl.jpg"))
+	tree_box.set_shader_parameter("wet", wet)
 	planter_soil.set_shader_parameter("wet", wet)
 	_build_lighting()
 	_build_junction_details()
 	_build_street_names()
 	var ground := block(self, Vector3(0, -0.13, 0), Vector3(239.4, 0.24, 239.4), ROAD)
 	asphalt.shader = _asphalt
+	preload("res://scripts/surface_library.gd").asphalt(asphalt)
 	asphalt.set_shader_parameter("storm_drain_offset", STORM_DRAIN_OFFSET)
 	asphalt.set_shader_parameter("street_photo", preload("res://assets/asphalt_07_Diffuse.jpg"))
 	asphalt.set_shader_parameter("street_normal", preload("res://assets/asphalt_07_nor_gl.jpg"))
@@ -314,6 +338,8 @@ func build() -> void:
 	for x in range(-HALF_CITY, HALF_CITY):
 		for z in range(-HALF_CITY, HALF_CITY):
 			_build_lot(x, z)
+	for tile:Vector2i in island.PALACES:
+		_build_lot(tile.x,tile.y)
 	facade_batches.finish(self)
 	_build_north_terrace()
 	island.trace_core()
@@ -529,6 +555,7 @@ func material(color: Color, glowing := false) -> Material:
 	if not _materials.has(key):
 		var surface := ShaderMaterial.new()
 		surface.shader = preload("res://scripts/street_material.gdshader")
+		preload("res://scripts/surface_library.gd").metal(surface)
 		surface.set_shader_parameter("tint", color)
 		surface.set_shader_parameter("grain_map", preload("res://assets/concrete_tile_facade_Diffuse.jpg"))
 		surface.set_shader_parameter("luminous", glowing)
@@ -593,6 +620,7 @@ func _build_lot(x: int, z: int) -> void:
 		return
 	var pavement := block(lot, Vector3(0, 0.065, 0), Vector3(14, 0.15, 14), CURB)
 	sidewalk_tiles[Vector2i(x, z)] = true
+	pavement.mesh = CURBS.get_meta("pavement")
 	pavement.material_override = sidewalk
 	pavement.set_meta("dynamic_material", true)
 	if Vector2i(x, z) == OVERLOOK_TILE:
@@ -639,7 +667,8 @@ func _build_lot(x: int, z: int) -> void:
 		_build_plaza(lot)
 		_batch_lot(lot)
 		return
-	var restaurant := (x + z) % 3 == 0
+	var satellite:=Vector2i(x,z) in island.PALACES
+	var restaurant := satellite or (x + z) % 3 == 0
 	pavement.material_override = facade_sidewalk
 	pavement.remove_meta("dynamic_material")
 	var downtown := x >= 2 and z <= 0
@@ -661,7 +690,7 @@ func _build_lot(x: int, z: int) -> void:
 	var finish := "stucco"
 	match plan:
 		Frontage.DINER:
-			finish = "tile"
+			finish = "stoneware"
 			wall = Color("eddfc5")
 		Frontage.OFFICE:
 			finish = "precast"
@@ -682,10 +711,12 @@ func _build_lot(x: int, z: int) -> void:
 		var design := _tower_style(tile)
 		wall = design[0]
 		finish = "factory" if design[5] == 1 else "precast"
-	var taco:=restaurant and posmod(x-z,2)==1
+	var taco:=restaurant and not satellite and posmod(x-z,2)==1
 	var trade:=(15 if taco else 14) if restaurant else 16 if kitchen else 10+posmod(x+5*z,4) if industrial else 6+posmod(x+5*z,4) if downtown else posmod(x+5*z,6)
 	var independent:bool=trade<14 and tile!=ANCHORS[trade]
 	var open_plan:bool=not independent and shopfronts.JOBS.has(trade)
+	var stock_id:int=shopfronts.STOCK[trade]
+	if independent:stock_id=4+posmod(hash(tile),4) if downtown else 8+posmod(hash(tile),2)
 	if taco:wall=Color("cf9d72")
 	var trim := Color("592781") if taco else Color("2c5381") if restaurant else Color("353c42")
 	var lift:=2.19 if open_plan else .0
@@ -708,6 +739,8 @@ func _build_lot(x: int, z: int) -> void:
 		block(lot,Vector3(0,1.235,-4.39),Vector3(8.56,2.19,.22),wall).material_override=building.material_override
 	_frontage.build(lot, plan, floor_count, height)
 	var number := (x + HALF_CITY + 1) * 100 + (z + HALF_CITY) * 8 + 11
+	# The downtown numbering grid would give the western branch a negative address.
+	if satellite:number=1101+2*island.PALACES.find(tile)
 	var address := _sign(lot, str(number), _frontage.address_position(plan), 32, CREAM)
 	address.font = boulevard.display_font()
 	address.pixel_size = 0.004
@@ -718,7 +751,7 @@ func _build_lot(x: int, z: int) -> void:
 		camera_roofs[tile] = top
 		street_shadows.box(lot.position + Vector3.UP * (top * 0.5), Vector3(8.95, top, 8.95))
 	street_shadows.box(lot.position + Vector3.UP * (height * 0.5), Vector3(9.44, height + 0.75, 9.44))
-	_roof(lot, height, trim, downtown and not restaurant and not tower, restaurant)
+	_roof(lot, height, trim, downtown and not restaurant and not tower, restaurant, tower, industrial and not restaurant)
 	if tower:
 		var levels := 3 + posmod(x + z, 4)
 		tower_tops[tile] = _stepped_tower(lot, tile, height, levels, building.material_override)
@@ -731,6 +764,7 @@ func _build_lot(x: int, z: int) -> void:
 		"style":2 if downtown else 0 if industrial else 1,
 		"pitch":1.55,"tower":tower,"shaft":height+.34
 	}
+	var side_walls: Array[Node3D] = []
 	for facing in 4:
 		var facade := Node3D.new()
 		facade.rotation.y = facing * PI / 2.0
@@ -748,8 +782,7 @@ func _build_lot(x: int, z: int) -> void:
 				block(facade, Vector3(bay, height_at, 4.51), Vector3(frame_width, 1.22, 0.08), TRIM, false)
 				var pane := block(facade, Vector3(bay, height_at, 4.57), Vector3(frame_width - 0.16, 1.075, 0.05), GLASS, false)
 				if display:
-					var laundry := not independent and not downtown and posmod(x + z * 5, 6) in [0, 2]
-					pane.material_override = shop_glass[4 if kitchen else 3 if restaurant else (2 if laundry else posmod(hash(tile), 2))]
+					pane.material_override=shop_glass[stock_id]
 				elif tower:
 					pane.material_override = tower_glass[tile]
 				block(facade, Vector3(bay, height_at, 4.61), Vector3(0.07, 1.03, 0.04), TRIM, false)
@@ -758,30 +791,21 @@ func _build_lot(x: int, z: int) -> void:
 				if row == 0:
 					obstacle(facade, sill, Vector2(1.9, 0.31))
 		if facing==0:continue
-		block(facade, Vector3(0, 0.98, 4.615), Vector3(1.27, 1.72, 0.13), TRIM)
+		side_walls.append(facade)
+		# Preserve the original sill and doorway clearance for each side display.
 		obstacle(facade, Vector3(0, 0.59, 4.64), Vector2(1.9, 0.31))
-		block(facade, Vector3(0, 1.24, 4.69), Vector3(1.05, 1.03, 0.07), GLASS)
-		if facing != 0:
-			block(facade, Vector3(0, 1.16, 4.74), Vector3(0.75, 0.063, 0.08), Color("97948a"))
 		obstacle(facade, Vector3(0, 0.98, 4.64), Vector2(1.27, 0.28))
-		block(facade, Vector3(0, 0.18, 4.83), Vector3(1.56, 0.13, 0.66), CURB)
-		block(facade, Vector3(0, 2.11, 4.77), Vector3(8.7, 0.16, 0.73), trim)
-		if restaurant:
-			var fascia := trim if taco else Color("213b70")
-			block(facade, Vector3(0, 2.54, 4.58), Vector3(3.80, 0.53, 0.13), fascia).material_override = _static_enamel(fascia)
-			var badge := Color("fff0c8")
-			block(facade, Vector3(-1.54, 2.52, 4.652), Vector3(0.31, 0.14, 0.018), badge, false)
-			for i in (0 if taco else 3):
-				block(facade, Vector3(-1.54 + (i - 1) * 0.117, 2.632, 4.652), Vector3(0.076, 0.09, 0.018), badge, false)
-			var diner := _sign(facade, "TACO BELL" if taco else "WHITE CASTLE", Vector3(0.20, 2.54, 4.664), 48, Color("fff0d6"))
+		if not restaurant:
+			block(facade, Vector3(0, 2.11, 4.77), Vector3(8.7, 0.16, 0.73), trim)
+		else:
+			var diner := _sign(facade, "TACO HUT" if taco else "SLIDER PALACE", Vector3(0.20, 2.54, 4.664), 48, Color("fff0d6"))
 			diner.font = boulevard.display_font()
 			diner.pixel_size = minf(0.0071, 2.88 / diner.font.get_string_size(diner.text, HORIZONTAL_ALIGNMENT_LEFT, -1, diner.font_size).x)
 			diner.outline_size = 1
 			lettering.mount(diner, 169.0)
 			restaurant_signs.append(diner)
-			if not taco:
-				for column in range(-4, 5):
-					block(facade, Vector3(column * 0.98, height + 0.55, 4.42), Vector3(0.57, 0.57, 0.7), wall)
+	var side_glass: Material = shop_glass[stock_id] if restaurant or not industrial else _glass
+	boulevard.display_windows(lot, side_walls, plan, taco, side_glass)
 	if restaurant:
 		var light := OmniLight3D.new()
 		light.position = Vector3(0, 2.21, 5.21)
@@ -791,7 +815,7 @@ func _build_lot(x: int, z: int) -> void:
 		light.visible = night
 		lot.add_child(light)
 		restaurant_lights.append(light)
-		var brand:="TACO BELL" if taco else "WHITE CASTLE"
+		var brand:="TACO HUT" if taco else "SLIDER PALACE"
 		shopfronts.put(self,lot,trade,brand)
 		var place:=lot.position + Vector3(0,0,6.1)
 		restaurants.append(place)
@@ -799,7 +823,7 @@ func _build_lot(x: int, z: int) -> void:
 		if not taco:
 			castle_stops.append(place)
 			_frontage.blade(lot, "diner", Color("213b70"))
-			if posmod(x - z, 4) == 0:
+			if not satellite and posmod(x - z, 4) == 0:
 				drive_through.build_bay(self, lot)
 			boulevard.architecture(lot, tile, height, wall, downtown, industrial, true, 0)
 	elif kitchen:
@@ -838,8 +862,10 @@ func _build_lot(x: int, z: int) -> void:
 			_shop_sign(lot, shops[shop_index], shop_index, downtown, industrial)
 		boulevard.architecture(lot, tile, height, wall, downtown, industrial, false, shop_index, historic)
 	_street_furniture(lot)
-	if (not industrial or restaurant) and not historic:
-		var pavilion := seaside.architecture(lot, height, wall, downtown, restaurant, posmod(x * 7 + z * 3, 4))
+	if restaurant:
+		diner_trim.mount(lot, facade_batches, taco)
+	elif not industrial and not historic:
+		var pavilion := seaside.architecture(lot, height, wall, downtown, posmod(x * 7 + z * 3, 4), stock_id)
 		if pavilion:
 			var center := Vector3(-0.72 if tile == Vector2i(-1, -1) else 0.0, height + 0.33 + 0.82 * pavilion, 0.94)
 			var footprint := Vector3(6.28, 1.64 * pavilion, 6.28)
@@ -852,7 +878,7 @@ func _build_lot(x: int, z: int) -> void:
 		lot.set_meta("city_lot", true)
 	if not restaurant and posmod(x - z * 2, 5) == 1:
 		_newsstand(lot, draft_reading_spots.size())
-	if posmod(x * 7 + z, 4) == 0:
+	if not satellite and posmod(x * 7 + z, 4) == 0:
 		_billboard(lot, billboard_letters.size() / 2)
 	_batch_lot(lot, true, true)
 
@@ -944,7 +970,7 @@ func update_terrace_wind(wind: Vector3, seconds: float) -> void:
 	pose_windsock(terrace_windsock, wind, seconds)
 	var speed := Vector2(wind.x, wind.z).length()
 	var sector := posmod(roundi(atan2(wind.x, -wind.z) / (PI * 0.25)), DIRECTIONS.size())
-	var reading := "CALM" if speed < 0.05 else "%s  ·  %.1f m/s" % [DIRECTIONS[sector], speed]
+	var reading := "CALM" if speed < 0.05 else "%s  ·  %.1f mph" % [DIRECTIONS[sector], Units.mph(speed)]
 	if terrace_wind_label.text != reading:
 		terrace_wind_label.text = reading
 
@@ -1271,7 +1297,15 @@ func _wall_finish(wall: Color, finish: String, grid:=Vector4.ZERO) -> ShaderMate
 	var key := [wall,finish,grid]
 	if not _facade_materials.has(key):
 		var masonry := ShaderMaterial.new()
+		if finish == "stoneware":
+			masonry.shader = preload("res://scripts/stoneware.gdshader")
+			masonry.set_shader_parameter("clay",preload("res://assets/detail/stoneware.res"))
+			masonry.set_shader_parameter("terra_cotta",wall==Color("cf9d72"))
+			preload("res://scripts/surface_library.gd").stone(masonry)
+			_facade_materials[key] = masonry
+			return masonry
 		masonry.shader = _masonry
+		preload("res://scripts/surface_library.gd").stone(masonry)
 		masonry.set_shader_parameter("bay_plan",grid)
 		if RELIEF.has(finish):
 			var maps: Array = RELIEF[finish]
@@ -1309,32 +1343,33 @@ func _sign(parent: Node3D, words: String, pos: Vector3, size: int, color: Color)
 func _street_furniture(lot: Node3D) -> void:
 	var lamp_base := Vector3(-6.12, 0.235, 6.15)
 	street_shadows.box(lot.to_global(lamp_base) + Vector3.UP * 1.5, Vector3(0.13, 3.1, 0.13))
-	var post_finish := _static_enamel(TRIM)
 	obstacle(lot, lamp_base, Vector2(0.32, 0.32))
 	register_camera_prop(lot, Vector3(-6.12, 1.75, 6.15), Vector3(0.19, 3.20, 0.19))
 	register_camera_prop(lot, Vector3(-6.12, 3.25, 6.58), Vector3(0.40, 0.20, 1.34))
 	obstacle(lot, Vector3(5.81, 0, 5.84), Vector2(1.37, 1.38))
-	block(lot, lamp_base, Vector3(0.32, 0.18, 0.32), TRIM).material_override = post_finish
-	block(lot, lamp_base + Vector3.UP * 0.20, Vector3(0.20, 0.28, 0.20), TRIM).material_override = post_finish
-	block(lot, Vector3(-6.12, 1.74, 6.15), Vector3(0.12, 3.2, 0.12), TRIM).material_override = post_finish
-	block(lot, Vector3(-6.12, 3.28, 6.56), Vector3(0.13, 0.13, 0.92), TRIM).material_override = post_finish
-	block(lot, Vector3(-6.12, 3.26, 6.99), Vector3(0.40, 0.17, 0.54), TRIM).material_override = post_finish
-	var metal := Color("777b77")
-	var fastener := material(metal)
-	for side: float in [-1.0, 1.0]:
-		block(lot, lamp_base + Vector3(side * 0.121, 0.095, -0.12), Vector3(0.034, 0.027, 0.032), metal, false).material_override = fastener
-		block(lot, Vector3(-6.12 + side * 0.175, 3.16, 6.99), Vector3(0.035, 0.052, 0.47), TRIM).material_override = post_finish
-	var lens := block(lot, Vector3(-6.12, 3.15, 6.99), Vector3(0.31, 0.055, 0.42), Color("b7ab91"), false)
+	# Keep the powered lens separate from the permanent metal casting.
+	var post:=MeshInstance3D.new()
+	post.mesh=STREETLIGHTS.get_meta("Downtown")
+	post.position=Vector3(lamp_base.x,0,lamp_base.z)
+	post.material_override=streetlight_finish
+	lot.add_child(post)
+	var lens:=MeshInstance3D.new()
+	lens.mesh=STREETLIGHTS.get_meta("Glass")
+	lens.position=post.position+Vector3(0.,3.15,.84)
+	lens.material_override=streetlight_finish
+	lens.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	lot.add_child(lens)
+	facade_batches.decal(post, FacadeBatches.Kind.FIXED)
 	facade_batches.decal(lens, FacadeBatches.Kind.LENS)
 	facade_batches.decal(_prop_shadow(lot, Vector3(-6.12, 0.161, 6.15), Vector2(0.52, 0.61)), FacadeBatches.Kind.SHADOW)
 	facade_batches.decal(_prop_shadow(lot, Vector3(5.81, 0.161, 5.84), Vector2(1.5, 1.5)), FacadeBatches.Kind.SHADOW)
 	var planter := Vector3(5.81, 0.28, 5.84)
-	var stone := Color("81776a")
-	var concrete := masonry_material(stone, true)
-	block(lot, planter - Vector3.UP * 0.03, Vector3(1.29, 0.24, 1.30), stone).material_override = concrete
-	for side: float in [-1.0, 1.0]:
-		block(lot, planter + Vector3(side * 0.59, 0.12, 0), Vector3(0.19, 0.11, 1.38), stone).material_override = concrete
-		block(lot, planter + Vector3(0, 0.12, side * 0.595), Vector3(0.99, 0.11, 0.19), stone).material_override = concrete
+	var surround := MeshInstance3D.new()
+	surround.mesh = TREE_BOX
+	surround.material_override = tree_box
+	surround.position = planter
+	lot.add_child(surround)
+	facade_batches.decal(surround, FacadeBatches.Kind.FIXED)
 	var soil := Color("494034")
 	block(lot, planter + Vector3.UP * 0.101, Vector3(1.0, 0.018, 1.01), soil, false).material_override = planter_soil
 	var tile := Vector2i(floori(lot.position.x / BLOCK), floori(lot.position.z / BLOCK))
@@ -1344,8 +1379,7 @@ func _street_furniture(lot: Node3D) -> void:
 	if palm:
 		boulevard.palm(lot, Vector3(5.81, 0.385, 5.84), 0.83 + 0.064 * posmod(tile.x * 3 + tile.y, 5))
 	else:
-		_tree_trunk(lot, Vector3(5.81, 0.385, 5.84), 0.81)
-		_canopy(lot, Vector3(5.81, 0.26, 5.84), 0.81)
+		_plant_tree(lot, Vector3(5.81, 0.385, 5.84), 0.81)
 	if posmod(roundi(lot.position.x / BLOCK) + roundi(lot.position.z / BLOCK) * 2, 4) == 0:
 		var light := OmniLight3D.new()
 		light.position = Vector3(-6.12, 3.06, 6.99)
@@ -1540,7 +1574,7 @@ func _batch_lot(lot: Node3D, cull_details := true, fixed_facade := false) -> voi
 	# Batch repeated facade pieces per lot, keeping separate bounds for frustum culling.
 	var pieces: Array[MeshInstance3D] = []
 	for child in lot.get_children():
-		if child is MeshInstance3D and child.mesh == _cube and not child.has_meta("dynamic_material"):
+		if child is MeshInstance3D and (child.mesh == _cube or child.material_override == facade_sidewalk) and not child.has_meta("dynamic_material"):
 			pieces.append(child)
 		elif child is Node3D and not child.has_meta("movable_prop"):
 			for item in child.get_children():
@@ -1564,7 +1598,7 @@ func _batch_lot(lot: Node3D, cull_details := true, fixed_facade := false) -> voi
 			continue
 		var batch := MultiMesh.new()
 		batch.transform_format = MultiMesh.TRANSFORM_3D
-		batch.mesh = _cube
+		batch.mesh = group[0].mesh
 		batch.instance_count = group.size()
 		var largest := Vector3.ZERO
 		for i in group.size():
@@ -1689,7 +1723,7 @@ func _build_plaza(lot: Node3D) -> void:
 	pool.set_instance_shader_parameter("night_glow", Vector3(light_rgb.r, light_rgb.g, light_rgb.b) * 0.30)
 	_add_fountain_lights(lot, fountain_tint)
 	_fountain_spray(lot, fountain_tint)
-	block(lot, Vector3(0, 0.89, 0), Vector3(0.44, 0.83, 0.44), stone).material_override = base.material_override
+	flock.column(lot)
 	var bowl_mesh := CylinderMesh.new()
 	bowl_mesh.bottom_radius = 0.24
 	bowl_mesh.top_radius = 0.47
@@ -1886,55 +1920,12 @@ func _build_pond_duck(lot: Node3D) -> void:
 	pond_duck = Node3D.new()
 	pond_duck.name = "PondDuck"
 	lot.add_child(pond_duck)
-	var feather := SphereMesh.new()
-	for shape: Vector4 in [Vector4(0, 0.026, 0.40, 0.20), Vector4(0.13, 0.15, 0.16, 0.17)]:
-		var piece := MeshInstance3D.new()
-		piece.mesh = feather
-		piece.position = Vector3(shape.x, shape.y, 0)
-		piece.scale = Vector3(shape.z, shape.w, shape.w * 0.89)
-		piece.material_override = _canvas(Color("b1ad91") if shape.x == 0.0 else Color("536b56"))
-		pond_duck.add_child(piece)
-	var neck := MeshInstance3D.new()
-	neck.mesh = feather
-	neck.position = Vector3(0.108, 0.094, 0)
-	neck.scale = Vector3(0.134, 0.042, 0.123)
-	neck.rotation.z = 0.25
-	neck.material_override = _canvas(Color("dfd6b8"))
-	pond_duck.add_child(neck)
-	var bill := MeshInstance3D.new()
-	bill.mesh = feather
-	bill.position = Vector3(0.213, 0.132, 0)
-	bill.scale = Vector3(0.116, 0.032, 0.078)
-	bill.material_override = _static_enamel(Color("c89b55"), 0.58, 0.05)
-	pond_duck.add_child(bill)
-	var wing_finish := _canvas(Color("857f70"))
-	var wing_patch := _canvas(Color("465487"))
-	for side: float in [-1.0, 1.0]:
-		var wing := MeshInstance3D.new()
-		wing.mesh = feather
-		wing.position = Vector3(-0.048, 0.054, side * 0.063)
-		wing.scale = Vector3(0.243, 0.099, 0.065)
-		wing.rotation.z = 0.13
-		wing.material_override = wing_finish
-		pond_duck.add_child(wing)
-		var patch := MeshInstance3D.new()
-		patch.mesh = feather
-		patch.position = Vector3(-0.085, 0.050, side * 0.092)
-		patch.scale = Vector3(0.115, 0.036, 0.018)
-		patch.rotation.z = 0.16
-		patch.material_override = wing_patch
-		pond_duck.add_child(patch)
-		var eye := MeshInstance3D.new()
-		eye.mesh = feather
-		eye.position = Vector3(0.158, 0.170, side * 0.063)
-		eye.scale = Vector3(0.021, 0.020, 0.018)
-		eye.material_override = _static_enamel(Color("262926"), 0.23, 0.0)
-		pond_duck.add_child(eye)
+	flock.build(self,pond_duck)
 	var permit_color := Color("a48c59")
-	var permit := block(pond_duck, Vector3(0.112, 0.094, 0.072), Vector3(0.075, 0.052, 0.011), permit_color)
+	var permit := block(pond_duck, Vector3(.132,.121,.108), Vector3(0.075, 0.052, 0.011), permit_color)
 	permit.name = "DuckPermit"
 	permit.material_override = _static_enamel(permit_color, 0.4, 0.52)
-	var permit_text := _sign(pond_duck, "DUCK\n01", Vector3(0.112, 0.094, 0.079), 20, Color("302821"))
+	var permit_text := _sign(pond_duck, "DUCK\n01", Vector3(.132,.121,.115), 20, Color("302821"))
 	permit_text.pixel_size = 0.00089
 	permit_text.outline_size = 0
 	pose_pond_duck(0.0)
@@ -2185,67 +2176,27 @@ func mark_plant_logged(at: Vector3, logged: bool) -> void:
 
 func _garden_flowers(lot: Node3D, at: Vector3, blooms: Color, species: int) -> void:
 	const STEM_COUNT := 18
-	var blossom := SphereMesh.new()
-	blossom.radial_segments = 8
-	blossom.rings = 4
-	var clusters := MultiMesh.new()
-	clusters.mesh = blossom
-	clusters.transform_format = MultiMesh.TRANSFORM_3D
-	clusters.use_colors = true
-	var petals: int = [6, 4, 4][species]
-	clusters.instance_count = STEM_COUNT * petals
-	var centers := MultiMesh.new()
-	centers.mesh = blossom
-	centers.transform_format = MultiMesh.TRANSFORM_3D
-	centers.instance_count = 0 if species == 1 else STEM_COUNT
-	var foliage := MultiMesh.new()
-	foliage.mesh = blossom
-	foliage.transform_format = MultiMesh.TRANSFORM_3D
-	foliage.instance_count = STEM_COUNT * 3
+	# A single instanced plant contains the entire flower, including its leaves
+	# and pollen. Each bed retains its original pivots and wind transform.
+	var plants := MultiMesh.new()
+	plants.mesh = seaside.wildflowers[species]
+	plants.transform_format = MultiMesh.TRANSFORM_3D
+	plants.use_custom_data = true
+	plants.instance_count = STEM_COUNT
 	for i in STEM_COUNT:
-		var height := 0.095 + 0.018 * float(i % 4)
-		if species == 1:
-			height += 0.055
-		var offset := Vector3(float(i % 3 - 1) * 0.115, height, (float(i) - 8.5) * 0.167)
-		for petal in petals:
-			var angle := TAU * float(petal) / petals + i * 0.41
-			var spread: float = [0.039, 0.009, 0.045][species]
-			var lift := petal * 0.039 if species == 1 else 0.0
-			var size: Vector3 = [Vector3(0.064, 0.044, 0.057), Vector3(0.061 - petal * 0.009, 0.055, 0.061 - petal * 0.009), Vector3(0.082, 0.025, 0.065)][species]
-			var pose := Transform3D(Basis(Vector3.UP, angle), offset + Vector3(cos(angle) * spread, lift, -sin(angle) * spread))
-			pose.basis = pose.basis.scaled_local(size)
-			var instance := i * petals + petal
-			clusters.set_instance_transform(instance, pose)
-			clusters.set_instance_color(instance, Color.WHITE.lerp(Color("b9a9a3"), float((i * 7 + petal) % 5) * 0.16))
-		if species != 1:
-			var crown := offset + Vector3.UP * (0.023 if species == 0 else 0.015)
-			centers.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(0.035, 0.023, 0.035)), crown))
-		var stem_height := height + (0.10 if species == 1 else 0.0)
-		var stem_base := Vector3(offset.x, -0.012, offset.z)
-		var stem_size := Vector3(0.018, stem_height + 0.012, 0.018)
-		foliage.set_instance_transform(i * 3, Transform3D(Basis.from_scale(stem_size), stem_base + Vector3.UP * stem_size.y * 0.5))
-		for leaf in 2:
-			var side := float(leaf * 2 - 1)
-			var tilt := Basis(Vector3.FORWARD, side * 0.86).scaled(Vector3(0.044, 0.084, 0.032))
-			var position := offset + Vector3(side * 0.032, -height * 0.44, 0)
-			foliage.set_instance_transform(i * 3 + leaf + 1, Transform3D(tilt, position))
+		var offset := Vector3(float(i % 3 - 1) * 0.115, 0., (float(i) - 8.5) * 0.167)
+		var scale_y := .86 + .089 * float(i % 4)
+		var size := .94 + .084 * sin(i * 3.71)
+		var basis := Basis(Vector3.UP, i * 2.4).scaled_local(Vector3(size, scale_y, size))
+		plants.set_instance_transform(i, Transform3D(basis, offset))
+		plants.set_instance_custom_data(i, Color(blooms, .18 + .065 * float(i % 4)))
 	var bed := MultiMeshInstance3D.new()
 	bed.name = "GardenFlowers_%d_%d" % [roundi(at.x * 100), roundi(at.z * 100)]
-	bed.multimesh = clusters
-	bed.material_override = material(blooms)
+	bed.multimesh = plants
+	bed.material_override = seaside._foliage
 	bed.position = at
 	lot.add_child(bed)
-	var pollen := MultiMeshInstance3D.new()
-	pollen.name = "FlowerCenters"
-	pollen.multimesh = centers
-	pollen.material_override = material(Color("ad7d3d").lerp(blooms.darkened(0.52), 0.45))
-	bed.add_child(pollen)
 	garden_flower_beds.append(bed)
-	var stems := MultiMeshInstance3D.new()
-	stems.name = "LeavesAndStems"
-	stems.multimesh = foliage
-	stems.material_override = material(Color("456141"))
-	bed.add_child(stems)
 
 func _garden_rail(lot: Node3D, at: Vector3) -> void:
 	var rail := Node3D.new()
@@ -2317,8 +2268,7 @@ func _fountain_stone() -> ShaderMaterial:
 
 func _tree(parent: Node3D, at: Vector3) -> void:
 	obstacle(parent, at, Vector2(0.25, 0.25))
-	_tree_trunk(parent, at, 1.05)
-	_canopy(parent, at, 1.05)
+	_plant_tree(parent, at, 1.05)
 
 const TREE_PROFILES := [
 	Vector3(1.0, 1.0, 1.0),
@@ -2329,73 +2279,27 @@ const TREE_PROFILES := [
 func _tree_profile(world_at: Vector3) -> int:
 	return posmod(roundi(world_at.x * 3.1) + roundi(world_at.z * 5.9), TREE_PROFILES.size())
 
-func _tree_trunk(parent: Node3D, at: Vector3, spread: float) -> void:
-	var world_at := parent.to_global(at)
-	var profile: Vector3 = TREE_PROFILES[_tree_profile(world_at)]
-	var stem := Vector3(0.05, 1.87 * profile.y, 0.03) * spread
-	var limbs:=MultiMesh.new()
-	limbs.transform_format=MultiMesh.TRANSFORM_3D
-	limbs.mesh=branch_mesh
-	limbs.instance_count=16
-	limbs.visible_instance_count=0
-	for j in 6:
-		var angle:=j*2.399+world_at.x
-		var root:=Vector3(cos(angle)*0.33,-0.035,sin(angle)*0.33)
-		_branch(limbs,at+Vector3.UP*(0.21+0.065*sin(j*3.6)),at+root,0.117*spread)
-	_branch(limbs, at, at + stem, 0.23 * spread)
-	register_camera_prop(parent, at + stem * 0.5, Vector3(0.28 * spread, stem.y, 0.28 * spread))
-	var phase := world_at.x * 0.59 + world_at.z * 0.79
-	for i in 3:
-		var angle := phase + i * TAU / 3.0
-		var fork := at + Vector3(0.03, 1.02 + i * 0.16, 0.02) * profile * spread
-		var tip := at + Vector3(cos(angle) * 0.68, 2.04 + i * 0.09, sin(angle) * 0.68) * profile * spread
-		var elbow:=fork.lerp(tip,0.59)-Vector3.UP*0.16
-		_branch(limbs, fork, elbow, 0.11 * spread)
-		_branch(limbs, elbow, tip, 0.073 * spread)
-		_branch(limbs,elbow,tip+Vector3(sin(angle)*0.42,0.22,-cos(angle)*0.42),0.051*spread)
-
-	var trunk:=MultiMeshInstance3D.new()
-	trunk.name="Bark"
-	trunk.multimesh=limbs
-	trunk.material_override=bark
-	trunk.visibility_range_end=275.
-	trunk.visibility_range_end_margin=20.
-	parent.add_child(trunk)
-
-func _branch(limbs:MultiMesh,start:Vector3,tip:Vector3,width:float)->void:
-	var basis:=Basis(Quaternion(Vector3.UP,start.direction_to(tip)))
-	var size:=Vector3(width,start.distance_to(tip),width)
-	var index:=limbs.visible_instance_count
-	limbs.set_instance_transform(index,Transform3D(basis*Basis.from_scale(size),(start+tip)*.5))
-	limbs.visible_instance_count=index+1
-
-# Shared sprays give an open, shadow-casting crown with a single draw per tree.
-func _canopy(parent: Node3D, at: Vector3, spread: float) -> void:
+# The paired Blender meshes use a common ground pivot, wind weights and yaw.
+func _plant_tree(parent: Node3D, at: Vector3, spread: float) -> void:
 	var world_at := parent.to_global(at)
 	var variant := _tree_profile(world_at)
 	var profile: Vector3 = TREE_PROFILES[variant]
+	var stem := Vector3(0.05, 1.87 * profile.y, 0.03) * spread
+	register_camera_prop(parent, at + stem * 0.5, Vector3(0.28 * spread, stem.y, 0.28 * spread))
 	street_shadows.box(world_at + Vector3.UP * profile.y * spread, Vector3(0.18, 2.0 * profile.y * spread, 0.18))
 	street_shadows.box(world_at + Vector3.UP * 2.08 * profile.y * spread, Vector3(1.82, 1.14, 1.78) * profile * spread)
 	var phase := world_at.x * 0.59 + world_at.z * 0.79
-	var spray := MultiMesh.new()
-	spray.transform_format = MultiMesh.TRANSFORM_3D
-	spray.mesh = leaves.crowns[variant]
-	spray.instance_count = 9
-	for i in spray.instance_count:
-		var angle := phase + float(i) * 2.39996
-		var radius := (0.61 if i < 6 else 0.28) + 0.139 * sin(i * 3.31 + phase)
-		var height := 1.88 + i * 0.127 + 0.126 * cos(angle * 2.4)
-		var center := at + Vector3(sin(angle) * radius, height, cos(angle) * radius) * profile * spread
-		var size := Vector3(1.28, 1.02, 1.31) * profile * spread * (1.0 - i * 0.024)
-		var basis := Basis(Vector3.UP, angle).rotated(Vector3.RIGHT,0.17*sin(phase+i)).scaled(size)
-		spray.set_instance_transform(i,Transform3D(basis,center))
-	var crown := MultiMeshInstance3D.new()
-	crown.name = "StreetTreeCrown"
-	crown.multimesh = spray
-	crown.material_override = leaves.finishes[variant]
-	crown.visibility_range_end=275.
-	crown.visibility_range_end_margin=20.
-	parent.add_child(crown)
+	var pose := Transform3D(Basis(Vector3.UP, phase).scaled(Vector3.ONE * spread), at)
+	for foliage in [false, true]:
+		var part := MeshInstance3D.new()
+		part.name = "StreetTreeCrown" if foliage else "Bark"
+		part.mesh = leaves.crowns[variant] if foliage else leaves.trunks[variant]
+		part.material_override = leaves.finishes[variant] if foliage else bark
+		part.transform = pose
+		part.visibility_range_end = 275.0
+		part.visibility_range_end_margin = 20.0
+		part.extra_cull_margin = 0.13
+		parent.add_child(part)
 
 func _bench(owner_lot: Node3D, location: Vector3, inscription := "") -> void:
 	var parent := Node3D.new()
@@ -2427,30 +2331,7 @@ func _bench(owner_lot: Node3D, location: Vector3, inscription := "") -> void:
 	register_camera_prop(parent, at + Vector3(0, 0.485, 0), Vector3(1.62, 0.09, 0.53),seat)
 	register_camera_prop(parent, at + Vector3(0, 0.739, -0.25), Vector3(1.62, 0.36, 0.09),seat)
 	seat.shadow = _prop_shadow(parent, at + Vector3.UP * 0.009, Vector2(1.85, 0.72))
-	var wood := Color("8a6348")
-	var iron := Color("454c49")
-	var finish := _static_enamel(iron, 0.36, 0.28)
-	var fastener := _static_enamel(Color("777971"), 0.35, 0.69)
-	for x: float in [-0.68, 0.68]:
-		block(parent, at + Vector3(x, 0.034, 0), Vector3(0.17, 0.068, 0.49), iron).material_override = finish
-		for z: float in [-0.19, 0.17]:
-			block(parent, at + Vector3(x, 0.23, z), Vector3(0.085, 0.46, 0.084), iron).material_override = finish
-		block(parent, at + Vector3(x, 0.71, -0.258), Vector3(0.082, 0.41, 0.079), iron).material_override = finish
-		block(parent, at + Vector3(x, 0.663, -0.028), Vector3(0.091, 0.062, 0.44), iron).material_override = finish
-		var arm := wood.lightened(0.12)
-		block(parent, at + Vector3(x, 0.71, -0.028), Vector3(0.115, 0.037, 0.46), arm).material_override = timber(arm)
-	for i in 4:
-		var slat := wood.lightened(i * 0.021)
-		block(parent, at + Vector3(0, 0.49, -0.21 + i * 0.14), Vector3(1.62, 0.075, 0.11), slat).material_override = timber(slat)
-		block(parent, at + Vector3(0, 0.60 + i * 0.095, -0.25), Vector3(1.62, 0.071, 0.075), slat).material_override = timber(slat)
-		for x: float in [-0.68, 0.68]:
-			block(parent, at + Vector3(x, 0.529, -0.21 + i * 0.14), Vector3(0.021, 0.007, 0.021), iron, false).material_override = fastener
-			block(parent, at + Vector3(x, 0.60 + i * 0.095, -0.209), Vector3(0.020, 0.020, 0.008), iron, false).material_override = fastener
-	var brass := Color("b49b64")
-	block(parent, at + Vector3(0, 0.792, -0.206), Vector3(0.40, 0.085, 0.012), brass, false).material_override = _static_enamel(brass, 0.0, 0.72)
-	var pin := brass.darkened(0.36)
-	for side: float in [-0.182, 0.182]:
-		block(parent, at + Vector3(side, 0.792, -0.198), Vector3(0.012, 0.012, 0.005), pin, false).material_override = _static_enamel(pin, 0.42, 0.53)
+	fittings.install(seat, fittings.CASTINGS.get_meta("Seat"), 154.0)
 	if inscription.is_empty():
 		var spot := parent.to_global(at)
 		inscription = INSCRIPTIONS[posmod(hash(Vector2i(roundi(spot.x * 10.0), roundi(spot.z * 10.0))), INSCRIPTIONS.size())]
@@ -2467,18 +2348,15 @@ func _bench(owner_lot: Node3D, location: Vector3, inscription := "") -> void:
 	reading_spot.y = 0.0
 	bench_plaques[reading_spot] = inscription
 	street_objects.link_prompt(seat,bench_plaques,reading_spot)
-	fittings.pack(parent, _cube, 154.0)
 
 func _detail_frontage(lot: Node3D, restaurant: bool, industrial: bool, downtown: bool) -> void:
 	if industrial and not restaurant:
-		block(lot, Vector3(0, 0.98, 4.55), Vector3(2.14, 1.71, 0.08), TRIM)
-		for i in 9:
-			block(lot, Vector3(0, 0.24 + i * 0.176, 4.606), Vector3(1.98, 0.134, 0.05), TRIM).material_override = _static_enamel(Color("76746d"))
-		var crate := Color("82624b")
+		# The entrance streams in front of this backing. The old shutter was
+		# wider than its frame. Keep the crates clear of the display sills.
+		independent_windows.fixture(lot, "RainStop", Vector3(0, 0, 4.50))
 		for x: float in [-3.2, 3.2]:
 			obstacle(lot, Vector3(x, 0, 5.11), Vector2(1.21, 0.86))
-			block(lot, Vector3(x, 0.52, 5.11), Vector3(1.21, 0.74, 0.86), crate).material_override = timber(crate)
-			block(lot, Vector3(x, 0.51, 5.55), Vector3(1.13, 0.10, 0.035), crate.lightened(0.17))
+			independent_windows.fixture(lot, "Shipment", Vector3(x, 0.15, 5.29))
 		return
 	_bench(lot, Vector3(3.1, 0.15, 5.97))
 	_build_litter_bin(lot)
@@ -2537,6 +2415,7 @@ func _enamel(tint: Color, paint_wear: float, metal: float, switchable: bool) -> 
 	if not street_enamels.has(key):
 		var enamel := ShaderMaterial.new()
 		enamel.shader = preload("res://scripts/street_enamel.gdshader") if switchable else preload("res://scripts/static_enamel.gdshader")
+		preload("res://scripts/surface_library.gd").metal(enamel)
 		enamel.set_shader_parameter("paint", tint)
 		enamel.set_shader_parameter("paint_wear", paint_wear)
 		enamel.set_shader_parameter("base_metallic", metal)
@@ -2553,48 +2432,18 @@ func _build_litter_bin(lot: Node3D) -> void:
 	var can := street_objects.register(bin,&"bin",&"metal",17.0,0.35,Vector3(0.52,1.00,0.55))
 	obstacle(bin, Vector3.ZERO, Vector2(0.52, 0.55),can)
 	register_camera_prop(bin, Vector3(0, 0.56, 0), Vector3(0.52, 0.86, 0.55),can)
-	var paint := Color("527573")
-	var trim := Color("718580")
-	var galvanized := _static_enamel(trim, 0.23, 0.64)
-	var interior := Color("242c2b")
 	can.shadow = _prop_shadow(lot, bin.position + Vector3.UP * 0.161, Vector2(0.69, 0.71))
 	street_shadows.box(lot.to_global(bin.position + Vector3.UP * 0.58), Vector3(0.61, 0.85, 0.65))
-	block(bin, Vector3(0, 0.21, 0), Vector3(0.46, 0.12, 0.45), TRIM).material_override = _static_enamel(TRIM, 0.52)
-	block(bin, Vector3(0, 0.494, 0), Vector3(0.43, 0.568, 0.46), paint).material_override = _static_enamel(paint)
-	# Four lid sections leave a recessed opening instead of a painted slot.
-	for side: float in [-1.0, 1.0]:
-		block(bin, Vector3(side * 0.214, 0.86, 0), Vector3(0.092, 0.075, 0.55), trim).material_override = galvanized
-	block(bin, Vector3(0, 0.86, -0.1375), Vector3(0.336, 0.075, 0.275), trim).material_override = galvanized
-	block(bin, Vector3(0, 0.86, 0.2125), Vector3(0.336, 0.075, 0.125), trim).material_override = galvanized
-	block(bin, Vector3(0, 0.786, 0.075), Vector3(0.43, 0.018, 0.30), interior).material_override = _static_enamel(interior, 0.15, 0.46)
-	var liner := _static_enamel(interior, 0.17, 0.42)
-	for side: float in [-1.0, 1.0]:
-		block(bin, Vector3(side * 0.187, 0.814, 0.075), Vector3(0.056, 0.054, 0.30), interior).material_override = liner
-	block(bin, Vector3(0, 0.814, -0.033), Vector3(0.336, 0.054, 0.066), interior).material_override = liner
-	block(bin, Vector3(0, 0.814, 0.188), Vector3(0.336, 0.054, 0.076), interior).material_override = liner
-	block(bin, Vector3(0, 0.93, -0.16), Vector3(0.45, 0.105, 0.16), paint).material_override = _static_enamel(paint)
-	for side: float in [-1.0, 1.0]:
-		block(bin, Vector3(side * 0.169, 0.913, 0.085), Vector3(0.018, 0.014, 0.15), trim, false).material_override = galvanized
-		block(bin, Vector3(0, 0.913, 0.085 + side * 0.071), Vector3(0.32, 0.014, 0.018), trim, false).material_override = galvanized
-	block(bin, Vector3(0, 0.34, 0.233), Vector3(0.14, 0.022, 0.016), trim).material_override = galvanized
-	for side: float in [-1.0, 1.0]:
-		for z: float in [-0.15, -0.075, 0.0, 0.075, 0.15]:
-			block(bin, Vector3(side * 0.216, 0.49, z), Vector3(0.02, 0.36, 0.021), paint, false).material_override = _static_enamel(paint)
-		block(bin, Vector3(side * 0.166, 0.823, -0.245), Vector3(0.081, 0.055, 0.044), trim).material_override = galvanized
-		for height: float in [0.29, 0.76]:
-			block(bin, Vector3(side * 0.176, height, 0.234), Vector3(0.025, 0.025, 0.011), trim, false).material_override = galvanized
+	fittings.install(can, fittings.BOXES.get_meta("Litter"), 132.0)
 	const DECALS := ["NO HOT\nGARBAGE", "NO LOOSE\nEXCUSES", "NO SOUP\nWITHOUT LID", "NO RETURNS\nASK THE WIND", "COMPOST YOUR\nBAD IDEAS", "NO BAGGED\nEVIDENCE", "EMPTY PROMISES\nGO IN RECYCLING", "NO DUMPING\nON THE CLOCK"]
 	var tile := Vector2i(floori(lot.position.x / BLOCK), floori(lot.position.z / BLOCK))
 	var decal := _sign(bin, DECALS[posmod(hash(tile), DECALS.size())], Vector3(0, 0.62, 0.241), 26, Color("e0e1cd"))
 	decal.name = "DisposalNotice"
-	block(bin, Vector3(0, 0.62, 0.235), Vector3(0.32, 0.144, 0.008), trim, false).material_override = _static_enamel(Color("334c49"), 0.34, 0.32)
 	var width := 1.0
 	for line in decal.text.split("\n"):
 		width = maxf(width, ThemeDB.fallback_font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, decal.font_size).x)
 	decal.pixel_size = minf(0.0016, 0.29 / width)
 	decal.outline_size = 2
-
-	fittings.pack(bin, _cube, 132.0)
 
 const DRAFT_STICKER_ISSUES := 16
 const DRAFT_EDITIONS := [
@@ -2636,27 +2485,8 @@ func _newsstand(lot: Node3D, edition: int, rack_offset := Vector3(-5.08, 0, 5.10
 	register_camera_prop(rack, Vector3(0, 0.6575, 0), Vector3(0.74, 1.015, 0.55),news)
 	news.shadow = _prop_shadow(lot, rack.position + Vector3.UP * 0.161, Vector2(0.88, 0.67))
 	street_shadows.box(lot.to_global(rack.position + Vector3.UP * 0.69), Vector3(0.76, 1.04, 0.55))
-	var paint := Color("a04739")
-	var enamel := _static_enamel(paint)
-	var trim_finish := _static_enamel(TRIM)
-	block(rack, Vector3(0, 0.22, 0), Vector3(0.74, 0.14, 0.53), TRIM).material_override = trim_finish
-	block(rack, Vector3(0, 0.70, 0), Vector3(0.68, 0.86, 0.47), paint).material_override = enamel
-	block(rack, Vector3(0, 1.13, 0), Vector3(0.73, 0.065, 0.53), paint).material_override = enamel
-	block(rack, Vector3(0, 0.84, 0.239), Vector3(0.57, 0.38, 0.028), TRIM).material_override = trim_finish
-	for side: float in [-1.0, 1.0]:
-		block(rack, Vector3(side * 0.315, 0.61, 0.236), Vector3(0.024, 0.75, 0.018), TRIM).material_override = trim_finish
-		block(rack, Vector3(side * 0.22, 0.63, 0.246), Vector3(0.048, 0.058, 0.018), TRIM).material_override = trim_finish
+	fittings.install(news, fittings.BOXES.get_meta("EveningDraft"), 138.0)
 	block(rack, Vector3(0, 0.84, 0.255), Vector3(0.51, 0.32, 0.014), Color("ded0ae")).material_override = newsprint
-	block(rack, Vector3(0.19, 0.58, 0.245), Vector3(0.11, 0.033, 0.040), Color("8b8980"))
-	var steel := Color("85847b")
-	var hinge_finish := _static_enamel(steel, 0.52, 0.63)
-	for height: float in [0.71, 0.97]:
-		block(rack, Vector3(-0.274, height, 0.262), Vector3(0.036, 0.064, 0.024), steel).material_override = hinge_finish
-		block(rack, Vector3(-0.286, height, 0.277), Vector3(0.009, 0.049, 0.010), TRIM, false).material_override = trim_finish
-	block(rack, Vector3(0.274, 0.82, 0.260), Vector3(0.027, 0.079, 0.022), steel).material_override = hinge_finish
-	block(rack, Vector3(0.136, 0.556, 0.255), Vector3(0.126, 0.069, 0.026), steel).material_override = hinge_finish
-	block(rack, Vector3(0.136, 0.562, 0.270), Vector3(0.052, 0.009, 0.007), TRIM, false).material_override = trim_finish
-	block(rack, Vector3(0.089, 0.543, 0.270), Vector3(0.017, 0.017, 0.010), paint, false).material_override = enamel
 	var masthead := _sign(rack, "THE EVENING DRAFT", Vector3(0, 0.94, 0.266), 22, Color("672a24"))
 	var headline := _sign(rack, DRAFT_EDITIONS[edition][0], Vector3(0, 0.82, 0.267), 22, Color("252727"))
 	for label in [masthead, headline]:
@@ -2682,13 +2512,11 @@ func _newsstand(lot: Node3D, edition: int, rack_offset := Vector3(-5.08, 0, 5.10
 		desk.outline_size = 0
 		for side in [-1.0, 1.0]:
 			block(rack, banner_at + Vector3(side * 0.17, 0, 0.005), Vector3(0.043, 0.005, 0.003), ink, false)
-	block(rack, Vector3(0, 0.43, 0.24), Vector3(0.51, 0.16, 0.024), TRIM).material_override = trim_finish
 	var sticker := _sign(rack, "25¢  •  NO FRESH AIR INSIDE", Vector3(0, 0.43, 0.255), 18, CREAM)
 	sticker.pixel_size = 0.0016
 	sticker.outline_size = 0
 	lettering.mount(sticker, 22.0)
 	var lamp_at := Vector3(0, 1.078, 0.233)
-	block(rack, lamp_at, Vector3(0.28, 0.040, 0.049), TRIM).material_override = trim_finish
 	var lens := block(rack, lamp_at + Vector3.DOWN * 0.022, Vector3(0.24, 0.008, 0.034), Color("b7ab91"), false)
 	lens.set_meta("dynamic_material", true)
 	lamp_lenses.append(lens)
@@ -2708,7 +2536,6 @@ func _newsstand(lot: Node3D, edition: int, rack_offset := Vector3(-5.08, 0, 5.10
 	draft_prompts[reading_spot] = prompt
 	news.label = prompt
 	street_objects.link_prompt(news,draft_reading_spots,reading_spot)
-	fittings.pack(rack, _cube, 138.0)
 	_batch_lot(rack)
 
 func update_draft_prompts(collected: Dictionary) -> void:
@@ -2735,6 +2562,7 @@ func _apply_time() -> void:
 	for lamp in freight_yard.loading_lights:
 		lamp.visible = night
 	tower_beacon.set_shader_parameter("night", night)
+	office_shell.surface.set_shader_parameter("night", night)
 	for edge in crown_lenses:edge.set_shader_parameter("night",night)
 	for windows: ShaderMaterial in tower_glass.values():
 		windows.set_shader_parameter("night", night)
@@ -2759,6 +2587,7 @@ func _apply_time() -> void:
 	_glass.set_shader_parameter("night", night)
 	asphalt.set_shader_parameter("night", night)
 	lot_asphalt.set_shader_parameter("night", night)
+	independent_windows.change_time(night)
 	for display in shop_glass:
 		display.set_shader_parameter("night", night)
 	for sign in neon_signs:
@@ -2767,7 +2596,9 @@ func _apply_time() -> void:
 		panel.set_shader_parameter("night", night)
 	for letters in billboard_letters:
 		letters.shaded = not night
+	streetlight_finish.set_shader_parameter("night",night)
 	for lens in lamp_lenses:
+		if lens.material_override==streetlight_finish:continue
 		lens.material_override = material(GOLD, true) if night else material(Color("b7ab91"))
 	for pool in lamp_pools:
 		pool.visible = night
@@ -2779,7 +2610,11 @@ func _apply_time() -> void:
 
 func _apply_sky_light(dusk: bool) -> void:
 	seaside.lighting(night, wet, dusk)
+	for finish: ShaderMaterial in [boulevard._flight_finish, boulevard._neon_finish, boulevard._diner_finish, boulevard.cabinet_finish, boulevard.cooling, diner_trim.finish]:
+		finish.set_shader_parameter("wet", wet)
+		finish.set_shader_parameter("night", night)
 	_frontage.lighting(night, wet)
+	office_shell.surface.set_shader_parameter("wet",wet)
 	for windows: ShaderMaterial in [_glass] + tower_glass.values():
 		windows.set_shader_parameter("sunset", dusk)
 		windows.set_shader_parameter("rain", wet)
@@ -3005,6 +2840,21 @@ func turn_car(car: Node3D, angle: float, vehicles: Array[Node3D], walkers: Array
 		car.rotation.y = heading
 
 
+# Each public works mesh shares one citywide draw and one pair of textures.
+# Keep the previous illustrated planes on the compatibility renderer.
+func _casting(key: String, finish: ShaderMaterial, plane: PlaneMesh) -> Mesh:
+	if not forward_lighting.active:
+		return plane
+	if not _foundry:
+		_foundry = load("res://assets/detail/foundry.res")
+	finish.shader = preload("res://scripts/foundry.gdshader")
+	finish.set_shader_parameter("casting", _foundry.get_meta(key + "_cast"))
+	finish.set_shader_parameter("relief", _foundry.get_meta(key + "_relief"))
+	finish.set_shader_parameter("crossing", key == "tactile")
+	finish.set_shader_parameter("inlet", key == "inlet")
+	finish.set_shader_parameter("wet", wet)
+	return _foundry.get_meta(key)
+
 func _build_junction_details() -> void:
 	const DRAIN_STENCILS := [
 		"NO BEANS", "RAIN ONLY", "NO SOUP", "NO LEFTOVERS",
@@ -3015,7 +2865,7 @@ func _build_junction_details() -> void:
 	var mesh := PlaneMesh.new()
 	mesh.size = Vector2(0.54, 0.71)
 	var grates := MultiMesh.new()
-	grates.mesh = mesh
+	grates.mesh = _casting("inlet", storm_grate, mesh)
 	grates.transform_format = MultiMesh.TRANSFORM_3D
 	grates.instance_count = (HALF_CITY * 2) ** 2
 	var index := 0
@@ -3066,7 +2916,7 @@ func _build_utility_covers() -> void:
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(0.86, 0.86)
 	var covers := MultiMesh.new()
-	covers.mesh = plane
+	covers.mesh = _casting("hatch", utility_cover, plane)
 	covers.transform_format = MultiMesh.TRANSFORM_3D
 	var positions: Array[Vector3] = []
 	for x in range(-HALF_CITY, HALF_CITY):
@@ -3166,50 +3016,55 @@ func _billboard(lot: Node3D, index: int) -> void:
 		["CROP DUSTING", "No plane? Eat beans.", "a23449"],
 		["TOOT CLASS AIR", "Now boarding from the rear.", "20709d"]
 	]
-	var ad: Array = ADS[posmod(index, ADS.size())]
+	const ACCENTS := ["ffb843","61edee","ffce39","ff72ac","55ecd1","ffc437","f7cd54",
+		"ffd543","ffb587","bef279","f9c365","ffba44","4ff2ed"]
+	var design := posmod(index, ADS.size())
+	var ad: Array = ADS[design]
 	var post := Vector3(-2.65, 0, 6.58)
 	street_shadows.box(lot.to_global(post + Vector3.UP * 0.88), Vector3(0.13, 1.76, 0.13))
 	street_shadows.box(lot.to_global(post + Vector3.UP * 1.88), Vector3(2.37, 0.81, 0.12))
-	var finish := _static_enamel(TRIM)
 	obstacle(lot, post, Vector2(0.30, 0.28))
-	block(lot, post + Vector3.UP * 0.168, Vector3(0.30, 0.052, 0.28), TRIM).material_override = finish
-	block(lot, post + Vector3.UP * 0.88, Vector3(0.13, 1.76, 0.13), TRIM).material_override = finish
-	block(lot, post + Vector3.UP * 1.88, Vector3(2.37, 0.81, 0.12), TRIM).material_override = finish
-	var fastener := Color("898277")
-	for side: float in [-1.0, 1.0]:
-		block(lot, post + Vector3(side * 0.108, 0.202, 0.095), Vector3(0.035, 0.016, 0.035), fastener)
-		block(lot, post + Vector3(side * 0.90, 1.88, -0.074), Vector3(0.075, 0.72, 0.045), TRIM).material_override = finish
-		for height: float in [1.54, 2.22]:
-			block(lot, post + Vector3(side * 1.04, height, 0.087), Vector3(0.03, 0.03, 0.015), fastener)
 	var panel := Color(ad[2])
 	if not billboard_panels.has(panel):
 		var print_material := ShaderMaterial.new()
 		print_material.shader = preload("res://scripts/billboard_print.gdshader")
 		print_material.set_shader_parameter("ink", panel)
+		print_material.set_shader_parameter("accent", Color(ACCENTS[design]))
+		print_material.set_shader_parameter("treatment", design % 3)
+		print_material.set_shader_parameter("studio", BILLBOARD.get_meta("print%02d" % design))
 		print_material.set_shader_parameter("night", night)
 		print_material.set_shader_parameter("wet", wet)
+		preload("res://scripts/surface_library.gd").metal(print_material)
 		billboard_panels[panel] = print_material
-	block(lot, post + Vector3(0, 1.88, 0.068), Vector3(2.28, 0.72, 0.028), panel).material_override = billboard_panels[panel]
-	for side: float in [-1.0, 1.0]:
-		var lamp := post + Vector3(side * 0.72, 2.30, 0.14)
-		block(lot, lamp, Vector3(0.22, 0.075, 0.26), TRIM).material_override = _static_enamel(TRIM)
-		var lens := block(lot, lamp + Vector3(0, -0.039, 0.06), Vector3(0.15, 0.015, 0.11), Color("b7ab91"), false)
-		lens.set_meta("dynamic_material", true)
-		lamp_lenses.append(lens)
-	var heading := _sign(lot, ad[0], post + Vector3(0, 2.01, 0.09), 23, CREAM)
-	heading.font = boulevard.display_font()
-	heading.pixel_size = minf(0.0093, 2.09 / heading.font.get_string_size(heading.text, HORIZONTAL_ALIGNMENT_LEFT, -1, heading.font_size).x)
-	heading.outline_size = 1
-	lettering.mount(heading, 100.0)
-	var slogan := _sign(lot, ad[1], post + Vector3(0, 1.77, 0.09), 11, Color("f6e2b5"))
-	slogan.outline_size = 0
-	lettering.mount(slogan, 82.0)
-	for letters in [heading, slogan]:
+	var cabinet := MeshInstance3D.new()
+	cabinet.name = "StreetAdvertising"
+	cabinet.mesh = BILLBOARD
+	cabinet.material_override = billboard_panels[panel]
+	cabinet.position = post
+	cabinet.visibility_range_end = 132.0
+	lot.add_child(cabinet)
+	# Keep both lines of type live, with the same position and reach on every
+	# display. Typeset in world units so long slogans clear the picture.
+	var heading := _sign(lot, ad[0], post + Vector3(0.342, 2.014, 0.086), 52, Color("fff8df"))
+	# The italic face has overlapping outlines on the radio frequency's 3.
+	var face := POSTER_SLANT if design in [2, 4, 5, 7, 11, 12] else POSTER_BOLD
+	if not _poster_faces.has(face):
+		var title := FontVariation.new()
+		title.base_font = face
+		title.set_spacing(TextServer.SPACING_GLYPH, 1)
+		_poster_faces[face] = title
+	heading.font = _poster_faces[face]
+	var slogan := _sign(lot, ad[1], post + Vector3(0.342, 1.721, 0.086), 40, Color("ffe7bb"))
+	slogan.font = POSTER_COPY
+	for letters: Label3D in [heading, slogan]:
+		var width := letters.font.get_string_size(letters.text, HORIZONTAL_ALIGNMENT_LEFT, -1, letters.font_size).x
+		var height := 0.245 if letters == heading else 0.125
+		letters.pixel_size = minf(height / letters.font_size, 1.438 / width)
+		letters.outline_size = 1 if letters == heading else 0
+		letters.outline_modulate = Color("231832")
 		letters.shaded = not night
+		lettering.mount(letters, 100.0 if letters == heading else 82.0)
 		billboard_letters.append(letters)
-
-
-
 
 
 func _add_fountain_overflow(bowl: Node3D, basin: MeshInstance3D, tint: Color) -> void:
@@ -3357,6 +3212,7 @@ func clear_vehicle_road_lights() -> void:
 func update_weather(camera: Camera3D, wind := Vector3.ZERO) -> void:
 	var draft := Vector2(wind.x, wind.z)
 	boulevard.wind(draft)
+	bark.set_shader_parameter("crown_wind", draft)
 	for valance: ShaderMaterial in awning_valances.values():
 		valance.set_shader_parameter("awning_wind", draft)
 	for canopy: ShaderMaterial in leaves.finishes:
@@ -3372,6 +3228,8 @@ func update_weather(camera: Camera3D, wind := Vector3.ZERO) -> void:
 
 func update_storm(delta: float) -> bool:
 	boulevard.advance_flight(delta)
+	island.river.walk.advance(delta)
+	boulevard.turn_fans(delta)
 	return weather.lightning(self,delta)
 
 func toggle_rain(camera: Camera3D) -> void:
@@ -3386,8 +3244,12 @@ func _rain_flag(camera:Camera3D,raining:bool)->void:
 	thunder_delay = 0.0
 	_apply_sky_light(golden_hour and not night)
 	skyline_buildings.set_shader_parameter("wet", wet)
+	boulevard._palm_finish.set_shader_parameter("wet",wet)
+	shopfronts.entrances.material.set_shader_parameter("wet",wet)
+	if shopfronts.exterior:shopfronts.exterior.set_shader_parameter("wet",wet)
 	rain_changed.emit()
 	sidewalk.set_shader_parameter("wet", wet)
+	parking_exam.concrete.set_shader_parameter("wet", wet)
 	facade_sidewalk.set_shader_parameter("wet", wet)
 	tactile_paving.set_shader_parameter("wet", wet)
 	for panel: ShaderMaterial in billboard_panels.values():
@@ -3396,10 +3258,13 @@ func _rain_flag(camera:Camera3D,raining:bool)->void:
 	_fountain_stone().set_shader_parameter("wet", wet)
 	_fountain_water.set_shader_parameter("wet", wet)
 	park_grass.set_shader_parameter("wet", wet)
+	bark.set_shader_parameter("wet", wet)
+	independent_windows.weather(wet)
 	for display in shop_glass:
 		display.set_shader_parameter("wet", wet)
 	for canopy in leaves.finishes:
 		canopy.set_shader_parameter("wet", wet)
+	tree_box.set_shader_parameter("wet", wet)
 	planter_soil.set_shader_parameter("wet", wet)
 	asphalt.set_shader_parameter("wetness", float(wet))
 	lot_asphalt.set_shader_parameter("wetness", float(wet))
@@ -3414,6 +3279,7 @@ func _rain_flag(camera:Camera3D,raining:bool)->void:
 		valance.set_shader_parameter("wet", wet)
 	for steel: ShaderMaterial in freight_yard.palette.values():
 		steel.set_shader_parameter("wet", wet)
+	streetlight_finish.set_shader_parameter("wet",wet)
 	fittings.weather(wet)
 	for enamel: ShaderMaterial in street_enamels.values():
 		enamel.set_shader_parameter("wet", wet)
@@ -3545,26 +3411,26 @@ func _prop_shadow(parent: Node3D, at: Vector3, size: Vector2) -> MeshInstance3D:
 	return patch
 
 
-func _roof(lot: Node3D, height: float, trim: Color, downtown: bool, restaurant: bool) -> void:
+func _roof(lot: Node3D, height: float, trim: Color, downtown: bool, restaurant: bool, stepped := false, industrial := false) -> void:
 	if not roof_materials.has(trim):
 		var surface := ShaderMaterial.new()
 		surface.shader = preload("res://scripts/roof_surface.gdshader")
 		surface.set_shader_parameter("color", trim)
-		surface.set_shader_parameter("grit", preload("res://assets/asphalt_07_Diffuse.jpg"))
+		preload("res://scripts/surface_library.gd").membrane(surface)
 		roof_materials[trim] = surface
 	block(lot, Vector3(0, height + 0.22, 0), Vector3(9.6, 0.27, 9.6), trim).material_override = roof_materials[trim]
 	if not restaurant:
 		for side: float in [-1.0, 1.0]:
 			block(lot, Vector3(side * 4.58, height + 0.51, 0), Vector3(0.25, 0.4, 9.35), trim)
 			block(lot, Vector3(0, height + 0.51, side * 4.58), Vector3(9.1, 0.4, 0.25), trim)
-	for x: float in [-1.72, 1.72]:
-		var housing := Color("757978")
-		block(lot, Vector3(x, height + 0.55, -1.32), Vector3(1.78, 0.43, 1.35), housing).material_override = _static_enamel(housing)
-		block(lot, Vector3(x, height + 0.78, -1.32), Vector3(1.71, 0.052, 1.27), TRIM, false)
-		for i in 6:
-			block(lot, Vector3(x - 0.64 + i * 0.255, height + 0.815, -1.32), Vector3(0.073, 0.023, 1.03), CURB, false)
-	block(lot, Vector3(-2.8, height + 0.69, 2.35), Vector3(0.39, 0.77, 0.4), Color("686e70"))
-	block(lot, Vector3(-2.8, height + 1.06, 2.35), Vector3(0.53, 0.09, 0.54), TRIM)
+	# A stepped tower occupies the middle of this roof. Its equipment is
+	# installed on the uppermost deck by office_shell.
+	if stepped:return
+	var deck := Vector3.UP * (height + 0.355)
+	if industrial:
+		office_shell.equipment(lot, "NorthLights", deck)
+		return
+	office_shell.equipment(lot, "Chillers", deck)
 	var tile := Vector2i(floori(lot.position.x / BLOCK), floori(lot.position.z / BLOCK))
 	if not restaurant and not downtown and posmod(tile.x * 3 + tile.y, 4) == 0:
 		_roof_water_tank(lot, Vector3(2.75, height + 0.355, 2.16), tile)
@@ -3581,64 +3447,17 @@ func _roof_water_tank(lot: Node3D, at: Vector3, tile: Vector2i) -> void:
 	lot.add_child(tank)
 	if tile == Vector2i(1, -3):
 		skyline_photo_target = tank.to_global(Vector3(0, 1.48, 0.74))
-	const COATINGS := [Color("697e79"), Color("867666"), Color("726985")]
-	var paint: Color = COATINGS[posmod(tile.x + 2 * tile.y, COATINGS.size())]
-	var steel := Color("484e51")
-	var finish := _static_enamel(steel, 0.52, 0.55)
-	var paint_finish := _static_enamel(paint)
-	for x: float in [-0.53, 0.53]:
-		for z: float in [-0.53, 0.53]:
-			block(tank, Vector3(x, 0.24, z), Vector3(0.106, 0.48, 0.106), steel).material_override = finish
-		block(tank, Vector3(x, 0.40, 0), Vector3(0.12, 0.13, 1.26), steel).material_override = finish
-	var barrel := CylinderMesh.new()
-	barrel.top_radius = 0.69
-	barrel.bottom_radius = 0.69
-	barrel.height = 1.03
-	barrel.radial_segments = 20
-	var body := MeshInstance3D.new()
-	body.mesh = barrel
-	body.position.y = 0.97
-	body.material_override = paint_finish
-	tank.add_child(body)
-	var hoops := CylinderMesh.new()
-	hoops.top_radius = 0.705
-	hoops.bottom_radius = 0.705
-	hoops.height = 0.043
-	hoops.radial_segments = 20
-	for height: float in [0.52, 0.77, 1.22, 1.43]:
-		var band := MeshInstance3D.new()
-		band.mesh = hoops
-		band.position.y = height
-		band.material_override = finish
-		tank.add_child(band)
-	var cap := CylinderMesh.new()
-	cap.top_radius = 0.31
-	cap.bottom_radius = 0.73
-	cap.height = 0.20
-	cap.radial_segments = 20
-	var roof := MeshInstance3D.new()
-	roof.mesh = cap
-	roof.position.y = 1.55
-	roof.material_override = finish
-	tank.add_child(roof)
+	office_shell.equipment(tank, "Tank", Vector3.ZERO)
 	register_camera_prop(tank, Vector3.UP * 1.02, Vector3(1.42, 1.23, 1.42))
 	var plate_at := Vector3(0, 1.02, 0.701)
-	block(tank, plate_at, Vector3(0.78, 0.23, 0.018), steel, false).material_override = finish
 	var warning := _sign(tank, "RAIN RESERVE\nDO NOT REFILL WITH SOUP", plate_at + Vector3.BACK * 0.012, 24, CREAM)
 	warning.pixel_size = 0.002
 	warning.outline_size = 0
 	warning.visibility_range_end = 28.0
 
 func _roof_exhaust(lot: Node3D, at: Vector3) -> void:
-	var tin := Color("718186")
-	block(lot, at + Vector3(0, 0.08, 0), Vector3(1.42, 0.16, 1.18), TRIM)
-	block(lot, at + Vector3(0, 0.44, 0), Vector3(1.20, 0.57, 0.96), tin).material_override = _static_enamel(tin)
-	var cap := block(lot, at + Vector3(0, 0.80, 0), Vector3(1.37, 0.15, 1.13), tin)
-	cap.material_override = _static_enamel(tin)
-	cap.rotation.x = -0.12
-	for row in 4:
-		block(lot, at + Vector3(0, 0.29 + row * 0.10, 0.49), Vector3(0.96, 0.044, 0.035), TRIM, false)
-	var plate := _sign(lot, "EXHAUST ONLY\nNO INTAKE OF OPINIONS", at + Vector3(0, 0.80, 0.57), 20, CREAM)
+	office_shell.equipment(lot, "Extractor", at)
+	var plate := _sign(lot, "EXHAUST ONLY\nNO INTAKE OF OPINIONS", at + Vector3(0, 0.80, 0.578), 20, CREAM)
 	plate.pixel_size = 0.003
 	plate.visibility_range_end = 22.0
 
@@ -3683,6 +3502,7 @@ func _canvas(dye: Color) -> ShaderMaterial:
 	if not awning_materials.has(dye):
 		var surface := ShaderMaterial.new()
 		surface.shader = preload("res://scripts/canvas_awning.gdshader")
+		preload("res://scripts/surface_library.gd").cloth(surface)
 		surface.set_shader_parameter("dye", dye)
 		surface.set_shader_parameter("wet", wet)
 		awning_materials[dye] = surface
@@ -3733,6 +3553,8 @@ func _paint_material(color: Color) -> ShaderMaterial:
 	if not paint_materials.has(color):
 		var paint := ShaderMaterial.new()
 		paint.shader = preload("res://scripts/road_paint.gdshader")
+		preload("res://scripts/surface_library.gd").asphalt(paint)
+		paint.set_shader_parameter("catseye",preload("res://assets/materials/catseye.res"))
 		paint.set_shader_parameter("tint", color)
 		paint.set_shader_parameter("substrate", preload("res://assets/asphalt_07_Diffuse.jpg"))
 		paint.set_shader_parameter("substrate_normal", preload("res://assets/asphalt_07_nor_gl.jpg"))
@@ -3751,7 +3573,7 @@ func build_crossing_details() -> void:
 	var pad := PlaneMesh.new()
 	pad.size = Vector2(0.87, 0.68)
 	var pads := MultiMesh.new()
-	pads.mesh = pad
+	pads.mesh = _casting("tactile", tactile_paving, pad)
 	pads.transform_format = MultiMesh.TRANSFORM_3D
 	var pad_transforms: Array[Transform3D] = []
 	for x in range(1 - HALF_CITY, HALF_CITY):
@@ -3800,7 +3622,6 @@ func _tower_style(tile: Vector2i) -> Array:
 func _stepped_tower(lot: Node3D, tile: Vector2i, base: float, levels: int, cladding: Material) -> float:
 	var design := _tower_style(tile)
 	var rim: Color = design[1]
-	var metal: Color = design[2]
 	var bays: int = design[4]
 	var crown: int = design[5]
 	var glass := _glass.duplicate() as ShaderMaterial
@@ -3811,7 +3632,7 @@ func _stepped_tower(lot: Node3D, tile: Vector2i, base: float, levels: int, cladd
 	var tone:Color=[Color("58e3d7"),Color("ffab52"),Color("ff6747"),Color("75c9ff"),Color("72ffbd"),Color("ff9167")][maxi(0,TOWER_STYLES.keys().find(tile))]
 	lighting.set_shader_parameter("accent",tone)
 	crown_lenses.append(lighting)
-	for finish in [lighting,glass,material(rim), material(metal)]:
+	for finish in [lighting,glass]:
 		tower_trim[finish] = true
 	var height := float(levels) * 1.34
 	var shaft := block(lot, Vector3(0, base + 0.34 + height * 0.5, 0), Vector3(6.15, height, 6.15), TRIM)
@@ -3835,39 +3656,15 @@ func _stepped_tower(lot: Node3D, tile: Vector2i, base: float, levels: int, cladd
 			for x in [-2.43,2.43]:
 				block(facade,Vector3(x,parapet+.78,1.91),Vector3(.071,.31,.071),rim,false).material_override=lighting
 		if crown == 0:
-			# Fluted perimeter piers project just above the parapet.
-			for column in bays+1:
-				var x := pitch*(column-bays*0.5)
-				block(facade,Vector3(x,base+height*0.5+0.57,3.12),Vector3(.12,height+.45,.18),rim,false)
-				if column in [0,bays]:
-					block(facade,Vector3(x,base+height*.5+.57,3.223),Vector3(.052,height+.41,.031),rim,false).material_override=lighting
+			for x in [-2.88,2.88]:
+				block(facade,Vector3(x,base+height*.5+.57,3.223),Vector3(.052,height+.41,.031),rim,false).material_override=lighting
 		for floor_index in levels:
 			var y := base + 1.01 + floor_index * 1.34
-			if crown == 2:
-				block(facade, Vector3(0,y-.59,3.12),Vector3(6.13,.092,.35),rim,false)
 			for index in bays:
 				var bay := pitch*(index+0.5-bays*0.5)
-				block(facade,Vector3(bay,y,3.086),Vector3(pane_width+.11,pane_height+.12,.08),rim,false)
 				block(facade,Vector3(bay,y,3.138),Vector3(pane_width,pane_height,.036),GLASS,false).material_override = glass
-				var bar := Vector3(pane_width,.044,.026) if crown==0 else Vector3(.051,pane_height,.026)
-				block(facade,Vector3(bay,y+(.24 if crown==0 else .0),3.168),bar,metal,false)
 	var cap := base + height + 0.4
-	block(lot, Vector3(0, cap, 0), Vector3(6.48, 0.21, 6.48), rim, false)
-	if crown == 1:
-		for step in 3:
-			var span := 4.7-step*1.15
-			block(lot,Vector3(0,cap+.21+step*.21,0),Vector3(span,.213,span),metal if step!=1 else rim,false)
-	elif crown == 2:
-		block(lot,Vector3(0,cap+.35,0),Vector3(3.15,.62,3.15),metal,false)
-		block(lot,Vector3(0,cap+.69,0),Vector3(5.27,.12,4.0),rim,false)
-	else:
-		block(lot,Vector3(0,cap+.35,0),Vector3(3.1,.62,3.1),metal,false)
-	block(lot, Vector3(0, cap + 0.94, 0), Vector3(0.12, 1.31, 0.12), rim)
-	for side: float in [-1.0, 1.0]:
-		var brace := block(lot, Vector3(side * 0.20, cap + 0.64, 0), Vector3(0.065, 0.73, 0.065), rim)
-		brace.rotation.z = side * 0.57
-	var lens := block(lot, Vector3(0, cap + 1.62, 0), Vector3(0.22, 0.15, 0.22), Color("c97363"), false)
-	lens.material_override = tower_beacon
+	office_shell.mount(lot,tile,base,levels,bays,tower_beacon)
 	return cap + 1.75
 
 
@@ -3879,8 +3676,6 @@ func _build_street_names() -> void:
 			_build_street_sign(Vector2i(x, z))
 
 func _build_street_sign(junction: Vector2i) -> void:
-	var enamel := Color("326765")
-	var silver := Color("93978c")
 	var post := Node3D.new()
 	post.position = Vector3(junction.x * BLOCK - 4.47, 0, junction.y * BLOCK + 4.42)
 	if not signals.junctions.has(junction):
@@ -3892,9 +3687,6 @@ func _build_street_sign(junction: Vector2i) -> void:
 	street_signs.append(post)
 	var sign_body := street_objects.register(post,&"sign",&"metal",30.0,3.75,Vector3(0.18,2.50,0.18))
 	obstacle(post, Vector3.ZERO, Vector2(0.18, 0.18),sign_body)
-	var galvanized := _static_enamel(silver, 0.45, 0.64)
-	block(post, Vector3(0, 1.12, 0), Vector3(0.096, 2.24, 0.096), silver).material_override = galvanized
-	block(post, Vector3(0, 0.12, 0), Vector3(0.17, 0.24, 0.17), silver).material_override = galvanized
 	var words := [STREETS[junction.y + HALF_CITY - 1], AVENUES[junction.x + HALF_CITY - 1]]
 	for axis in 2:
 		var plate := Node3D.new()
@@ -3902,9 +3694,6 @@ func _build_street_sign(junction: Vector2i) -> void:
 		plate.position.y = 2.15 + axis * 0.26
 		plate.scale.x = 0.82
 		post.add_child(plate)
-		var blade := block(plate, Vector3.ZERO, Vector3(1.66, 0.22, 0.104), enamel)
-		blade.material_override = _static_enamel(enamel)
-		blade.set_meta("street_blade", true)
 		register_camera_prop(plate, Vector3.ZERO, Vector3(1.66, 0.22, 0.066),sign_body)
 		for face in [-1, 1]:
 			var text := _sign(plate, words[axis], Vector3(0, 0, face * 0.061), 19, CREAM)
@@ -3923,7 +3712,7 @@ func _build_street_sign(junction: Vector2i) -> void:
 	}
 	var tint: Color = district_tints[district]
 	var plaque := Vector3(0, 1.946, 0)
-	block(post, plaque, Vector3(1.31, 0.166, 0.105), tint).material_override = _static_enamel(tint)
+	fittings.install(sign_body, fittings.CASTINGS.get_meta("Names"), 224.0, tint)
 	for face: float in [-1.0, 1.0]:
 		var label := _sign(post, district.to_upper(), plaque + Vector3.BACK * face * 0.064, 26, CREAM)
 		label.name = "DistrictPlaque" if face > 0.0 else "DistrictPlaqueBack"
@@ -3931,7 +3720,6 @@ func _build_street_sign(junction: Vector2i) -> void:
 		label.pixel_size = 0.0033
 		label.outline_size = 0
 		lettering.mount(label, 88.0)
-	fittings.pack(post, _cube, 224.0)
 
 func district_name(at: Vector3) -> String:
 	if maxf(absf(at.x),absf(at.z)) > LIMIT:
@@ -3961,7 +3749,7 @@ func intersection_name(at: Vector3) -> String:
 	if maxf(absf(at.x),absf(at.z))>LIMIT:
 		var height:=island.Relief.altitude(p)
 		if height>35.0:return "Port Puff Summit"
-		if height>=1.0:return "Hill road  ·  %d m" % roundi(height)
+		if height>=1.0:return "Hill road  ·  "+Units.distance(height)
 		if absf(island.inland(p)-39.)<7.5:return "Coastal Highway"
 	var junction := Vector2i(roundi(at.x / BLOCK), roundi(at.z / BLOCK))
 	if absi(junction.x) >= HALF_CITY or absi(junction.y) >= HALF_CITY:
@@ -3986,6 +3774,21 @@ func foot_surface(at: Vector3) -> int:
 	if wet and maxf(absf(local.x), absf(local.y)) > BLOCK * 0.5 - 4.45:
 		return 2
 	return 0
+
+# Top surfaces of the road and the rounded sidewalk casting. Water and
+# footstep effects have their own raised plane, above the painted lines.
+func street_floor(at: Vector3) -> float:
+	const ROAD_TOP := -.009
+	var tile := Vector2i(floori(at.x / BLOCK), floori(at.z / BLOCK))
+	if not sidewalk_tiles.has(tile):
+		return maxf(.016, wet_footstep_height(at)) if maxf(absf(at.x),absf(at.z))>LIMIT else ROAD_TOP
+	var rel := (Vector2(at.x,at.z) - (Vector2(tile)+Vector2(.5,.5))*BLOCK).abs()
+	var delta := (rel-Vector2(6.67,6.67)).max(Vector2.ZERO)
+	var inset := .33-delta.length()
+	if inset<0.:return ROAD_TOP
+	var height := .15 if tile in PLAZAS else .14
+	# The last 29 mm of the coping roll down to the vertical face.
+	return height-.033*(1.-smoothstep(0.,.029,inset))
 
 func wet_footstep_height(at: Vector3) -> float:
 	if absf(at.x-184.)<7.675 and absf(at.z+91.232)<11.655:return .074
@@ -4014,6 +3817,7 @@ func timber(color: Color, deck_planks := false) -> ShaderMaterial:
 	if not timber_materials.has(key):
 		var surface := ShaderMaterial.new()
 		surface.shader = preload("res://scripts/weathered_wood.gdshader")
+		preload("res://scripts/surface_library.gd").timber(surface)
 		surface.set_shader_parameter("stain", color)
 		surface.set_shader_parameter("wet", wet)
 		surface.set_shader_parameter("deck_planks", deck_planks)

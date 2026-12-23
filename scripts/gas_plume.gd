@@ -22,6 +22,7 @@ func _ready() -> void:
 		puff.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var surface := ShaderMaterial.new()
 		surface.shader = SHADER
+		surface.set_shader_parameter("wisps",preload("res://assets/materials/vapor.res"))
 		surface.set_shader_parameter("phase", float(i) * 13.12)
 		surface.set_shader_parameter("strength", strength)
 		puff.material_override = surface

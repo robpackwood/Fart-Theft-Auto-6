@@ -3,6 +3,7 @@ shader_type spatial;
 
 uniform sampler2D finish_map : repeat_enable,filter_linear_mipmap_anisotropic;
 uniform sampler2D rubber_color : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D touring : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform bool imported = false;
 uniform bool wet = false;
 varying vec3 tire_normal;
@@ -58,7 +59,7 @@ void fragment() {
 		molded_ribs = (1.0 - smoothstep(0.002, 0.006 + fwidth(radius), rib_distance)) * sidewall;
 		stripes = 0.0;
 	}
-	float grit = fract(sin(dot(floor(local_at * 140.0), vec3(12.7, 73.1, 23.9))) * 43758.5453);
+	float grit = mix(.5,fract(sin(dot(floor(local_at * 140.0), vec3(12.7, 73.1, 23.9))) * 43758.5453),resolving);
 	float road_dust = (1.0 - sidewall) * (1.0 - channels) * (0.08 + grit * 0.14);
 	vec3 rubber = imported ? texture(rubber_color, UV).rgb : vec3(0.027, 0.029, 0.032);
 	float moisture = float(wet) * mix(0.82, 0.24, sidewall);
@@ -83,7 +84,21 @@ void fragment() {
 	dusty_rubber += art_color(vec3(0.093,0.091,0.087))*(ridge+markings*0.74);
 	dusty_rubber *= 1.0+0.63*grazing+0.17*(grit-0.5)*resolving;
 	dusty_rubber += art_color(vec3(0.091,0.084,0.070))*bloom*(1.0-moisture);
-	dusty_rubber *= 0.89+0.22*pitting;
+	// Rubber bloom follows the wheel rotation. Give the shoulder a thin
+	// polished band and let the water pick up the raised tread blocks.
+	vec2 uv = vec2(rim_angle*6./TAU,shoulder*2.5+lateral*2.);
+	vec3 grain = texture(touring,uv).rgb;
+	float rub = (grain.g-.5)*worn;
+	dusty_rubber *= .89+.22*pitting+(.13*(grain.r-.5)+.28*rub)*resolving;
+	dusty_rubber += vec3(.009,.007,.005)*grain.b*resolving*(1.-moisture);
+	moisture = clamp(moisture+.17*max(.0,rub)+.13*float(wet)*(1.-channels),0.,1.);
 	ALBEDO = dusty_rubber * (1.0 - moisture * 0.22);
+	// Shoulder embossing and siping share the turning tyre's rest space.
+	float h=(.0014*ridge+.00063*markings-.0021*channels+.00032*grain.g)*resolving;
+	vec3 dx=dFdx(VERTEX),dy=dFdy(VERTEX);
+	vec3 u=cross(dy,NORMAL),v=cross(NORMAL,dx);
+	float det=dot(dx,u);
+	NORMAL=normalize(NORMAL-(dFdx(h)*u+dFdy(h)*v)*sign(det)/max(1.e-8,abs(det)));
+	ALBEDO*=1.-channels*.25;
 	ROUGHNESS = mix(0.78 + channels * 0.16 + road_dust * 0.16 - molded*0.2-ridge*0.21, 0.37, moisture) + 0.14*(pitting-0.53);
 }

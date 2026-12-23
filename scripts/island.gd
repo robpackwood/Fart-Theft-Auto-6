@@ -4,6 +4,8 @@ const Avenues:=preload("res://scripts/avenues.gd")
 
 # The historic core uses 23 m blocks. The rest of the island has four
 # parcels per block and 46 m between intersections, with two through roads.
+const HANDLER:=preload("res://assets/detail/airhandler.res")
+const SOLAR:=preload("res://assets/detail/Solar.res")
 const Finishes:=preload("res://scripts/tower_finishes.gd")
 const Relief := preload("res://scripts/relief.gd")
 const RiversidePark := preload("res://scripts/riverside_park.gd")
@@ -11,6 +13,9 @@ const River := preload("res://scripts/river.gd")
 var river:=River.new()
 var ocean:=preload("res://scripts/coastal_water.gd").new()
 const CELL := 23.0
+# Three level commercial plots with their doors facing a through road.
+# Port Puff, Windward Heights and Belcher Bay each get one curb stop.
+const PALACES:=[Vector2i(-30,-8),Vector2i(4,-22),Vector2i(21,16)]
 const BLOCK := 46.0
 const REACH := 21
 const BEACH_ROAD := 39.0
@@ -39,6 +44,7 @@ var suburbs:=preload("res://scripts/neighborhoods.gd").new()
 var courts:=preload("res://scripts/courtyards.gd").new()
 var upper_floors:=preload("res://scripts/upper_floors.gd").new()
 var _trim := ShaderMaterial.new()
+var _solar:=ShaderMaterial.new()
 var _elements := ShaderMaterial.new()
 var _rng := RandomNumberGenerator.new()
 var _far_palm: ArrayMesh
@@ -116,13 +122,34 @@ func trace_core() -> void:
 	RenderingServer.global_shader_parameter_set("gas_grid",atlas)
 	set_tracing(traced)
 
+# The directory is built after the district batches. One byte per parcel
+# identifies a home or an office without separating these shared surfaces.
+func floor_map(book:RefCounted)->Image:
+	var usage:=Image.create(GRID,GRID,false,Image.FORMAT_R8)
+	usage.fill(Color.BLACK)
+	for entry:Dictionary in book.fronts:
+		var tile:Vector2i=book.grid(entry.step)
+		if not plates.has(tile):continue
+		var variant:=posmod(entry.id,4)
+		if entry.zone=="office":variant+=4
+		elif entry.zone!="house":continue
+		var pixel:=tile+Vector2i(GRID/2,GRID/2)
+		usage.set_pixelv(pixel,Color((variant+1)/255.,0.,0.))
+	return usage
+
+func ground_floors(book:RefCounted)->void:
+	_elements.set_shader_parameter("occupancy",ImageTexture.create_from_image(floor_map(book)))
+	_elements.set_shader_parameter("drapery",preload("res://assets/detail/drapery.res"))
+
 func set_tracing(enabled: bool) -> void:
 	traced = enabled
 	RenderingServer.global_shader_parameter_set("gas_rt",enabled)
 
 func sky(light: Vector3, high: Color, low: Color, day: float) -> void:
 	RenderingServer.global_shader_parameter_set("gas_sun", Vector4(light.x,light.y,light.z,day))
-	if suburbs.paint.shader:suburbs.paint.set_shader_parameter("wet",_city.wet)
+	if suburbs.paint.shader:
+		suburbs.paint.set_shader_parameter("wet",_city.wet)
+		suburbs.joinery.set_shader_parameter("wet",_city.wet)
 	if _trim.shader!=null:_trim.set_shader_parameter("wet",_city.wet)
 	RenderingServer.global_shader_parameter_set("gas_sky",Vector3(high.r,high.g,high.b))
 	RenderingServer.global_shader_parameter_set("gas_horizon",Vector3(low.r,low.g,low.b))
@@ -142,7 +169,7 @@ func _instance(kind: StringName, at: Vector3, size: Vector3, data: Color, yaw :=
 		at.y+=Relief.ground(at)
 	# Smaller vegetation batches prevent an entire block of dense grass or
 	# palm fronds switching detail as one. Architecture keeps broad sectors.
-	var span:=57.5 if kind in [&"Grass",&"SeaOats",&"Fronds",&"Towels",&"GardenFern",&"GardenLaurel"] else 115.
+	var span:=57.5 if kind in [&"Grass",&"SeaOats",&"Fronds",&"Towels",&"GardenFern",&"GardenLaurel",&"HouseCoolers"] or kind in suburbs.FITTINGS else 115.
 	var sector:=Vector2i(floori(at.x/span),floori(at.z/span))
 	if kind in upper_floors.CROWNS:
 		sector=Vector2i(floori(at.x/345.)+150,floori(at.z/345.))
@@ -203,8 +230,28 @@ func _batch(parent: Node3D, kind: StringName, entries: Array, finish: Material, 
 	part.visibility_range_begin = start
 	if distance > 0.0 and start == 0.0 and kind != &"Fronds":
 		part.visibility_range_end_margin = 15.0
-	if start > 0.0 or upper_floors.meshes.has(kind) or kind in [&"Trim",&"SeaOats",&"OatShade",&"Grass"]: part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if start > 0.0 or upper_floors.meshes.has(kind) or kind in [&"Trim",&"AirHandlers",&"SolarRacks",&"SeaOats",&"OatShade",&"Grass",&"HouseCoolers"]: part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(part)
+	if kind in suburbs.FITTINGS or kind==&"Fronds":
+		# Keep each caster on the coarse silhouette even at the front step.
+		part.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var proxy:=MultiMeshInstance3D.new()
+		proxy.name=String(kind)+"Shadow"
+		var copies:=MultiMesh.new()
+		if kind==&"Fronds":
+			copies.mesh=_far_palm
+			proxy.material_override=finish
+			proxy.custom_aabb=bounds
+		else:
+			copies.mesh=source.get_meta("caster")
+		copies.transform_format=MultiMesh.TRANSFORM_3D
+		copies.instance_count=entries.size()
+		for i in entries.size():copies.set_instance_transform(i,entries[i][0])
+		proxy.multimesh=copies
+		proxy.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		proxy.visibility_range_end=distance
+		proxy.visibility_range_end_margin=15.
+		parent.add_child(proxy)
 
 func _palm(tile: Vector2i, at: Vector2, high: float) -> void:
 	if palms.has(tile): return
@@ -235,6 +282,18 @@ func _parcel(tile: Vector2i, center: Vector2, zone: int, beach: float) -> void:
 		_rng.randi_range(0,4)
 		return
 	var bounds := Rect2(center-half,half*2)
+	if tile in PALACES:
+		# Use the same 9 m footprint as the downtown walk-in shop. Keep
+		# the parcel in the collision, road and atlas indexes while the
+		# full city lot supplies its own glass, pavement, door and signs.
+		var midpoint:=(Vector2(tile)+Vector2.ONE*.5)*CELL
+		bounds=Rect2(midpoint-Vector2.ONE*4.5,Vector2.ONE*9.)
+		lots[tile]=bounds
+		heights[tile]=3.97
+		_record(tile,bounds,3.97,Color("eddfc5"))
+		for i in 3:_rng.randf()
+		_rng.randi_range(0,4)
+		return
 	lots[tile]=bounds
 	var base := Vector3(center.x,Relief.altitude(center),center.y)
 	if suburbs.develop(self,tile,center,base):
@@ -299,6 +358,10 @@ func _parcel(tile: Vector2i, center: Vector2, zone: int, beach: float) -> void:
 	upper_floors.build(self,tile,style,base+offset+Vector3.UP*podium,upper,tint,inlay,roundi(podium/3.08),roundi(shaft/3.08))
 	_instance(&"Towers",base+offset+Vector3.UP*(podium+shaft*0.5-0.05),upper+Vector3.UP*(shaft+0.10),tint,0.,roundi(podium/3.08))
 	var roof := base+offset+Vector3.UP*height
+	# The trim is centred on the datum. Locate the bearing surface of
+	# each setback separately, including screened and illuminated caps.
+	var landing:=minf(upper.x,upper.z)
+	var deck:=.18
 	var ornamental:=false
 	if height>10.0 and form in [1,4,6]:
 		# Pier towers and horizontal slab towers form distinct silhouettes
@@ -321,18 +384,23 @@ func _parcel(tile: Vector2i, center: Vector2, zone: int, beach: float) -> void:
 			# A broad projecting roof over a dark, recessed mechanical floor.
 			_instance(&"Trim",roof+Vector3.UP*0.98,upper*0.87+Vector3.UP*1.87,Color("39474d"))
 			roof.y+=2.05
+			deck=.14
 			_instance(&"Trim",roof,upper+Vector3(1.03,0.28,1.03),pale)
 		elif crown==1:
 			# Two stepped, opaque bands on older masonry towers.
 			_instance(&"Trim",roof+Vector3.UP*0.81,upper*0.89+Vector3.UP*1.6,pale)
 			_instance(&"Trim",roof+Vector3.UP*2.27,upper*0.68+Vector3.UP*1.43,frame)
 			roof.y+=3.01
+			landing*=.68
+			deck=-.025
 		elif crown==2 or crown==3:
 			var cap_height := 3.08 if crown==2 else 6.16
 			var cap := upper*Vector3(0.72,1.0,0.81)
 			roof.x+=upper.x*flip*0.087
 			_instance(&"Towers",roof+Vector3.UP*(cap_height*0.5-0.05),cap+Vector3.UP*(cap_height+0.1),tint,0.,64)
 			roof.y+=cap_height
+			landing=minf(cap.x,cap.z)
+			deck=.155
 			_instance(&"Trim",roof,cap+Vector3(0.48,0.31,0.48),Color(accent,0.25))
 		else:
 			# Pair of offset service cores with horizontal screening.
@@ -362,19 +430,25 @@ func _parcel(tile: Vector2i, center: Vector2, zone: int, beach: float) -> void:
 						_instance(&"Trim",core+Vector3(u*crown_size.x,0,v*crown_size.z),Vector3(.29,4.72,.29),pale)
 				_instance(&"Trim",core+Vector3.UP*2.22,crown_size+Vector3(.74,.29,.74),inlay)
 				roof.y+=4.5
+				landing=minf(crown_size.x,crown_size.z)+.74
+				deck=-.015
 			elif signature==1 and crown!=4:
 				for k in 3:
 					var ledge:=edge*(.61-.135*k)
 					_instance(&"Trim",roof+Vector3.UP*.76,ledge+Vector3.UP*1.54,paint)
 					_instance(&"Trim",roof+Vector3.UP*1.54,ledge+Vector3(.21,.19,.21),light_strip if k==2 else pale)
 					roof.y+=1.55
+					landing=minf(ledge.x,ledge.z)+.21
+					deck=.085
 			elif signature==2 and crown!=4:
+				landing=minf(landing,upper.x*.56-1.45)
 				for s:float in [-1.,1.]:
 					var pier:=roof+Vector3(upper.x*.28*s,0,0)
 					_instance(&"Trim",pier+Vector3.UP*2.91,Vector3(1.41,5.81,upper.z*.43),frame)
 					_instance(&"Trim",pier+Vector3.UP*5.83,Vector3(1.45,.28,upper.z*.44),light_strip)
 					_instance(&"Trim",pier+Vector3.UP*8.,Vector3(.16,4.25,.16),inlay)
 			elif crown==0 or crown==1:
+				deck=.29
 				_instance(&"Trim",roof+Vector3.UP*.21,edge*(.69 if crown==1 else 1.0)+Vector3(.44,.16,.44),light_strip)
 		if height>53 and crown!=0 and not ornamental:
 			var mast := 4.3+7.1*tint.g
@@ -383,18 +457,18 @@ func _parcel(tile: Vector2i, center: Vector2, zone: int, beach: float) -> void:
 	if not tall:
 		ornamental=upper_floors.crown(self,tile,style,roof,upper,height,tint,inlay)
 	if not ornamental and (not tall or crown!=4):
-		stamp_roof(roof,0,minf(upper.x,upper.z)/8.)
-		var plant := roof + Vector3(upper.x*0.088,0.86,-upper.z*0.084)
-		_instance(&"Trim",plant,Vector3(upper.x*0.36,1.73,upper.z*0.41),Color("7c8180"))
-		# Twin condenser hoods, recessed grates and a capped flue.
-		for side: float in [-1.0,1.0]:
-			var hood := plant + Vector3(side*upper.x*0.085,0.928,0)
-			_instance(&"Detail",hood,Vector3(upper.x*.144,.156,upper.z*.32),pale)
-			_instance(&"Detail",hood+Vector3.UP*.092,Vector3(upper.x*.119,.044,upper.z*.293),Color("39444c"))
-		_instance(&"Trim",roof+Vector3(-upper.x*0.19,0.46,upper.z*0.14),Vector3(1.28,0.94,1.74),Color("bdc3bd"))
-		var flue := roof + Vector3(-upper.x*0.19,1.18,upper.z*0.14)
-		_instance(&"Detail",flue,Vector3(.34,.625,.33),frame)
-		_instance(&"Detail",flue+Vector3.UP*.3,Vector3(.61,.117,.63),pale)
+		# The furthest foot is 2.414 m from centre in the Blender model.
+		# Keep a service gap on every side, even between the paired masts.
+		var scale_xz:=minf(minf(upper.x,upper.z)/8.,landing/5.34)
+		var rise:=minf((1.939-deck)/1.862,clampf(scale_xz,.69,1.))
+		stamp_roof(roof,0,scale_xz)
+		_instance(&"AirHandlers",roof+Vector3.UP*deck,Vector3(scale_xz,rise,scale_xz),pale)
+		# Keep roof furniture off narrow setbacks, masts and shaped caps.
+		# Use the address instead of consuming another city RNG sample.
+		var setback:=upper.z*.5-1.074
+		if not tall and upper.x>7. and setback>2.45*scale_xz+1. and posmod(tile.x*31+tile.y*13,7)<3:
+			var side:=1. if posmod(tile.y,2)==0 else -1.
+			_instance(&"SolarRacks",roof+Vector3(0.,deck,side*setback),Vector3.ONE,pale)
 	_instance(&"Shops",base+Vector3.UP*1.61,Vector3(half.x*2+0.11,3.22,half.y*2+0.11),accent)
 	_instance(&"Trim",base+Vector3.UP*3.25,Vector3(half.x*2+1.32,0.22,half.y*2+1.32),accent)
 	for dx: float in [-1.0,1.0]:
@@ -409,6 +483,8 @@ func build(city: Node3D) -> void:
 	_city._frontage.skin_skyline(_city.skyline_buildings)
 	var surface: ShaderMaterial = _city.outer_terrain
 	surface.shader = preload("res://scripts/outer_terrain.gdshader")
+	preload("res://scripts/surface_library.gd").asphalt(surface)
+	preload("res://scripts/surface_library.gd").pavers(surface)
 	# One linear sampler holds AO, roughness and height for all three
 	# scanned ground materials. Compiled offline in docs/pack-terrain.gd.
 	surface.set_shader_parameter("connectors", PackedVector4Array(Avenues.ROUTES))
@@ -423,6 +499,12 @@ func build(city: Node3D) -> void:
 	surface.set_shader_parameter("paving",preload("res://assets/materials/gravel_concrete_03_diff.jpg"))
 	surface.set_shader_parameter("paving_norm",preload("res://assets/materials/gravel_concrete_03_nor_gl.jpg"))
 	_trim.shader=preload("res://scripts/island_trim.gdshader")
+	_solar.shader=preload("res://scripts/solar_roof.gdshader")
+	if RenderingServer.get_current_rendering_method()=="forward_plus":
+		preload("res://scripts/surface_library.gd").membrane(_trim)
+		_trim.set_shader_parameter("edge_strips",preload("res://assets/detail/skyline_edges.res"))
+	preload("res://scripts/surface_library.gd").rooms(_trim)
+	preload("res://scripts/surface_library.gd").glass(_trim)
 	_trim.set_shader_parameter("stone",preload("res://assets/materials/white_stucco_02_diff.jpg"))
 	_elements=_trim.duplicate()
 	_elements.set_shader_parameter("stores",true)
@@ -486,12 +568,22 @@ func build(city: Node3D) -> void:
 		root.add_child(block)
 		var group: Dictionary = _groups[sector]
 		for key in group:
+			if key==&"Trunks":
+				_batch(block,key,group[key],city.bark,city.leaves.trunks[3],239.)
+				continue
 			if key in suburbs.BORDERS:
 				var species:int=2 if key==&"GardenFern" else 1 if key==&"GardenTree" else 0
-				_batch(block,key,group[key],city.leaves.finishes[species],city.leaves.crowns[species],239. if key==&"GardenTree" else 116.)
+				var model:int=5 if key==&"GardenFern" else 3 if key==&"GardenTree" else 4
+				_batch(block,key,group[key],city.leaves.finishes[species],city.leaves.crowns[model],239. if key==&"GardenTree" else 116.)
+				continue
+			if key==&"HouseCoolers":
+				_batch(block,key,group[key],city.boulevard.cooling,city.boulevard.CONDENSER,124.)
+				continue
+			if key in suburbs.FITTINGS:
+				_batch(block,key,group[key],suburbs.joinery,suburbs.models[key],177.)
 				continue
 			if suburbs.models.has(key):
-				_batch(block,key,group[key],suburbs.paint,suburbs.models[key],.0 if key in suburbs.BASES else 239. if key==&"Trunks" else 177.)
+				_batch(block,key,group[key],suburbs.paint,suburbs.models[key],.0 if key in suburbs.BASES else 177.)
 				continue
 			if upper_floors.meshes.has(key):
 				_batch(block,key,group[key],upper_floors.material,upper_floors.meshes[key],upper_floors.REACH[key])
@@ -505,6 +597,8 @@ func build(city: Node3D) -> void:
 				&"Towels": _batch(block,key,group[key],dunes.finish,dunes.towel,110)
 				&"Towers": _batch(block,key,group[key],_city.skyline_buildings,_cube,0.0)
 				&"Trim": _batch(block,key,group[key],_trim,_cube,1160)
+				&"AirHandlers": _batch(block,key,group[key],_city.office_shell.surface,HANDLER,622.)
+				&"SolarRacks": _batch(block,key,group[key],_solar,SOLAR,622.)
 				&"Detail": _batch(block,key,group[key],_trim,_cube,362)
 				&"Shops":
 					for property: Array in group[key]:

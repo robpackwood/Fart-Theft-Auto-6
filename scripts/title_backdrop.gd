@@ -91,6 +91,7 @@ func _veil(stops:PackedFloat32Array,colors:PackedColorArray,sideways:bool)->void
 static func film(pic:TextureRect)->void:
 	var mat:=ShaderMaterial.new()
 	mat.shader=FILM
+	mat.set_shader_parameter("palace",preload("res://assets/detail/palace.res"))
 	pic.material=mat
 
 static func expose(pic:TextureRect,index:int,age:float,clock:float,opacity:float)->void:
@@ -110,14 +111,16 @@ static func _position_shot(pic:TextureRect,index:int,p:float)->void:
 	var visible_size:=pic.get_viewport_rect().size.max(FRAME)
 	var factor:=maxf(visible_size.x/FRAME.x,visible_size.y/FRAME.y)
 	if index==0:
-		# The palms come close to the top edge. Bias the crop toward
-		# the skyline when a wide display would cut into the high five.
+		# Keep both heads in the wide crop and both shirts clear of
+		# the buttons when the sides of the street are cropped.
 		# Allow one pixel at each edge for float rounding on an exact fit.
 		var cover:=visible_size+Vector2(2.,2.)
 		var scale_to_fill:=maxf(cover.x/pic.size.x,cover.y/pic.size.y)
 		pic.scale=Vector2.ONE*scale_to_fill
 		pic.position=(FRAME-pic.size*pic.scale)*.5
-		pic.position.y+=maxf(.0,pic.size.y*pic.scale.y-cover.y)*.21
+		var height:=pic.size.y*pic.scale.y
+		var overflow:=maxf(.0,height-cover.y)
+		pic.position.y+=maxf(overflow*.21,overflow*.5-height*.081)
 		pic.position.x-=maxf(.0,pic.size.x*pic.scale.x-cover.x)*.26
 		return
 	pic.scale=Vector2.ONE*factor

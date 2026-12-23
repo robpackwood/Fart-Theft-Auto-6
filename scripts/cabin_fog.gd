@@ -20,6 +20,7 @@ func fill(small:=false)->void:
 		puff.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var film:=ShaderMaterial.new()
 		film.shader=GAS
+		film.set_shader_parameter("wisps",preload("res://assets/materials/vapor.res"))
 		film.set_shader_parameter("phase",float(i)*3.71)
 		film.set_shader_parameter("age",.36+.077*(i%4))
 		puff.material_override=film

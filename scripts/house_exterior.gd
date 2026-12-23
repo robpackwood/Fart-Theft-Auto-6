@@ -2,7 +2,7 @@ extends "res://scripts/studio_parts.gd"
 
 # The street is local +Z. Split into a complete silhouette and separate
 # close joinery so pulling away never removes the walls or windows.
-enum { WALL=12, SIDING, PAINTED, SLATE, TILE, BRICK, PANE, LAWN, TIMBER, BUSH, DRIVE, ROOF, GLOW, PLASTER }
+enum { WALL=12, SIDING, PAINTED, SLATE, TILE, BRICK, PANE, LAWN, TIMBER, BUSH, DRIVE, ROOF, GLOW, PLASTER, REEDED, JOINERY, COIR }
 const WHITE:=Color("fff3d9")
 const INK:=Color("243040")
 const SLATS:=Color("92543b")
@@ -11,7 +11,6 @@ const DUSK:=Color("464753")
 const TERRACOTTA:=Color("b84e29")
 const SHADE:=Color("46633b")
 const PALE:=Color("ebdcc3")
-const LANTERN:=Color("ffdc9c")
 
 func shell(j:int,open:bool)->void:
 	var span:=3.213 if j<2 else 6.257
@@ -91,6 +90,13 @@ func _window(p:Vector3,quarter:int,j:int)->void:
 	radial[-3]=Vector2.RIGHT
 	radial[-2]=Vector2.ONE
 	radial[-1]=Vector2.DOWN
+	# A proud frame casts a reveal around each pane and hides the thin
+	# black compression gasket at more oblique angles.
+	for edge in [-1.,1.]:
+		_box(f+x*(w-.012)*edge+outward*.005,scale_box.call(.026,h*2,.022),INK,PAINTED)
+		_box(f+u*(h-.012)*edge+outward*.005,scale_box.call(w*2,.026,.022),INK,PAINTED)
+		_box(f+x*(w+.027)*edge+outward*.022,scale_box.call(.066,h*2+.132,.078),frame_color,PAINTED)
+		_box(f+u*(h+.031)*edge+outward*.022,scale_box.call(w*2+.053,.07,.078),frame_color,PAINTED)
 	_box(p+outward*.096-u*(h+.126),scale_box.call(w*2+.333,.093,.315),frame_color,PAINTED)
 	_box(f+outward*.009,scale_box.call(.052,h*2,.054),frame_color,PAINTED)
 	if j!=2:_box(f+outward*.01+Vector3.UP*.185,scale_box.call(w*2,.051,.052),frame_color,PAINTED)
@@ -148,65 +154,103 @@ func _hip(h:float)->void:
 
 func entry(p:Vector3,hero:bool)->void:
 	var wood:=BLUE if not hero else Color("704054")
-	_box(p+Vector3.UP*1.234,Vector3(1.493,2.282,.088),wood,PAINTED)
+	_box(p+Vector3.UP*1.234,Vector3(1.493,2.282,.088),wood,JOINERY)
 	for k in 2:
-		_box(p+Vector3(0,.39+k*.443,.049),Vector3(1.256,.346,.036),wood.lightened(.073),PAINTED)
-	_box(p+Vector3(0,1.637,.051),Vector3(1.26,1.061,.033),WHITE,PAINTED)
-	for s:float in [-1.,1.]:
-		for i in 2:_box(p+Vector3(s*.31,1.385+i*.501,.066),Vector3(.568,.454,.018),Color("88a3a7"),PAINTED)
-	_box(p+Vector3(.589,1.055,.107),Vector3(.087,.281,.09),GILT,STEELWORK)
-	_box(p+Vector3(.537,1.094,.169),Vector3(.211,.055,.068),GILT,STEELWORK)
+		var panel:=p+Vector3(0,.39+k*.412,.048)
+		_box(panel,Vector3(1.241,.353,.019),wood.darkened(.28),JOINERY)
+		_box(panel+Vector3.BACK*.014,Vector3(1.122,.256,.027),wood.lightened(.047),JOINERY)
+		for s in [-1.,1.]:
+			_box(panel+Vector3(.615*s,.0,.019),Vector3(.039,.364,.049),wood.lightened(.13),JOINERY)
+			_box(panel+Vector3(.0,.166*s,.018),Vector3(1.232,.034,.047),wood.lightened(.093),JOINERY)
+	_box(p+Vector3(0,.149,.061),Vector3(1.468,.069,.056),GILT,STEELWORK)
+	var glass:=p+Vector3(.0,1.65,.069)
+	for side in [-1.,1.]:
+		_box(glass+Vector3(.617*side,.0,.0),Vector3(.067,1.117,.086),WHITE,PAINTED)
+		_box(glass+Vector3(.0,.532*side,.0),Vector3(1.266,.056,.086),WHITE,PAINTED)
+		_box(glass+Vector3(.57*side,.0,.0),Vector3(.022,1.041,.043),INK,PAINTED)
+		_box(glass+Vector3(.0,.491*side,.0),Vector3(1.167,.022,.043),INK,PAINTED)
+	_box(glass,Vector3(.042,1.022,.063),WHITE,PAINTED)
+	_box(glass,Vector3(1.143,.042,.063),WHITE,PAINTED)
+	var x:=Vector3.RIGHT*.574
+	var y:=Vector3.UP*.499
+	_face(glass-x-y,glass+x-y,glass+x+y,glass-x+y,Color.WHITE,REEDED)
+	radial[-4]=Vector2.ZERO
+	radial[-3]=Vector2.RIGHT
+	radial[-2]=Vector2.ONE
+	radial[-1]=Vector2.DOWN
+	var lock:=p+Vector3(.676,.961,.061)
+	for offset:float in [.0,.123]:
+		var hub:=lock+Vector3.UP*offset
+		cap(hub,.048,.027,GILT,STEELWORK,16,PI*.5)
+		cap(hub+Vector3.BACK*.028,.031,.013,ALLOY,STEELWORK,14,PI*.5)
+	_box(lock+Vector3(.0,.123,.042),Vector3(.007,.026,.006),INK,MAT)
+	_bar(lock,lock+Vector3.BACK*.132,.021,GILT)
+	_bar(lock+Vector3.BACK*.126,lock+Vector3(-.178,-.017,.126),.024,GILT)
+	oval(lock+Vector3(-.18,-.017,.126),Vector3(.033,.027,.027),GILT,.0,.0,STEELWORK,10)
 	_box(p+Vector3(.5,1.094,-.114),Vector3(.266,.06,.134),GILT,STEELWORK)
 
 func details(j:int)->void:
 	for s:float in [-1.,1.]:
 		_box(Vector3(s*.799,1.267,4.078),Vector3(.106,2.361,.163),WHITE,PAINTED)
-		var lantern:=Vector3(1.244*s,2.181,4.125)
-		_box(lantern,Vector3(.179,.291,.193),LANTERN,GLOW)
-		for k:float in [-1.,1.]:
-			_box(lantern+Vector3.UP*k*.148,Vector3(.206,.066,.215),INK,STEELWORK)
-			_box(lantern+Vector3(.085*k,0,.095),Vector3(.024,.276,.026),INK,STEELWORK)
-		_box(Vector3(s*5.173,1.537,4.09),Vector3(.097,3.071,.097),WHITE,PAINTED)
-		var decor:=Color("366268") if j==0 else SLATS
-		for floor_id in (2 if j>1 else 1):
-			var y:=1.53+floor_id*3.023
-			if j==2:
-				for n in 7:
-					_box(Vector3(4.83*s,y-.844+n*.282,4.098),Vector3(.441,.092,.32),decor,TIMBER)
-			else:
-				for k:float in [-1.,1.]:
-					var x:=s*3.188+k*(1.348 if j==0 else 1.096)
-					_box(Vector3(x,y,4.067),Vector3(.413,1.679,.119),decor,TIMBER)
-					for n in 11:
-						_box(Vector3(x,y-.731+n*.146,4.142),Vector3(.351,.092,.04),decor.lightened(.11),TIMBER)
-		if j==3:
-			_box(Vector3(2.115*s,3.06,5.292),Vector3(.172,5.996,.186),WHITE,PAINTED)
-			for k in 2:
-				var h:=.219+k*3.052
-				for i in 2:_box(Vector3(3.45*s,h+i*.701,5.292),Vector3(3.062,.082,.141),WHITE,PAINTED)
-				for n in 16:_box(Vector3(s*(2.128+n*.177),h+.34,5.292),Vector3(.046,.68,.047),WHITE,PAINTED)
-		elif j==1:
+		# Blender fittings carry both wall lamps, shutters and balcony rails.
+		if j==1:
 			for n in 6:
 				_box(Vector3(.323*s+n*.3*s,2.796,4.718),Vector3(.113,.156,1.988),SLATS,TIMBER)
 		elif j==0:
 			_beam(Vector3(s*1.983,2.071,5.268),Vector3(s*1.466,2.632,5.268),.114,.115,WHITE)
 		if j!=3:
+			_box(Vector3(3.754*s,.041,4.655),Vector3(3.057,.098,1.052),Color("483122"),TIMBER)
+			_box(Vector3(3.754*s,.072,5.18),Vector3(3.081,.119,.051),Color("785441"),JOINERY)
+			for end in [-1.,1.]:
+				_box(Vector3(3.754*s+1.516*end,.072,4.655),Vector3(.048,.119,1.014),Color("785441"),JOINERY)
+			var petals:Color=[Color("ed4964"),Color("ffb850"),Color("fff2d8")][j]
 			for i in 4:
-				var at:=Vector3((2.67+i*.72)*s,.226,4.619+.114*sin(float(i)*4.))
-				oval(at,Vector3(.462,.244+.051*cos(i*2.4),.375),SHADE.lightened(.053*i),.0,.0,BUSH,7)
-				for n in 3:
-					var center:=at+Vector3(.219*sin(n*2.43),.363+.145*sin(n*1.37+i),.209+.18*cos(n*2.81))
-					var color:Color=[Color("e44365"),Color("ffb850"),Color("faf2d8")][j]
-					for b in 5:
-						var a:=b*TAU/5.
-						oval(center+Vector3(.034*sin(a),.023*cos(a),.018*cos(a)),Vector3(.03,.023,.021),color,.0,a,PAINTED,4)
-	_box(Vector3(.763,2.311,-4.161),Vector3(1.122,.661,.267),Color("737a78"),STEELWORK)
-	for n in 9:_box(Vector3(.761,2.11+n*.056,-4.324),Vector3(.986,.029,.101),INK,PAINTED)
+				_border(Vector3((2.67+i*.72)*s,.089,4.661+.076*sin(i*4.)),petals,i*3.121+s+j)
 	_box(Vector3(0,2.423,4.082),Vector3(1.836,.117,.196),WHITE,PAINTED)
-	_box(Vector3(0,.103,4.397),Vector3(1.523,.024,.641),Color("896441"),TIMBER)
-	var post:=Vector3(-2.154,.518,5.988)
-	_box(post,Vector3(.141,.972,.144),GILT,TIMBER)
-	_box(post+Vector3.UP*.612,Vector3(.689,.351,.433),BLUE,PAINTED)
-	_box(post+Vector3.UP*.781,Vector3(.724,.067,.487),INK,PAINTED)
-	_box(post+Vector3(.359,.76,0),Vector3(.028,.292,.048),RED,PAINTED)
-	_box(post+Vector3(.359,.85,.074),Vector3(.026,.105,.158),RED,PAINTED)
+	_box(Vector3(0,.103,4.397),Vector3(1.523,.024,.641),Color("503b2e"),COIR)
+	_box(Vector3(0,.117,4.397),Vector3(1.425,.008,.553),Color("ab7442"),COIR)
+	for k in [-1.,1.]:
+		_box(Vector3(.652*k,.122,4.397),Vector3(.018,.004,.434),INK,COIR)
+		_box(Vector3(.0,.122,4.397+.215*k),Vector3(1.304,.004,.018),INK,COIR)
+
+# These plants share the near-house mesh. Each shoot connects the flower
+# to the root and carries alternately placed leaves with a folded midrib.
+func _border(at:Vector3,petals:Color,phase:float)->void:
+	for stem in 9:
+		var a:=stem*2.4+phase
+		var spread:=.277*sqrt((stem+.5)/9.)
+		var outward:=Vector3(sin(a),0.,cos(a))
+		var root:=at+outward*spread*.45
+		var tip:=at+outward*spread+Vector3.UP*(.485+.089*cos(a*2.13)-spread*.42)
+		var bloom:=stem%3==0
+		if bloom:tip.y+=.114
+		sweep([root,tip],[.008,.004],SHADE,.0,BUSH,4)
+		for side in 7:
+			var t:=.157+side*.122
+			var branch:=root.lerp(tip,t)
+			var lean:=a+side*2.62
+			var axis:=Vector3(sin(lean),.087+.46*t,cos(lean))
+			var size:=.178+.035*sin(3.34*lean)-.041*t
+			var tint:=SHADE.lerp(Color("97bb46"),.081+.47*t+.12*cos(lean))
+			_blade(branch,axis*size,Vector3.UP.cross(axis)*.047,tint,BUSH)
+		if not bloom:continue
+		var normal:=(outward*.43+Vector3(.0,.74,.64)).normalized()
+		var first:=normal.cross(Vector3.RIGHT).normalized()
+		for k in 7:
+			var axis:=first.rotated(normal,a+k*TAU/7.)
+			var edge:=normal.cross(axis)
+			var color:=petals.lightened(.157+.124*sin(k*3.7+a))
+			_blade(tip,axis*.063+normal*.029,edge*.027,color,PAINTED)
+		oval(tip+normal*.013,Vector3(.021,.022,.021),AMBER,.0,.0,PAINTED,5)
+
+func _blade(base:Vector3,axis:Vector3,width:Vector3,tint:Color,finish:int)->void:
+	var raised:=Vector3.UP*.031 if finish==BUSH else Vector3.ZERO
+	var ridge:=base+axis*.537+raised
+	var fold:=width.cross(axis).normalized()*.012
+	var tip:=base+axis
+	for s:float in [-1.,1.]:
+		var rim:=ridge+fold+width*s
+		var peak:=tip*.55+rim*.45+axis*.107
+		var dye:=tint.darkened(.041-.039*s)
+		_face(base,rim,peak,tip,dye,finish)
+		_face(tip,peak,rim,base,dye,finish)

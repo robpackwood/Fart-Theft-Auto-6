@@ -1,0 +1,21 @@
+Bridge cameras at 2560 x 1440 on Metal, Apple M5 Max. Elapsed times for forced rendering with no swap. Medians from 96 samples per camera after 40 warm-up frames. The viewport GPU timer returned zero. System load differed between runs. The driving report in Metal-3.8.16.txt is separate.
+
+3.8.15
+DATA Clear driver median 7.03 ms, GPU 0.00 ms, 483 draws, 392442 visible, 273882 shadow
+DATA Clear river median 7.81 ms, GPU 0.00 ms, 641 draws, 920072 visible, 298880 shadow
+DATA Clear arch median 11.98 ms, GPU 0.00 ms, 321 draws, 277992 visible, 77164 shadow
+DATA Clear coast median 10.25 ms, GPU 0.00 ms, 135 draws, 434944 visible, 251320 shadow
+DATA Storm driver median 9.12 ms, GPU 0.00 ms, 501 draws, 394034 visible, 0 shadow
+DATA Storm river median 8.69 ms, GPU 0.00 ms, 660 draws, 921828 visible, 0 shadow
+DATA Storm arch median 10.15 ms, GPU 0.00 ms, 330 draws, 278222 visible, 0 shadow
+DATA Storm coast median 9.81 ms, GPU 0.00 ms, 142 draws, 435030 visible, 0 shadow
+
+3.8.16
+DATA Clear driver median 7.09 ms, GPU 0.00 ms, 489 draws, 398394 visible, 263698 shadow
+DATA Clear river median 5.42 ms, GPU 0.00 ms, 686 draws, 905068 visible, 285360 shadow
+DATA Clear arch median 7.36 ms, GPU 0.00 ms, 326 draws, 296536 visible, 75264 shadow
+DATA Clear coast median 6.24 ms, GPU 0.00 ms, 139 draws, 436044 visible, 253900 shadow
+DATA Storm driver median 8.48 ms, GPU 0.00 ms, 508 draws, 399986 visible, 0 shadow
+DATA Storm river median 8.71 ms, GPU 0.00 ms, 702 draws, 906824 visible, 0 shadow
+DATA Storm arch median 9.17 ms, GPU 0.00 ms, 335 draws, 296766 visible, 0 shadow
+DATA Storm coast median 7.41 ms, GPU 0.00 ms, 146 draws, 436130 visible, 0 shadow

@@ -68,7 +68,7 @@ func run() -> void:
 		world.shop_notice_locations.size()==14,"All window collectibles and island businesses are still available")
 	var unique:={}
 	var trades:={}
-	var chains:={"TACO BELL":0,"WHITE CASTLE":0}
+	var chains:={"TACO HUT":0,"SLIDER PALACE":0}
 	for d:Dictionary in g.stores.registry.doors:
 		if d.get("zone","") in ["house","landmark","office"] or d.kind=="home":continue
 		if chains.has(d.title):

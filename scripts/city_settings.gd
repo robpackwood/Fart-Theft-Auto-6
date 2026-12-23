@@ -6,7 +6,7 @@ const T:=preload("res://scripts/air_type.gd")
 const Index:=preload("res://scripts/settings_dial.gd")
 const Guide:=preload("res://scripts/control_book.gd")
 # Frame each face and shirt in the 4K opening illustration, in player order.
-const PLAYER_PORTRAITS := [Rect2(1150,300,950,1135), Rect2(2490,336,950,1135)]
+const PLAYER_PORTRAITS := [Rect2(1568,174,950,1135), Rect2(2574,266,950,1135)]
 var guide:Guide
 var shortcuts := {"controls": "F1"}
 var dial_page:Index
@@ -166,7 +166,7 @@ func performance() -> void:
 	info.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	var help := "Display follows your monitor’s refresh rate.\nPress I to toggle live stats while playing."
 	if graphics:
-		help = "Auto adjusts 3D resolution and can ease\nlighting cost during severe slowdowns."
+		help = "Auto targets up to 1440p for the world.\nHigh + Fixed uses native resolution."
 	note.text=help
 	_option("BACK","ESC / CIRCLE",541,back,Press.MANGO)
 	for b in buttons:
@@ -342,7 +342,7 @@ func handle(event:InputEvent) -> void:
 
 func music()->void:
 	direct=false
-	_page("AUDIO","music",656,684)
+	_page("AUDIO","music",656,702)
 	ui.frame(panel,Rect2(37,86,582,142),Color("112941"),Color("224366"),6,1)
 	dial=Press.text(panel,"",Rect2(58,94,518,24),14,Press.MINT,false)
 	now_playing=Press.text(panel,"",Rect2(58,119,524,39),31,Press.PAPER)
@@ -354,13 +354,19 @@ func music()->void:
 	progress.color=Press.MINT
 	panel.add_child(progress)
 	elapsed=Press.text(panel,"",Rect2(472,186,121,28),14,Press.PAPER,false,HORIZONTAL_ALIGNMENT_RIGHT)
-	_option("MUSIC","ON" if ui.theme_on else "OFF",239,_switch,Press.MINT)
-	_option("MUSIC LEVEL","%d%%"%roundi(100.*ui.theme_player.volume),299,_gain)
-	_option("NEXT SONG","KEYBOARD  .",359,_skip)
-	_option("STATION","CYCLE" if game.current_car else "IN CAR ONLY",419,_station)
-	_option("VOICES",_level(),479,_voices)
-	_option("RECORDS","MUSIC + CREDITS",539,game.campaign.music.open,Press.MINT)
-	_option("BACK","ESC / CIRCLE",599,close,Press.MANGO)
+	_option("MUSIC","ON" if ui.theme_on else "OFF",235,_switch,Press.MINT)
+	_option("MUSIC LEVEL","%d%%"%roundi(100.*ui.theme_player.volume),292,_gain)
+	_option("SKIP","KEYBOARD  .",349,_skip)
+	_option("STATION","CYCLE" if game.current_car else "IN CAR ONLY",406,_station)
+	_option("VOICES",_level(),463,_voices)
+	_option("RECORDS","MUSIC + CREDITS",520,game.campaign.music.open,Press.MINT)
+	_option("FM CAPTIONS","ON" if ui.fm_captions else "OFF",577,_captions)
+	_option("BACK","ESC / CIRCLE",634,close,Press.MANGO)
+
+func _captions()->void:
+	ui.fm_captions=not ui.fm_captions
+	buttons[6].get_child(1).text="ON" if ui.fm_captions else "OFF"
+	ui._save_mix()
 
 func _level()->String:
 	var gain:float=game.sound.voices.gain
@@ -417,7 +423,7 @@ func _process(_dt:float)->void:
 	if game.radio.master.playing:deck=game.radio.master.deck
 	elif station and game.radio.on_air():
 		deck=game.radio.talk
-		artist.text="Gas City Talk Radio"
+		artist.text=game.radio.program.episode()
 	if not deck.stream:
 		elapsed.text="Tuning…"
 		progress.size.x=.0

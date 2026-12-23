@@ -36,11 +36,24 @@ vec3 bow_wave(vec2 p,vec4 vessel,bool large,float bubbles,float noise,out float 
 	float stern=exp(-abs(v)*1.67)*tail;
 	float jets=abs(lateral-.39*width)+slip*(.47+.019*transom);
 	float wash=(1.-smoothstep(.24,1.12+max(0.,transom)*.095,jets))*tail;
-	float prop=wash*(.77+.23*cos(2.75*transom+noise*3.+lateral*1.83));
+	// Break the paired propeller trails into rolling, direction-dependent
+	// turbulence. Follow the same clock as the hull even during a pause.
+	float t=tide_clock(TIME);
+	float run=max(0.,transom);
+	float churn=cos((large?1.81:2.36)*run-5.6*t+noise*3.+across*1.83);
+	float prop=wash*(.65+.21*churn+.28*(bubbles-.46));
+	float diverge=large?.25:.315;
+	float distance_astern=run+(noise-.5)*1.87;
+	float trim=lateral-width-distance_astern*diverge;
+	float foam_line=cos(2.78*trim+.25*churn+noise*2.46);
+	float train=exp(-abs(trim+1.85)*.38)*tail*smoothstep(1.2,6.,run);
+	float plume=sin((large?1.4:1.08)*distance_astern-.89*t+.77*abs(across))*wash;
 	vec2 outward=side*sign(across)+vessel.zw*.343;
 	vec2 slope=outward*(bow*.31+stern*.24+roll*cos(u*3.)*.119);
-	slope+=(side*(noise-.5)+vessel.zw*(bubbles-.54))*wash*.26;
-	float white=(1.24*bow+.76*stern+.21*roll+.8*prop)*(.36+.88*bubbles+.36*noise);
+	slope+=(side*(noise-.5)+vessel.zw*(bubbles-.54))*wash*.31;
+	slope+=outward*(.154*train*foam_line)+vessel.zw*.108*plume;
+	float white=(bow+.58*stern+.18*roll+.63*prop+.24*train*max(0.,foam_line))
+		*(.19+.78*bubbles+.29*noise);
 	return vec3(slope,white);
 }
 

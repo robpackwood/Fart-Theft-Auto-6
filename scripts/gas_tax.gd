@@ -175,7 +175,7 @@ func _talk(dt:float)->void:
 func _script()->void:
 	match stage:
 		0:
-			_say(FLO,"PU Pay put a fart meter outside White Castle. Give it a little test toot.")
+			_say(FLO,"PU Pay put a fart meter outside Slider Palace. Give it a little test toot.")
 			_say(YOU,"Can I get a receipt? I’m self-employed.")
 		1:
 			_say(FLO,"$39.99? That’s my exact bill. Same fart, too. Hear those two squeaks?")

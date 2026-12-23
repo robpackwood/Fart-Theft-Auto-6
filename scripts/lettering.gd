@@ -12,6 +12,17 @@ var _native_fade := RenderingServer.get_current_rendering_method() == "forward_p
 func _init() -> void:
 	typeface = _street_font(ThemeDB.fallback_font)
 
+func prepare_world(game: Node) -> void:
+	if not _native_fade: return
+	# Many labels are restyled after creation, including billboards,
+	# crossings and mission hints. Bind their final faces only once.
+	for label: Label3D in game.find_children("*", "Label3D", true, false):
+		filter_label(label)
+
+func filter_label(label: Label3D) -> void:
+	label.font = _street_font(label.font)
+	label.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+
 # Venue signs share the UI's slanted headings and imported typefaces.
 # Keep the slant and size, but filter the glyphs as they shrink in the
 # distance. One copy per face keeps the original UI atlas untouched.
@@ -24,15 +35,21 @@ func _street_font(source: Font) -> Font:
 	if source is FontVariation and source.base_font:
 		face = source.duplicate()
 		face.base_font = _street_font(source.base_font)
-	elif (source is FontFile or source is SystemFont) and not source.generate_mipmaps:
+	elif (source is FontFile or source is SystemFont) and (_native_fade or not source.generate_mipmaps):
 		face = source.duplicate()
 		face.generate_mipmaps = true
+		if _native_fade:
+			# A distance field retains the inside corners of letters even
+			# at a shop door. Keep a generous border for outlined captions.
+			face.multichannel_signed_distance_field = true
+			face.msdf_pixel_range = 32
+			face.msdf_size = 96
 	_street_fonts[source] = face
+	_street_fonts[face] = face
 	return face
 
 func mount(label: Label3D, reach: float) -> void:
-	label.font = _street_font(label.font)
-	label.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	filter_label(label)
 	label.visibility_range_end = reach
 	if _native_fade:
 		label.visibility_range_end_margin = reach * 0.28

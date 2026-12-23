@@ -31,6 +31,10 @@ func plunge(start:Vector3,yaw:float,speed:float,river:bool)->void:
 	if not g.immersion.active:
 		print("Blocked at ",car.position," speed ",car.get_meta("speed"))
 		return
+	var bank:ShaderMaterial=g.city.island.river.walk.finish
+	if river:
+		var hole:=Vector3(g.immersion.origin.x,g.immersion.origin.z,3.6)
+		check(bank.get_shader_parameter("breach").is_equal_approx(hole),"Railing opens at the point of impact")
 	g._toggle_pause()
 	g._process(.4)
 	check(g.immersion.elapsed==0. and g.game_interface.pause_screen.is_visible_in_tree(),"The plunge pauses with the game")
@@ -43,6 +47,7 @@ func plunge(start:Vector3,yaw:float,speed:float,river:bool)->void:
 	for i in 20:
 		if not g.immersion.active:break
 		g._process(.1)
+	check(bank.get_shader_parameter("breach")==Vector3.ZERO,"Railing resets after rescue")
 	check(not g.immersion.active and not g.immersion.card.visible and g.heat==checkpoint_heat,"Wreck clears and pursuit resets to the checkpoint state")
 	if g.wedding.active:
 		check(g.mission==g.wedding.checkpoint and g.player.position.distance_to(start)>20.,"Rescue restores story checkpoint")

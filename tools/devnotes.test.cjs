@@ -11,7 +11,9 @@ const note = 'Fix “café” — $HOME & echo "hello" > intrusion'
 
 // Exercise the real CLI and real Git, entirely in disposable repositories.
 function fixture(t) {
-  const base = path.resolve(os.tmpdir())
+  // On macOS the CLI resolves /var through /private/var. Create the
+  // fixture at the same physical path so the exact path check is portable.
+  const base = fs.realpathSync.native(os.tmpdir())
   const cwd = fs.mkdtempSync(path.join(base, 'devnotes-test-'))
   t.after(() => {
     assert.equal(path.dirname(cwd), base)

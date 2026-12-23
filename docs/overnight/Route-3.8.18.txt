@@ -1,0 +1,25 @@
+Gust Avenue, live motion without display presentation, Metal 2560 × 1440 on Apple M5 Max.
+This is an additional diagnostic. Use Paired-3.8.18.txt for runs of the packaged app.
+One extra pass per build using docs/overnight/measure.gd --benchmark 1440p offscreen.
+VSync remains configured but these draws do not swap the display buffer.
+
+Meter columns are scene index, frames, sample count and median counters every eight frames.
+The array holds GPU ms (unavailable here), render CPU ms, draw calls, primitives,
+texture MiB, buffer MiB and video memory MiB. These include more passes than the
+visible-only counters from the fixed camera survey in Street-3.8.18.txt.
+
+3.8.0
+DATA METER 0 299 37 [0.0,1.86,1942.0,2717904.0,3711.3,487.62,4628.34]
+DATA METER 1 331 41 [0.0,2.12,1952.0,2810004.0,3711.3,487.64,4628.84]
+Daylight    263 frames    43.8 FPS    22.85 ms average    39.96 ms p95    18.9 FPS 1% low
+Sunset    295 frames    49.1 FPS    20.38 ms average    36.81 ms p95    22.4 FPS 1% low
+Rain at night    280 frames    46.6 FPS    21.47 ms average    40.23 ms p95    23.0 FPS 1% low
+DATA METER 2 316 40 [0.0,1.64,1051.0,1505293.0,3497.42,487.64,4646.22]
+
+3.8.18
+DATA METER 0 331 41 [0.0,1.56,1825.0,2168576.0,3914.46,546.59,4893.0]
+DATA METER 1 357 45 [0.0,1.63,1865.0,2134983.0,3914.46,546.61,4893.5]
+Daylight    295 frames    49.1 FPS    20.39 ms average    37.47 ms p95    17.4 FPS 1% low
+Sunset    321 frames    53.5 FPS    18.71 ms average    33.42 ms p95    25.5 FPS 1% low
+Rain at night    312 frames    51.9 FPS    19.25 ms average    33.02 ms p95    22.1 FPS 1% low
+DATA METER 2 348 44 [0.0,1.34,1109.0,1160070.0,3700.58,546.61,4926.75]

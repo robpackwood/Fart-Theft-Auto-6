@@ -2,11 +2,17 @@
 
 The city, performers, cars, drive-through gates, speakers and inflatable mascot are real-time 3D objects rendered in Godot. The game uses portrait atlases for dialogue and score cards.
 
+## Current Metal edition
+
+Use the [local comparison viewer](../dist/GasCity-HD8.3-Comparison.html) to compare the art passes. Keep the adjacent `GasCity-HD8.3-Views` folder beside it. Start on either player's daylight view and drag the divider across the face and arms. The opening plate is the title illustration. The other frames use the game engine, including the staged back-to-back view.
+
+The [Blender surface studio](surfaces/README.md) covers the editable room sets, furniture, skin and fabric tiles, masonry, glazing and road materials. Enterable interiors have their own 3D furnishings. Street windows use the pair of rendered layers for each set, with view-dependent depth and separate moving objects.
+
 ## Startup and title
 
-Open City uses nine 3840 × 2160 title textures. The high five doubles as the boot splash. OpenAI ImageGen adapted a staged Godot shot and supplied likeness references into the opening illustration. Godot resampled the 1672 × 941 image to the title texture size with Lanczos filtering. **Pick Your Player** frames each character separately from that same illustration. The other eight backgrounds are Godot captures using the game’s characters, buildings, lighting and weather.
+Open City uses nine 3840 × 2160 title textures. The back-to-back illustration doubles as the boot splash. OpenAI ImageGen adapted a staged Godot shot and supplied likeness references into the original artwork. The [HD 7 edit](#hd-7-opening-artwork) repositions both characters with their arms down. Godot resampled the 1672 × 941 image to the title texture size with Lanczos filtering. **Pick Your Player** frames each character separately from that same illustration. The other eight backgrounds are Godot captures using the game’s characters, buildings, lighting and weather.
 
-1. [Who dealt it?](../assets/who-dealt-it.png) brings both players together for a high five on a wet city street.
+1. [Who dealt it?](../assets/who-dealt-it.png) shows both players standing back to back on a wet city street.
 2. [Midnight pursuit](../assets/midnight-pursuit.png) brings a blue coupe and a police cruiser onto Puff Street.
 3. [Golden quay](../assets/golden-quay.png) catches the Crosstown train above the canal at sunset.
 4. [Flatulent Records](../assets/flatulent-records.png) visits the recording studio.
@@ -17,6 +23,52 @@ Open City uses nine 3840 × 2160 title textures. The high five doubles as the bo
 9. [East bank](../assets/east-bank.png) looks up at the illuminated brickwork and fire escapes over Air Biscuits.
 
 A 90-second loop adds rain, headlamp glow, reflections, running lights around the wheel and embers drifting up from the film set. The menu prefetches one image at a time and releases its pictures during gameplay. The logo, credits, headlines, controls and story progress are separate interface elements.
+
+### Current opening artwork
+
+The local Metal edition restores the earlier shirt silhouette from the original back-to-back illustration and retains the dark blue iris detail. The splash, title menu and character cards share that master.
+
+### Earlier HD 8.2 edits
+
+The built-in OpenAI ImageGen tool edited two local crops of the [opening illustration](../assets/who-dealt-it.png). Godot composited the new shirt front and dark blue irises into the 3840 × 2160 original. The background, heads, poses and other eight slides keep their existing framing. The same image supplies the boot splash and both player cards. The game uses the 3D groom and eye material described in the [portrait guide](portraits/README.md).
+
+<details><summary>ImageGen edit prompts</summary>
+
+**Heartbreaker’s shirt**
+
+> Precise local edit of this 1024 x 1024 crop from the Gas City title screen. It will be placed directly back into its exact position in the original image. Change ONLY the front shape of this adult female character’s navy T-shirt to suit her new, noticeably fuller bust. Extend the rounded front silhouette of the shirt about 80 pixels to the right at its fullest point, with a natural sloping upper curve and soft folds back to the same waist. Keep the same crew neck, fully opaque dark fabric, sleeve, shoulder, body position, waist, arm positions, tattoo, chin, hair, city background and warm/cool cinematic rim light. Refit and subtly curve the existing lettering with the fabric. Preserve the same four lines verbatim “Breaking” / “Hearts.” / “Ripping” / “♥ Farts. ♥” in the original cream and pink type. Keep image borders and all other pixels identical. No zoom, no reframe, no extra text.
+
+**The Finger’s eyes**
+
+> Precise-object-edit of the original title artwork crop. Only adjust the adult male character’s two irises to be distinctly blue. Rich, realistic medium light cornflower blue eyes, subtle radial fibers, darker blue outer iris rings, dark pupils, the original pinprick catchlights and overhanging lid shadows. Blue should be clearly discernible even when reduced for the title screen, no glow. Keep the exact original pixel positions, sizes and contours of the eyes, lids, gaze, brows, wrinkles, hair, skin, mouth, head angle, lighting, night city backdrop and everything else exactly as in this input. Preserve his likeness. This is an inset that must match the source exactly so no crop, no changes outside irises, no zoom or reframe. Return the same landscape 4:3 framing.
+
+**Dark blue refinement**
+
+> Precise-object-edit on this crop of a video game's illustrated title screen. Make only the blue irises a distinctly darker blue. A natural deep ocean blue with midnight navy outer rings, dark blue radial detail, very subtle lighter denim blue at the bottom, nearly black pupils and retain the small white catchlights. Avoid pale eyes or glowing eyes. Preserve the exact same gaze and eyelids. Leave ALL other details, pose, positions of eyes, wrinkles, edges, framing and illumination unchanged, same landscape crop. This patch will be placed back into the full title illustration.
+
+</details>
+
+### HD 7 opening artwork
+
+The built-in OpenAI ImageGen tool edited the original HD 6 illustration. The [result](../assets/who-dealt-it.png) is shared by the splash, first slide and two player cards. The rectangles in `scripts/city_settings.gd` are in 3840 × 2160 image coordinates. Run `godot --headless --path . --script res://docs/title-prints.gd` after replacing an image to refresh the settings thumbnails.
+
+<details><summary>Final edit prompt</summary>
+
+> Edit the supplied original game illustration, a full-bleed 16:9 landscape title background. Preserve its photorealistic cinematic rendering, the identities, age, proportions and likeness of these two specific adult characters, their hair, wardrobe, jewelry, colors, tattoo, warm hair rim lighting and the blue nighttime city with a rain-slick crosswalk, neon storefronts and palm silhouettes. Change the pose completely. Pose them standing BACK TO BACK with their upper backs actually touching, a confident relaxed duo, man on the left, woman on the right. His torso turns out toward the left; her torso turns out toward the right. Both glance naturally toward the camera over their own shoulders, bodies in three-quarter view so we see the front graphics of BOTH shirts. Both shoulders low and anatomically relaxed, both sets of arms hanging down naturally by their sides, hands resting low at jeans, no high five, no raised arms, no crossed arms. The man has a subtle soft symmetrical closed-mouth smile, natural calm eyes, no smirk, short side-parted dark brown hair and light stubble. The woman has long natural loose dark hair, aviator sunglasses and a relaxed subtle smile with just a hint of small natural teeth. Keep the original dark navy t-shirts with the same screenprints. His shirt reads exactly “Pull” / “my” / “finger” in white with gold my. Hers reads exactly “Breaking” / “Hearts.” / “Ripping” / “Farts.” in alternating white and hot pink with little heart motifs.
+>
+> CRITICAL layout: anchor the back-to-back pair in the RIGHT two thirds of the widescreen frame, centered around x=67%, his face at x=54% and hers at x=80%, faces at y=29%. Leave the entire LEFT third dark open city scenery for the game menu which will be added later. Top of hair around y=15%, shirts legible above y=70%, jeans at lower edge of picture. Frame down to upper thighs. Subtle small lime gas puffs behind them near waist level like the original. No floating text, no added logo, no user interface, no border, no extra people.
+
+</details>
+
+## HD 8 player reference
+
+The built-in OpenAI ImageGen tool made [this neutral reference](portraits/players-front.png) from the supplied [back-to-back artwork](../assets/who-dealt-it.png). The [Blender fit](portraits/likeness.py) assigns a separate set of texture coordinates to the moving skin of each player. The shader tones down broad lighting in the source and masks the eyes, nostrils and mouth. The game renders the expressions, lashes, dental arches, hair and accessories in 3D.
+
+<details><summary>Final reference prompt</summary>
+
+> Use case: identity-preserve. Produce a photorealistic front view face reference sheet for the 3D character texture artists of this original game. The input image is the exact likeness and age reference for the two adult characters. A single landscape 3:2 sheet, two equal-width vertical panels touching with no dividers. Left half: front orthographic extreme close-up portrait of the man in the input. Right half: front orthographic extreme close-up portrait of the same woman from the input with sunglasses REMOVED, brown eyes, her hair tucked back away from her entire face. Both heads vertical, zero tilt or rotation, symmetrical photographic camera angle, gaze level straight into camera. Centre each nose in the middle of its panel; same eye height across both photos. Fill the entire sheet with faces from just beyond their hairlines to just below their chins. Entire forehead, ears, cheeks and chin in frame. Minimize extra background and neck. Keep the characters' exact distinct bone structure. The man has the same round warm middle-aged face, slightly heavy cheeks, delicate crow's feet and laugh lines, warm dark brown eyes with mildly hooded upper lids, subtle light day-old brown and grey stubble, short swept-back hair. The woman keeps the same warm lightly tanned complexion, bright expressive eyes, high cheekbones, soft smile lines, long dark brown hair. Relaxed closed lips with a gentle hint of a smile for both. No visible teeth, no glasses, no accessories. EXTREME fine lifelike skin definition, real soft imperfections, pores, individual stubble hairs, faint freckles and natural varied skin pigmentation. Cross-polarised albedo capture, neutral even soft diffuse white 5500K light from every angle, flat lighting, no cast shadows, no hard speculars, no rim, no studio gloss, no retouching, no cinematic colour grade. Plain neutral grey backgrounds. Two real-looking detailed headshots edge to edge. No text, no symbols, no other views.
+
+</details>
 
 ## Player cards
 

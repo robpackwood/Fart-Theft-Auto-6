@@ -675,7 +675,7 @@ func _update_objective() -> void:
 		note = ("Exit  [%s]   Fog the cameras on foot" % door if car else "Fart in each camera ring  [%s]" % toot) + "   %d/3" % progress
 	elif beat == 6:
 		target = PARTY
-		note = "Park at the party. Keep under 50 km/h" if tiers == 3 else "Stop and fart [%s] to regrow a tier" % toot
+		note = "Park at the party. Keep under 31 mph" if tiers == 3 else "Stop and fart [%s] to regrow a tier" % toot
 	elif beat == 7:
 		target = LANDINGS[progress]
 		note = "Get out to catch the bouquet  [%s]" % door if car else "Run into the ring before it lands   %d/3" % progress

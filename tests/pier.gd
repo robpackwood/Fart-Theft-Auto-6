@@ -56,6 +56,8 @@ func run()->void:
 	phone._use(phone.buttons.size()-1)
 	check(voices.mail.playing and voices.mail.stream.get_length()>6.,"Listener playback independent")
 	for key in Mail.NOTES:check(ResourceLoader.exists(voices.source(Mail.NOTES[key][3])),"Speech for "+key)
+	voices.say(Mail.NOTES.pest[3],true)
+	check(voices.mail.playing and voices.mail.stream.resource_path==voices.source(Mail.NOTES.pest[3]) and voices.mail.stream.get_length()>4.,"Flo's extermination voicemail plays on the phone")
 	story.close_phone()
 	voices.update(game,.05)
 	check(not voices.mail.playing and not voices.dialogue.stream_paused,"Resume previous sentence")
@@ -64,6 +66,12 @@ func run()->void:
 	var balance:int=game.wallet.balance
 	story.join("tank")
 	check(tank.active and not game.player.visible and tank.counter==0,"Board the ferry")
+	var matched:bool=tank.cans.size()==3
+	for i in tank.cans.size():
+		var can:MeshInstance3D=tank.cans[i]
+		matched=matched and can.mesh==preload("res://assets/missions/Beans.res") and can.position==tank.PICKUPS[i]
+		matched=matched and can.get_child_count()==1 and can.get_child(0).mesh==tank.cans[0].get_child(0).mesh
+	check(matched,"All three bean cans share the raised label model and preserve their pickup rings")
 	var smoke:ShaderMaterial=tank.plume[0].material_override
 	var flare:ShaderMaterial=tank.sparks[0].material_override
 	check(not smoke.get_shader_parameter("continuous") and not flare.get_shader_parameter("continuous") and flare.get_shader_parameter("flash"),"Explosion smoke and flash remain one-shot effects")
@@ -105,7 +113,5 @@ func run()->void:
 	check(tank.chunks.size()==20 and tank.health==100 and tank.counter==0 and not tank.receipts.visible,"One resettable pier")
 	story.hold()
 	if failures==0:print("PASS pier")
-	game.queue_free()
-	await process_frame
-	await create_timer(.2).timeout
+	await preload("res://tests/audio_shutdown.gd").finish(self,game)
 	quit(int(failures>0))

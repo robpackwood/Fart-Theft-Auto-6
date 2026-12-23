@@ -19,6 +19,12 @@ class Prop:
 	var mass: float
 	var release: float
 	var half: Vector3
+	# Shared vertices and stable face normals of the fitted Blender hull,
+	# expressed around the same pivot used by write().
+	var contacts := PackedVector3Array()
+	var resting_axes := PackedVector3Array()
+	var radius := 0.0
+	var contact_patch: MeshInstance3D
 	var bounds: Rect2
 	var shapes: Array = []
 	var shadow: Node3D
@@ -49,6 +55,9 @@ class Prop:
 				pair[0].erase(pair[1])
 		if shadow:
 			shadow.visible = enable
+		if contact_patch and enable:
+			contact_patch.queue_free()
+			contact_patch = null
 		if label:
 			label.visible = enable
 		if prompt_at.is_finite():
@@ -143,6 +152,9 @@ func strike(game, car: Node3D, prop: Prop, incoming: Vector3, bumper:=true) -> f
 	prop.bounces = 0
 	prop.asleep = false
 	prop.attach(false)
+	if not prop.contacts.is_empty():
+		prop.contact_patch = game.city._prop_shadow(game.city, prop.center, Vector2.ONE)
+		prop.contact_patch.hide()
 	live.append(prop)
 	game.sound.crash(prop.sound,point,speed)
 	var force := speed*minf(1.0,sqrt(prop.mass/196.0))
@@ -157,9 +169,64 @@ func _support(body: Prop) -> float:
 		# The thin pole and the circular canopy have different radii.
 		var radius := Vector2(down.x,down.z).length()
 		return maxf(absf(down.y)*1.24+radius*0.043,down.y*0.73+radius*1.45)
-	if body.kind == &"sign":
-		return maxf(absf(down.y)*body.half.y,down.y*1.02+maxf(absf(down.x),absf(down.z))*0.68)
+	if not body.contacts.is_empty():
+		var reach := 0.0
+		for point: Vector3 in body.contacts:
+			reach = maxf(reach,down.dot(point))
+		return reach
 	return down.abs().dot(body.half)
+
+# A casting may bridge the kerb, with separate points touching two
+# surfaces. Skip terrain sampling entirely on the flat part of a block.
+func _near_kerb(city: Node3D, body: Prop) -> bool:
+	var pos:=Vector2(body.center.x,body.center.z).posmod(city.BLOCK)
+	var edge:Vector2=(pos-Vector2.ONE*(float(city.BLOCK)*.5)).abs()
+	return absf(maxf(edge.x,edge.y)-7.)<body.radius+.14
+
+func _contact_level(city: Node3D, body: Prop, pose: Basis) -> float:
+	var level:=-INF
+	for point:Vector3 in body.contacts:
+		var offset:=pose*point
+		if level+offset.y>.17:continue
+		level=maxf(level,city.street_floor(body.center+offset)-offset.y)
+	return level
+
+func _seat_on_kerb(city: Node3D, body: Prop) -> void:
+	# Once per impact, give the object a small final pitch and roll to
+	# reach a second contact instead of projecting a flat curb over a road.
+	var level:=_contact_level(city,body,body.orient)
+	if absf(level-city.street_floor(body.center)-_support(body))<.001:return
+	for step:float in [.09,.045,.0225,.01125,.005625,.0028125,.00140625]:
+		for axis:Vector3 in [Vector3.RIGHT,Vector3.BACK]:
+			var start:=body.orient
+			for sign_dir:float in [-1.,1.]:
+				var trial:=Basis(axis,sign_dir*step)*start
+				var y:=_contact_level(city,body,trial)
+				if y<level:
+					level=y
+					body.orient=trial
+
+func _cast_shadow(city: Node3D, body: Prop) -> void:
+	# The original contact shadow belongs to the home socket. A loose
+	# object's patch stays horizontal while it tumbles.
+	var patch:=body.contact_patch
+	var level:float=city.street_floor(body.center)
+	var gap:=body.center.y-_support(body)-level
+	patch.visible=gap<.48
+	if not patch.visible:return
+	var axis:=body.orient.y if body.kind==&"sign" else body.orient.x
+	var yaw:=atan2(-axis.z,axis.x)
+	var turn:=Basis(Vector3.UP,yaw)
+	var box:=AABB()
+	for point:Vector3 in body.contacts:
+		box=box.expand(turn.transposed()*(body.orient*point))
+	var width:=maxf(.19,box.size.x)
+	var depth:=maxf(.19,box.size.z)
+	if body.kind==&"sign":depth=minf(depth,.52)
+	var pivot:=body.center+turn*box.get_center()
+	pivot.y=level+.006
+	patch.global_transform=Transform3D(turn*Basis.from_scale(Vector3(width*.794,1.,depth*.794)),pivot)
+	patch.transparency=smoothstep(.0,.48,gap)
 
 func _step(game, body: Prop, dt: float) -> void:
 	var canopy := body.kind == &"parasol"
@@ -182,8 +249,11 @@ func _step(game, body: Prop, dt: float) -> void:
 			body.velocity.z *= -0.28
 			next.z = body.center.z
 	body.center = next
-	var floor_y := maxf(0.016,float(game.city.wet_footstep_height(next)))
-	var minimum := floor_y+_support(body)
+	var fitted:=not body.contacts.is_empty()
+	if fitted and next.y>body.radius+.17:return
+	var floor_y:float=game.city.street_floor(next) if fitted else maxf(.016,game.city.wet_footstep_height(next))
+	var kerb:=fitted and _near_kerb(game.city,body)
+	var minimum:=_contact_level(game.city,body,body.orient) if kerb else floor_y+_support(body)
 	if next.y > minimum:
 		return
 	body.center.y = minimum
@@ -201,17 +271,30 @@ func _step(game, body: Prop, dt: float) -> void:
 	# Gravity brings a toppling body to rest on its broadest nearby face.
 	if body.velocity.y == 0.0 and body.spin.length_squared()<3.0:
 		var up := body.orient.transposed()*Vector3.UP
-		var index := up.abs().max_axis_index()
-		if canopy or body.kind == &"sign":
-			index = 0 if absf(up.x)>absf(up.z) else 2
 		var local := Vector3.ZERO
-		local[index] = 1.0 if up[index]>=0 else -1.0
+		if body.resting_axes.is_empty():
+			var index := up.abs().max_axis_index()
+			if canopy:
+				index = 0 if absf(up.x)>absf(up.z) else 2
+			local[index] = 1.0 if up[index]>=0 else -1.0
+		else:
+			# A fallen sign rests on its shoe and blade edges. A seat can
+			# rest on the arm and slats. Neither is a simple box on its side.
+			var best := -INF
+			for axis: Vector3 in body.resting_axes:
+				var score := up.dot(axis)
+				if score>best:
+					local = axis
+					best = score
 		var turn := Quaternion(body.orient*local,Vector3.UP)
 		var goal := Basis(turn)*body.orient
 		body.orient = body.orient.slerp(goal,1.0-exp(-dt*9.5)).orthonormalized()
-		body.center.y = floor_y+_support(body)
-		if body.velocity.length_squared()<0.02 and body.spin.length_squared()<0.008 and absf(up[index])>0.998:
+		if body.velocity.length_squared()<0.02 and body.spin.length_squared()<0.008 and up.dot(local)>0.998:
+			if not body.resting_axes.is_empty():
+				body.orient = goal.orthonormalized()
+				if kerb:_seat_on_kerb(game.city,body)
 			body.asleep = true
+		body.center.y = _contact_level(game.city,body,body.orient) if kerb else floor_y+_support(body)
 
 func _in_view(planes: Array[Plane], at: Vector3, radius: float) -> bool:
 	for plane in planes:
@@ -231,6 +314,7 @@ func advance(game, dt: float) -> void:
 			for tick in steps:
 				_step(game,prop,minf(0.2,dt)/steps)
 			prop.write(Transform3D(prop.orient,prop.center-prop.orient.y*prop.half.y))
+			if prop.contact_patch:_cast_shadow(game.city,prop)
 			if prop.age>6.0:
 				prop.asleep = true
 		# Looking back down a long avenue can show both the loose object

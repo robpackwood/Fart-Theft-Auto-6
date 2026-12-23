@@ -1,5 +1,7 @@
 extends Control
 
+const Units := preload("res://scripts/units.gd")
+
 const INK := Color("19162e")
 const CREAM := Color("fff2ce")
 const LIME := Color("d9f75a")
@@ -15,6 +17,9 @@ var earnings:Label
 var pay_timer:=0.
 var settings_panel:=preload("res://scripts/city_settings.gd").new()
 var radio_title:Label
+var radio_speaker:Label
+var fm_captions:=true
+var live_caption:=false
 const Press := preload("res://scripts/press.gd")
 var call_button:Button
 var pause_note: Label
@@ -68,8 +73,18 @@ var quiet_test_card: Panel
 var quiet_test_clock: Label
 var quiet_test_progress: Panel
 
+func _size_type() -> void:
+	# The 2D overlay is independent of FSR. Rasterize at least twice the
+	# layout size, with extra samples on fractional and Retina displays.
+	var view:=get_window()
+	var ratio:=float(view.size.y)/maxf(1.,view.content_scale_size.y)
+	view.oversampling_override=clampf(ceilf(ratio*1.55),2.,maxf(4.,ratio))
+
 func build(game: Node3D) -> void:
 	story_owner = game
+	if game.city.forward_lighting.active:
+		get_window().size_changed.connect(_size_type)
+		_size_type()
 	display_font.font_names = PackedStringArray(["Arial Black", "Segoe UI Black", "Arial"])
 	display_font.font_weight = 900
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -116,6 +131,7 @@ func build(game: Node3D) -> void:
 	var audio := ConfigFile.new()
 	if audio.load(AUDIO_SETTINGS) == OK:
 		game.sound.voices.adjust(float(audio.get_value("speech","volume",1.)))
+		fm_captions = audio.get_value("speech","radio_captions",true) == true
 		theme_on = audio.get_value("music", "enabled", true) == true
 		theme_player.volume=clampf(float(audio.get_value("music","volume",1.)),.15,1.25)
 	add_child(theme_player)
@@ -151,6 +167,7 @@ func _save_mix()->void:
 	audio.set_value("music", "enabled", theme_on)
 	audio.set_value("music","volume",theme_player.volume)
 	audio.set_value("speech","volume",story_owner.sound.voices.gain)
+	audio.set_value("speech","radio_captions",fm_captions)
 	audio.save(AUDIO_SETTINGS)
 
 func _build_dashboard() -> void:
@@ -167,7 +184,7 @@ func _build_dashboard() -> void:
 	Press.strip(driving_card,Rect2(26,6,171,29),Press.MINT)
 	model_label = Press.text(driving_card,"",Rect2(26,4,164,32),17,INK,true,HORIZONTAL_ALIGNMENT_CENTER)
 	velocity_label = Press.text(driving_card,"",Rect2(15,28,91,69),55,CREAM,true,HORIZONTAL_ALIGNMENT_RIGHT)
-	speed_unit = Press.text(driving_card,"km/h",Rect2(113,63,50,22),16,CREAM,false)
+	speed_unit = Press.text(driving_card,"mph",Rect2(113,63,50,22),16,CREAM,false)
 	direction_label = Press.text(driving_card,"",Rect2(114,35,39,31),23,GOLD)
 	Press.strip(driving_card,Rect2(-5,91,184,23),Color("100e24fa"),6.)
 	nitro_label=Press.text(driving_card,"",Rect2(4,91,94,22),12,Press.MINT,false,HORIZONTAL_ALIGNMENT_CENTER)
@@ -197,7 +214,7 @@ func update_dashboard(district: String, street: String, model: String, signed_sp
 		for i in nitro_segments.size():
 			var lit:=fuel*12.>float(i)*100.
 			nitro_segments[i].color=(Press.ACID.lerp(Press.MINT,boost) if lit else Color("443655"))
-		velocity_label.text = "%03d" % roundi(absf(signed_speed) * 3.6)
+		velocity_label.text = "%03d" % roundi(Units.mph(signed_speed))
 		direction_label.text = "R" if signed_speed < -0.1 else ("D" if signed_speed > 0.1 else "–")
 		direction_label.modulate = PINK if signed_speed < -0.1 else GOLD
 	fare_label.text = fare
@@ -413,6 +430,14 @@ func show_pause(active: bool) -> void:
 		retry_button.get_child(1).text="FREE ROAM"
 		retry_button.disabled=false
 		pause_note.text="FART CLUB    •    THE CLOCK IS STOPPED"
+	if story_owner.campaign.odd_jobs.active:
+		var job:Node=story_owner.campaign.odd_jobs
+		shop_button.disabled=true
+		shop_button.modulate.a=.52
+		retry_button.get_child(0).text="RETRY"
+		retry_button.get_child(1).text="CHECKPOINT"
+		retry_button.disabled=job.finished
+		pause_note.text=job.title().to_upper()+"    •    PAUSED"
 	if story_owner.campaign.tank.active:
 		shop_button.disabled=true
 		shop_button.modulate.a=.52
@@ -491,36 +516,71 @@ func _build_radio_card() -> void:
 	radio_card = frame(gameplay, Rect2(576, 22, 312, 0), INK, Color("72d7d8"), 10, 2)
 	radio_title=label(radio_card, "97.3  THE DRAFT", Rect2(12, 7, 286, 22), 15, Color("9de8e6"))
 	frame(radio_card, Rect2(12, 31, 288, 2), Color("433450"), Color.TRANSPARENT, 0, 0)
-	radio_progress = frame(radio_card, Rect2(12, 31, 288, 2), Color("72d7d8"), Color.TRANSPARENT, 0, 0)
+	radio_progress = frame(radio_card, Rect2(12, 31, 288, 2), Color.WHITE, Color.TRANSPARENT, 0, 0)
 	radio_copy = label(radio_card, "", Rect2(12, 40, 288, 0), 15, CREAM)
 	radio_copy.remove_theme_font_override("font")
 	radio_copy.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	radio_card.hide()
+	radio_speaker=Press.text(radio_card,"",Rect2(204,5,96,24),13,GOLD,false,HORIZONTAL_ALIGNMENT_RIGHT)
+	radio_title.add_theme_font_override("font",preload("res://scripts/air_type.gd").BOLD)
+	radio_title.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+	radio_title.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
 
 func show_radio(words: String, duration: float) -> void:
+	live_caption=false
+	radio_title.size.x=286.
+	radio_title.add_theme_font_size_override("font_size",15)
 	radio_title.text=story_owner.radio.station_name()
+	radio_speaker.text=""
+	_radio_words(words,TEAL)
+	radio_duration = maxf(duration, float(words.length()) / 27.0)
+	radio_remaining = radio_duration
+	radio_progress.size.x = radio_copy.size.x
+
+func _radio_words(words:String,accent:Color)->void:
+	radio_title.add_theme_color_override("font_color",accent)
+	radio_progress.self_modulate=accent
 	radio_copy.text = words
 	var lines := radio_copy.get_line_count()
 	radio_copy.size.y = lines * radio_copy.get_line_height() + maxi(0, lines - 1) * radio_copy.get_theme_constant("line_spacing")
 	radio_card.size.y = radio_copy.position.y + radio_copy.size.y + 11
-	radio_duration = maxf(duration, float(words.length()) / 27.0)
-	radio_remaining = radio_duration
-	radio_progress.size.x = radio_copy.size.x
 	radio_card.show()
 	story_owner.banner.position.y = maxf(132.0,radio_card.position.y+radio_card.size.y+8.0)
 
+func transcript(program:String,speaker:String,words:String,fraction:float,interactive:bool)->void:
+	if not live_caption or radio_copy.text!=words or radio_speaker.text!=speaker:
+		live_caption=true
+		radio_title.size.x=222.
+		radio_title.text="97.3   "+program.to_upper()
+		preload("res://scripts/air_type.gd").fit(radio_title,15,217.)
+		radio_speaker.text=speaker
+		_radio_words(words,GOLD if interactive else TEAL)
+	radio_duration=1.
+	radio_remaining=clampf(fraction,.001,1.)
+	radio_progress.size.x=radio_copy.size.x*radio_remaining
+
+func hide_transcript()->void:
+	if not live_caption:return
+	live_caption=false
+	clear_radio()
+
+func clear_radio()->void:
+	live_caption=false
+	radio_remaining=.0
+	radio_card.hide()
+	story_owner.banner.position.y=132.0
+
 func tick_radio(delta: float) -> void:
-	if radio_remaining <= 0.0:
+	if live_caption or radio_remaining <= 0.0:
 		return
 	radio_remaining = maxf(0.0, radio_remaining - delta)
 	radio_progress.size.x = radio_copy.size.x * (radio_remaining / radio_duration)
 	if radio_remaining <= 0.0:
-		radio_card.hide()
-		story_owner.banner.position.y = 132.0
+		clear_radio()
 
 func _build_receipt() -> void:
 	receipt_card = frame(gameplay, Rect2(700, 275, 348, 218), CREAM, INK, 8, 3)
-	label(receipt_card, "WHITE CASTLE", Rect2(18, 13, 312, 28), 20, INK)
+	label(receipt_card, "SLIDER PALACE", Rect2(18, 13, 312, 28), 20, INK)
 	frame(receipt_card, Rect2(18, 48, 312, 2), PURPLE, Color.TRANSPARENT, 0, 0)
 	receipt_item = label(receipt_card, "", Rect2(18, 57, 312, 26), 17, INK)
 	receipt_note = label(receipt_card, "", Rect2(18, 91, 312, 66), 14, INK)

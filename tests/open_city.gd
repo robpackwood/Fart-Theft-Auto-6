@@ -31,6 +31,11 @@ func run()->void:
 	var covered:={}
 	var side_windows := {}
 	var police_desks := {}
+	var door_counts:={}
+	var entrances:RefCounted=c.shopfronts.entrances
+	var independents:={}
+	var themes:={}
+	var cabinets:RefCounted=c.independent_windows
 	for label: Label3D in c.find_children("EntranceDirection", "Label3D", true, false):
 		var lot: Node3D = label.get_parent().get_parent()
 		var key: Vector2i = all.grid(lot.position)
@@ -65,6 +70,35 @@ func run()->void:
 		verify(not s.crossing,"Idle triggered "+door.title)
 		s.walking=-Vector2(out.x,out.z)
 		s.outside(.5)
+		if s.windows.in_use.has(step):
+			var shop:Node3D=s.windows.in_use[step]
+			var frame:Node3D=shop.get_child(0)
+			var pair:=frame.get_node_or_null("Showcases") as MeshInstance3D
+			if door.id>=cabinets.Indies.FIRST:
+				var shelf:int=cabinets.SHELVES[door.id-cabinets.Indies.FIRST]
+				independents[door.id]=true
+				themes[shelf]=true
+				verify(pair and pair.is_visible_in_tree() and pair.mesh==cabinets.Stock.get_meta("Arcade")
+					and pair.material_override==cabinets.finishes[shelf]
+					and pair.material_override.get_shader_parameter("products")==cabinets.Stock.get_meta("shelf%02d"%shelf)
+					and is_equal_approx(frame.position.x,door.shift), "Window merchandise "+door.title)
+			else:
+				verify(not pair or not pair.visible,"Previous tenant visible "+door.title)
+		var leaf:MeshInstance3D=door.door
+		var residential:bool=door.kind=="home" or door.get("zone","")=="house"
+		var detached:bool=residential and door.get("trade","")!="Apartment"
+		var expected:Mesh=entrances.porch if detached else entrances.flat if residential else entrances.leaf
+		door_counts[expected.resource_name]=door_counts.get(expected.resource_name,0)+1
+		verify(leaf.mesh==expected and leaf.material_override==entrances.material,"Door type "+door.title)
+		if door.kind=="visit":
+			var casing:MeshInstance3D=leaf.get_parent()
+			verify(casing.mesh==(entrances.veranda if detached else entrances.surround)
+				and casing.material_override==entrances.material,"Surround "+door.title)
+		else:
+			var shade:=leaf.get_node_or_null("Shadow") as MeshInstance3D
+			verify(shade and shade.mesh==expected.get_meta("caster")
+				and shade.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+				and leaf.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_OFF,"Door shadow "+door.title)
 		s.walk_in()
 		if not s.inside:
 			verify(false,"Could not enter "+door.title+str(step))
@@ -73,6 +107,8 @@ func run()->void:
 		count+=1
 		if door.kind=="visit":
 			var v:Node3D=s.visit
+			verify(v.leaf.mesh==leaf.mesh and v.leaf.material_override==leaf.material_override
+				and v.leaf.transform.is_equal_approx(v.CLOSED),"Door reversed inside "+door.title)
 			var plan:String=v.style
 			verify(g.camera.cull_mask==v.HALL and v.leaf.visible and absf(g.player.position.y-all.Relief.ground(step))<1.0,"Floor mismatch "+door.title)
 			plans[plan]=plans.get(plan,0)+1
@@ -121,6 +157,12 @@ func run()->void:
 		if count%250==0:
 			print("Checked ",count,"   windows ",s.windows.get_child_count(),"   cached rooms ",s.visit.sets.size())
 			await process_frame
+	print("Door types ",door_counts)
+	# Each roadside palace replaces one flat facade with a working leaf.
+	var branches:int=c.island.PALACES.size()
+	verify(door_counts=={"Flat":1074-branches,"Porch":220,"Leaf":866+branches},"Entrance coverage "+str(door_counts))
+	verify(independents.size()==cabinets.Indies.SHOPS.size() and themes.size()==24,
+		"Independent shop coverage "+str(independents.size())+" / "+str(themes.size()))
 	var core:=0
 	for x in range(-c.HALF_CITY,c.HALF_CITY):
 		for y in range(-c.HALF_CITY,c.HALF_CITY):

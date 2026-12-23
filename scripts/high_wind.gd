@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Units := preload("res://scripts/units.gd")
+
 # The park clock drives the carriage. A short fade bridges the handoff
 # to the next seat as it crosses the bottom of its arc.
 const T:=preload("res://scripts/air_type.gd")
@@ -13,7 +15,6 @@ var seated:=false
 var view:=0
 var yaw:=.0
 var tilt:=-.12
-var dragging:=false
 var rider:Node3D
 var seat:MeshInstance3D
 var elapsed:=.0
@@ -93,7 +94,6 @@ func enter()->bool:
 	cooldown=.0
 	swing=.0
 	velocity=.0
-	dragging=false
 	view=0
 	yaw=.0
 	tilt=-.117
@@ -136,19 +136,12 @@ func leave()->void:
 	if won:g.message("HIGH WIND   /   "+result,2.8)
 
 func handle(event:InputEvent)->void:
-	if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_RIGHT:
-		dragging=event.pressed
-		return
-	if event is InputEventMouseMotion:
-		if dragging:_look(event.relative.x*.0041,event.relative.y*.0032)
-		return
 	var key:=KEY_NONE
 	var button:=JOY_BUTTON_INVALID
 	if event is InputEventKey and event.pressed and not event.echo:key=event.keycode
 	elif event is InputEventJoypadButton and event.pressed:button=event.button_index
 	else:return
 	if key==KEY_ESCAPE or button==JOY_BUTTON_START:
-		dragging=false
 		g._toggle_pause()
 	elif key in [KEY_G,KEY_E] or button in [JOY_BUTTON_Y,JOY_BUTTON_B]:
 		if exit_fade<.0:exit_fade=.0
@@ -190,14 +183,14 @@ func toot()->void:
 		g.score+=125
 		g.sound.token(4)
 		g.sound.events.cue(&"ovation",park.DESK,-16.)
-		note="You broke wind at 16 metres.   /   "+result+"   •   +125"
+		note="You broke wind at 17.5 yards.   /   "+result+"   •   +125"
 		note_time=3.92
 	elif not won:
 		note="Too soon! Try again in the green." if elapsed<park.CYCLE*.5 else "You missed the peak by a squeak."
 		note_time=1.71
 
 func _refresh()->void:
-	controls.text="Right stick   Look        R3   Camera        RB   Fart        Y   Get off" if g.using_pad else "Right drag   Look        C   Camera        F   Fart        E   Get off"
+	controls.text="Right stick   Look        R3   Camera        RB   Fart        Y   Get off" if g.using_pad else "Mouse   Look        C   Camera        F   Fart        E   Get off"
 	readout.visible=seated
 	message.visible=not seated or note_time>.0
 	if not seated:
@@ -205,7 +198,7 @@ func _refresh()->void:
 		return
 	if note_time>.0:message.text=note
 	var action:="[RB]" if g.using_pad else "[F]"
-	altitude.text="%.1f m    /    %d%% gas"%[seat.global_position.y-.69,roundi(g.gas)]
+	altitude.text="%.1f yd    /    %d%% gas"%[Units.yards(seat.global_position.y-.69),roundi(g.gas)]
 	marker.position.x=14.+264.*clampf(elapsed/park.CYCLE,.0,1.)
 	cue.text="Perfect pitch!   /   +125" if won else action+"   Fart now!" if green() else "Next ride is free" if elapsed>park.CYCLE*.5 else "Fart in green for bean paste"
 	cue.add_theme_color_override("font_color",T.MINT if green() or won else T.PAPER)

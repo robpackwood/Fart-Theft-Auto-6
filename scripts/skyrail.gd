@@ -12,7 +12,11 @@ var finish:=ShaderMaterial.new()
 var tail:ShaderMaterial
 var cabin:ShaderMaterial
 var glazing:=ShaderMaterial.new()
+var motor_phase:=.0
+const VIADUCT:=preload("res://assets/detail/viaduct.res")
 var beams:={}
+var ironwork:=ShaderMaterial.new()
+var station_paints:Array[ShaderMaterial]=[]
 var piers:Array[Vector3]=[]
 const Mix:=preload("res://scripts/metro_audio.gd")
 var audio:Array[Mix]=[]
@@ -54,6 +58,10 @@ func pause(freeze:bool)->void:
 	for a in audio:a.pause(freeze)
 
 func advance(dt:float)->void:
+	motor_phase=fposmod(motor_phase+dt*3.872,TAU)
+	var turn:=motor_phase*2.
+	var deflection:=.348*(1.-cos(motor_phase))
+	finish.set_shader_parameter("motion",Vector4(cos(turn),sin(turn),cos(deflection),sin(deflection)))
 	for line in tracks:line.advance(dt)
 	for a in audio:a.mix(ride,dt)
 	for person in seated:
@@ -70,23 +78,27 @@ func build(host:Node3D)->void:
 	g=host
 	city=g.city
 	name="Elevated"
+	const Finish:=preload("res://scripts/surface_library.gd")
 	finish.shader=preload("res://scripts/rail_finish.gdshader")
 	finish.set_shader_parameter("concrete",preload("res://assets/materials/precast_concrete_wall_diff.jpg"))
 	finish.set_shader_parameter("texture_fleck",preload("res://assets/materials/gravel_concrete_03_diff.jpg"))
 	finish.set_shader_parameter("fabric",preload("res://assets/materials/denim_fabric_diff.jpg"))
+	Finish.metal(finish)
 	tail=finish.duplicate() as ShaderMaterial
 	tail.set_shader_parameter("tail",true)
 	cabin=finish.duplicate() as ShaderMaterial
 	cabin.set_shader_parameter("interior",true)
 	glazing.shader=preload("res://scripts/metro_window.gdshader")
+	ironwork.shader=preload("res://scripts/viaduct.gdshader")
+	ironwork.set_shader_parameter("ballast",preload("res://assets/detail/ballast.res"))
+	Finish.stone(ironwork)
+	Finish.metal(ironwork)
+	Finish.timber(ironwork)
+	for accent:Color in Line.PAINT:station_paints.append(Kit.station_paint(accent))
 	_weather()
 	city.rain_changed.connect(_weather)
-	var part:=Kit.new()
-	part.deck()
-	beams.bridge=part.bake()
-	part=Kit.new()
-	part.sleepers()
-	beams.ties=part.bake()
+	for key:String in ["Deck","Ties","Windward","Crosstown","Crosshead","Cantilever"]:
+		beams[key]=VIADUCT.get_meta(key)
 	for i in 2:
 		var line:=Line.new(i)
 		tracks.append(line)
@@ -99,6 +111,8 @@ func build(host:Node3D)->void:
 	for line in tracks:preload("res://scripts/metro_stock.gd").new().install(self,line)
 
 func _weather()->void:
+	ironwork.set_shader_parameter("wet",city.wet)
+	for paint in station_paints:paint.set_shader_parameter("wet",city.wet)
 	finish.set_shader_parameter("wet",city.wet)
 	glazing.set_shader_parameter("wet",city.wet)
 	tail.set_shader_parameter("wet",city.wet)
@@ -119,9 +133,10 @@ func _pillar_clear(p:Vector3,r:float)->bool:
 # interval along each route and leaves the physical piers independent.
 const SECTION_SPANS := 5
 
-func _place(groups:Dictionary,id:String,at:Vector3)->void:
+func _place(groups:Dictionary,id:String,at:Vector3,side:=1.)->void:
 	if not groups.has(id):groups[id]=[]
-	groups[id].append(at)
+	var rotation:=Basis(Vector3.UP,PI) if side<0. else Basis.IDENTITY
+	groups[id].append(Transform3D(rotation,at))
 
 func _mount_section(route:Node3D,groups:Dictionary)->void:
 	for id:String in groups:
@@ -131,13 +146,15 @@ func _mount_section(route:Node3D,groups:Dictionary)->void:
 		batch.mesh=beams[id]
 		batch.instance_count=positions.size()
 		for i in positions.size():
-			batch.set_instance_transform(i,Transform3D(Basis.IDENTITY,positions[i]))
+			batch.set_instance_transform(i,positions[i])
 		var item:=MultiMeshInstance3D.new()
 		item.multimesh=batch
-		item.material_override=finish
-		if id=="ties":
+		item.material_override=ironwork
+		if id=="Ties":
 			item.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			item.visibility_range_end=128.+(positions.size()-1)*11.5
+		else:
+			Kit.shadow(item,batch.mesh,positions)
 		route.add_child(item)
 	groups.clear()
 
@@ -148,8 +165,8 @@ func _route(route:Node3D,line:Line)->void:
 	var top:float=Line.HEIGHT[line.id]-2.35
 	for n in range(start,end+1):
 		if n>start and (n-start)%SECTION_SPANS==0:_mount_section(route,groups)
-		_place(groups,"bridge",Vector3.BACK*n*23.)
-		_place(groups,"ties",Vector3.BACK*n*23.)
+		_place(groups,"Deck",Vector3.BACK*n*23.)
+		_place(groups,"Ties",Vector3.BACK*n*23.)
 		if n==end:continue
 		var center:=n*23.+11.5
 		var cross_at:float=ORIGINS[1-line.id]
@@ -167,24 +184,18 @@ func _route(route:Node3D,line:Line)->void:
 			if support.is_empty():continue
 			for pt in support:
 				var side:float=pt[0]
-				var height:=top
-				var id:="%d %s"%[line.id,str(side)]
-				if not beams.has(id):
-					var kit:=Kit.new()
-					kit.post(height,side)
-					beams[id]=kit.bake()
 				var base:Vector3=pt[1]
-				_place(groups,id,base)
+				_place(groups,"Windward" if line.id==0 else "Crosstown",base,side)
 				piers.append(pt[2])
 				city.obstacle(route,base,Vector2(.543,.692))
-				city.register_camera_prop(route,base+Vector3.UP*height*.5,Vector3(.492,height,.663))
-			var width:=10.431 if support.size()==2 else 7.431
-			var bar:="beam"+str(width)
-			if not beams.has(bar):
-				var kit:=Kit.new()
-				kit.girder(width,0.)
-				beams[bar]=kit.bake()
-			_place(groups,bar,Vector3(0. if support.size()==2 else 1.5*support[0][0],-2.364,z))
+				city.register_camera_prop(route,base+Vector3.UP*top*.5,Vector3(.492,top,.663))
+			# Both main bearings stay directly under the stringers. A short
+			# crosshead turns with its one supporting column.
+			if support.size()==2:
+				_place(groups,"Crosshead",Vector3(0.,-2.364,z))
+			else:
+				var direction:float=support[0][0]
+				_place(groups,"Cantilever",Vector3(1.5*direction,-2.364,z),direction)
 			break
 	_mount_section(route,groups)
 
@@ -211,7 +222,7 @@ func _station(route:Node3D,line:Line,index:int)->void:
 		return
 	stops.append(spot)
 	line.stations.append(spot)
-	var paint:Color=Line.PAINT[line.id]
+	var paint:=station_paints[line.id]
 	var h:float=Line.HEIGHT[line.id]
 	var direction:float=spot.side
 	var kit:=Kit.new()
@@ -224,28 +235,24 @@ func _station(route:Node3D,line:Line,index:int)->void:
 	portal.name="Lift"
 	portal.position=spot.local
 	route.add_child(portal)
-	kit.lift(h,paint)
-	kit.mount(portal,finish)
+	var tower:=Kit.fixture(portal,"WindwardLift" if line.id==0 else "CrosstownLift",paint)
+	tower.rotation.y=address.rotation.y
 	city.obstacle(portal,Vector3.ZERO,Vector2(1.508,1.946))
 	city.register_camera_prop(portal,Vector3.UP*h*.5,Vector3(1.603,h,1.991))
 	for k in [0,1]:
 		var plate:=Node3D.new()
 		portal.add_child(plate)
 		plate.rotation.y=PI*k
-		kit._sign(plate,"METRO   /   "+("A" if line.id==0 else "B"),Vector3(0,2.777,1.245),.39,1.581,T.PAPER)
+		kit._sign(plate,"METRO   /   "+("A" if line.id==0 else "B"),Vector3(0,2.791,1.242),.367,1.446,T.PAPER)
 		kit._sign(plate,spot.name.to_upper(),Vector3(0,1.92,1.134),.211,1.193,T.PAPER)
 		kit._sign(plate,"▲    LIFT",Vector3(0,1.482,1.134),.157,.837,T.SUN)
 		for letter:Label3D in plate.get_children():
 			letter.visibility_range_end=83.
 			letter.outline_size=5
-	kit=Kit.new()
-	kit.platform(paint)
 	var gap:float=spot.z*direction
-	kit.railing(-16.6,gap-1.043)
-	kit.railing(gap+1.043,16.6)
-	kit.mount(address,finish)
+	Kit.platform(address,gap,paint)
 	var out:=Node3D.new()
-	out.position=Vector3(4.592,2.631,gap)
+	out.position=Vector3(4.209,2.572,gap)
 	out.rotation.y=-PI*.5
 	address.add_child(out)
 	kit._sign(out,"EXIT ▼",Vector3.ZERO,.215,1.341,T.MINT)
@@ -255,6 +262,6 @@ func _station(route:Node3D,line:Line,index:int)->void:
 			ad.position=Vector3(3.202,2.364,z)
 			ad.rotation.y=k*PI
 			address.add_child(ad)
-			kit._sign(ad,spot.name.to_upper(),Vector3.BACK*.082,.237,1.735,T.PAPER)
+			kit._sign(ad,spot.name.to_upper(),Vector3.BACK*.088,.237,1.735,T.PAPER)
 	for sign:Label3D in address.find_children("*","Label3D",true,false):
 		sign.visibility_range_end=128.

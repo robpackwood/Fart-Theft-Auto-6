@@ -52,7 +52,7 @@ void fragment() {
 #endif
 	float fresnel=pow(1.-clamp(dot(VIEW,n),0.,1.),3.);
 	vec3 trim=art_color(COLOR.rgb);
-	if(role>4.5) trim=art_color(street_rim(COLOR.rg*2.-1.));
+	if(role>4.5) trim=art_color(street_rim(COLOR.rg*2.-1.,UV.y));
 	ALBEDO=mix(mix(trim,art_color(vec3(.012,.05,.114)),glass),enamel,paint);
 	float shoulder=smoothstep(.02,.54,world_normal.y);
 	float belt=smoothstep(.63,.79,body.y)*(1.-smoothstep(.83,.99,body.y));

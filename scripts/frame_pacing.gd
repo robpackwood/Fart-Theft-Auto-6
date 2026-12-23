@@ -84,9 +84,43 @@ func scale()->float:
 	# The balanced preset has its own render features and a lower ceiling.
 	return maxf(.55,(.78 if balanced else 1.)*float(STEPS[level]))
 
+# Fullscreen Metal uses the display's drawable size even when a smaller
+# window was requested. Budget the world in physical pixels independent
+# of canvas stretch. Fixed preserves the player's native High option.
+func render_scale(pixels:Vector2i)->float:
+	var factor:=scale()
+	if not automatic or pixels.x<=0 or pixels.y<=0:
+		return factor
+	var ceiling:=minf(1.,1440./pixels.y)
+	ceiling=minf(ceiling,sqrt(2560.*1440./(float(pixels.x)*pixels.y)))
+	return maxf(.25,ceiling*factor)
+
 func apply(view:Viewport, lighting:RefCounted)->void:
 	lighting.set_lighter(lighter_lighting)
-	var factor:=scale()
+	resize(view)
+
+# Metal's viewport texture can report the oversampled UI extent. Fit
+# the design canvas inside the physical window exactly once. In Expand
+# mode (wide title art) the canvas uses the whole drawable.
+static func fit_canvas(drawable:Vector2i,design:Vector2i)->Vector2i:
+	if mini(drawable.x,drawable.y)<=0 or mini(design.x,design.y)<=0:return drawable
+	var factor:=minf(float(drawable.x)/design.x,float(drawable.y)/design.y)
+	return Vector2i((Vector2(design)*factor).round())
+
+static func output_pixels(window:Window)->Vector2i:
+	if window.content_scale_mode==Window.CONTENT_SCALE_MODE_VIEWPORT:
+		if window.content_scale_size.x>0 and window.content_scale_size.y>0:
+			return window.content_scale_size
+	if window.content_scale_mode==Window.CONTENT_SCALE_MODE_CANVAS_ITEMS and window.content_scale_aspect==Window.CONTENT_SCALE_ASPECT_KEEP:
+		return fit_canvas(window.size,window.content_scale_size)
+	return window.size
+
+func resize(view:Viewport)->void:
+	var factor:=render_scale(output_pixels(view)) if view is Window else scale()
+	# Keep oblique road and wall scans sharp at native resolution. Godot
+	# already adjusts mip selection for the FSR path as the scale drops.
+	view.anisotropic_filtering_level = Viewport.ANISOTROPY_4X if balanced else Viewport.ANISOTROPY_16X
+	view.texture_mipmap_bias = -0.35 if factor >= .999 else 0.0
 	view.scaling_3d_mode=Viewport.SCALING_3D_MODE_FSR if factor<.999 else Viewport.SCALING_3D_MODE_BILINEAR
 	view.scaling_3d_scale=factor
 

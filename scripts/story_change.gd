@@ -76,6 +76,9 @@ static func arrive(g:Node3D,id:String,checkpoint:int)->void:
 		cyan.remove_meta("tire_sample")
 		cyan.remove_meta("stolen")
 		cyan.show()
+	if g.campaign.odd_jobs.handles(id):
+		g.campaign.odd_jobs.enter(id,checkpoint)
+		return
 	if id in Book.INDOOR:g.campaign.shifts.begin(id,checkpoint)
 	match id:
 		"stunt":g.backlot.job.begin(checkpoint)
@@ -142,6 +145,7 @@ static func _classic(g:Node3D,beat:int)->void:
 static func release(g:Node3D,id:String)->void:
 	# Player initiated suspension. Do not erase the last stage or any
 	# side activity rewards. Released vehicles remain where they parked.
+	if g.campaign.odd_jobs.handles(id):g.campaign.odd_jobs.retire()
 	if id in Book.INDOOR:g.campaign.shifts.retire()
 	match id:
 		"buns","wedding":

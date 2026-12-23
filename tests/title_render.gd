@@ -11,32 +11,53 @@ func check(ok:bool,line:String)->void:
 		failures+=1
 		push_error(line)
 
-func frame_has_art()->bool:
+func frame_has_art(picture:TextureRect)->bool:
 	var capture:=root.get_texture().get_image()
 	if not capture or capture.is_empty():return false
 	# The rainy two-shot is darker than the previous daytime portrait.
 	# Check for the logo, each plume and each signature shirt separately
 	# so a missing player or an old background cannot pass on sky colour.
+	# The game can restore a taller window when the street takes over.
+	# Logo position is in HUD space. The players and clouds are in the
+	# overscanned, off-centre 16:9 illustration behind that HUD.
+	var art:=picture.get_global_rect()
+	var frame:=root.get_visible_rect()
+	var cell:=frame.size/Vector2(128.,72.)
 	capture.resize(128,72,Image.INTERPOLATE_BILINEAR)
 	var logo:=0
 	var skyline:=0
 	var left:=0
 	var right:=0
+	var shoulders:=0
 	var white:=0
 	var red:=0
 	for y in 72:
 		for x in 128:
+			var uv:=(frame.position+(Vector2(x,y)+Vector2(.5,.5))*cell-art.position)/art.size
+			var column:=floori(uv.x*128.)
+			var row:=floori(uv.y*72.)
 			var c:=capture.get_pixel(x,y)
 			if x<48 and y<30 and c.r>.62 and c.g>.4:logo+=1
 			if x>48 and c.b>.46 and c.r+.19<c.b:skyline+=1
-			if y>32 and y<57 and c.g>.46 and c.g>c.b+.20 and c.g>c.r+.03:
-				if x>38 and x<57:left+=1
-				if x>105:right+=1
-			if y>27 and y<46:
-				if x>52 and x<74 and minf(c.r,c.g)>.60:white+=1
-				if x>87 and c.r>.55 and c.r>c.g+.26:red+=1
-	print("Opening logo, city, plumes, shirts ",[logo,skyline,left,right,white,red])
-	return logo>150 and skyline>92 and left>22 and right>21 and white>15 and red>5
+			if row>32 and row<57 and c.g>.46 and c.g>c.b+.20 and c.g>c.r+.03:
+				if column>54 and column<65:left+=1
+				if column>108 and column<120:right+=1
+			# The players touch at the shoulders. The former high five
+			# leaves a bright street in the middle of this band.
+			if column>=82 and column<=89 and row>=34 and row<=39 and c.r<.27 and c.b<.34:
+				shoulders+=1
+			if row>28 and row<46:
+				if column>63 and column<75 and minf(c.r,c.g)>.60:white+=1
+				if column>96 and column<109 and c.r>.55 and c.r>c.g+.26:red+=1
+	print("Opening logo, city, plumes, shirts, shoulders ",[logo,skyline,left,right,white,red,shoulders])
+	return logo>150 and skyline>92 and left>22 and right>21 and white>15 and red>5 and shoulders>33
+
+func press_b()->void:
+	for down in [true,false]:
+		var key:=InputEventKey.new()
+		key.keycode=KEY_B
+		key.pressed=down
+		root.push_input(key)
 
 func run()->void:
 	var folder:=ProjectSettings.globalize_path("res://.build-tools/test-runs").simplify_path()
@@ -56,7 +77,7 @@ func run()->void:
 	await scene_changed
 	var intro:=current_scene
 	await RenderingServer.frame_post_draw
-	check(intro.name=="Opening" and frame_has_art(),"Both players, clouds and logo before city loading")
+	check(intro.name=="Opening" and frame_has_art(intro.scene),"Both players, clouds and logo before city loading")
 	var previous:=.0
 	var progressed:=true
 	while is_instance_valid(intro) and current_scene==intro:
@@ -74,7 +95,7 @@ func run()->void:
 	menu.time=.03
 	menu.advance(.0)
 	for i in 3:await RenderingServer.frame_post_draw
-	check(frame_has_art() and menu.scene.texture.get_width()==3840,"Both players, clouds and logo visible on the live title")
+	check(frame_has_art(menu.scene) and menu.scene.texture.get_width()==3840,"Both players, clouds and logo visible on the live title")
 	# Resizing from a 16:10 display to an ultrawide one should fill
 	# the screen while keeping both the buttons and captions in view.
 	for dim in [Vector2i(800,500),Vector2i(1050,450),Vector2i(800,600),Vector2i(800,450)]:
@@ -92,16 +113,40 @@ func run()->void:
 				covered=covered and view.encloses(menu.play.get_global_rect()) and menu.scene.get_global_rect().encloses(view)
 		menu.advance(.0)
 		check(covered,"Every pan covers %s at both ends and the cut"%str(dim))
+		if dim in [Vector2i(800,500),Vector2i(800,450)]:
+			menu.time=.03
+			menu.advance(.0)
+			for i in 3:await RenderingServer.frame_post_draw
+			check(frame_has_art(menu.scene),"Cover framing at "+str(dim))
 		if dim==Vector2i(800,500):
 			var settings:Control=game.game_interface.settings_panel
 			settings.settings()
 			for i in 3:await RenderingServer.frame_post_draw
 			check(settings.visible and root.content_scale_aspect==Window.CONTENT_SCALE_ASPECT_KEEP and menu.position.length()<1.,"Settings and mouse targets use the game frame")
+			press_b()
+			check(not menu.beach and settings.visible,"Settings ignores the title art shortcut")
 			settings.close()
 			for i in 3:await RenderingServer.frame_post_draw
 			check(menu.play.has_focus() and menu.position.y>0.,"Returning to the title restores the full image and selection")
+	# Send genuine input to the live menu while another shot is loading.
+	if "--capture-title" in OS.get_cmdline_user_args():root.size=Vector2i(1600,900)
+	menu.time=menu.BLEND+2.
+	menu.advance(.0)
+	press_b()
+	menu.advance(menu.BLEND+1.)
+	for i in 8:await RenderingServer.frame_post_draw
+	check(menu.beach and menu.scene.texture.resource_path==menu.BEACH_ART and not menu.next.visible and menu.play.has_focus(),"B holds the alternate cover from another slide without moving focus")
+	if "--capture-title" in OS.get_cmdline_user_args():
+		check(root.get_texture().get_image().save_png("user://beach.png")==OK,"Saved the alternate title frame")
+	press_b()
+	for i in 3:await RenderingServer.frame_post_draw
+	check(not menu.beach and frame_has_art(menu.scene),"B restores the original players and restarts the show")
+	if "--capture-title" in OS.get_cmdline_user_args():
+		check(root.get_texture().get_image().save_png("user://opening.png")==OK,"Saved the standard title frame")
+	press_b()
 	menu.hide()
 	await RenderingServer.frame_post_draw
+	check(not menu.beach and not menu.scene.texture and not menu.next.texture,"Leaving the title releases the alternate art")
 	check(root.content_scale_aspect==Window.CONTENT_SCALE_ASPECT_KEEP,"Starting the game restores the HUD frame")
 	game.sound.suspend()
 	game.queue_free()

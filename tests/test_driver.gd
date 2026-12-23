@@ -12,6 +12,15 @@ static func isolated_profile() -> bool:
 
 var keys: Array = []
 
+# Geometry-only suites can finish on the same tick as the title music starts.
+# Give the audio server time to release the MP3 before freeing the scene.
+func stop_title_audio() -> void:
+	sound.suspend()
+	var music := game_interface.theme_player
+	music.decks[music.TITLE].stop()
+	await get_tree().process_frame
+	await get_tree().process_frame
+
 func pressed(key: Key, _button: JoyButton = JOY_BUTTON_INVALID) -> bool:
 	return keys.has(key)
 

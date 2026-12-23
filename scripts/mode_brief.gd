@@ -18,13 +18,13 @@ const FOOD:=11
 const CLUB:=12
 const MODES:={
 	TOUR:["LIVE ON 97.3 FM","BATTLE OF THE BUNS","Fart into a live mic. Race to the next gig.\nPlay your first hit single with a horn and two cheeks."],
-	DASH:["100 METRE SPRINT","GAS DASH","Fart jump through seven golden toilet seats.\nMiss one and it costs you two seconds."],
+	DASH:["109-YARD SPRINT","GAS DASH","Fart jump through seven golden toilet seats.\nMiss one and it costs you two seconds."],
 	FREE:["THE ISLAND IS YOURS","FREE ROAM","Face someone and tap X to fight. Steal a car with E\nor hold H at the wheel to start a police chase."],
 	CLASSIC:["TEN MISSIONS","CLASSIC RUN","Knock three people over with one fart. Steal a car.\nMake your getaway with the windows up."],
 	CONTINUE:["SAVED CHAPTER","WEDDING GETAWAY","Pick up where you and Jules left off.\nThe mic is still on. The bean dip is still working."],
 	STORY:["JULES’ STORY","TILL DEATH DO US FART","Jules wants out of her televised wedding.\nYou have a live mic and a gallon of bean dip."],
 	QUIT:["END SESSION","QUIT GAME","Close Gas City. Your saved progress stays put."],
-	ISLAND:["COASTAL TIME TRIAL","ISLAND DRIVE","Chase your best lap around 4.75 km of coast.\nTap the horn to pass. Hold boost on the straights."],
+	ISLAND:["COASTAL TIME TRIAL","ISLAND DRIVE","Chase your best lap around 5,195 yards of coast.\nTap the horn to pass. Hold boost on the straights."],
 	FRESH:["BACK UP AND RESTART","NEW GAME","Back up your progress and start a fresh tour.\nYou’ll get a chance to confirm first."],
 	SETTINGS:["GAME OPTIONS","SETTINGS","Adjust the display or audition 40 fart sounds.\nCheck the controls for driving and street fights."],
 	HEIST:["SIX-PART HEIST","GAS TAX","The city billed everyone for the same fart.\nSteal the tape that proves it."],

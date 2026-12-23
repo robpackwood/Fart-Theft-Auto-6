@@ -10,6 +10,10 @@ const HIDE:=preload("res://assets/materials/brown_leather_diff.jpg")
 const HIDE_RELIEF:=preload("res://assets/materials/brown_leather_nor_gl.jpg")
 
 static func dress(mat:ShaderMaterial)->void:
+	mat.set_shader_parameter("heritage",preload("res://assets/materials/heritage.res"))
+	mat.set_shader_parameter("walnut",preload("res://assets/materials/walnut.res"))
+	mat.set_shader_parameter("terrazzo",preload("res://assets/materials/terrazzo.res"))
+	mat.set_shader_parameter("boucle",preload("res://assets/materials/boucle.res"))
 	mat.set_shader_parameter("swatches",SWATCHES)
 	mat.set_shader_parameter("botanical",FOLIAGE)
 	mat.set_shader_parameter("prints",PRINTS)
@@ -29,11 +33,11 @@ static func tune(mat:ShaderMaterial,id:int,hue:Color,depth:=4.,width:=4.4)->void
 # Updated only when changing rooms, including when a cached floor returns.
 static func contacts(mat:ShaderMaterial,areas:Array,window:=false)->void:
 	var layout:=PackedVector4Array()
-	layout.resize(16)
-	for i in mini(areas.size(),16):
+	layout.resize(24)
+	for i in mini(areas.size(),24):
 		var region:Rect2=areas[i]
 		var center:=region.get_center()
 		layout[i]=Vector4(center.x,center.y,region.size.x*.5,region.size.y*.5)
 	mat.set_shader_parameter("units",layout)
-	mat.set_shader_parameter("count_units",mini(16,areas.size()))
+	mat.set_shader_parameter("count_units",mini(24,areas.size()))
 	mat.set_shader_parameter("clerestory",window)

@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode unshaded, cull_back, shadows_disabled, fog_disabled;
 
+#include "res://scripts/glass_finish.gdshaderinc"
 uniform sampler2D streets : source_color,filter_linear,repeat_disable;
 uniform bool close_up=false;
 uniform float moisture=0.;
@@ -33,7 +34,9 @@ void fragment(){
 		wet=r*drop*.063;
 		rain=drop*max(0.,r.y*4.);
 	}
+	vec3 film=glass_condition(mm,min(UV,1.-UV)*size_m,moisture,length(ray));
 	vec2 view_uv=close_up?SCREEN_UV:q;
+	wet+=vec2(film.x,-film.x)*.124;
 	vec3 city=texture(streets,clamp(view_uv+wet,vec2(.001),vec2(.999))).rgb;
 	float day=smoothstep(.01,.69,gas_sun.w);
 	// The room-side reflection is parallax-correct at the ceiling plane.
@@ -46,4 +49,5 @@ void fragment(){
 	float soil=1.-smoothstep(.001,.09,min(min(q.y,1.-q.y)*size_m.y,min(q.x,1.-q.x)*size_m.x));
 	vec3 inside=room_color*(.54+.27*(1.-v.y))+vec3(1.,.89,.67)*lights*.94;
 	ALBEDO=mix(city*vec3(.942,.984,1.006),inside,.032+fres*.32+.104*(1.-day))+.042*rain+.035*soil;
+	ALBEDO=pane_finish(ALBEDO,film,inside);
 }

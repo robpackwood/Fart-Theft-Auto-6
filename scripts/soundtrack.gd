@@ -12,6 +12,9 @@ const LISTS:=[
 ]
 const LEVELS:=[-10.8,-15.5,-13.5,-12.3,-14.,-13.,-13.,-13.]
 const FEATURE:={
+	"pest":[Crate.FM_I_KNEW_A_GUY,Crate.FM_SPY_GLASS,Crate.FM_FURIOUS_FREAK],
+	"watt":[Crate.FM_SURF_INSPECTOR,Crate.FM_OCEANSIDE,Crate.FM_CHILL_WAVE],
+	"heist":[Crate.FM_COVERT_AFFAIR,Crate.FM_SPY_GLASS,Crate.FM_NO_GOOD_LAYABOUT],
 	"froth":[Crate.FM_CAT_CAFFE,Crate.FM_KOOL_KATS,Crate.FM_A_CUP_OF_TEA],
 	"spin":[Crate.FM_ZIGZAG,Crate.LAUNDRY,Crate.FM_FLORIST],
 	"pickle":[Crate.FM_SPY_GLASS,Crate.FM_STEALTH_GROOVER,Crate.FM_COVERT_AFFAIR],
@@ -72,6 +75,7 @@ func track(i:int)->int:return playlist(i)[index[i]]
 
 func _score(g:Node3D)->String:
 	if not g.campaign.live:return ""
+	if g.campaign.odd_jobs.active:return g.campaign.odd_jobs.id
 	var race:Node3D=g.campaign.race
 	if race.active:
 		if race.phase in [race.GRID,race.COUNT]:return ""
@@ -203,6 +207,9 @@ func mix_for(game:Node3D,enabled:bool,delta:float)->void:
 			gain=minf(gain,.483)
 		if game.immersion.active or (game.wedding.active and game.mission==4):
 			gain=0.
+		elif game.campaign.odd_jobs.active:
+			var mic:AudioStreamPlayer=game.campaign.odd_jobs.voice
+			gain=minf(gain,.262 if mic.playing and not mic.stream_paused else .69)
 		elif game.radio.talk.playing and not game.radio.talk.stream_paused:gain=minf(gain,.084)
 		elif game.radio.debut_note>=0 and tuned:gain=minf(gain,.105)
 		elif is_instance_valid(game.roadshow) and game.roadshow.live:gain=minf(gain,.34)

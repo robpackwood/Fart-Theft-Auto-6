@@ -267,23 +267,3 @@ func _bells()->void:
 
 # Curved blades with a folded centre rib. Each pair of strips is drawn
 # on both sides so the undersides are visible from a low camera.
-func blade(base:Vector3,dir:Vector3,reach:float,rise:float,droop:float,breadth:float,tint:Color)->void:
-	var crosswise:=dir.cross(Vector3.UP)
-	var ink:=42 if tint.g>.394 else 43
-	var prev:Vector3
-	var prev_edge:Vector3
-	for sign_x in [-1.,1.]:
-		for i in 8:
-			var t:=i/7.
-			var chord:=pow(maxf(.0,sin(t*PI)),.73)*(.92+.28*t)+.009
-			var middle:=base+dir*reach*t+Vector3.UP*(rise*t-droop*t*t)
-			var edge:Vector3=middle+crosswise*breadth*chord*sign_x+Vector3.UP*(.27+.11*sin(19.*t))*breadth*chord
-			if i:
-				var c:=tint.darkened(.25*(1.-t))
-				_face(prev,prev_edge,edge,middle,c,ink)
-				_face(prev,middle,edge,prev_edge,c,ink)
-				var a:=positions.size()-8
-				for j in 8:
-					radial[a+j]=Vector2(.5+.5*sign_x*[.0,1.,1.,.0,.0,.0,1.,1.][j],t-(1./7. if j in [0,1,4,7] else .0))
-			prev=middle
-			prev_edge=edge

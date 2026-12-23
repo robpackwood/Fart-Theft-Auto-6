@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gas City • After Hours / Blender details</title>
+<style>
+@font-face{font-family:Display;src:url("Views/BarlowCondensed-BlackItalic.ttf")}
+:root{color-scheme:dark;--ink:#101116;--edge:#30313b;--dim:#b8b8c5;--accent:#ffc251;--paper:#fff8ec}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ink);color:var(--paper);font:15px/1.4 -apple-system,BlinkMacSystemFont,system-ui,sans-serif}
+main{width:min(96%,1850px);margin:auto;padding:24px 0 44px}
+header,.tools,.controls,.credits,footer{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+header,footer,.controls{justify-content:space-between}
+header{padding:0 0 18px;border-bottom:1px solid var(--edge)}
+h1,h2{font:clamp(32px,3.3vw,55px)/1 Display,Impact,sans-serif;margin:0;text-transform:uppercase}
+h1 span{color:var(--accent)}
+h2{font-size:clamp(27px,2.6vw,44px)}
+h3{margin:1.5em 0 .55em}
+p{margin:.5em 0;color:var(--dim)}
+a{color:var(--accent);text-underline-offset:4px}
+button{font:600 14px/1.22 system-ui,sans-serif;color:inherit;border:1px solid var(--edge);background:#1b1c24;border-radius:6px;cursor:pointer;padding:9px 14px}
+button:hover{border-color:var(--accent)}
+button:focus-visible,a:focus-visible,figure:focus-within{outline:2px solid var(--accent);outline-offset:3px}
+button[aria-pressed=true],.play{background:var(--accent);color:#141216;border-color:var(--accent);font-weight:700}
+small,.version,.marker,.index{font:600 12px/1.25 ui-monospace,Menlo,monospace;letter-spacing:.075em;text-transform:uppercase}
+small,.version,.index{color:var(--dim)}
+section{display:grid;grid-template-columns:minmax(0,1fr) 262px;gap:24px;margin-top:24px}
+figure{margin:0;position:relative;aspect-ratio:16/9;overflow:hidden;background:#191921;--split:0%;border-radius:7px}
+figure img,video,input{position:absolute;inset:0;width:100%;height:100%;margin:0}
+#before{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+#marker{position:absolute;left:var(--split);height:100%;width:2px;background:#fff;box-shadow:0 0 5px #0009}
+#marker:after{content:"◀   ▶";font-size:13px;white-space:pre;position:absolute;left:0;top:74%;transform:translate(-50%,-50%);color:var(--ink);background:white;border-radius:20px;padding:10px;box-shadow:0 2px 10px #0005}
+input{opacity:0;cursor:ew-resize;touch-action:pan-y}
+.marker{position:absolute;top:12px;left:12px;color:white;background:#101116dd;padding:7px 11px;border-radius:4px}
+#current{left:auto;right:12px;color:var(--accent)}
+video{background:#050508}
+.controls{margin:17px 0 13px}
+.tools{gap:7px}
+nav{overflow:auto;max-height:min(54vw,88vh);scrollbar-color:#585863 transparent;padding:0 6px 0 0}
+nav button{display:flex;align-items:center;text-align:left;width:100%;margin:0 0 6px;gap:14px;background:transparent;border:1px solid transparent;padding:6px 8px;font-size:14px}
+nav button[aria-pressed=true]{background:#322c20;color:var(--accent)}
+nav img{aspect-ratio:16/9;width:84px;object-fit:cover;border-radius:3px;background:#262834}
+nav small{display:block;margin:20px 8px 9px;color:var(--dim)}
+nav small:first-child{margin-top:2px}
+footer{margin-top:24px;border-top:1px solid var(--edge);padding:18px 0}
+table{border-collapse:collapse;width:100%;margin:12px 0;font-variant-numeric:tabular-nums}
+td,th{text-align:right;padding:10px 13px;border-bottom:1px solid var(--edge)}
+td:first-child,th:first-child{text-align:left;padding-left:0}
+td:last-child{color:var(--accent)}
+.metrics{max-width:990px}
+[hidden]{display:none!important}
+@media(max-width:940px){
+main{width:94%;padding-top:16px}section{display:block;margin-top:14px}nav{display:flex;gap:5px;margin-top:18px;max-height:none;padding:4px}
+nav small{display:none}nav button{flex:none;display:block;width:132px;text-align:center;padding:6px;font-size:13px}nav img{width:100%;display:block;margin-bottom:6px}
+.version,.index{font-size:11px}button{padding:8px 10px}td,th{padding:8px 4px;font-size:13px}.marker{font-size:10px;padding:5px}
+}
+</style>
+<main>
+<header><h1><span>Gas City</span> &nbsp;After Hours</h1>
+<div class="tools"><span class="version">Metal &nbsp; / &nbsp; 3.5.4 &nbsp;&nbsp;</span><button id="play" class="play">▶ &nbsp; Watch the walk</button></div></header>
+<section>
+<div>
+<figure id="stage">
+<img id="after" alt=""><img id="before" alt="">
+<div id="marker"></div>
+<span id="previous" class="marker">3.5.1</span><span id="current" class="marker">3.5.4</span>
+<input id="slider" type="range" min="0" max="100" value="0" aria-label="Percentage of previous build visible">
+<img id="illustration" src="Views/title.png" alt="Title illustration of both leads back to back" hidden>
+<video id="clip" src="Sunset.mp4" controls playsinline hidden preload="none" aria-label="The Finger and Heartbreaker in motion at sunset"></video>
+</figure>
+<div class="controls"><div class="tools"><button id="back" aria-label="Previous view">←</button><span class="index" id="index"></span><button id="next" aria-label="Next view">→</button></div>
+<div id="buttons" class="tools"><button id="reference" aria-pressed="false" aria-controls="illustration">Title art</button><button data-split="100">Before</button><button data-split="50">Split</button><button data-split="0">After</button></div></div>
+<div aria-live="polite"><h2 id="title"></h2><p id="caption"></p></div>
+<p id="help">Drag across the image or focus it and use the arrow keys. Select Before or After to inspect a whole frame.</p>
+</div>
+<nav id="views" aria-label="Camera positions"></nav>
+</section>
+<footer>
+<small>In-game captures &nbsp; / &nbsp; 1600 × 900 &nbsp; / &nbsp; Metal</small>
+<div class="credits"><b>Blender files</b><a href="Source/Leads.blend">Leads</a><a href="Source/Cotton.blend">Cloth</a><a href="Source/Garage.blend">Garage</a><a href="Source/Boulevard.blend">Street</a><a href="Source/Materials.blend">Materials</a></div></footer>
+<div class="metrics">
+<h3>Gust Avenue performance · 3.5.1 and 3.5.2</h3>
+<p>Apple M5 Max · Godot 4.7.2 · Forward+ · High + RT · 100% render scale · VSync on</p>
+<table><thead><tr><th>Conditions</th><th>Pixels</th><th>3.5.1 FPS</th><th>3.5.2 FPS</th></tr></thead><tbody><!--BENCH--></tbody></table>
+<p>Both builds follow the same route with live traffic. Each figure is the mean frame rate for one six-second pass after warm-up. Short runs vary with the display and system load.</p>
+<p><a href="Views/default.png">See the new default player before character selection</a></p>
+<p>Both stills in each pair use matching cameras. Rain, vegetation and passing traffic can change between frames.</p>
+</div>
+</main>
+<script>
+const shots = [
+["Players","cover","Back to back","Both shots use the game’s two-player Photo Mode in night rain. Check their posture, expressions, hair and the fit above the jeans."],
+["Players","together","Daylight","The same characters in daytime. Look at his brow, nose and jaw, her smile and the reflections in the aviators."],
+["Players","heartsFront","Her close-up","Check her hairline, shaped brows, lower eyelids and resting smile in daylight without the glasses."],
+["Players","fingerFront","His close-up","Check the contour at his hairline and the way his eyelids meet the irises."],
+["Players","heartsProfile","Her profile","Follow the contour of the bridge and tip of the nose and the wave over her temple."],
+["Players","finger","The Finger","Watch the corners of his smile, the chin, the swept part and the catchlight over the dark blue iris."],
+["Players","hearts","Heartbreaker","Look at the lower lids, cheeks and the fine strands around her temples without the aviators."],
+["Players","fingerProfile","Side part","Follow the hairline above the ear and the silhouette of the chin."],
+["Players","heartsBack","Loose waves","Look at the long waves where the hair settles behind her shoulders."],
+["Players","fingerShirt","His shirt","The shorter tee sits at the upper hip. The neckline and print stay in place."],
+["Players","heartsShirt","Her shirt","Compare the shorter side seam and the binding just above her hip."],
+["Players","fingerStep","His waistband","Check how the front edge of the hem meets the moving hip and the upper thigh."],
+["Players","heartsStep","Her waistband","The folded binding follows the curve of the jeans while she takes a step."],
+["Garage","car","Street sedan","Look at the grille surround, headlights and front wheel."],
+["Garage","wheel","Split spokes","Check the machined lip, recessed hub and bolt heads around the brake rotor."],
+["Garage","lamp","Headlamp","The layered projector catches the street lighting."],
+["Garage","cabin","Cabin","The instrument panel, footwell and center console ride with the chassis."],
+["Garage","stack","Dashboard","Check the console and the closed footwell below the dash."],
+["Garage","wet","Night drive","Watch how the lamp lenses and trim pick up light on a wet street."],
+["City","stone","Window details","Inspect the depth of the sill and the projecting stone trim around the panes."],
+["City","brick","Masonry","Look for projected sills, lintels and weathering around the lower windows."],
+["City","gold","Sunset","Check how the same stone responds to low sunlight."],
+["City","crown","Crown","Check the fruit, leaf bases and drooping palm blades."],
+["City","lawn","Palm grove","The palm crowns and leaves use a separate near-camera treatment."],
+["City","grass","Ground cover","Clover breaks up the strips of grass beneath the tree."],
+["City","road","Asphalt","The road now has finer aggregate, tire wear and hairline splits."],
+["City","lane","Wheel paths","Look alongside the yellow line and under the near wheel."],
+["City","wetroad","Rain","Puddles soften the aggregate while reflections and ripples stay live."]
+];
+const el=id=>document.getElementById(id), nav=el("views"), range=el("slider"), movie=el("clip");
+let active=0, group="";
+const buttons=shots.map(([category,id,name],i)=>{
+  if(category!==group){group=category;const h=document.createElement("small");h.textContent=category;nav.append(h)}
+  const button=document.createElement("button"),thumb=new Image();
+  thumb.alt="";thumb.src="Views/"+id+"-new.png";thumb.loading="lazy";
+  button.append(thumb,name);button.onclick=()=>show(i);nav.append(button);return button
+});
+function reference(on){
+  el("illustration").hidden=!on;
+  el("reference").setAttribute("aria-pressed",String(on));
+  range.hidden=on;
+  if(on)for(const b of document.querySelectorAll("[data-split]"))b.setAttribute("aria-pressed","false");
+}
+el("reference").onclick=()=>{
+  if(el("illustration").hidden)reference(true);
+  else split(Number(range.value))
+};
+function split(value){
+  reference(false);
+  range.value=value;
+  el("stage").style.setProperty("--split",value+"%");
+  el("previous").hidden=value<16;el("current").hidden=value>84;
+  el("marker").hidden=value===0||value===100;
+  for(const b of document.querySelectorAll("[data-split]"))
+    b.setAttribute("aria-pressed",b.dataset.split==="50"?value>0&&value<100:Number(b.dataset.split)===value)
+}
+function show(i,seek=true){
+  active=(i+shots.length)%shots.length;
+  const [category,id,name,copy]=shots[active];
+  const people=category==="Players", previous=people?"3.5.3":"3.5.1";
+  el("reference").hidden=!people;
+  el("previous").textContent=previous;
+  movie.pause();movie.hidden=true;el("play").textContent="▶  Watch the walk";
+  range.hidden=el("buttons").hidden=el("help").hidden=false;
+  el("before").src="Views/"+id+"-old.png";el("after").src="Views/"+id+"-new.png";
+  el("before").alt=name+" in "+previous;el("after").alt=name+" in 3.5.4";
+  el("title").textContent=name;el("caption").textContent=copy;
+  el("index").textContent=String(active+1).padStart(2,"0")+" / "+shots.length;
+  buttons.forEach((b,n)=>b.setAttribute("aria-pressed",active===n));
+  if(seek)buttons[active].scrollIntoView({block:"nearest",inline:"nearest"});
+  split(Number(range.value))
+}
+el("play").onclick=()=>{
+  if(!movie.hidden){show(active,false);return}
+  reference(false);
+  range.hidden=el("buttons").hidden=el("help").hidden=true;
+  el("play").textContent="Back to stills";movie.hidden=false;
+  el("title").textContent="Walking at sunset";
+  el("caption").textContent="A staged tracking shot of the game rigs. Watch the sleeves, hems and loose ends of the hair as the two leads walk.";
+  movie.play().catch(()=>{})
+};
+el("back").onclick=()=>show(active-1);el("next").onclick=()=>show(active+1);
+range.oninput=()=>split(Number(range.value));
+for(const b of document.querySelectorAll("[data-split]"))b.onclick=()=>split(Number(b.dataset.split));
+show(0,false)
+</script>
+</html>

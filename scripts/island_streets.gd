@@ -48,9 +48,11 @@ func build(city: Node3D) -> Dictionary:
 		signed_lots[Vector2i(p.x,p.y)]=id
 	_directory = city.directory
 	var island = city.island
-	var models: Array[Mesh] = [_curb(), _lamp(), _awning(), _display(true), PlaneMesh.new(), _doorcase(true), _step(),_display(true),_doorcase(true)]
+	var models: Array[Mesh] = [_curb(), city.STREETLIGHTS.get_meta("Highway"), _awning(), _display(true), PlaneMesh.new(), _doorcase(true), _step(),_display(true),_doorcase(true)]
 	var finish := ShaderMaterial.new()
 	finish.shader = preload("res://scripts/island_streets.gdshader")
+	finish.set_shader_parameter("canopy", preload("res://assets/materials/awning.res"))
+	preload("res://scripts/surface_library.gd").metal(finish)
 	finish.set_shader_parameter("lettering", preload("res://assets/island_signs.res"))
 	finish.set_shader_parameter("stone", preload("res://assets/materials/gravel_concrete_03_diff.jpg"))
 	var rng := RandomNumberGenerator.new()
@@ -63,6 +65,12 @@ func build(city: Node3D) -> Dictionary:
 		labels[tile] = name_id*16
 		var color := Color(PAINT[name_id % PAINT.size()], float(name_id)/23.0)
 		var main:=rng.randi_range(0,1)
+		if tile in island.PALACES:
+			# Preserve the two per-side draws without placing the generic
+			# shop and awning over the working restaurant.
+			rng.randf()
+			rng.randf()
+			continue
 		if signed_lots.has(tile):
 			var face:Vector2=FACING[SHOPS[name_id].z]
 			_sign(center,face,bounds.size[0 if face.x else 1]*.5,color,name_id)
@@ -162,6 +170,7 @@ func build(city: Node3D) -> Dictionary:
 			draw.name = "%s_%s_%s"%[NAMES[kind], key.x, key.y]
 			draw.multimesh = batch
 			draw.material_override = city.lamp_pool_material if kind == POOL else finish
+			if kind==LAMP:draw.material_override=city.streetlight_finish
 			draw.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			# Visibility distance is measured to the whole batch's center.
 			# Preserve the intended reach from the nearest curb or lamp.
@@ -303,22 +312,4 @@ func _awning() -> ArrayMesh:
 	_box(Vector3(0,1.922,1.216),Vector3(6.091,0.041,0.072),BRAND)
 	for s: float in [-1.0,1.0]:
 		_box(Vector3(s*2.947,1.919,0.576),Vector3(0.052,0.056,1.097),INK,-0.313)
-	return _surface.commit()
-
-func _lamp() -> ArrayMesh:
-	_begin()
-	# Tapered octagonal cast-iron standard and a cantilevered reflector.
-	for i in 8:
-		var a := Vector3(sin(i*PI/4.0),0,cos(i*PI/4.0))
-		var b := Vector3(sin((i+1)*PI/4.0),0,cos((i+1)*PI/4.0))
-		var top := Vector3.UP*4.919
-		_quad(a*0.101,top+a*0.061,top+b*0.061,b*0.101,INK)
-	_box(Vector3(0,0.185,0),Vector3(0.274,0.437,0.274),INK)
-	_box(Vector3(0,0.452,0),Vector3(0.219,0.095,0.219),BRASS)
-	_box(Vector3(0,4.719,0),Vector3(0.201,0.39,0.201),ALLOY)
-	_box(Vector3(0,5.083,0.743),Vector3(0.122,0.127,1.648),INK,-0.329)
-	_box(Vector3(0,4.779,0.361),Vector3(0.076,0.063,1.071),ALLOY,-0.836)
-	_box(Vector3(0,5.354,1.936),Vector3(0.417,0.194,1.033),ALLOY)
-	_box(Vector3(0,5.292,1.936),Vector3(0.467,0.105,1.141),INK)
-	_box(Vector3(0,5.183,1.936),Vector3(0.396,0.132,0.952),LIGHT)
 	return _surface.commit()

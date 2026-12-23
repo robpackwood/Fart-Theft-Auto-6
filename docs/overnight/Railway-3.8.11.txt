@@ -1,0 +1,54 @@
+Fixed cameras at 2560 x 1440 using Metal on the M5 Max
+Each group cycles through four daylight views, then the same four in the rain at night.
+Medians cover 96 frames after 40 settling frames at each camera with forced rendering.
+Frame intervals include process_frame. This backend reports zero for the GPU query.
+
+oldRailCost
+DATA Gust median 9.45 ms, GPU 0.00 ms, 1497 draws, 1651233 visible, 1601751 shadow
+DATA Windward median 5.67 ms, GPU 0.00 ms, 1363 draws, 1409526 visible, 1020469 shadow
+DATA Platform median 7.28 ms, GPU 0.00 ms, 1759 draws, 1559994 visible, 775503 shadow
+DATA Junction median 7.76 ms, GPU 0.00 ms, 744 draws, 926358 visible, 429564 shadow
+DATA Gust median 12.95 ms, GPU 0.00 ms, 1551 draws, 1661103 visible, 0 shadow
+DATA Windward median 7.74 ms, GPU 0.00 ms, 1424 draws, 1419268 visible, 0 shadow
+DATA Platform median 7.83 ms, GPU 0.00 ms, 1798 draws, 1568876 visible, 0 shadow
+DATA Junction median 7.23 ms, GPU 0.00 ms, 762 draws, 930306 visible, 0 shadow
+
+newRailCost
+DATA Gust median 10.14 ms, GPU 0.00 ms, 1512 draws, 1586533 visible, 1552719 shadow
+DATA Windward median 9.57 ms, GPU 0.00 ms, 1376 draws, 1367370 visible, 1054721 shadow
+DATA Platform median 10.06 ms, GPU 0.00 ms, 1780 draws, 1550790 visible, 838219 shadow
+DATA Junction median 8.34 ms, GPU 0.00 ms, 754 draws, 934370 visible, 487024 shadow
+DATA Gust median 13.07 ms, GPU 0.00 ms, 1563 draws, 1596403 visible, 0 shadow
+DATA Windward median 8.49 ms, GPU 0.00 ms, 1439 draws, 1377112 visible, 0 shadow
+DATA Platform median 8.33 ms, GPU 0.00 ms, 1820 draws, 1559672 visible, 0 shadow
+DATA Junction median 7.64 ms, GPU 0.00 ms, 772 draws, 938318 visible, 0 shadow
+
+railShadeCost
+DATA Gust median 9.59 ms, GPU 0.00 ms, 1512 draws, 1586533 visible, 1715459 shadow
+DATA Windward median 6.31 ms, GPU 0.00 ms, 1376 draws, 1367370 visible, 1132349 shadow
+DATA Platform median 7.23 ms, GPU 0.00 ms, 1780 draws, 1550790 visible, 853515 shadow
+DATA Junction median 5.91 ms, GPU 0.00 ms, 755 draws, 934370 visible, 534900 shadow
+DATA Gust median 10.35 ms, GPU 0.00 ms, 1564 draws, 1596403 visible, 0 shadow
+DATA Windward median 6.66 ms, GPU 0.00 ms, 1438 draws, 1377112 visible, 0 shadow
+DATA Platform median 7.30 ms, GPU 0.00 ms, 1818 draws, 1559672 visible, 0 shadow
+DATA Junction median 6.14 ms, GPU 0.00 ms, 772 draws, 938318 visible, 0 shadow
+
+railShadeLiteCost
+DATA Gust median 9.65 ms, GPU 0.00 ms, 1512 draws, 1586533 visible, 1573335 shadow
+DATA Windward median 6.30 ms, GPU 0.00 ms, 1376 draws, 1367370 visible, 996469 shadow
+DATA Platform median 7.03 ms, GPU 0.00 ms, 1780 draws, 1550790 visible, 750363 shadow
+DATA Junction median 6.09 ms, GPU 0.00 ms, 755 draws, 934370 visible, 394824 shadow
+DATA Gust median 10.78 ms, GPU 0.00 ms, 1564 draws, 1596403 visible, 0 shadow
+DATA Windward median 6.74 ms, GPU 0.00 ms, 1438 draws, 1377112 visible, 0 shadow
+DATA Platform median 7.09 ms, GPU 0.00 ms, 1818 draws, 1559672 visible, 0 shadow
+DATA Junction median 6.28 ms, GPU 0.00 ms, 772 draws, 938318 visible, 0 shadow
+
+oldRailCostB
+DATA Gust median 9.64 ms, GPU 0.00 ms, 1497 draws, 1651233 visible, 1601751 shadow
+DATA Windward median 5.63 ms, GPU 0.00 ms, 1363 draws, 1409526 visible, 1020469 shadow
+DATA Platform median 6.46 ms, GPU 0.00 ms, 1759 draws, 1559994 visible, 775503 shadow
+DATA Junction median 4.98 ms, GPU 0.00 ms, 744 draws, 926358 visible, 429564 shadow
+DATA Gust median 9.84 ms, GPU 0.00 ms, 1551 draws, 1661103 visible, 0 shadow
+DATA Windward median 5.89 ms, GPU 0.00 ms, 1424 draws, 1419268 visible, 0 shadow
+DATA Platform median 6.30 ms, GPU 0.00 ms, 1798 draws, 1568876 visible, 0 shadow
+DATA Junction median 5.55 ms, GPU 0.00 ms, 762 draws, 930306 visible, 0 shadow

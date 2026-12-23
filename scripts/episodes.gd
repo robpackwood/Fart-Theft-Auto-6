@@ -6,7 +6,8 @@ const ACTS := ["OPEN MIC", "THE PAPER TRAIL", "LUNCH RUSH", "THE TAPE", "DEAD AI
 const ORDER := [
 	"buns", "copies", "express", "shift", "fondue", "club", "deli", "dash",
 	"chili", "coast", "dock", "tax", "final", "signal", "wedding", "classic", "tank",
-	"froth", "spin", "pickle", "board", "brown", "alibi", "riot", "stunt"
+	"froth", "spin", "pickle", "board", "brown", "alibi", "riot", "stunt",
+	"heist", "watt", "pest"
 ]
 const INDOOR := {"froth":"coffee","spin":"laundry","pickle":"deli","board":"tower"}
 const TIPS := ["club", "dash", "coast"]
@@ -25,6 +26,21 @@ const NEEDS := {
 	"pickle":"buns", "board":"copies", "brown":"buns", "alibi":"buns", "riot":"buns", "stunt":"copies"
 }
 const INFO := {
+	"pest": {
+		"act":5, "name":"Pest in Peace", "from":"FLO", "place":"2875 Breezy Pines", "type":"PEST CONTROL",
+		"text":"My aunt just saw six roaches carry a waffle up the hall. Fart near each swarm to chase them outside. Save a little gas for the big one.",
+		"steps":["Fumigate a room","Clear a second room","Flush out the last swarm","Find the queen in the study","Follow her to the bedroom","Drive her out of the hall"], "pay":650
+	},
+	"watt": {
+		"act":5, "name":"Critical Ass", "from":"DOT", "place":"Gas City Nuclear", "type":"POWER TRIP",
+		"text":"City’s gone dark. The electric ferry’s down to two percent. Swim out to Gas City Nuclear and get on the emergency seat. It’s a wind turbine. You’re the wind.",
+		"steps":["Swim past the launch","Cross the ferry lane","Climb the yellow ladder","Light Silent But Deli","Restart the streetlights","Light up downtown"], "pay":1200
+	},
+	"heist": {
+		"act":5, "name":"Breaking Wind & Entering", "from":"FLO", "place":"3195 Breezy Pines", "type":"HOUSE HEIST",
+		"text":"That couple at 3195 stole the tip jar from Silent But Deli. Steal it back. Get their cash and their gold cuckoo clock while you’re in there. You did skip the bean dip, right?",
+		"steps":["Steal the deli tip jar","Lift the cash roll","Swipe the gold cuckoo clock","Slip out the front door"], "pay":815
+	},
 	"stunt": {
 		"act":6, "name":"Best Supporting Gas", "from":"LEN", "place":"Passing Wind Pictures", "type":"MOVIE STUNT",
 		"text":"We built a copy of PU Pay for the movie. You’re the stunt double for a volcano. Grab the prop gas can, hit your marks and burn down the set with three perfectly timed farts.",
@@ -97,13 +113,13 @@ const INFO := {
 	},
 	"deli": {
 		"act":2, "name":"Hush Puppies", "from":"DOT", "place":"The Dutch Oven", "type":"DELIVERY",
-		"text":"The deli knows who drives the van. The baby carrots are asleep. Below 30 km/h for the last 42 metres. No horn. No boost.",
+		"text":"The deli knows who drives the van. The baby carrots are asleep. Below 19 mph for the last 46 yards. No horn. No boost.",
 		"steps":["Sneak up to Silent But Deli"]
 	},
 	"dash": {
-		"act":2, "name":"Gas Dash", "from":"FLO", "place":"Gust Avenue", "type":"100 M SPRINT",
+		"act":2, "name":"Gas Dash", "from":"FLO", "place":"Gust Avenue", "type":"109 YD SPRINT",
 		"text":"The deli puts the driver’s lunch order on the back of every race number. Cross the finish line. I’ll read yours on the slow-motion replay.",
-		"steps":["Finish the 100 metre Gas Dash"], "pay":275
+		"steps":["Finish the 109-yard Gas Dash"], "pay":275
 	},
 	"chili": {
 		"act":2, "name":"The Comforter", "from":"DOT", "place":"The Dutch Oven", "type":"GETAWAY",
@@ -113,7 +129,7 @@ const INFO := {
 	"coast": {
 		"act":2, "name":"Island Drive", "from":"LEN", "place":"East coast", "type":"TIME TRIAL",
 		"text":"The harbour master put the dock number on the back of a lap ticket. Keep the sea on your right. You get a refill every quarter lap.",
-		"steps":["Complete one 4.75 km lap"]
+		"steps":["Complete one 5,195-yard lap"]
 	},
 	"dock": {
 		"act":3, "name":"Pier Pressure", "from":"FLO", "place":"Port Puff", "type":"STREET RACE",

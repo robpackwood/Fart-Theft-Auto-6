@@ -110,6 +110,7 @@ func run() -> void:
 	var fittings := Fittings.new()
 	var paint := ShaderMaterial.new()
 	paint.shader = preload("res://scripts/street_material.gdshader")
+	preload("res://scripts/surface_library.gd").metal(paint)
 	paint.set_shader_parameter("pigment_per_instance",true)
 	paint.set_shader_parameter("grain_map",preload("res://assets/concrete_tile_facade_Diffuse.jpg"))
 	var lamp := ShaderMaterial.new()

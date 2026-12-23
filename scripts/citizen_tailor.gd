@@ -62,6 +62,7 @@ var side := 0.0
 var cuff_start:=-1
 var mitten:=false
 var size := 0.0
+var taper := 0.
 var style := Cut.SPORT
 var fitted := 0.0
 var prefix := ""
@@ -85,10 +86,14 @@ func make(source: Mesh, skin: Skin, build: int, fitted_coat: bool, cut := Cut.SP
 	mitten=gloves
 	style = cut
 	var unit := 1.76 / source.get_aabb().size.y
-	size = float(build)
+	# Two additional torso shapes. Keep the arm and neck openings on the
+	# common skeleton while changing rib depth, waist and hip silhouette.
+	size = clampf(float(build),-1.23,1.32)
+	taper = 1. if build==1 else (-1. if build==2 else (-.55 if build==-1 else .0))
 	fitted = 1.0 if fitted_coat else 0.0
 	for i in skin.get_bind_count():
 		bindings[skin.get_bind_name(i)] = i
+	_foundation(fitted_coat)
 	_body()
 	_bind(Joint.BODY)
 	for s: float in [-1.0, 1.0]:
@@ -118,6 +123,78 @@ func make(source: Mesh, skin: Skin, build: int, fitted_coat: bool, cut := Cut.SP
 	var levels := {.006/unit:cloth.street,.018/unit:cloth.distant}
 	result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], levels)
 	return result
+
+# Start with the continuous Blender skin. The layers below add the outer
+# coat, seams, wrist join, fingers, pockets and footwear to the same draw.
+# The tailor runs only on a cache miss, never as part of an animation.
+func _foundation(female:bool)->void:
+	var mesh:ArrayMesh=preload("res://scripts/performer.gd").RESIDENTS[int(female)]
+	var data:=mesh.surface_get_arrays(0)
+	cloth.positions=data[Mesh.ARRAY_VERTEX]
+	cloth.normals=data[Mesh.ARRAY_NORMAL]
+	cloth.triangles=data[Mesh.ARRAY_INDEX]
+	cloth.street=mesh.get_meta("street").duplicate()
+	cloth.distant=mesh.get_meta("distant").duplicate()
+	bones=data[Mesh.ARRAY_BONES]
+	weights=data[Mesh.ARRAY_WEIGHTS]
+	base=cloth.positions.size()
+	cloth.styles.resize(base)
+	cloth.radial.resize(base)
+	cloth.colors.resize(base)
+	cloth.colors.fill(Color.WHITE)
+	rest.resize(base)
+	cuts.resize(base)
+	var reveal:=.38 if style in [Cut.TEE,Cut.BEACH] else .554 if style in [Cut.FLANNEL,Cut.DUTY] else .91
+	var crown:float=SHOE_TOP[style]
+	var ease:float=[.04,.0,.077,.13,.072,.0,.09,-.105,.078,.11][style]
+	for i in base:
+		var p:=cloth.positions[i]
+		var span:=absf(p.z)
+		var detail:=CLOTH
+		if p.y<.917:
+			var leg:=1.-smoothstep(.62,.79,p.y)
+			var axis:=Vector3(lerpf(-.024,.006,smoothstep(.24,.46,p.y)),p.y,signf(p.z)*lerpf(.112,.092,smoothstep(.07,.72,p.y)))
+			var breadth:=1.+leg*ease+.067*size
+			if style==Cut.BEACH:
+				detail=CALF if p.y<.59 else SHORTS
+				breadth*=1.-.26*smoothstep(.515,.608,p.y)
+				p.x*=1.-.36*smoothstep(.62,.745,p.y)
+				p.z*=1.-.19*smoothstep(.62,.745,p.y)
+			else:
+				# Lose the body inside the turned cuff, then ease the
+				# trouser back out to a straight fall from the calf.
+				breadth*=lerpf(.52,1.,smoothstep(crown+.013,crown+.076,p.y))
+				var ankle:=1.-smoothstep(crown+.027,crown+.177,p.y)
+				var straight:=.18 if style==Cut.BLAZER else .096
+				if style in [Cut.SPORT,Cut.SWEATSHIRT]:straight=.028
+				breadth*=1.+straight*ankle
+				var back:=1.-smoothstep(-.051,.047,p.x)
+				var bend:=exp(-pow((p.y-.461+.29*p.x+.31*(span-.105))/.057,2.))
+				breadth+=bend*back*.053*sin(p.y*106.+3.*signf(p.z)+p.x*26.)
+			p=axis+(p-axis)*breadth
+			p.z*=1.+size*.05*(1.-leg)
+			# Tuck the waist and let the jacket hem ride over it.
+			var tuck:=smoothstep(.794,.917,p.y)
+			p.x*=1.-.48*tuck
+			p.z*=1.-.29*tuck
+		elif span>.19 && p.y>1.1:
+			detail=BARE
+			var along:=clampf((span-.194)/.274,0.,1.)
+			var fore:=clampf((span-.468)/.284,0.,1.)
+			var axis:=Vector3(-.016-.021*along-.003*fore,1.348-.048*along-.029*fore,p.z)
+			var fit:=lerpf(.42,.93+size*.066,smoothstep(reveal-.073,reveal+.005,span))
+			fit*=1.-.54*smoothstep(.628,.703,span)
+			p=axis+(p-axis)*fit
+			p.y=minf(p.y,1.38)
+		else:
+			# Keep an underlayer between the coat openings.
+			detail=TOP
+			p.x*=.52
+			p.z*=.71
+			p.y=minf(p.y,1.366)
+		cloth.positions[i]=p
+		rest[i]=Vector2(-p.z,p.x)
+		cuts[i]=Vector2(p.y,3.+detail)
 
 # Put the axis through the centres of each section. The width of the
 # transition around each hinge falls off toward its inside crease.
@@ -223,6 +300,15 @@ func _loft(rows: Array, n: int, detail: int, arm := false) -> void:
 					z -= ridge*.007*smoothstep(.646,.729,y)*flexor
 				drift = (0.008*sin(angle*2.0+0.83*side+y*21.0)+0.004*cos(angle*3.0-y*3.1))*gather
 				delta = gather*(0.0028*cos(angle*4.0+y*14.1)+0.0018*sin(angle*3.0-y*26.0))
+				if detail == SLEEVE:
+					# Bunching runs across the inside elbow, pulling diagonally
+					# to the outside seam. Never move the binding at either end.
+					var flex:=exp(-pow((y-.479)/.081,2.))
+					delta+=flex*(.0043*sin(y*112.+2.37*radial.y*side)+.0021*cos(y*166.-angle*2.))
+					delta+=.005*exp(-pow((y-.317)/.078,2.))*absf(radial.y)
+					var bias:=y-.324+.052*radial.x*side-.024*radial.y
+					var armpit:=smoothstep(-.33,.75,-radial.x*side)
+					delta+=armpit*(.005*exp(-pow(bias/.024,2.))-.003*exp(-pow((bias+.044)/.02,2.)))
 			elif y > 0.898:
 				var slack := (1.0-smoothstep(0.92,1.24,y))*smoothstep(0.88,0.945,y)
 				drift = slack*(0.009*cos(angle*3.0+2.5*y)+x*0.062)
@@ -257,6 +343,13 @@ func _loft(rows: Array, n: int, detail: int, arm := false) -> void:
 				var seam:=smoothstep(.108,.18,absf(x))*upper
 				p.z*=1.-.012*seam
 				p.x+=.008*seam*radial.y
+				var blade:=exp(-pow((absf(x)-.087)/.069,2.)-pow((y-1.289)/.089,2.))
+				p.x-=.011*blade*maxf(0.,-radial.y)
+				var side_seam:=smoothstep(.056,.147,absf(x))
+				var drape:=smoothstep(.908,1.054,y)*(1.-smoothstep(1.226,1.337,y))
+				var pull:=y-.079*side_seam+.029*radial.x
+				var fold:=drape*side_seam*(.005*sin(pull*62.)+.0026*sin(pull*87.+angle))
+				p+=Vector3(radial.y,0.,-radial.x)*fold
 				# The back skirt needs more ease than the front, particularly
 				# over the outside of each thigh as the wearer takes a step.
 				var hem:=1.-smoothstep(.804,.918,y)
@@ -267,6 +360,20 @@ func _loft(rows: Array, n: int, detail: int, arm := false) -> void:
 				# Allow the front panel to drape over the abdomen.
 				var waist:=1.-smoothstep(.015,.202,absf(y-1.027))
 				p.x+=.017*maxf(size,.0)*waist*smoothstep(.0,.076,z)
+				if style!=Cut.DUTY:
+					var tailored:=style==Cut.BLAZER
+					# Carry the jacket away from the body between buttons,
+					# with tension fanning out from each closed fastening.
+					var band:=smoothstep(.878,1.003,y)*(1.-smoothstep(1.109,1.236,y))
+					var diagonal:=y+.035*radial.x-.042*side_seam
+					var pinch:=.005*exp(-pow((diagonal-1.021)/.026,2.))
+					pinch-=.003*exp(-pow((diagonal-1.07)/.019,2.))
+					var room:=.004 if tailored else .009
+					p.x+=radial.y*band*(room+pinch*side_seam)
+					p.z-=radial.x*band*(room*.64+pinch)
+					var lower:=1.-smoothstep(.853,.958,y)
+					p.y+=lower*(.014*side_seam+.003*sin(angle*3.))
+					p.z*=1.-lower*(.039 if tailored else .025)
 			if arm:
 				p = Vector3(z+row[3],x*side+row[4],(y+drift)*side)
 			cloth.positions.append(p)
@@ -286,10 +393,9 @@ func _loft(rows: Array, n: int, detail: int, arm := false) -> void:
 			cloth.normals[i]=cloth.normals[i].lerp(outward,blend).normalized()
 
 func _body() -> void:
-	# Pelvis closes under the jacket so a wide stride never exposes a gap.
 	var hips := 0.166+0.011*size+0.005*fitted
-	var chest := .181+size*.012-fitted*.01
-	var waist := .153+size*.017-fitted*.013
+	var chest := .181+size*.012-fitted*.01+.009*taper
+	var waist := .153+size*.017-fitted*.013-.011*taper
 	var bulk := .014*size
 	var ease := 0.0
 	match style:
@@ -305,12 +411,6 @@ func _body() -> void:
 	chest += ease
 	waist += ease
 	bulk += ease*0.54
-	_loft([
-		[.741,.02,.024,-.008,0],[.755,hips*.34,.042,-.006,0],
-		[.78,hips*.59,.071,-.005,0],[.809,hips*.76,.092+bulk*.5,-.004,0],
-		[.846,hips*.97,.117+bulk,-.002,0],[.867,hips*.94,.112+bulk,.001,0],
-		[.875,.08,.074,.0,0]
-	],20,CLOTH)
 	var rows := [
 		[0.852,hips-0.01,0.115+bulk,0.008,0],[0.841,hips+0.011,0.131+bulk,0.008,0],
 		[0.847,hips+0.017,0.135+bulk,0.008,0],[0.878,hips+0.015,0.135+bulk,0.008,0],
@@ -325,6 +425,9 @@ func _body() -> void:
 		[1.406,.129,.082,-.012,0],[1.414,.092,.072,-.011,0],
 		[1.417,.071,.066,-.011,0],[1.412,.051,.043,-.01,0]
 	]
+	for row:Array in rows:
+		var height:float=row[0]
+		row[2]+=taper*(.006*exp(-pow((height-1.25)/.082,2.))-.009*exp(-pow((height-1.02)/.111,2.)))
 	if style in [Cut.FLANNEL,Cut.TEE,Cut.BLAZER,Cut.BEACH,Cut.DUTY,Cut.FREIGHT]:
 		for i in 9:
 			var row: Array = rows[i]
@@ -585,18 +688,11 @@ func _sleeve() -> void:
 func _rolled_sleeve(rows:Array) -> void:
 	var tee := style not in [Cut.FLANNEL,Cut.DUTY]
 	var weight := 1.+.072*size-.105*fitted
-	var bare := [
-		[.316,.051,.062,-.021,1.324],[.362,.049,.059,-.020,1.318],
-		[.392,.048,.057,-.023,1.313],[.428,.041,.048,-.03,1.307],
-		[.442,.041,.046,-.033,1.305],[.452,.041,.046,-.034,1.303],
-		[.46,.041,.046,-.035,1.302],[.468,.042,.047,-.036,1.30],
-		[.476,.042,.047,-.035,1.299],[.483,.042,.047,-.034,1.299],[.503,.043,.048,-.033,1.297],
-		[.532,.043,.05,-.03,1.294],[.553,.041,.048,-.032,1.292],
-		[.587,.036,.044,-.035,1.288],[.629,.032,.039,-.037,1.284],
+	# A short taper inside the forearm meets the sculpted hand's rim.
+	var bare := [[.616,.012,.016,-.037,1.284],[.647,.025,.031,-.038,1.281],
 		[.667,.026,.034,-.039,1.279],[.696,.023,.032,-.04,1.277],
 		[.722,.022,.032,-.04,1.274],[.739,.022,.030,-.041,1.271],
 		[.751,.020,.027,-.042,1.271],[.763,.014,.020,-.043,1.27]]
-	if not tee:bare = bare.slice(11)
 	for row in bare:
 		var taper := lerpf(weight,1.,smoothstep(.62,.73,row[0]))
 		row[1] *= taper
@@ -728,19 +824,6 @@ func _trousers() -> void:
 		if style==Cut.BLAZER:
 			row[1]=lerpf(row[1],.065+.004*size,1.-smoothstep(.305,.59,row[0]))
 	if style==Cut.BEACH:
-		var foot := [
-			[.071,.037,.044,-.023,-.11],[.104,.04,.044,-.023,-.11],
-			[.124,.035,.045,-.022,-.11],[.17,.034,.042,-.024,-.108],
-			[.218,.038,.051,-.024,-.107],[.281,.047,.061,-.028,-.106],
-			[.32,.049,.065,-.026,-.105],[.366,.045,.056,-.016,-.103],
-			[.401,.041,.049,-.003,-.102],[.429,.047,.054,.006,-.101],
-			[.452,.05,.058,.009,-.1],[.48,.05,.054,.006,-.1],
-			[.501,.052,.058,.004,-.099],[.549,.062,.071,.007,-.098],
-			[.605,.066,.076,.008,-.096]]
-		for row in foot:
-			row[1]*=1.+size*.075-fitted*.048
-			row[2]*=1.+size*.075-fitted*.048
-		_loft(foot,24,CALF)
 		rows=rows.slice(8)
 		rows.push_front([.548,.076+.005*size,.088+.005*size,.006,-.099])
 		rows.push_front([.534,.078+.005*size,.09+.005*size,.006,-.099])
@@ -767,10 +850,33 @@ func _trousers() -> void:
 					[crown-.01,w,w+.005,-.017,-.11],[crown-.008,w+.004,w+.009,-.017,-.11],
 					[crown+.011,w+.003,w+.008,-.018,-.109],[crown+.018,w-.002,w+.004,-.016,-.109],
 					[crown+.033,w+.004,w+.011,-.018,-.109],[crown+.066,w-.001,w+.003,-.02,-.108]])
-		ankle.append_array(rows)
-		var leg:=Layer.new(cloth,cloth.positions.size(),ankle.size(),20)
+		# Ease the cuff into the shin over several rings. Dress cloth
+		# falls straight and has one break over the instep. The gathered
+		# sports cuff is narrower than the trouser above it.
+		var rib:=style in [Cut.SPORT,Cut.SWEATSHIRT]
+		var formal:=style==Cut.BLAZER
+		for row in ankle:
+			var h:float=row[0]-crown
+			var top:=smoothstep(.018,.085,h)
+			var target:=.051 if formal else .047
+			var taper:=.81 if rib else .89
+			row[1]=lerpf(row[1]*taper,target,top)
+			row[2]=lerpf(row[2]*taper,target+.009,top)
+		var width:=.052 if formal else .048
+		ankle.append_array([[crown+.098,width,width+.009,-.022,-.108],
+			[crown+.122,width-.005,width+.004,-.022,-.108],
+			[crown+.134,.031,.034,-.022,-.108]])
 		_loft(ankle,20,CLOTH)
 		if style in [Cut.FLANNEL,Cut.SHELL,Cut.DUTY,Cut.FREIGHT]:
+			# Fit pockets against the pattern without drawing a second leg.
+			var leg:=Layer.new(cloth,cloth.positions.size(),rows.size(),20)
+			var start:=cloth.triangles.size()
+			var near:=cloth.street.size()
+			var far:=cloth.distant.size()
+			_loft(rows,20,CLOTH)
+			cloth.triangles.resize(start)
+			cloth.street.resize(near)
+			cloth.distant.resize(far)
 			leg.side_panel([[.541,.51,.0],[.547,.67,.012],[.558,.73,.016],
 				[.611,.75,.021],[.657,.69,.016],[.668,.67,.0]],side,CARGO)
 			leg.side_panel([[.641,.67,.014],[.649,.74,.026],

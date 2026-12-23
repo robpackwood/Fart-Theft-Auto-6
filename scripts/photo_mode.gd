@@ -23,12 +23,18 @@ var gameplay_fov := 75.0
 var lens := 1
 const Portrait := preload("res://scripts/portrait_camera.gd")
 var portrait: Portrait
+const Pair:=preload("res://scripts/double_exposure.gd")
+var pair:Pair
 var show_guide := true
 var controller := false
 var forecast_text:=""
 var in_car := false
 
 func cycle_lens() -> void:
+	if pair:
+		pair.lens=(pair.lens+1)%LENS_NAMES.size()
+		camera.fov=pair.LENSES[pair.lens]
+		return
 	if portrait:
 		portrait.lens = (portrait.lens+1)%LENS_NAMES.size()
 		camera.fov = portrait.LENSES[portrait.lens]
@@ -47,8 +53,35 @@ func build_guide(layer: CanvasLayer) -> void:
 	framing_guide.draw.connect(_draw_guide)
 	framing_guide.hide()
 
+func double_exposure(game:Node3D)->void:
+	if not active or taking or overlook_view:return
+	if pair:
+		pair.finish()
+		pair=null
+		_apply_lens()
+		game.view_lens.set_shader_parameter("aperture",.0)
+		game.view_lens.set_shader_parameter("focus_distance",.0)
+		_update_pose(game)
+		saved_notice_left=.0
+	elif not game.current_car:
+		if portrait:close_up(game)
+		var finder:=Pair.new()
+		if finder.open(game):
+			pair=finder
+			saved_notice_left=.0
+		elif toast:
+			toast.text="Stand on an open stretch of sidewalk for a double portrait."
+			saved_notice_left=2.
+	framing_guide.queue_redraw()
+
+func plume(game:Node3D)->void:
+	if pair and not taking:
+		pair.toggle_cloud(game)
+		saved_notice_left=.0
+
 func close_up(game: Node3D) -> void:
 	if not active or taking: return
+	if pair:double_exposure(game)
 	saved_notice_left = 0.
 	if portrait:
 		portrait.finish()
@@ -67,7 +100,10 @@ func close_up(game: Node3D) -> void:
 	framing_guide.queue_redraw()
 
 func emote(by: int) -> void:
-	if portrait and not taking:
+	if pair and not taking:
+		pair.pose(by)
+		saved_notice_left=.0
+	elif portrait and not taking:
 		portrait.pose(by)
 		saved_notice_left = 0.
 
@@ -87,11 +123,15 @@ func guides() -> void:
 	if toast:toast.visible = show_guide
 
 func _controls() -> void:
-	var keys := "Cross   Capture     Square   Lens" if controller else "F12   Capture     L   Lens"
-	if portrait:
+	var keys := "Cross   Capture     Square   Lens" if controller else "Enter   Capture     L   Lens"
+	if pair:
+		keys += "     ← / →   Pose     L3   City     Triangle   Solo" if controller else "     Q / E   Pose     B   City     C   Solo"
+		if pair.look!=4:keys+=("     Select   Gas" if controller else "     F   Gas")
+	elif portrait:
 		keys += "     D-pad L/R   Expression     Triangle   City" if controller else "     Q / E   Expression     C   City"
 	elif not in_car and not overlook_view:
 		keys += "     Triangle   Portrait" if controller else "     C   Portrait"
+	if not pair and not in_car and not overlook_view:keys+="     L3   Duo" if controller else "     B   Duo"
 	keys += "     R3   Guides     Circle   Exit" if controller else "     H   Guides     Esc   Exit"
 	var moves := "Left stick   Pan     Right stick   Orbit     Triggers   Zoom     L1   Rain     R1   Light     ↑   Weather" if controller else "WASD   Pan     Arrows   Orbit     PgUp / PgDn   Zoom     R   Rain     K   Sunset     N   Night     Shift+R   Weather"
 	moves+="    •    "+forecast_text
@@ -120,7 +160,7 @@ func _draw_guide() -> void:
 		var inward := Vector2.ONE - corner * 2.0
 		framing_guide.draw_line(at, at + Vector2(inward.x * 19.0, 0.0), color, 2.0, true)
 		framing_guide.draw_line(at, at + Vector2(0.0, inward.y * 19.0), color, 2.0, true)
-	if portrait or tour == null or tour.index >= tour.shots.size():
+	if portrait or pair or tour == null or tour.index >= tour.shots.size():
 		return
 	var target: Vector3 = tour.shots[tour.index]
 	if camera.is_position_behind(target) or camera.global_position.distance_to(target) > 26.0:
@@ -171,6 +211,7 @@ func toggle(game: Node3D) -> void:
 	if taking:
 		return
 	if portrait:close_up(game)
+	if pair:double_exposure(game)
 	active = not active
 	show_guide = true
 	controller = game.using_pad
@@ -207,11 +248,11 @@ func toggle(game: Node3D) -> void:
 	if toast != null:
 		toast.visible = active
 		if active:
-			toast.text = tour.caption() + "   •   F12 / Cross to capture"
+			toast.text = tour.caption() + "   •   Enter / Cross to capture"
 	if not active:
 		camera.fov = gameplay_fov
 		game.update_camera(1.0)
-		game.message("PHOTO MODE CLOSED — the city declines to approve the negatives.", 2.7)
+		game.message("Back on the street.", 1.05)
 
 func open_overlook(game: Node3D) -> void:
 	if active or taking:
@@ -227,7 +268,7 @@ func open_overlook(game: Node3D) -> void:
 	focus_origin = focus
 	saved_notice_left = 4.0
 	if toast != null:
-		toast.text = "LAST BREEZE OVERLOOK\nThe view is complimentary. Looking impressed costs extra.\nF12 Capture  ·  Esc Return"
+		toast.text = "LAST BREEZE OVERLOOK\nThe view is complimentary. Looking impressed costs extra.\nEnter Capture  ·  Esc Return"
 	_update_pose(game)
 	framing_guide.queue_redraw()
 
@@ -244,6 +285,13 @@ func update(game: Node3D, delta: float) -> void:
 	turn = clampf(turn + game.axis(JOY_AXIS_RIGHT_X), -1.0, 1.0)
 	tilt = clampf(tilt - game.axis(JOY_AXIS_RIGHT_Y), -1.0, 1.0)
 	zoom = clampf(zoom + game.axis(JOY_AXIS_TRIGGER_RIGHT) - game.axis(JOY_AXIS_TRIGGER_LEFT), -1.0, 1.0)
+	if pair:
+		pair.update(game,pan.limit_length(),turn,tilt,zoom,delta)
+		framing_guide.queue_redraw()
+		saved_notice_left=maxf(.0,saved_notice_left-delta)
+		if toast and saved_notice_left==.0:
+			toast.text="DOUBLE EXPOSURE    ·    %s\n%s"%[LENS_NAMES[pair.lens],Pair.NAMES[pair.look]]
+		return
 	if portrait:
 		portrait.update(game,pan.limit_length(),turn,tilt,zoom,delta)
 		framing_guide.queue_redraw()
@@ -293,7 +341,9 @@ func capture() -> void:
 		await RenderingServer.frame_post_draw
 		var shot := get_viewport().get_texture().get_image()
 		if shot.save_png(path) == OK:
-			if portrait:
+			if pair:
+				notice="DUO SAVED    "+Pair.NAMES[pair.look]
+			elif portrait:
 				notice = "PORTRAIT SAVED    "+portrait.CAPTIONS[portrait.look]
 			else:
 				var previous: int = tour.index

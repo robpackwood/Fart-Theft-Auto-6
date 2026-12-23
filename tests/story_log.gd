@@ -58,7 +58,7 @@ func run()->void:
 	journal.complete("dash",22000)
 	journal=fresh()
 	verify(journal.best.get("dash")==18400 and journal.done.get("dash")==3,"Only the fastest time is kept")
-	for key in ["dock","tax","final","signal","wedding","classic","fondue","club"]+Book.INDOOR.keys()+["brown","alibi","riot","stunt","tank"]:
+	for key in ["dock","tax","final","signal","wedding","classic","fondue","club"]+Book.INDOOR.keys()+["brown","alibi","riot","stunt","heist","watt","pest","tank"]:
 		finish(key)
 	verify(journal.done.size()==Book.ORDER.size() and journal.tracked=="" and journal.choices.get("signal")==2,"All jobs with a saved ending")
 	verify(journal.messages.count("van")==1 and journal.messages.count("dash")==1,"No duplicate texts")

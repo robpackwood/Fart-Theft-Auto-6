@@ -1,4 +1,5 @@
 shader_type spatial;
+#include "res://scripts/power_grid.gdshaderinc"
 #include "res://scripts/palette.gdshaderinc"
 #include "res://scripts/island_rays.gdshaderinc"
 #include "res://scripts/surface_grain.gdshaderinc"
@@ -13,6 +14,9 @@ uniform vec4 horizon : source_color = vec4(0.89, 0.73, 0.62, 1.0);
 uniform bool night;
 uniform bool wet;
 #include "res://scripts/facade_scan.gdshaderinc"
+#include "res://scripts/stone_finish.gdshaderinc"
+#include "res://scripts/glass_finish.gdshaderinc"
+#include "res://scripts/skyline_profiles.gdshaderinc"
 uniform vec4 cladding_colors[16];
 uniform vec4 glazing_colors[16];
 uniform vec4 trim_colors[16];
@@ -122,6 +126,12 @@ void fragment() {
 	// even on the sky fallback and independently from window interiors.
 	vec2 bow = (cell-.5)*(.011+.014*suite) + vec2(suite-.5,floor_seed-.5)*.013;
 	vec3 bow_world = side ? vec3(0.,bow.y,bow.x) : vec3(bow,0.);
+	vec3 film=vec3(.0);
+	if(range_m<103. && glazing>.01){
+		vec2 margin=max(aperture-pane,vec2(.0))*vec2(width/bays,3.08);
+		film=glass_condition(vec2(along,world.y)+origin,margin,wet?1.:.0,range_m);
+		bow_world.y+=film.x*.72;
+	}
 	vec3 bounce = reflect(ray, normalize(face + bow_world*wall*structure));
 	float elevation=clamp(bounce.y+.046*(suite-.5),0.0,1.0);
 	vec3 reflected=mix(horizon.rgb,haze.rgb,smoothstep(.03,.84,elevation));
@@ -172,7 +182,7 @@ void fragment() {
 			// Lime mortar is less saturated than the surrounding kiln
 			// fired surface. Let worn joints and chipped bricks catch light.
 			lime = smoothstep(.045,.41,minerals.b-minerals.r-scan.z*.40)*close_up;
-			minerals = mix(vec3(1.+grit),minerals,.71);
+			minerals = mix(vec3(1.+grit),minerals,.52);
 		} else {
 			minerals = vec3(1.+grit*(finish==4 ? 1.61 : 1.32));
 		}
@@ -352,7 +362,10 @@ void fragment() {
 	reflected*=mix(filter_color,vec3(1.0),.45*grazing);
 	reflected+=art_color(vec3(1.,.87,.67))*sun_glint*gas_sun.w*1.35;
 	vec3 lamp_tone = art_color(tint_light);
-	float mirror = min(0.956,(office ? 0.68 : 0.407)+0.53*grazing-0.17*blind);
+	// Reflect the open sky most strongly on the upper floors. Street
+	// retail and occupied rooms remain visible from the pavement.
+	float clarity = office ? .077*(1.-upper)+.048*floor_seed : .036*(1.-upper);
+	float mirror = min(.956,(office ? .68 : .407)+.53*grazing-.17*blind-clarity*(1.-grazing));
 	vec3 glass = mix(room,reflected,mirror);
 	if (night) {
 		float direct=clamp(lamp_power,0.,1.);
@@ -376,6 +389,14 @@ void fragment() {
 		glass+=art_color(coating)*(.037+.029*upper)+direct*lamp_tone*.081;
 		glass*=1.-.19*smoothstep(163.,706.,range_m);
 	}
+	// Glazing is installed in batches. Group a few neighbouring panes,
+	// then blend to the average coating below a pixel. Keep the same
+	// tint through changes of weather, camera and occupancy.
+	float unit_tint=room_lottery(floor((grid+vec2(1.,floor_offset))/vec2(3.,2.))+origin);
+	float visible_bays=1.-smoothstep(.11,.36,max(aa.x,aa.y));
+	float mix_tint=(unit_tint-.5)*visible_bays*structure;
+	vec3 batch_tint=mix(vec3(1.),vec3(1.)+vec3(.22,.09,-.10)*mix_tint,office?.93:.52);
+	glass*=batch_tint*(1.+mix_tint*(night?.13:.32));
 	glass *= recess*(1.-.69*seal-.19*grime);
 	glass += (.18*edge_light+.065*grime)*reflected;
 	glass *= 1.-casing;
@@ -383,6 +404,17 @@ void fragment() {
 	// On older piers the contrast comes from the bond and the stone
 	// coping, not the flat accent paint used on modern glass towers.
 	stone *= minerals;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+	// Keep the contrast of the same brick and concrete on the tower
+	// batches. The scan fades to one before the distant flat colour takes over.
+	stone *= mix(vec3(1.),minerals,warehouse?.156:.32);
+	// Joinery catches light on the upper lip. Keep the opposite return
+	// dark until both edges are smaller than one projected pixel.
+	float edge_scale=wall*(1.-smoothstep(.032,.18,px));
+	float sill_lip=line(cell.y-.162,.017,aa.y)-line(cell.y-.123,.014,aa.y);
+	stone*=1.+edge_scale*sill_lip*.38;
+	glass*=1.-edge_scale*.27*line(.5-pane.x,.063,aa.x);
+#endif
 	vec3 mortar = art_color(mix(cladding,vec3(.87,.82,.73),.73));
 	stone = mix(stone,mortar*(.79+.21*upper+.22*grit+scan.x),lime*.81*(1.-.76*shaft*pier));
 	stone = mix(stone,art_color(trim)*(1.+cut_grain*.26+block_depth-.32*weather+.15*wear),lintel*.99);
@@ -394,11 +426,27 @@ void fragment() {
 	float outer_edge = smoothstep(0.36,0.49,abs(along)/width);
 	float tint = office ? 1.0 : 0.65;
 	stone = mix(stone,stone*vec3(0.68,0.71,0.75),outer_edge*tint);
+	float pitting=.0;
+	float rough_lime=.0;
+	if(range_m<185.){
+		float age=(warehouse?.91:(office?.37:.68))*(1.-smoothstep(104.,185.,range_m));
+		float path=clamp(.21+weather+.65*drip+.37*outer_edge,.0,1.);
+		stone=stone_finish(stone,p,dp_x,dp_y,skin.gb*7.,age,office?.43:.86,
+			path,wet?1.:0.,warehouse?.04:.47,pitting,rough_lime);
+	}
 	vec3 metal = art_color(mix(vec3(0.105,0.145,0.183),cladding,office?.31:.23));
+	// Deposit dirt below the outside ends of the sill. Screen-space
+	// derivatives keep the thin drip marks out of the distant skyline.
+	float sill_end=abs(pane.x-aperture.x+.017);
+	float stream=(1.-smoothstep(.008,.043+aa.x,sill_end))*visible_bays;
+	float apron=1.-smoothstep(.0,.13+.17*suite,abs(.5-aperture.y-cell.y));
+	float residue=stream*apron*skin_fade*(.3+.7*weather)*(.34+.66*suite);
+	stone*=vec3(1.)-vec3(.29,.334,.38)*residue;
 	metal = mix(metal,art_color(vec3(0.48,0.35,0.21)),bronze);
 	metal *= 1.0+cut_grain*.19-weather*.29+.81*edging;
 	float covered = 1.0-framing;
 	vec3 reveal_wall = mix(stone,metal,office?.81:.31)*(.54+.25*window_facing);
+	glass=pane_finish(glass,film,reflected);
 	vec3 surface = mix(stone,glass*.31+reveal_wall*casing,glazing);
 	if (face.y > 0.5) {
 		vec2 roof = world.xz * vec2(0.75,0.31);
@@ -438,7 +486,39 @@ void fragment() {
 	float exposed = (1.-glazing*(1.-casing))*covered*(1.-feature)*(1.-.98*lintel);
 	float exposed_glass = glazing*covered*(1.-feature)*(1.-casing);
 	ALBEDO = mix(mix(surface,metal,framing),enamel,feature);
-	EMISSION = glass*glazing*covered*(night ? 1.0 : 0.78)*(1.0-feature);
+	float relief_profile=.0;
+	float casing_coverage=.0;
+	float casing_metal=.0;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+	if(wall>.5 && range_m<166.){
+		vec2 size_m=vec2(width/bays,3.08);
+		vec2 opening=(pane-aperture)*size_m;
+		vec2 position_m=vec2(along,world.y);
+		float family=warehouse?0.:(office?2.:1.);
+		vec4 profile=window_section(opening,position_m,dp_x,dp_y,cell.y>.5,
+			family,warehouse && pier>.5,range_m,px);
+		if(glazing>.1 && profile.a<.999 && max(opening.x,opening.y)<-.03){
+			vec4 sash=sash_section(cell,size_m,position_m,dp_x,dp_y,family,division,px,range_m);
+			profile+=sash*(1.-profile.a);
+		}
+		float mix_trim=clamp(profile.b/max(profile.a,.001),.0,1.);
+		float clear=1.-feature;
+		vec3 stone_edge=art_color(mix(trim,vec3(.784,.731,.647),warehouse?.57:(office?.18:.52)));
+		vec3 base_metal=metal*.74+art_color(vec3(.233,.237,.239))*.26;
+		// Profile luminance is premultiplied by coverage. Use the same
+		// mask to block reflections from the pane and its room.
+		vec3 applied=mix(base_metal,stone_edge,mix_trim)*profile.g*2.;
+		applied*=1.-.09*weather-.25*drip-(wet?.168:.0);
+		casing_coverage=profile.a*clear;
+		casing_metal=casing_coverage*(1.-mix_trim);
+		ALBEDO=ALBEDO*(1.-casing_coverage)+applied*clear;
+		relief_profile=profile.r*.054*clear;
+		exposed*=1.-casing_coverage;
+		exposed_glass*=1.-casing_coverage;
+	}
+#endif
+	EMISSION = glass*glazing*covered*(night ? 1.32 : 0.78)*(1.0-feature);
+	EMISSION*=1.-casing_coverage;
 	EMISSION+=enamel*(outline*.39+feature*.047)*(night?1.0:.19);
 	vec3 gallery=balcony_shade(local,mass,along,width,skin,face,floor_offset,range_m,office,warehouse);
 	ALBEDO*=1.-gallery.x;
@@ -505,17 +585,21 @@ void fragment() {
 	}
 	float matte = wet ? 0.39 : (office ? 0.58 : 0.82);
 	float rough_glass = (wet ? 0.107 : 0.163+suite*0.069)+grime*.19;
-	float mineral_roughness = matte+scan.y+.27*grit+.09*lime-drip*(wet?.18:.01);
+	float mineral_roughness = matte+scan.y+.27*grit+.09*lime-drip*(wet?.18:.01)+rough_lime;
 	ROUGHNESS = clamp(mix(mix(mineral_roughness,.36,max(framing,feature)),rough_glass,exposed_glass)+weather*.11,.09,.98);
 	AO = 1.-clamp(exposed*(occlusion*.53-scan.x*.81)+.34*casing+.24*seal,0.,.78);
 	// Micro-bevels on glazing bars, the gasket, sills and panel relief.
-	float lift = .021*feature+.011*framing+.021*lintel+.017*block_depth-.005*seal;
-	lift += .019*carving-.017*exposed_glass-.002*joints_shadow;
+	float lift = .021*feature+.007*framing+.021*lintel+.017*block_depth-.005*seal;
+	lift += .019*carving-.012*exposed_glass-.002*joints_shadow;
+	lift = lift*(1.-casing_coverage)+relief_profile+pitting*exposed;
 	vec3 u = cross(dFdy(VERTEX),NORMAL);
 	vec3 v = cross(NORMAL,dFdx(VERTEX));
 	float det = dot(dFdx(VERTEX),u);
 	vec3 slope = (u*dFdx(lift)+v*dFdy(lift))*sign(det)/max(0.000001,abs(det));
 	float bump_strength = exposed*(warehouse ? 1.27 : .88)+.14*feature;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+	bump_strength*=1.+.31*(1.-smoothstep(.016,.06,px));
+#endif
 	vec3 detail = (axis*normal_xy.x+up_axis*normal_xy.y)*bump_strength;
 	detail *= 1.-smoothstep(.021,.122,px);
 	detail += exposed_glass*bow_world;
@@ -523,7 +607,17 @@ void fragment() {
 	// Filter subpixel bevels so thin highlights do not sparkle as
 	// the camera moves. Keep broader stone relief over the middle LOD.
 	float bevel_fade = 1.-smoothstep(.012,.068,px);
+	// A depth discontinuity at the edge of a section can turn a single
+	// pixel halfway toward the sky. Limit the slope of the unresolved lip.
+	slope*=inversesqrt(1.+.85*dot(slope,slope));
 	NORMAL = normalize(NORMAL+mapped-slope*close_up*.60*bevel_fade);
 	ROUGHNESS = mix(ROUGHNESS,max(.36,ROUGHNESS),.64*(1.-bevel_fade));
 	METALLIC = mix(.42*framing+.15*exposed_glass,office?.48:.09,feature);
+	METALLIC=METALLIC*(1.-casing_coverage)+.49*casing_metal;
+	ROUGHNESS=ROUGHNESS*(1.-casing_coverage)+(wet?.52:.74)*casing_coverage-.302*casing_metal;
+	if(gas_city_power.x>.5){
+		float current=city_supply(world);
+		ALBEDO*=mix(.38,1.,current);
+		EMISSION*=mix(.034,1.29,current);
+	}
 }

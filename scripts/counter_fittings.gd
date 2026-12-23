@@ -83,30 +83,11 @@ func cafe_table(at:Vector3,side:float)->void:
 		_bar(p+Vector3(-.055,.155,-.101),tip,.004,MOSS)
 		oval(tip,Vector3(.036,.043,.036),[CHALK,AMBER,RED][j%3],.0,.0,MAT,6)
 	for j in [-1.,1.]:
-		var stool:=p+Vector3(-.12*side,-.238,.647*j)
-		for k in 3:
-			var d:=Vector3(sin(k*TAU/3.),0,cos(k*TAU/3.))
-			_bar(stool+d*.14,stool+d*.208+Vector3.DOWN*.475,.024,JET)
-		cap(stool,.237,.082,VELVET,VINYL,20)
-		for s in [-1.,1.]:_bar(stool+Vector3(s*.156,.0,.143*j),stool+Vector3(s*.156,.443,.198*j),.021,GILT)
-		_box(stool+Vector3(0,.43,.194*j),Vector3(.429,.151,.072),VELVET,VINYL)
+		var chair:=p+Vector3(-.12*side,-.238,.647*j)
+		furnishing("chair",chair,VELVET,CHALK,Basis(Vector3.UP,(.0 if j>0. else PI)+.081*side))
 
 func planter(at:Vector3)->void:
-	lathe(at,[.0,.211,.024,.22,.42,.294,.486,.295,.493,.265],CERAMIC,MAT,22)
-	cap(at+Vector3.UP*.427,.264,.008,ESPRESSO,MAT,22)
-	for n in 15:
-		var f:=2.399*n
-		var dir:=Vector3(sin(f),0,cos(f))
-		var base:=at+Vector3.UP*.414
-		var head:=base+dir*(.23+.21*sin(n)) +Vector3.UP*(.44+.418*sin(n*8.81))
-		_bar(base,head,.008,MOSS)
-		var leaf:=head+dir*.183+Vector3.UP*.062
-		var normal:=dir.cross(Vector3.UP)*.105
-		var color:=Color("136043").lerp(Color("80c852"),.47+.45*sin(n*1.412))
-		for sign_x in [-1.,1.]:
-			var point:Vector3=leaf+normal*sign_x
-			_face(head,point,leaf+dir*.22-Vector3.UP*.09,leaf+Vector3.UP*.041,color,MAT)
-			_face(point,head,leaf+Vector3.UP*.041,leaf+dir*.22-Vector3.UP*.09,color,MAT)
+	furnishing("palm",at,CERAMIC,CHALK,Basis(Vector3.UP,at.x*.77))
 
 func washer(at:Vector3,side:float,number:int)->void:
 	# Front-loading stack facing the aisle.
@@ -182,35 +163,10 @@ func reception()->void:
 	for i in 3:
 		_box(Vector3(.0,1.087+.018*i,.249),Vector3(.32,.02,.215),STEEL,PAPER)
 
-func sandwich(p:Vector3,j:int)->void:
-	# A split seeded roll. The three orders get progressively longer.
-	var r:=.142+j*.059
-	oval(p+Vector3.UP*.036,Vector3(r,.043,.098),Color("c77538"),.0,.0,MAT,20)
-	var n:=4+j*2
-	for k in n:
-		var x:=lerpf(.049-r,r-.049,k/float(n-1))
-		var leaf:=p+Vector3(x,.073,.008*sin(k*2.7))
-		oval(leaf,Vector3(.065,.034,.116),MOSS.lightened(.17*absf(sin(k*3.2))),.0,.165*cos(k*4.3),MAT,9)
-		oval(leaf+Vector3(.014,.021,.055),Vector3(.047,.012,.058),RED,.0,-.216,MAT,12)
-		oval(leaf+Vector3(.014,.025,-.055),Vector3(.044,.01,.054),MOSS.darkened(.25),.0,-.217,MAT,11)
-		for i in 2:
-			oval(leaf+Vector3(-.009,.039+i*.014,.0),Vector3(.045,.02,.099),Color("c45136") if i else Color("ec9286"),.0,-.41,MAT,10)
-		_box(leaf+Vector3(.0,.142-.075,.0),Vector3(.063,.013,.198),Color("ffbd3c"),MAT)
-	var top:=p+Vector3.UP*.171
-	oval(top,Vector3(r,.061,.099),Color("e4a958"),.0,.0,MAT,20)
-	for k in 19+j*5:
-		var x:=r*.81*sin(k*2.453)
-		var z:=.051*cos(k*.523)
-		var y:=.061*sqrt(maxf(.0,1.-x*x/(r*r)-z*z/.009801))
-		oval(top+Vector3(x,y,z),Vector3(.008,.003,.004),CHALK,.0,.0,MAT,5)
-	_bar(top+Vector3.DOWN*.028,top+Vector3.UP*.137,.002,GILT,MAT)
-	_box(top+Vector3(.042,.125,0),Vector3(.082,.036,.005),RED if j>0 else MOSS,PAPER)
-
 func butcher()->void:
 	for j in 3:
 		var at:=Vector3(-1.846+j*.563 if j<2 else 1.696,1.083,.093)
 		_box(at,Vector3(.544,.022,.422),WALNUT,WOOD)
-		sandwich(at+Vector3.UP*.012,j)
 	for side in [-1.,1.]:
 		_bar(Vector3(side*2.18,2.163,-1.746),Vector3(side*3.68,2.163,-1.746),.023,STEEL)
 		for i in 6:

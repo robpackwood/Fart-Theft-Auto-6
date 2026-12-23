@@ -31,6 +31,8 @@ static func exercise(game: Node3D, check: Callable) -> void:
 	check.call(details and signs.size() == city.ANCHORS.size() + 1 and signs.size() == city.shop_nameplates.size(),
 		"Every anchor and the Dutch Oven have distinct projecting signs and joinery")
 	_repeated_fronts(city, check)
+	_advertising(city, check)
+	_roadside(city, check)
 
 	var fronts := 0
 	var doorcases := 0
@@ -44,6 +46,7 @@ static func exercise(game: Node3D, check: Callable) -> void:
 	check.call(long_range and fronts > 0 and fronts == doorcases,
 		"Every outer shop has a detailed doorcase and a longer-range sign")
 	_towers(city, check)
+	_rooftops(game, check)
 	_fade(game, check)
 
 static func _repeated_fronts(city: Node3D, check: Callable) -> void:
@@ -69,15 +72,110 @@ static func _repeated_fronts(city: Node3D, check: Callable) -> void:
 			else:
 				shared = false
 	check.call(shared and counts.bell > 1 and counts.castle > 1 and shells.size() == 2 and blades.size() == 1,
-		"Each chain reuses its own mounted facade mesh and all White Castles share one projecting sign")
+		"Each chain reuses its own mounted facade mesh and all Slider Palaces share one projecting sign")
+
+static func _roadside(city: Node3D, check: Callable) -> void:
+	var cabinets:=city.find_children("StreetAdvertising", "MeshInstance3D", true, false)
+	var prints:={}
+	var placed:bool=cabinets.size()==23 and city.billboard_letters.size()==46
+	var clear:=true
+	var stages:PackedInt32Array=city.BILLBOARD.get_meta("indices")
+	for cabinet:MeshInstance3D in cabinets:
+		placed=placed and cabinet.mesh==city.BILLBOARD and cabinet.position.is_equal_approx(Vector3(-2.65,0,6.58))
+		var paint:ShaderMaterial=cabinet.material_override
+		placed=placed and city.billboard_panels.values().has(paint)
+		var photo:ImageTexture=paint.get_shader_parameter("studio")
+		placed=placed and photo.get_size()==Vector2(640,640)
+		prints[photo]=true
+	for i in city.billboard_letters.size():
+		var words:Label3D=city.billboard_letters[i]
+		var cabinet:=words.get_parent().get_node("StreetAdvertising") as MeshInstance3D
+		var center:=cabinet.to_local(words.global_position)
+		var width:=words.font.get_string_size(words.text,HORIZONTAL_ALIGNMENT_LEFT,-1,words.font_size).x*words.pixel_size
+		clear=clear and center.x-width*.5>-.39 and center.x+width*.5<1.09
+		clear=clear and absf(center.z-.086)<.0001 and center.y>(1.9 if i%2==0 else 1.55)
+		var plate:=city.BILLBOARD.get_meta("print%02d"%((i/2)%13)) as Texture2D
+		clear=clear and cabinet.material_override.get_shader_parameter("studio")==plate
+	check.call(placed and prints.size()==13 and stages.size()==3 and stages[2]<=300,
+		"All 23 street cabinets share one mesh and carry 13 studio prints")
+	check.call(clear,"All live headlines and captions fit beside the correct artwork")
+
+static func _advertising(city: Node3D, check: Callable) -> void:
+	var signs:=city.find_children("CornerMarquee","Node3D",true,false)
+	var panels:={}
+	var fits:=true
+	for anchor:Node3D in signs:
+		var cabinet:=anchor.get_node_or_null("Neon") as MeshInstance3D
+		if not cabinet or not cabinet.mesh:
+			fits=false
+			continue
+		var letters:=""
+		var lo:=INF
+		var hi:=0.
+		for glyph in anchor.get_children():
+			if glyph is Label3D:
+				letters+=glyph.text
+				lo=minf(lo,glyph.position.y)
+				hi=maxf(hi,glyph.position.y)
+				fits=fits and glyph.position.z>.25 and glyph.position.z<.26 and glyph.visibility_range_end>=150.
+		if letters.is_empty():
+			fits=false
+			continue
+		var key:=letters+str(roundi((hi+lo)*100.))
+		panels[key]=cabinet.mesh
+		var hub:float=cabinet.get_instance_shader_parameter("badge_height")
+		fits=fits and cabinet.mesh==city.boulevard.MARQUEES.get_meta(key)
+		fits=fits and is_equal_approx(hub,hi+lo+.56) and absf(cabinet.mesh.get_aabb().end.y-hub-.784)<.002
+	check.call(fits and signs.size()==15 and panels.size()==9, "All fifteen marquee housings match the letters, height and badge on each corner")
+	var diners:=city.find_children("Slider","MeshInstance3D",true,false)
+	var mounted:bool=diners.size()==7+city.island.PALACES.size()
+	for sign:MeshInstance3D in diners:
+		var origin:Vector3=sign.get_parent().position
+		var tile:=Vector2i(floori(origin.x/23.),floori(origin.z/23.))
+		var roof:float=city.plates[tile].shaft+.015
+		var bolt:=sign.position.y+sign.mesh.get_aabb().position.y
+		mounted=mounted and sign.mesh==preload("res://assets/detail/slider.res")
+		mounted=mounted and bolt<roof and bolt>roof-.04 and city.castle_stops.has(origin+Vector3(0.,0.,6.1))
+	check.call(mounted, "Downtown and roadside slider sculptures sit on their roof anchor plates")
 
 static func _towers(city: Node3D, check: Callable) -> void:
 	var glass: Array = city.tower_glass.values()
+	var crowns:=city.find_children("OfficeCrown","MeshInstance3D",true,false)
+	var envelope:=true
+	var apertures:=0
+	for crown:MeshInstance3D in crowns:
+		var lot:=crown.get_parent() as Node3D
+		var cell:=Vector2i(floori(lot.position.x/23.),floori(lot.position.z/23.))
+		var windows:=lot.get_node_or_null("OfficeBays") as MultiMeshInstance3D
+		var beacon:=lot.get_node_or_null("ObstructionLight") as MeshInstance3D
+		if not windows or not beacon or not city.tower_tops.has(cell):
+			envelope=false
+			continue
+		var family:String=city.office_shell.NAMES[cell]
+		var assets:Resource=city.office_shell.PARTS
+		var surfaces:=windows.multimesh
+		var style:Array=city._tower_style(cell)
+		var floors:int=city.plates[cell].floors-city.plates[cell].podium
+		var boundary:float=city.tower_tops[cell]
+		var expected:int=4*style[4]*floors
+		apertures+=surfaces.instance_count
+		envelope=envelope and surfaces.mesh==assets.get_meta(family+"Bay") and surfaces.instance_count==expected
+		envelope=envelope and crown.mesh==assets.get_meta(family+"Roof") and crown.mesh.get_meta("motors").size()==2
+		envelope=envelope and is_equal_approx(crown.position.y+1.75,boundary)
+		envelope=envelope and crown.get_aabb().end.y+crown.position.y<beacon.get_aabb().position.y+beacon.position.y
+		envelope=envelope and beacon.get_aabb().end.y+beacon.position.y<boundary
+		envelope=envelope and crown.material_override==city.office_shell.surface and windows.material_override==crown.material_override
+		envelope=envelope and beacon.mesh==assets.get_meta("Marker") and beacon.material_override==city.tower_beacon
+		envelope=envelope and not lot.has_node("RoofWaterTank")
+		for shell:Mesh in [surfaces.mesh,crown.mesh,beacon.mesh]:
+			var counts:PackedInt32Array=shell.get_meta("indices")
+			envelope=envelope and counts.size()==3 and counts[0]==shell.surface_get_array_index_len(0) and counts[0]>counts[1] and counts[1]>counts[2] and counts[2]>0
+	check.call(crowns.size()==6 and envelope and apertures==328,"Tower fittings, rooftop plant and warning lights fit all six office shafts")
 	var installed := {}
 	var full_range := true
 	for lot in city.get_children():
 		for panes in lot.get_children():
-			if panes is MultiMeshInstance3D and panes.material_override in glass:
+			if panes is MultiMeshInstance3D and panes.material_override is ShaderMaterial and panes.material_override in glass:
 				installed[panes.material_override.get_shader_parameter("coating")] = true
 				full_range = full_range and panes.visibility_range_end == 0.0 and panes.multimesh.instance_count > 36
 	check.call(glass.size() == 6 and installed.size() == 6 and not installed.has(null),
@@ -100,18 +198,39 @@ static func _towers(city: Node3D, check: Callable) -> void:
 		var normal := city.skyline_buildings.get_shader_parameter(surface + "_detail") as Texture2D
 		paired = paired and rgb != null and normal != null and rgb.get_size() == normal.get_size() and rgb.get_width() >= 2048
 	check.call(paired, "Five paired high-resolution wall color and normal maps")
+	if RenderingServer.get_current_rendering_method()=="forward_plus":
+		var sections:=city.skyline_buildings.get_shader_parameter("bay_profiles") as Texture2DArray
+		var edges:=city.island._trim.get_shader_parameter("edge_strips") as Texture2DArray
+		check.call(sections!=null and sections.get_layers()==10 and sections.get_width()==1024 and sections.has_mipmaps(),
+			"Outer windows share the nine casings and three sash profiles")
+		check.call(edges!=null and edges.get_layers()==6 and edges.get_height()==256 and edges.has_mipmaps(),
+			"Slabs share four cornice shapes and two screen profiles")
+		var sheets:=city.island._trim.get_shader_parameter("cap_sheet") as Texture2D
+		check.call(sheets!=null and sheets==city.office_shell.surface.get_shader_parameter("cap_sheet"),
+			"Outer and inner roofs share the mineral roofing sheet")
 	var relief := city.skyline_buildings.get_shader_parameter("facade_relief") as Texture2DArray
 	check.call(relief != null and relief.get_layers() == 3 and relief.get_width() == 2048 and relief.has_mipmaps(),
 		"Both brick scans and the stone tiles have mipmapped occlusion, roughness and height")
 
 static func _fade(game: Node3D, check: Callable) -> void:
 	# Use an isolated sign and camera to leave the running city's view and
-	# time-of-day colours intact. Headless exercises the Compatibility path.
+	# time-of-day colours intact. Headless retains the requested renderer.
 	var lettering := preload("res://scripts/lettering.gd").new()
 	var camera := Camera3D.new()
 	var label := Label3D.new()
 	game.add_child(camera)
 	game.add_child(label)
+	if RenderingServer.get_current_rendering_method() == "forward_plus":
+		lettering.mount(label, 118.0)
+		check.call(label.visibility_range_fade_mode == GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+			and is_equal_approx(label.visibility_range_end, 118.0)
+			and is_equal_approx(label.visibility_range_end_margin, 118.0 * 0.28),
+			"Forward+ fades the sign on the GPU over the last 28 percent of its range")
+		# Verify the scripted fallback as well, on a fresh sign.
+		label.free()
+		label = Label3D.new()
+		game.add_child(label)
+		lettering._native_fade = false
 	lettering.mount(label, 118.0)
 	var previous := 1.0
 	var gradual := true
@@ -128,3 +247,55 @@ static func _fade(game: Node3D, check: Callable) -> void:
 		"Sign letters stay solid across the old cutoff, fade smoothly and recover on return")
 	label.free()
 	camera.free()
+
+static func _rooftops(game:Node3D,check:Callable)->void:
+	var city:Node3D=game.city
+	var found:={}
+	var correct:=true
+	var landmark:=false
+	for kind:String in ["NorthLights","Chillers","Tank","Extractor"]:
+		var units:=city.find_children(kind,"MeshInstance3D",true,false)
+		found[kind]=units.size()
+		correct=correct and not units.is_empty()
+		for unit:MeshInstance3D in units:
+			correct=correct and unit.mesh==city.office_shell.EQUIPMENT.get_meta(kind)
+			correct=correct and unit.material_override==city.office_shell.surface
+			var lot:=unit.get_parent()
+			if kind=="Tank":
+				landmark=landmark or unit.to_global(Vector3(0,1.48,.74)).is_equal_approx(city.skyline_photo_target)
+				lot=lot.get_parent()
+			if kind=="NorthLights":
+				correct=correct and not lot.has_node("Chillers") and not lot.has_node("RoofWaterTank")
+				correct=correct and is_zero_approx(unit.visibility_range_end)
+			elif kind=="Chillers":
+				correct=correct and unit.mesh.get_meta("motors").size()==4
+			else:
+				correct=correct and lot.has_node("Chillers")
+			correct=correct and not lot.has_node("OfficeCrown")
+	print("DATA Roof equipment ",found)
+	check.call(correct,"Factory glazing and condensers have separate roofs and shared materials")
+	var tour:Node=game.photo_tour
+	var stop:int=tour.TITLES.find(tour.SKYLINE_TITLE)
+	landmark=landmark and stop>=0 and stop<tour.shots.size() and tour.shots[stop]==city.skyline_photo_target
+	if landmark:
+		var original:int=tour.index
+		tour.index=stop
+		var camera:=Camera3D.new()
+		game.add_child(camera)
+		var at:Vector3=city.skyline_photo_target
+		camera.look_at_from_position(at+Vector3(1.2,1.6,4.4),at)
+		landmark=tour.framing_hint(camera).is_empty()
+		camera.free()
+		tour.index=original
+	check.call(landmark,"The rain reserve still lines up with the skyline photo tour and has a clear camera angle")
+	var count:=0
+	var batches:=true
+	for bank:MultiMeshInstance3D in city.get_node("GulfOfGas").find_children("AirHandlers","MultiMeshInstance3D",true,false):
+		count+=bank.multimesh.instance_count
+		batches=batches and bank.multimesh.mesh==city.island.HANDLER and bank.material_override==city.office_shell.surface
+	var racks:=0
+	for bank:MultiMeshInstance3D in city.get_node("GulfOfGas").find_children("SolarRacks","MultiMeshInstance3D",true,false):
+		racks+=bank.multimesh.instance_count
+	print("DATA outer roofs ",count," handlers, ",racks," solar racks")
+	check.call(batches and count>1200 and racks>300 and city.island.HANDLER.get_meta("motors").size()==3,
+		"Outer roofs use shared three-fan equipment throughout the island")

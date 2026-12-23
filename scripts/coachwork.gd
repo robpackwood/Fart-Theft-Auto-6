@@ -41,6 +41,18 @@ var surfaces:Array[SurfaceTool]=[]
 var region:=0
 
 func make(variant:int,size:float,near:bool)->ArrayMesh:
+	form(variant,size,near)
+	var result:=ArrayMesh.new()
+	for draw:SurfaceTool in surfaces:
+		draw.index()
+		draw.generate_normals()
+		draw.commit(result)
+	result.set_meta("roll_envelope",Vector4(width,roof_y,radius,maxf(absf(header),absf(tail))*ratio))
+	return result
+
+# The Blender toolchain takes the same profiles used for street traffic.
+func form(variant:int,size:float,near:bool)->void:
+	surfaces.clear()
 	id=variant
 	ratio=size
 	detailed=near
@@ -69,13 +81,6 @@ func make(variant:int,size:float,near:bool)->ArrayMesh:
 	_canopy()
 	_ends()
 	_features()
-	var result:=ArrayMesh.new()
-	for draw:SurfaceTool in surfaces:
-		draw.index()
-		draw.generate_normals()
-		draw.commit(result)
-	result.set_meta("roll_envelope",Vector4(width,roof_y,radius,maxf(absf(header),absf(tail))*ratio))
-	return result
 
 # Retain the chassis coordinate system used by damage and paint shaders.
 static func _local(p:Vector3)->Vector3:return Vector3(p.z/.94,p.y/.94,-p.x/1.065)
@@ -472,6 +477,12 @@ func _nose()->void:
 		_band(-1.,0.,w,y,y+.018,gap,gap*(.94 if square else .64),GRILLE)
 		_band(-1.,0.,w,base-.01,base+.028,.024,.025,CHROME if tall else CARBON,.016)
 		if detailed:
+			# Recess the grille behind a narrow brushed surround. Follow the
+			# shaped nose so the trim deforms with the hood and bumper.
+			var shoulder := gap*(.94 if square else .64)
+			_band(-1.,0.,w,crown,y+.018+shoulder*.5,.012,.012,CHROME,.024)
+			_band(-1.,w,w+.015*s,y+.018,y+.018,shoulder+.013,shoulder,POLISHED,.021)
+			_band(-1.,0.,w,y-gap*.5,y+.018-shoulder*.5,.015,.015,PLASTIC,.024)
 			var fins:=7 if tall else 4
 			for j in fins:
 				var t:=(j+1.)/(fins+1.)
@@ -552,7 +563,14 @@ func _signature(s:float,x:float,y:float)->void:
 			var cx:=lerpf(a,outside,t)
 			var h:=y-lerpf(diff,.014,t)
 			_disc(-1.,cx,h,.038,.0,BLACK,.024)
-			_disc(-1.,cx,h,.028,.0,BULB,.026,LAMP)
+			if detailed:
+				_disc(-1.,cx,h,.035,.030,POLISHED,.028)
+				_disc(-1.,cx,h,.030,.026,LED,.029,LAMP)
+				_disc(-1.,cx,h,.024,.019,SMOKE,.031)
+				_disc(-1.,cx,h,.019,.0,BULB,.032,LAMP)
+				_disc(-1.,cx-.004,h+.007,.004,.0,POLISHED,.034)
+			else:
+				_disc(-1.,cx,h,.028,.0,BULB,.026,LAMP)
 		if id==1:
 			for k in 3:
 				var t:=s*(.412+k*.036)

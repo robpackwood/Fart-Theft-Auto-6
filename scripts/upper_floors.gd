@@ -14,6 +14,7 @@ var stats:Dictionary={}
 
 func _init()->void:
 	material.shader=preload("res://scripts/high_street.gdshader")
+	preload("res://scripts/surface_library.gd").metal(material)
 	material.set_shader_parameter("grain_map",preload("res://assets/materials/gravel_concrete_03_diff.jpg"))
 	material.set_shader_parameter("zinc",preload("res://assets/materials/precast_concrete_wall_diff.jpg"))
 	for kind:StringName in REACH:

@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fart Theft Auto 6: Gas City · In-game graphics review</title>
+<style>
+:root{color-scheme:dark;--ink:#f4f3f1;--gray:#a4abb9;--gold:#ffb345;--edge:#343640}
+*{box-sizing:border-box}
+body{background:#0c0d12;color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,sans-serif;margin:0}
+main{max-width:1460px;margin:auto;padding:0 4vw 46px}
+header,nav,footer,.controls,.caption,section{display:flex;align-items:center;gap:14px}
+header,footer,.caption{justify-content:space-between}
+header{padding:22px 0;border-bottom:1px solid var(--edge);font-size:.78rem;text-transform:uppercase;letter-spacing:.12em}
+header b{color:var(--gold)}header span{color:var(--gray)}
+h1{font-weight:760;letter-spacing:-.045em;font-size:clamp(1.85rem,3vw,3rem);line-height:1.08;margin:26px 0 14px}
+nav{flex-wrap:wrap;gap:7px;margin:18px 0}
+button,a{font:inherit;cursor:pointer;color:inherit}
+button{background:transparent;border:1px solid var(--edge);border-radius:22px;padding:8px 16px;font-weight:600;font-size:.9rem}
+button:hover,button:focus-visible{border-color:var(--gold)}
+[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#11151a}
+figure{margin:0}
+#frame{display:block;max-width:100%;margin:auto;position:relative;background:#06070b}
+#large{display:block;width:100%;aspect-ratio:16/9;max-height:65vh;object-fit:contain}
+#earlier{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;clip-path:inset(0 calc(100% - var(--split,0%)) 0 0);background:#06070b}
+#divider{position:absolute;inset:0 auto 0 var(--split,0%);border-left:2px solid var(--gold)}
+#compare{margin-top:10px;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;font-size:.82rem;color:var(--gray)}
+#compare:not([hidden]){display:grid}
+#split{width:100%;accent-color:var(--gold);min-width:0;cursor:ew-resize;margin:0}
+#full{position:absolute;right:12px;top:12px;background:#121318cf;border-radius:6px;font-size:.76rem;letter-spacing:.04em;padding:6px 10px}
+.caption{padding:18px 0;min-height:105px}
+h2{font-size:1.3rem;letter-spacing:-.02em;margin:0 0 3px}
+p{margin:0;color:var(--gray);max-width:75ch;font-size:.95rem}
+.controls{flex:none;font-variant-numeric:tabular-nums;color:var(--gold);font-size:.88rem}
+.controls button{border-radius:50%;width:40px;height:40px;padding:0;font-size:1.3rem;color:var(--ink)}
+section{overflow-x:auto;padding:4px 2px 16px;gap:10px}
+section button{position:relative;display:block;flex:none;padding:0;border-radius:6px;border:2px solid transparent;overflow:hidden}
+section img{display:block;object-fit:cover;aspect-ratio:16/9;width:clamp(116px,11vw,176px)}
+section button[aria-pressed=true]{border:2px solid var(--gold)}
+footer{margin-top:14px;padding:22px 0;border-top:1px solid var(--edge);color:var(--gray);font-size:.8rem}
+footer a{color:var(--gold)}
+@media(max-width:730px){header{font-size:.64rem;letter-spacing:.08em}.caption{align-items:start;flex-direction:column-reverse;padding:12px 0}.controls{width:100%;justify-content:space-between}.controls button{width:34px;height:34px}nav button{padding:7px 12px;font-size:.82rem}footer{align-items:start;flex-direction:column}#large{max-height:none}}
+</style>
+<main>
+<header><b>Fart Theft Auto 6: Gas City</b><span>Mac &nbsp;·&nbsp; Metal</span></header>
+<h1>In-game graphics review</h1>
+<nav aria-label="Scenes"></nav>
+<figure>
+<a id="frame" target="_blank" rel="noopener"><img id="large" alt=""><img id="earlier" alt="" hidden><span id="divider" hidden></span><span id="full">Full size ↗</span></a>
+<div id="compare" hidden><span id="leftLabel">Before</span><input id="split" type="range" min="0" max="100" value="0" aria-label="Reveal earlier view from the left"><span id="rightLabel">After</span></div>
+<figcaption class="caption">
+<div aria-live="polite"><h2></h2><p></p></div>
+<div class="controls"><button id="prev" aria-label="Previous image">←</button><span id="number"></span><button id="next" aria-label="Next image">→</button></div>
+</figcaption>
+</figure>
+<section aria-label="Shots"></section>
+<footer><span>Captured in Godot on Apple silicon. Select an image to see the original frame.</span><a href="../Graphics-Plan.md">Graphics plan ↗</a></footer>
+</main>
+<script>
+const sets=[
+['Dolphins',[
+['swim070','Critical Ass','The new bottlenose dolphin at the top of its jump. Its flukes relax as it glides.'],
+['muzzle','A closer look','The beak, eyelid, jaw seam and curved blowhole are part of the mesh. Fine marks stay in place as the skin bends.'],
+['swim064','Takeoff','The spine and tail drive the dolphin out of the water.'],
+['swim085','Re-entry','The beak breaks the surface first. Spray and foam follow the wave height.'],
+['swim233','The chaperone','The larger dolphin joins the swimmers with a darker coat and a higher jump.'],
+['lane070','From the swim lane','The cooling towers stay clear of green fumes during the power outage.']]],
+['Fuel jug',[
+['grip','Best Supporting Gas','The purple prop has a hollow handle, threaded neck, sealed spout and raised lettering.'],
+['gripBack','Reverse side','The ribs and markings follow the mould on both sides.'],
+['held','Hand placement','The grip sits inside the player’s curled fingers.'],
+['heldBack','From the other side','The can hangs from the wrist and swings about the handle as the player walks.'],
+['heldFull','At the studio','The prop in relation to the player and the set.'],
+['mark','On the mark','The base of the jug rests on the stage at the drop point.']]],
+['Chili & beans',[
+['tin','Jet Fuel Chili','Nine floating tins mark the swim route. Each sits on a reflective flotation collar.'],
+['pull','The pull tab','The rolled rim, scored opening and riveted tab catch the light separately.'],
+['bean','Tanks for Nothing','The three oversized red cans have a raised mascot, metal seams and a printed sleeve.'],
+['pickup','From the truck','The yellow ring and BEANS marker remain visible on the pier.']]],
+['Rail & skyline',[
+['near27','Crosstown at sunset','Satin steel, window reflections and the repeating track pattern, viewed from the moving camera.'],
+['far27','The sunlit side','The train seen from the other side of the line.'],
+['cross20','Under the tracks','The span and diagonal braces from below.'],
+['along20','Approaching the station','The sleeper pattern softens into the distance.'],
+['bridge20','Bridge approach','Looking down the roadway between the suspension cables.'],
+['reverse20','The reverse flyover','Roof rooms and balcony edges stay in the skyline as the camera pulls away.'],
+['wet32','Night service','The same train with reflections and rain.']]],
+['Silent But Deli',[
+['supper','The Subwoofer','Folded pastrami, lettuce, tomato and cheddar under a scored sesame roll.'],
+['brine','The pickle counter','Rolled jar lids, cream paper bands and a smaller serving on its board.'],
+['service','Three orders','The three boards line up beside the slicer, register and service bell.'],
+['lunch0','The first delivery','The short roll travels on the player’s tray.'],
+['lunch2','Last order','The longest roll and checked paper fit the same tray.']]],
+['Pest in Peace',[
+['colony','Inside the laundry room','The swarm spreads out around the waffle bait.'],
+['bait','Breakfast is served','Roaches climb onto the steel-rimmed plate as they forage.'],
+['tripod2','Floor level','The joints move as two alternating sets of three legs. Each roach has its own pace.'],
+['kit','Running on empty','The pressure gauge on the pump is bottomed out. Time to improvise.'],
+['royal','Her Majesty','The queen emerges when all three rooms are clear.']]],
+['Duck pond',[
+['mallard','Duck 01','The new drake keeps his permit. The green feathers pick up blue at a grazing angle.'],
+['chick','A closer look','The eye stripe and cap follow the feathers around the head.'],
+['brood','At the fountain','The family follows the curve of the pool.'],
+['line52','First leap','The ducklings lift their webbed feet as they hop over the stone rim.'],
+['line93','Crossing the plaza','The six ducklings follow the path the player took.']]],
+['Waterfront',[
+['wash1','Ferry crossing','The diverging bow waves meet the twin propeller trails in the channel.'],
+['wash0','Fast launch','Shorter, choppier foam trails follow the faster boat.'],
+['beacon0','Port marker','The steel cage stands on a bolted flange above the floating hull.'],
+['beacon1','Starboard marker','Green lens rings glow above the reflective band.'],
+['fenders','Approach from the water','The ladder runs between the two fenders below the plant.'],
+['rungs','On the way up','Tread bands sit on the original climbing intervals.'],
+['lip','At the top','The two handrails turn back toward the emergency station.'],
+['rung2at39','Grip check','The leading fingers open and close on the next sleeve as the other hand bears weight.'],
+['climb2at109','Transfer to the rails','At the top, the hands move out to the yellow rails.']]],
+['Gust Avenue',[
+['avenuewalk','Morning crossing','Asphalt, lane paint and paving in direct sunlight.'],
+['avenuerainwalk','Same corner at night','The road crown sheds water and the wheel paths carry broken reflections.'],
+['avenuegoldtrain','Low sun','A view from the crossing looking up toward the transit line.'],
+['avenuerainshop','Gutter reflections','Rain collects alongside the red curb outside Spin.']]],
+['Buildings',[
+['cornerlot','Puff Street','Shared finishes on stucco, brick courses and shop trim.'],
+['glass','In the window','The frames shade the display and the reflections change as the viewer walks past.'],
+['warehouse','Entry at front','Rain pipes follow the returns of the brickwork.'],
+['wetbrick','After closing','Subtle staining below sills and above the shopfront.'],
+['business','Across the district','Glass colour and brightness vary in groups of rooms on each floor.'],
+['roofdeck','From above','A solar array shares the roof with the air handler.'],
+['solar','Three panels','The feet sit on the slab with clearance for the adjoining machinery.']]],
+['Fleet',[
+['body02','In the rain','The paint picks up signs and street lighting along the flanks.'],
+['rear08','Tail lights','Lens detail softens as it recedes.'],
+['rim10','Tire contact','The contact patch follows the inset of the wagon wheel.'],
+['body10','Station wagon','Headlights, side glass and paint share the same street lighting.']]],
+['Cast',[
+['fingerDayFront','The Finger','Dark blue irises, a moving corneal reflection and a quiet smile.'],
+['heartsDayFront','Heartbreaker','The gold aviators reflect the same street.'],
+['fingerDayTurn','Three-quarter view','The hairline and stubble from the side.'],
+['heartsSunTurn','Golden hour','Light along the part, cheek and edge of the glasses.'],
+['fingerDayHem','In stride','The cotton binding rests against the jeans while the upper fabric moves.'],
+['heartsSunWalk','Sunset crossing','The arm swing follows the turn of the shoulders.'],
+['fingerNightWalk','After dark','Contact shifts from heel to toe under the streetlights.'],
+['heartsDayCab','Behind the wheel','The driver keeps her head, hair and aviators in the cabin.']]],
+['Diners',[
+['palace','Slider Palace','Select Nearest Slider Palace on the map. In a car, the route ends at the curb for refills.'],
+['portPuffRoad','Port Puff','Look for the rooftop slider on the west side of the island.'],
+['windwardRoad','Windward Heights','The northern branch serves drivers doing Air inspection and Crave Crate Express.'],
+['belcherRoad','Belcher Bay','The southeastern branch has the same walk-in counter and curb service as downtown.'],
+['hut','Taco Hut','A purple fascia and gold enamel roof mark the fourteen Taco Hut locations.']]],
+['Compare',[
+['storm','Road drainage','Slide to compare the puddles along the curb and through the crossing.'],
+['sunlit','Road texture','Look at the tire paths and the surface between the painted lines.'],
+['hearts','Expression','Compare the corners of her smile and the lift in her cheeks.'],
+['finger','Eye reflections','Watch the highlights in his blue eyes.'],
+['roofs','Rooftop continuity','Look at the mint rooftop near the centre and the gold one to its left. These matching flight samples are 640 × 360.'],
+['power','Plant shutdown','Compare the cooling towers before and after the blackout. The city remains in the same light.']]]
+];
+const pairs={
+ storm:['prior/avenuerainwalk.jpg','views/avenuerainwalk.jpg'],
+ sunlit:['prior/avenuewalk.jpg','views/avenuewalk.jpg'],
+ hearts:['prior/heartsDayFront.jpg','views/heartsDayFront.jpg'],
+ finger:['prior/fingerDayFront.jpg','views/fingerDayFront.jpg'],
+ roofs:['overpass-old.png','overpass-new.png','3.8.18','3.8.19'],
+ power:['running.png','shutdown.png','Online','Offline']
+};
+function source(key){return pairs[key]?.[1]||'views/'+key+'.jpg'}
+const el=s=>document.querySelector(s),button=(label,parent,fn)=>{const b=document.createElement('button');b.textContent=label;b.onclick=fn;parent.append(b);return b};
+let group=0,index=0;
+function reveal(){
+ const value=Number(el('#split').value);
+ el('#frame').style.setProperty('--split',value+'%');
+ el('#divider').hidden=value===0 || value===100;
+ el('#frame').href=value>50?el('#earlier').src:el('#large').src;
+}
+el('#split').oninput=reveal;
+function show(i){
+ const items=sets[group][1];index=(i+items.length)%items.length;
+ const [key,title,desc]=items[index];
+ const pair=pairs[key];
+ el('#large').src=source(key);el('#large').alt=title;
+ el('#earlier').hidden=el('#compare').hidden=!pair;
+ if(pair){
+   el('#earlier').src=pair[0];
+   el('#leftLabel').textContent=pair[2]||'Before';
+   el('#rightLabel').textContent=pair[3]||'After';
+ }
+ el('#split').value=pair?50:0;
+ reveal();
+ el('h2').textContent=title;el('p').textContent=desc;el('#number').textContent=(index+1)+' / '+items.length;
+ Array.from(el('section').children).forEach((n,j)=>{n.setAttribute('aria-pressed',j===index);if(j===index)el('section').scrollLeft=n.offsetLeft-el('section').offsetLeft-40});
+ const hash='#'+key;
+ if(location.hash!==hash){
+   try{history.replaceState(null,'',hash)}
+   catch(error){if(error.name!=='SecurityError')throw error;location.replace(hash)}
+ }
+}
+function choose(k,start=0){
+ group=k;el('section').replaceChildren();
+ Array.from(el('nav').children).forEach((n,j)=>n.setAttribute('aria-pressed',j===k));
+ sets[k][1].forEach(([id,name],j)=>{const b=button('',el('section'),()=>show(j)),img=new Image();img.src=source(id);img.alt=name;b.append(img)});
+ show(start);
+}
+let start=0;
+sets.forEach(([label,items],k)=>{button(label,el('nav'),()=>choose(k));const i=items.findIndex(([id])=>'#'+id===location.hash);if(i>=0){group=k;start=i}});
+el('#prev').onclick=()=>show(index-1);el('#next').onclick=()=>show(index+1);
+addEventListener('keydown',e=>{if(e.target===el('#split'))return;if(e.key==='ArrowLeft')show(index-1);if(e.key==='ArrowRight')show(index+1)});
+choose(group,start);
+</script>
+</html>

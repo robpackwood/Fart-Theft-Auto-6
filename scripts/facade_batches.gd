@@ -30,6 +30,7 @@ func begin(city: Node3D) -> void:
 	_span = city.BLOCK * BLOCKS
 	_paint = ShaderMaterial.new()
 	_paint.shader = PAINT
+	preload("res://scripts/surface_library.gd").metal(_paint)
 	_paint.set_shader_parameter("pigment_per_instance", true)
 	_paint.set_shader_parameter("grain_map", preload("res://assets/concrete_tile_facade_Diffuse.jpg"))
 

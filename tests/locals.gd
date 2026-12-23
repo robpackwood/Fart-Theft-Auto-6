@@ -251,7 +251,7 @@ func service()->void:
 		v.update(g,.016)
 		check(v.locals.duration==0.,"Counter voices stay in their own room")
 		return
-	check(false,"Expected an accessible Taco Bell")
+	check(false,"Expected an accessible Taco Hut")
 
 func sports()->void:
 	var v:=g.sound.voices

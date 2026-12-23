@@ -6,9 +6,9 @@ const {sin,min,max,abs,PI}=Math;
 const {cross,minus,add,unit,smooth,shell,radial,direction}=require('./scalp.cjs');
 
 function hairline([x,y,z]){
-  const arch=.201+.0017*sin(73*x)-.0013*smooth(.008,.04,abs(x));
-  const corner=smooth(.025,.079,abs(x));
-  const recede=arch-.037*corner;
+  const arch=.189+.002*sin(92*x+.4)+.0009*Math.cos(275*x);
+  const corner=smooth(.034,.081,abs(x));
+  const recede=arch+.009*smooth(.012,.043,abs(x))-.044*corner;
   return y-(.121+(recede-.121)*smooth(.032,.066,z));
 }
 
@@ -34,8 +34,8 @@ module.exports=function cut(vertices,indices,brows,browIndices,channels){
       // Settle the broad ends into the cut. Only a few individual hairs
       // lift free. Reduce loft at the apex where the cap sits lowest.
       const dome=smooth(.214,.232,foot[1]);
-      let rise=-.00066+loft*sin(PI*t*(loose?.87:1.015))*(1-.23*dome);
-      if(loose)rise+=.00085*t*t;
+      let rise=-.00032+loft*sin(PI*t*(loose?.91:1.015))*(1-.23*dome);
+      if(loose)rise+=.0014*t*t;
       line.push(add(foot,n,rise));
       normal.push(n);
     }
@@ -59,8 +59,8 @@ module.exports=function cut(vertices,indices,brows,browIndices,channels){
   }
   // Roots rise at the forehead before the long locks sweep to the right.
   // The shorter section rolls back above the left temple.
-  for(let s=0;s<157;s++){
-    const theta=-1.18+(s+.67*rnd())*2.36/157;
+  for(let s=0;s<196;s++){
+    const theta=-1.18+(s+.83*rnd())*2.36/196;
     let lo=.003,hi=1.21;
     for(let q=0;q<12;q++){
       const mid=(lo+hi)/2,p=sample(direction(theta,mid));
@@ -69,23 +69,25 @@ module.exports=function cut(vertices,indices,brows,browIndices,channels){
     const sweep=theta<-.664?-1:1;
     const upper=smooth(-.71,-.41,theta)*(1-smooth(.35,1.04,theta));
     const curl=(.42+.184*rnd()+.715*upper)*sweep;
-    const lift=.00212+.00134*rnd()+.0052*upper+.00205*smooth(.73,1.15,abs(theta));
-    const roll=.202+.17*upper+.067*rnd();
+    const lift=.00252+.00127*rnd()+.0065*upper+.0018*smooth(.73,1.15,abs(theta));
+    const roll=.231+.21*upper+.075*rnd();
     const tone=rnd();
     for(let i=0;i<11;i++){
       const hair=i>4, loose=i===10 && rnd()<.64;
       const a=theta+.032*(rnd()-.5);
-      const b=lo+(.011+.144*rnd())-(hair?.029:.004);
+      // Stagger the fine roots below the main locks. Broad roots sit
+      // inside the scalp tint, so the hairline has no row of card edges.
+      const b=lo+(hair?-.036+.091*rnd():.019+.123*rnd());
       const length=(.83+.29*rnd())*(loose?.81:1);
       const sway=.049*rnd()-.021;
       const angles=[];
-      for(let j=0;j<=8;j++){
-        const t=j/8;
+      for(let j=0;j<=13;j++){
+        const t=j/13;
         const rise=roll*length*sin(t*2.49)-t*t*(.22-.121*upper);
-        const lateral=length*(curl*t**1.49+(.015*sin(t*6+tone*9)+sway)*t);
+        const lateral=length*(curl*t**1.31+(.026*sin(t*6+tone*9)+sway)*t);
         angles.push([a+lateral,b+rise+.023*sin(t*5.65+theta*7.)*t]);
       }
-      ribbon(angles,hair?.000084+.00014*rnd():.0004+.00041*rnd(),lift*(.77+.33*rnd()),
+      ribbon(angles,hair?.000068+.00012*rnd():.00031+.00037*rnd(),lift*(.77+.33*rnd()),
           .06+.52*tone+.4*rnd(),rnd()-.5,loose);
     }
   }

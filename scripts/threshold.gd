@@ -73,7 +73,6 @@ func queue(f:Dictionary,inside:bool,angle:float)->void:
 	var face:=Basis(Vector3.UP,atan2(forward.x,forward.z))
 	var width:=.752 if visitor else .75 if f.kind=="home" else .81
 	var edge:Vector3=leaf.global_position+face.x*width
-	if f.kind=="home":edge.y+=ground
 	entry=Transform3D(face,edge)
 	var floor_root:Node3D=s.visit if visitor else s.home if f.kind=="home" else s.room
 	var at:=Vector3(.0,ground,4.008 if visitor else 4.018 if f.kind=="home" else 4.518)
@@ -173,9 +172,8 @@ func _outside_in()->void:
 func _prop(angle:float)->void:
 	leaf.rotation.y=angle
 	if visitor and interior:
-		# Face the inside of the same leaf into the foyer.
-		var p:Node3D=s.visit.leaf
-		p.transform=Transform3D(Basis(Vector3.UP,PI+angle)*Basis.from_scale(Vector3(-1,1,1)),Vector3(-.81,.15,4.006))
+		# Both roots use +Z towards the street. The bar faces the foyer.
+		s.visit.leaf.rotation.y=angle
 	swing=angle
 
 func _picture(location:Transform3D,point:Vector3,progress:float)->void:
@@ -247,9 +245,10 @@ func advance(dt:float)->void:
 	var stride:=.342+.043*sin(t*PI)
 	actor.walk(root,meters,stride*(1.-smoothstep(.804,1.,t)),.092*sin(TAU*t))
 	if open>.01 and not crossed and initial<OPEN*.62:
-		var knob:=location*Vector3(-.75+cos(swing)*1.311,1.013,-sin(swing)*1.311)
+		var pivot:MeshInstance3D=s.visit.leaf if interior and visitor else leaf
+		var knob:Vector3=g.city.shopfronts.entrances.contact(pivot,entering)
 		var hand_weight:=smoothstep(.067,.311,pre)*(1.-smoothstep(.573,.912,pre))
-		actor.wrist(1 if entering else 0,knob,hand_weight)
+		actor.wrist(1 if entering else 0,knob,hand_weight,.761 if entering or shop.kind=="home" else .24)
 	if floori(meters/.691)>step_mark:
 		step_mark+=1
 		foot_left=not foot_left

@@ -68,11 +68,21 @@ func pavement() -> void:
 		"Perpendicular zebra stripes no longer intersect at the corners")
 	check(tips == 2, "Arrow wings meet on the lane centerline toward the stop bar")
 
+func _mid_fade(sign: Label3D) -> bool:
+	# At 86% of the range the sign is halfway through its fade. Forward+
+	# applies it on the GPU, so the label's own alpha must stay opaque.
+	if RenderingServer.get_current_rendering_method() == "forward_plus":
+		return sign.visibility_range_fade_mode == GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF \
+			and is_equal_approx(sign.visibility_range_end_margin, sign.visibility_range_end * 0.28) \
+			and is_equal_approx(sign.modulate.a, 1.0)
+	return sign.modulate.a > 0.35 and sign.modulate.a < 0.65
+
 func signage() -> void:
 	var city := game.city
 	var ready := true
 	for post: Node3D in city.street_signs:
-		var frame: MultiMeshInstance3D = post.get_node("PaintedFrame")
+		var frame: MeshInstance3D = post.get_node("PaintedFrame")
+		ready = ready and frame.mesh == city.fittings.CASTINGS.get_meta("Names") and frame.mesh.get_surface_count() == 1
 		ready = ready and frame.visibility_range_end - frame.visibility_range_end_margin >= 195.0
 		for label: Label3D in post.find_children("*", "Label3D", true, false):
 			var reach := 82.0 if label.name.begins_with("District") else 105.0
@@ -90,7 +100,7 @@ func signage() -> void:
 	var before := sign.modulate.a
 	var message := sign.text
 	signals.update(city, 8.0)
-	check(message != sign.text and before > 0.35 and before < 0.65 and is_equal_approx(before, sign.modulate.a),
+	check(message != sign.text and _mid_fade(sign) and is_equal_approx(before, sign.modulate.a),
 		"A changing WALK signal retains its ongoing distance fade")
 	var parking := game.shop_parking_marker
 	game._update_shop_parking_marker()
@@ -112,20 +122,42 @@ func venue_signs() -> void:
 	if not gate or not logo:
 		return
 	var jug: MeshInstance3D = game.backlot.can
-	var ink: Label3D = jug.get_child(0)
+	var ink: Label3D
+	for label:Label3D in game.backlot.find_children("*","Label3D",true,false):
+		if label.text=="P R O P S":ink=label
+	check(ink!=null,"The props counter still has its world-space sign")
+	if not ink:return
 	var shared := ink.font == gate.font and gate.font != preload("res://scripts/press.gd").typeface(true)
 	check(shared and gate.font.base_font.generate_mipmaps and logo.font.generate_mipmaps,
 		"Signs share filtered street fonts without changing the menu typeface")
+	if game.city.forward_lighting.active:
+		var filtered:=true
+		var all_signs:=game.find_children("*","Label3D",true,false)
+		for label:Label3D in all_signs:
+			var face:=label.font
+			if face is FontVariation:face=face.base_font
+			filtered=filtered and face!=null and face.multichannel_signed_distance_field \
+				and face.msdf_size>=96 and face.generate_mipmaps \
+				and label.texture_filter==BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		check(filtered and all_signs.size()>100,"World type stays sharp on signs, props and mission markers")
+		check(root.oversampling_override>=2. and not preload("res://scripts/air_type.gd").BODY.multichannel_signed_distance_field,
+			"Menus retain their own oversampled 2D font")
 	var fading := true
 	for sign: Label3D in [gate, logo, ink]:
 		game.camera.position = sign.global_position + sign.global_basis.z.normalized() * sign.visibility_range_end * 0.86
 		game.camera.look_at(sign.global_position)
 		game.city.lettering.update(game.camera)
-		fading = fading and sign.modulate.a > 0.35 and sign.modulate.a < 0.65
+		fading = fading and _mid_fade(sign)
 	check(fading, "Venue lettering fades as it recedes")
-	for sign: Label3D in jug.get_children():
-		check(sign.visibility_range_end + sign.visibility_range_end_margin < jug.visibility_range_end,
-			"Jug lettering disappears before its container")
+	var surface:=jug.mesh.surface_get_arrays(0)
+	var points:PackedVector3Array=surface[Mesh.ARRAY_VERTEX]
+	var tags:PackedVector2Array=surface[Mesh.ARRAY_TEX_UV2]
+	var sides:=0
+	for i in tags.size():
+		if tags[i].x==7. and absf(points[i].z)>.118:
+			sides|=1 if points[i].z<0. else 2
+	check(sides==3 and jug.get_child_count()==0 and jug.visibility_range_end==47.,
+		"Both GAS stamps are part of the mould and retire with the jug")
 
 func hints() -> void:
 	var marker := game.game_interface.gameplay.get_node("InteractionMarkers")
@@ -254,9 +286,7 @@ func run() -> void:
 	storefronts()
 	loose_post()
 	game.sound.suspend()
-	game.queue_free()
-	await process_frame
-	await create_timer(0.25).timeout
+	await preload("res://tests/audio_shutdown.gd").finish(self,game)
 	if failures == 0:
 		print("PASS street_visibility")
 	quit(failures)

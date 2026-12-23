@@ -27,6 +27,24 @@ func run()->void:
 	for shop:Dictionary in g.city.shops_open:
 		if not spots.has(shop.kind):spots[shop.kind]=shop
 	expect(g.city.island.doors.size()==1 and spots.has_all(["deli","laundry","coffee","tower"]),"One physical deli plus a laundry, café and office lobby")
+	var deli_door:MeshInstance3D=spots.deli.door
+	expect(deli_door.mesh!=null and deli_door.mesh==spots.bell.door.mesh and deli_door.mesh.get_aabb().size.x>1.5,"Island door is stocked even when its block loads first")
+	var sign=g.city.shopfronts.dill
+	var step:Vector3=spots.deli.step
+	var outward:Vector3=spots.deli.normal
+	sign.call_out(step+outward*27.,false)
+	expect(sign.elapsed<0.,"Dill ignores the next block")
+	sign.call_out(step+outward*4.,false)
+	sign.tick(.18)
+	expect(sign.number.text=="42" and sign.response_pending,"Number board waits for the end of the toot")
+	sign.tick(.4)
+	expect(sign.counter.text=="NOW BLAMING" and sign.number.text=="YOU","Blame replaces the ticket number")
+	sign.tick(1.)
+	sign.call_out(step,true)
+	sign.tick(.63)
+	expect(sign.number.text=="HORN","Horn has its own response")
+	sign.tick(5.)
+	expect(sign.number.text=="42" and sign.elapsed<0.,"Deli resets even on a long frame")
 	var door:Dictionary=spots.bell
 	g.player.position=door.step-Vector3.BACK*.58
 	s.walking=Vector2.RIGHT
@@ -73,6 +91,7 @@ func run()->void:
 		s.walk_in()
 		if s.inside:
 			visited.append(key)
+			if key=="deli":_deli_returns(store)
 			s._look(Vector2(1.15,.4))
 			s.tick(.12)
 			var eye:Vector3=s.room.to_local(g.camera.global_position)
@@ -121,3 +140,45 @@ func run()->void:
 	await create_timer(.2).timeout
 	if not failed:print("PASS walk_in")
 	quit(failed)
+
+func _deli_returns(stand:Dictionary)->void:
+	var rewards=s.rewards
+	var logbook=g.campaign.logbook
+	var prior:Dictionary=logbook.done.duplicate()
+	logbook.done.clear()
+	s._stock(stand)
+	expect(not rewards.ready(),"Unfinished jobs leave the tip jar missing")
+	s.passage.finish()
+	s.menu()
+	var jobs:=[]
+	for row in s.catalog:
+		if row[0]=="job":jobs.append(row[1])
+	expect(jobs.has("watt") and jobs.has("heist") and jobs.has("pickle"),"Deli offers both new jobs along with its regular shift")
+	s.back()
+	for order in [["watt","heist"],["heist","watt"]]:
+		logbook.done.clear()
+		for id in order:
+			logbook.done[id]=1
+			s._stock(stand)
+			var left:bool=rewards.power and rewards.power.visible
+			var right:bool=rewards.safe and rewards.safe.visible
+			expect(left==logbook.done.has("watt") and right==logbook.done.has("heist"),"Counter stock reflects "+str(logbook.done))
+			var event:=InputEventKey.new()
+			event.pressed=true
+			event.keycode=KEY_F
+			s.handle(event)
+			s.tick(.99)
+			expect(rewards.close_up and not g.player.visible and "Walk to counter" in s.footer.text,"Stationary F frames the earned reward and keeps approach prompt")
+			expect(rewards.elapsed>.0 and (not right or rewards.bird.shuttle.position.z>.34),"Jar guard answers the fart button")
+			s.tick(1.08)
+			expect(not left or rewards.toast.position.y>.65,"Wind power pops the bread")
+			expect(not left or rewards.second.position.x-rewards.toast.position.x>.15,"Slices separate on independent springs")
+			g.keys=[KEY_W]
+			s.tick(.017)
+			g.keys=[]
+			expect(not rewards.close_up and g.player.visible,"Walking immediately returns camera control")
+			s.tick(1.56)
+			expect(rewards.elapsed<.0 and (not left or rewards.toast.position.y<.229),"Counter resets")
+	logbook.done=prior
+	s._stock(stand)
+	expect(not rewards.ready(),"No reward survives a change of campaign")

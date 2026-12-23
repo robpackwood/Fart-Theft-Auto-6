@@ -4,6 +4,9 @@ uniform sampler2D skin_grain : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D body_hair : filter_linear_mipmap_anisotropic, repeat_enable;
 
 vec3 exposed_skin(vec3 point, vec3 rest, int region, float person, vec3 tone, inout vec3 n){
+	vec3 field=skin_field(rest,person);
+	tone*=skin_tint(field,.96);
+	n=apply_skin_relief(point,n,field.b);
 	bool arm=region==10;
 	bool leg=region==19;
 	float across=abs(rest.x);

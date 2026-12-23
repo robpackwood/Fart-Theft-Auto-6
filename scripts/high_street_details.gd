@@ -8,18 +8,9 @@ const EDGE:=[Color("ffc352"),Color("8cde96"),Color("ffd5ba"),Color("ff968e"),Col
 const GLOW:=Color("fff0b6")
 const NIGHT:=Color("172634")
 
-func frame_door(index:int,short:bool)->void:
+func window_trim(index:int)->void:
 	var enamel:Color=COLORS[index%12]
 	var strip:Color=EDGE[index%12]
-	for s:float in [-1.,1.]:
-		_box(Vector3(.816*s,1.072,.172),Vector3(.138,2.151,.293),enamel)
-		_box(Vector3(.786*s,1.137,.326),Vector3(.021,1.989,.035),strip,STEELWORK)
-		_box(Vector3(.828*s,.191,.18),Vector3(.187,.378,.308),NIGHT)
-	_box(Vector3(.0,2.125,.166),Vector3(1.836,.087,.36),enamel)
-	_box(Vector3(.0,2.091,.334),Vector3(1.542,.021,.036),GLOW,LAMP)
-	_box(Vector3(0,.063,.292),Vector3(1.74,.134,.56),GRAY)
-	for j in 5:_box(Vector3(0,.134,.382+j*.037),Vector3(1.497,.009,.012),ALLOY,STEELWORK)
-	if short:return
 	for side:float in [-1.,1.]:
 		_box(Vector3(1.367*side,1.141,.16),Vector3(.065,2.28,.174),enamel)
 		_box(Vector3(2.74*side,.245,.163),Vector3(2.812,.406,.24),enamel,WOOD)
@@ -76,6 +67,8 @@ func display_case(index:int)->void:
 			_:
 				_box(Vector3(x,2.712,.312),Vector3(1.557,.844,.556),tint)
 				for i in 5:_bar(Vector3(x-.696+i*.26,2.382,.641),Vector3(x-.413+i*.26,3.052,.641),.063,trim,STEELWORK)
+		# Independent shop products and fittings move with the pooled display.
+		if index>=preload("res://scripts/independents.gd").FIRST:continue
 		# Deep sills with merchandise on the pavement side of the glazing.
 		var base:=Vector3(2.68*side,.495,.209)
 		match index:

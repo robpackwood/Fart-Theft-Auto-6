@@ -129,6 +129,11 @@ func run()->void:
 		tick(6)
 		g.gaze=Vector2.ZERO
 		check(r.yaw>.24 and r.tilt<-.246,"Controller look")
+		var yaw:float=r.yaw
+		var mouse:=InputEventMouseMotion.new()
+		mouse.relative=Vector2(60,20)
+		g._input(mouse)
+		check(is_equal_approx(r.yaw,yaw-.246),"Mouse pans the wheel view without a button")
 		press(KEY_C)
 		press(KEY_F)
 		tick(6)

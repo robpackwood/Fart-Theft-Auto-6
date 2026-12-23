@@ -8,7 +8,7 @@ const HINTS:=[
 	"Hold the horn in an ordinary car to start a chase. Drive out of the search circle and stay out of sight.",
 	"Put a job on hold to explore. Choose a new job on the phone, or click a street on the map to set GPS.",
 	"Walk straight through an open storefront. At the counter, choose an item and confirm to pay.",
-	"Look around with the right stick. In photo mode, try a low angle on a rainy street after dark."
+	"On foot in Photo Mode, press B or click the left stick to pose both players. Try it after dark."
 ]
 const ROWS:=[
 	[
@@ -52,11 +52,11 @@ const ROWS:=[
 		["Return to the street","G","B","Circle"],
 		["Ride the wheel  /  Change view","E  /  C","Y  /  R3","Triangle  /  R3"]
 	],[
-		["Look around  /  Center","Right mouse drag","Right stick  /  R3","Right stick  /  R3"],
+		["Look around  /  Center","Mouse  /  Middle click","Right stick  /  R3","Right stick  /  R3"],
 		["Zoom  /  Change view","Wheel  /  V","—","—"],
 		["Look back while driving","Hold T","Hold R3","Hold R3"],
 		["Photo mode","P","D-pad down","D-pad down"],
-		["Take a photo","F12","A","Cross"],
+		["Take a photo","Enter  /  F12","A","Cross"],
 		["Lens  /  Portrait","L  /  C","X  /  Y","Square  /  Triangle"],
 		["Show or hide photo guides","H","R3","R3"],
 		["Rain  /  Sky  /  Sunset  /  Night","R  /  Shift+R  /  K  /  N","Photo  ↑↓","Photo  ↑↓"],
@@ -106,6 +106,8 @@ func select(tab:int)->void:
 		T.fit(lines[i],19,[337.,191.,204.,190.][i%4])
 	hint.text=HINTS[index]
 	note.text="* If Share or Create is unavailable, open the phone from Pause." if index==2 else ""
+	if index in [0,4] and shortcuts.has("notes"):
+		note.text=shortcuts.notes+"    Capture this screen and write a note for Codex."
 
 func handle(event:InputEvent)->bool:
 	if not event.is_pressed() or event.is_echo():return false

@@ -1,0 +1,12 @@
+Fart Theft Auto 6: The Final Cut
+Action edit of Gas City 3.8.23
+
+H.264 High 4.0, 1920 × 1080, 30 fps, 8-bit 4:2:0, fast start
+Stereo AAC copied from master, 48 kHz
+Playback checked on macOS. Physical iPhone playback unverified.
+PASS AVFoundation Gas City - The Final Cut - iPhone.mp4 120.0 (1920.0, 1080.0) 30.0 3600 5760000
+
+Size reduction 83.2%
+Bytes       SHA-256                                                            Filename
+443630478   1950340fec8ec958eef136671a3d25c177d8bf9310852321386565de4ac9026d   Gas City - The Final Cut.mp4
+ 74695631   75917e86e3a1250ebb6c3106d0661899f295e20e982280698584a0ceca2e8e61   Gas City - The Final Cut - iPhone.mp4

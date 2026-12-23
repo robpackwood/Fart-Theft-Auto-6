@@ -1,7 +1,7 @@
 extends RefCounted
 
-const TEXTS := ["MY OTHER CAR IS A FAN", "BAD SCIENCE GRADUATE", "FREIGHT WITH FEELINGS", "STOPPED WITH HONORS", "PUBLIC NUISANCE CRITIC", "I BRAKE FOR LOOSE CHANGE", "KEYS ONLY. NO QUESTIONS.", "AIR QUALITY IS RELATIVE", "DELIVERED. DO NOT SNIFF.", "I OUTRAN THE BUS SCHEDULE", "COFFEE ARRIVED INTACT", "CERTIFIED UPRIGHT", "APPROVED TO VENT", "NO SOUP IN THE DRAIN", "OUTSIDE DELIVERED", "FIT TO AIR OUT", "POSTED EVENTUALLY", "CLEARED TO DRIFT", "PUDDLE SUPERVISOR", "CERTIFIED PLANT LOOKER", "LICENSED TO LOITER", "AIR DELIVERED FLAT", "MY BUS IS STILL DUE", "ALL THE NEWS THAT FARTS", "REFUND PENDING", "SOCK WITNESS PROTECTION", "TOMORROW ARRIVED INTACT", "I BRAKE FOR GOOD LIGHT", "SLIDER MILES GOLD", "I READ THE FINE PRINT", "CUSHION APPROVED", "I BRAKE QUIETLY", "SHIPPED IN SILENCE", "FART À LA CARTE", "WIND CHAMP", "I LAPPED MY OWN FART", "FREE AS THE WIND", "SOLID GOLD GAS"]
-const COLORS := [Color("355a66"), Color("78553f"), Color("596144"), Color("775369"), Color("583747"), Color("796136"), Color("3d5862"), Color("425e45"), Color("674939"), Color("405742"), Color("394e78"), Color("75503f"), Color("426453"), Color("596a49"), Color("416e66"), Color("813e45"), Color("405e75"), Color("48645d"), Color("41637b"), Color("516542"), Color("635f3b"), Color("45695d"), Color("344d67"), Color("754432"), Color("3d6058"), Color("73475e"), Color("34576f"), Color("694c36"), Color("274b88"), Color("56366e"), Color("66374d"), Color("355948"), Color("2d493f"), Color("b91b31"), Color("122645"), Color("11324a"),Color("243357"),Color("81192b")]
+const TEXTS := ["MY OTHER CAR IS A FAN", "BAD SCIENCE GRADUATE", "FREIGHT WITH FEELINGS", "STOPPED WITH HONORS", "PUBLIC NUISANCE CRITIC", "I BRAKE FOR LOOSE CHANGE", "KEYS ONLY. NO QUESTIONS.", "AIR QUALITY IS RELATIVE", "DELIVERED. DO NOT SNIFF.", "I OUTRAN THE BUS SCHEDULE", "COFFEE ARRIVED INTACT", "CERTIFIED UPRIGHT", "APPROVED TO VENT", "NO SOUP IN THE DRAIN", "OUTSIDE DELIVERED", "FIT TO AIR OUT", "POSTED EVENTUALLY", "CLEARED TO DRIFT", "PUDDLE SUPERVISOR", "CERTIFIED PLANT LOOKER", "LICENSED TO LOITER", "AIR DELIVERED FLAT", "MY BUS IS STILL DUE", "ALL THE NEWS THAT FARTS", "REFUND PENDING", "SOCK WITNESS PROTECTION", "TOMORROW ARRIVED INTACT", "I BRAKE FOR GOOD LIGHT", "SLIDER MILES GOLD", "I READ THE FINE PRINT", "CUSHION APPROVED", "I BRAKE QUIETLY", "SHIPPED IN SILENCE", "FART À LA CARTE", "WIND CHAMP", "I LAPPED MY OWN FART", "FREE AS THE WIND", "SOLID GOLD GAS", "SILENT BUT GUILTY", "I POWER YOUR TOASTER", "I BRAKE FOR ROACHES"]
+const COLORS := [Color("355a66"), Color("78553f"), Color("596144"), Color("775369"), Color("583747"), Color("796136"), Color("3d5862"), Color("425e45"), Color("674939"), Color("405742"), Color("394e78"), Color("75503f"), Color("426453"), Color("596a49"), Color("416e66"), Color("813e45"), Color("405e75"), Color("48645d"), Color("41637b"), Color("516542"), Color("635f3b"), Color("45695d"), Color("344d67"), Color("754432"), Color("3d6058"), Color("73475e"), Color("34576f"), Color("694c36"), Color("274b88"), Color("56366e"), Color("66374d"), Color("355948"), Color("2d493f"), Color("b91b31"), Color("122645"), Color("11324a"),Color("243357"),Color("81192b"), Color("173b41"), Color("852039"), Color("356316")]
 const COURIER_STICKER := 9
 const AIR_MILES_STICKER := 10
 const PERMIT_STICKER := 12
@@ -30,6 +30,10 @@ const CHAMP_STICKER := 34
 const COAST_STICKER := 35
 const WIND_STICKER := 36
 const GOLD_STICKER := 37
+const HEIST_STICKER := 38
+const WATT_STICKER := 39
+const PEST_STICKER := 40
+const JOB_STICKERS := {"heist":HEIST_STICKER, "watt":WATT_STICKER, "pest":PEST_STICKER}
 var vinyl_materials: Dictionary = {}
 
 func cycle(game: Node3D, car: Node3D) -> void:
@@ -129,6 +133,8 @@ func unlocked(game: Node3D) -> Array[int]:
 	if not game.coast_clock.record.is_empty():available.append(COAST_STICKER)
 	if "end1" in game.campaign.logbook.messages:available.append(WIND_STICKER)
 	if "end2" in game.campaign.logbook.messages:available.append(GOLD_STICKER)
+	for id in JOB_STICKERS:
+		if game.campaign.logbook.done.has(id):available.append(JOB_STICKERS[id])
 	return available
 
 func apply(city: Node3D, car: Node3D, index: int) -> void:
@@ -169,11 +175,18 @@ func apply(city: Node3D, car: Node3D, index: int) -> void:
 		vinyl.set_shader_parameter("title_belt",index==CHAMP_STICKER)
 		vinyl.set_shader_parameter("coast_label",index==COAST_STICKER)
 		vinyl.set_shader_parameter("single",index-35 if index in [WIND_STICKER,GOLD_STICKER] else 0)
+		vinyl.set_shader_parameter("odd_job",maxi(0,index-GOLD_STICKER))
 		vinyl_materials[index] = vinyl
 	city.block(mount, Vector3.ZERO, Vector3(0.76, 0.117, 0.010), COLORS[index], false).material_override = vinyl_materials[index]
 	var words: Label3D = city._sign(mount, TEXTS[index], Vector3(0, 0, 0.007), 24, Color("fff4d8"))
 	words.outline_size = 0
 	words.pixel_size = 0.0017
+	if index in JOB_STICKERS.values():
+		words.position.x=.035
+		words.font=city.boulevard.display_font()
+		var extent:=words.font.get_string_size(words.text,HORIZONTAL_ALIGNMENT_LEFT,-1,24).x
+		words.pixel_size=minf(.00207,.578/maxf(1.,extent))
+		words.modulate=Color("ffefd3")
 	if index in [WIND_STICKER,GOLD_STICKER]:
 		words.position.x=.034
 		words.font=city.boulevard.display_font()

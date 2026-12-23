@@ -46,6 +46,7 @@ var windows:=preload("res://scripts/shop_rows.gd").new()
 var passage:=preload("res://scripts/threshold.gd").new()
 var latch:=Vector3.INF
 var lift:=preload("res://scripts/elevator.gd").new()
+var rewards:=preload("res://scripts/deli_rewards.gd").new()
 var visit:=preload("res://scripts/visiting.gd").new()
 var home:=preload("res://scripts/bungalow.gd").new()
 var wardrobe:=preload("res://scripts/wardrobe.gd").new()
@@ -194,7 +195,8 @@ func _prepare()->void:
 	for x in [-1.43,1.43]:
 		var source:=OmniLight3D.new()
 		source.omni_range=4.84
-		source.light_energy=1.08
+		source.light_energy=.97
+		source.light_specular=.29
 		source.light_color=Color("ffede1")
 		source.position=Vector3(x,2.08,.83)
 		room.add_child(source)
@@ -226,10 +228,14 @@ func _stock(shop:Dictionary)->void:
 	home.hide()
 	_prepare()
 	room.transform=shop.lot.transform
+	var dill=g.city.shopfronts.dill
+	dill.tray(room,shop.kind=="deli")
+	if shop.kind=="deli":rewards.stock(dill.service,walls.material_override,g.campaign.logbook.done)
 	glazing.visible=shop.style!=17
 	_glaze()
 	preload("res://scripts/interior_finishes.gd").tune(walls.material_override,hash(shop.step),Shop.PAINT[shop.style])
 	walls.mesh=g.city.shopfronts.suite(shop.style,shop.step)
+	preload("res://scripts/interior_finishes.gd").contacts(walls.material_override,walls.mesh.get_meta("footprints"))
 	if shop.kind=="laundry" and not tumble:tumble=preload("res://scripts/shift_props.gd").moving_loads(room,walls.material_override)
 	if tumble:tumble.visible=shop.kind=="laundry"
 	for i in 5:_mark(boards[i],COPY[shop.kind][i])
@@ -292,11 +298,14 @@ func _near()->Dictionary:
 
 func caption()->String:
 	if nearby.is_empty():return ""
-	if nearby.kind=="visit":return "%s    /    Walk in    •    %s"%[nearby.title,nearby.trade]
-	var desc:String={"home":"Your house","laundry":"Laundromat","coffee":"Coffee bar","tower":"Tower lobby","deli":"Sandwich counter","bell":"Order food","castle":"Order food","tailor":"Wardrobe","pranks":"Prank shop","oven":"Menu + jobs","tickets":"Enter races"}[nearby.kind]
+	if nearby.kind=="visit":
+		var offer:String=Book.title("pest") if nearby.title==Book.INFO.pest.place else nearby.trade
+		return "%s    /    Walk in    •    %s"%[nearby.title,offer]
+	var desc:String={"home":"Your house","laundry":"Laundromat","coffee":"Coffee bar","tower":"Tower lobby","deli":"Menu + jobs","bell":"Order food","castle":"Order food","tailor":"Wardrobe","pranks":"Prank shop","oven":"Menu + jobs","tickets":"Enter races"}[nearby.kind]
 	return "%s    /    Walk in    •    %s"%[nearby.title,desc]
 
 func outside(dt:float)->void:
+	g.city.shopfronts.dill.tick(dt)
 	passage.finish()
 	if latch.is_finite() and Vector2(g.player.position.x-latch.x,g.player.position.z-latch.z).length_squared()>4.84:latch=Vector3.INF
 	var lead:=Vector3.ZERO
@@ -306,7 +315,6 @@ func outside(dt:float)->void:
 		lead=g.island_traffic.ahead.limit_length(g.island_traffic.velocity.length()*1.75)
 	windows.update(g.player.position,operating,lead)
 	if not g.campaign.live:return
-	windows.peek(visit)
 	crossing=false
 	if release_door.is_finite():
 		var offset:Vector3=g.player.position-release_door
@@ -348,6 +356,7 @@ func outside(dt:float)->void:
 			# Crossing the sill requires deliberate inward travel. Sidewalk
 			# traffic, spawn points and backing out never trigger entry.
 			crossing=release_door!=nearby.step and intent.dot(out)<-.19 and absf(out.cross(gap).y)<.644 and depth<-.486 and leaf.rotation.y>.75
+	windows.peek(visit)
 
 func walk_in()->void:
 	if not crossing:return
@@ -416,6 +425,7 @@ func leave()->void:
 	passage.finish()
 	if not inside:return
 	lift.close()
+	if active.get("kind")=="deli":rewards.reset()
 	if home.here:home.leave()
 	inside=false
 	if active.kind=="visit":
@@ -489,6 +499,12 @@ func _look(amount:Vector2)->void:
 # Shorten the boom against the walls, shelving and counter before it
 # crosses them. Very close to a wall the view moves to eye height.
 func _camera()->void:
+	if active.kind=="deli" and rewards.close_up:
+		if looking or axes().length_squared()>.004:rewards.close_up=false
+		elif rewards.detail(g.camera,room):
+			lift.tip.hide()
+			g.player.visible=false
+			return
 	var target:=on_floor+Vector3.UP*1.31
 	var boom:=Vector3(.51,.623,2.48).rotated(Vector3.RIGHT,-peek).rotated(Vector3.UP,turn)
 	var fraction:=1.
@@ -528,6 +544,7 @@ func tick(dt:float)->void:
 	entry_delay=maxf(.0,entry_delay-dt)
 	delay=maxf(.0,delay-dt)
 	phase+=dt
+	if active.kind=="deli":rewards.tick(dt,phase)
 	if display.visible:display.rotation=Vector3(.06,sin(phase*1.6)*.64+1.21,.14)
 	var eye:Vector3
 	var view:Vector3
@@ -564,11 +581,15 @@ func tick(dt:float)->void:
 		var act:="Y" if pad else "E"
 		var back:="B" if pad else "Esc"
 		var look:="R3   Center" if pad else "C   Center"
-		footer.text=("%s   Talk to cashier"%act if on_floor.z<1.66 else ("Left stick" if pad else "W A S D")+"   Walk to the counter")+"      /      "+(look if looking else "R   Look" if pad else "RMB   Look")+"      /      "+back+"   Leave"
+		footer.text=("%s   Talk to cashier"%act if on_floor.z<1.66 else ("Left stick" if pad else "W A S D")+"   Walk to the counter")+"      /      "+(look if looking else "R   Look" if pad else "Mouse   Look")+"      /      "+back+"   Leave"
+		if active.kind=="deli" and rewards.ready() and not looking:
+			var talk:=act+"   Counter" if on_floor.z<1.66 else ("Left stick" if pad else "W A S D")+"   Walk to counter"
+			footer.text="%s      %s   Test the wind      %s   Leave"%[talk,"RB" if pad else "F",back]
 	if counter.visible:g.camera.transform=room.transform*Transform3D(Basis.IDENTITY,eye).looking_at(view)
 	clerk.rotation.y=PI+clampf(on_floor.x*.34,-.55,.55)
 
 func menu()->void:
+	rewards.close_up=false
 	g.player.visible=true
 	current=0
 	catalog=[]
@@ -580,12 +601,13 @@ func menu()->void:
 	elif kind in PLATES:
 		for i in 4:
 			catalog.append(["meal",i,PRICES[i],PLATES[kind][i]])
+		if kind=="deli":_jobs(["heist","watt","pest"])
 		if kind=="oven":
 			_jobs(["shift","fondue","deli","chili","club"])
 		catalog.append(["work",0,0,"Pack takeout orders"])
 	elif kind in ["tailor","laundry"]:
 		category.text="FITTING ROOM   /   PREVIEW"
-		catalog=wardrobe.STOCK.duplicate(true)
+		catalog=wardrobe.stock_for_lead().duplicate(true)
 		if wardrobe.hero.lead_id:
 			for row:Array in catalog:
 				if row[0]=="shirt" and row[1]==0:row[3]="Ripping Farts tee" if wardrobe.hero.lead_id==2 else "Pull my finger tee"
@@ -736,6 +758,13 @@ func back()->void:
 	entry_delay=.119
 	tick(.0)
 
+func can_look_around() -> bool:
+	if counter.visible or home.music_open or g.campaign.shifts.playing:
+		return false
+	if lift.unlocked and lift.phase != lift.IDLE:
+		return false
+	return not home.here or (not home.closet.visible and home.sleep_time <= 0.)
+
 func handle(event:InputEvent)->void:
 	if passage.active and event.is_pressed() and not event is InputEventJoypadMotion:passage.finish()
 	if lift.handle(event):return
@@ -754,9 +783,6 @@ func handle(event:InputEvent)->void:
 	var key:int=event.keycode if event is InputEventKey else -1
 	var b:int=event.button_index if event is InputEventJoypadButton else -1
 	if not counter.visible:
-		if event is InputEventMouseMotion and event.button_mask&MOUSE_BUTTON_MASK_RIGHT:
-			_look(event.relative*.006)
-			return
 		if key==KEY_C or b==JOY_BUTTON_RIGHT_STICK:
 			turn=.0
 			peek=.0
@@ -787,4 +813,6 @@ func handle(event:InputEvent)->void:
 	elif active.kind=="visit":
 		if key==KEY_F or b==JOY_BUTTON_RIGHT_SHOULDER:visit.toot(self)
 		elif accept:visit.interact(self)
+	elif active.kind=="deli" and (key==KEY_F or b==JOY_BUTTON_RIGHT_SHOULDER):
+		rewards.play(g,not looking and axes().length_squared()<=.004)
 	elif accept and on_floor.z<1.66:menu()

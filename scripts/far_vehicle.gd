@@ -14,11 +14,13 @@ var box:=BoxMesh.new()
 var points:=PackedVector3Array()
 var normals:=PackedVector3Array()
 var surface:=PackedVector2Array()
+var wheel_series := 0.
 var colors:=PackedColorArray()
 var triangles:=PackedInt32Array()
 
 func _init()->void:
 	shader.shader=preload("res://scripts/far_vehicle.gdshader")
+	shader.set_shader_parameter("wheel_faces",preload("res://assets/detail/street_wheels.res"))
 	tire.radial_segments=12
 	tire.rings=0
 	tire.height=1.
@@ -30,7 +32,7 @@ func _add(mesh:Mesh,index:int,pose:Transform3D,style:int,ink:Color,use_vertex:=f
 	points.append_array(pose*v)
 	var normal_matrix:=pose.basis.inverse().transposed()
 	var basis:PackedVector3Array=a[Mesh.ARRAY_NORMAL]
-	var uv:=Vector2(float(style),0.)
+	var uv:=Vector2(float(style),wheel_series if style==5 else 0.)
 	for i in v.size():
 		normals.append((normal_matrix*basis[i]).normalized())
 		if style==5:
@@ -86,15 +88,16 @@ func _build(car:Node3D,id:int)->ArrayMesh:
 			if id in [3,4] and i>=3:style=7-i
 			_add(low.mesh,i,low.transform,style,BLACK,style==2)
 		var kit:=car.get_node_or_null("BodyKit") as MeshInstance3D
-		if kit:_add(kit.mesh,0,kit.transform,2,BLACK,true)
+		if kit:_add(kit.get_meta("distant_kit",kit.mesh),0,kit.transform,2,BLACK,true)
 	var mount := car.get_node("LicensePlate") as Node3D
 	_box(mount.position+Vector3.BACK*.018, Vector3(.481,.158,.015),2,Color("e2dac8"))
+	wheel_series = 10. if id == -1 else float(id)
 	for hub:Node3D in car.get_meta("axles"):
 		var at:=hub.position
 		if id==-1:at.x-=signf(at.x)*.106
 		var size:=.76 if id==-1 else at.y*2.
 		var width:=.31 if id==-1 else .25
-		var wheel:=Basis(Vector3.FORWARD,PI*.5)
+		var wheel:=Basis(Vector3.BACK,PI*.5)
 		_add(tire,0,Transform3D(wheel*Basis.from_scale(Vector3(size,width,size)),at),5,BLACK)
 	var arrays:=[]
 	arrays.resize(Mesh.ARRAY_MAX)

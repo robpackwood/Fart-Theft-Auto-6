@@ -7,6 +7,15 @@ render_mode unshaded, cull_disabled;
 #include "res://scripts/swell.gdshaderinc"
 #include "res://scripts/harbor_wake.gdshaderinc"
 uniform bool storm=false;
+// The moving wake is local to the job, with no cost in a street view.
+uniform sampler2D spindrift: repeat_enable,filter_linear_mipmap_anisotropic;
+uniform sampler2D shoal : repeat_enable, filter_linear_mipmap_anisotropic;
+uniform bool underwater=false;
+uniform vec4 swimmer = vec4(0.);
+uniform vec4 stroke = vec4(0.);
+uniform vec4 exhaust = vec4(0.);
+uniform vec4 pod_trails[3];
+uniform vec4 tin_ring = vec4(0.);
 
 uniform sampler2D water_detail: repeat_enable,filter_linear_mipmap_anisotropic;
 varying vec3 world;
@@ -24,24 +33,24 @@ void vertex(){
 	float fade=1.-smoothstep(90.,310.,range);
 	vec2 orbit;
 	float crest;
-	vec3 field=offshore_swell(p,TIME,swell*rough,fade,orbit,crest);
+	vec3 field=offshore_swell(p,tide_clock(TIME),swell*rough,fade,orbit,crest);
 	sea_slope=field.xy;
 	float elevation=field.z;
 	p+=orbit;
 	// Each train turns towards the local beach normal in the shallows.
 	float bend=1.13*sin(VERTEX.x*.071+VERTEX.z*.089)+.52*sin(VERTEX.x*.13-VERTEX.z*.22);
-	float phase_b=depth*.747+TIME*2.74+bend+.56*sin(depth*.26+TIME*.89+p.y*.146+p.x*.112);
-	float set=.55+.45*sin(TIME*.64+VERTEX.x*.038+VERTEX.z*.051);
-	float shoal=smoothstep(-1.,5.,depth)*(1.-smoothstep(12.,45.,depth))*rough;
+	float phase_b=depth*.747+tide_clock(TIME)*2.74+bend+.56*sin(depth*.26+tide_clock(TIME)*.89+p.y*.146+p.x*.112);
+	float set=.55+.45*sin(tide_clock(TIME)*.64+VERTEX.x*.038+VERTEX.z*.051);
+	float shallow_band=smoothstep(-1.,5.,depth)*(1.-smoothstep(12.,45.,depth))*rough;
 	float roll=sin(phase_b)-.195*cos(2.*phase_b);
 	steepness=crest;
-	breaker=roll*shoal*(.62+.38*set);
+	breaker=roll*shallow_band*(.62+.38*set);
 	elevation+=.27*breaker;
 	// Use the local gradient of the precomputed coast distance rather
 	// than mixing the east and west sides of the island at the seam.
 	vec2 outward=normalize(VERTEX.xz*vec2(.64,1.));
-	sea_slope+=outward*.202*(cos(phase_b)+.39*sin(2.*phase_b))*shoal*(.62+.38*set);
-	surf=depth+1.06+.92*sin(TIME*1.41+bend*.59)+.33*cos(TIME*2.1+p.y*.47);
+	sea_slope+=outward*.202*(cos(phase_b)+.39*sin(2.*phase_b))*shallow_band*(.62+.38*set);
+	surf=depth+1.06+.92*sin(tide_clock(TIME)*1.41+bend*.59)+.33*cos(tide_clock(TIME)*2.1+p.y*.47);
 	elevation+=rip_height(p);
 	float runup=.034+.045*smoothstep(.0,2.,surf);
 	float y=mix(runup,elevation-.09,smoothstep(.25,6.,depth));
@@ -62,17 +71,68 @@ void fragment(){
 	float hours=gas_sun.w;
 	float night=1.-smoothstep(.01,.35,hours);
 	float stormy=clamp(gas_front.y*.75+gas_air.z*.49-.151,0.,1.);
-	vec2 sheet=vec2(-.37,.64)*TIME;
+	vec2 sheet=vec2(-.37,.64)*tide_clock(TIME);
 	vec4 waves=texture(water_detail,(p+sheet)*.046);
 	vec4 detail=texture(water_detail,(p.yx+.29*sheet.yx)*vec2(.142,.19)+waves.xy*.012);
 	vec4 micro=texture(water_detail,(p-sheet*.27)*.395+.02*detail.rg);
 	float froth=.77*detail.b+.63*micro.b+.28*waves.b;
+	vec3 fizz=vec3(.69,.5,.5);
+	if(near_mask>.0){
+		vec2 raft=p*.29+sheet*.042+vec2(.084,-.112)*(waves.xy-.5);
+		fizz=texture(spindrift,raft).rgb;
+		froth*=1.+near_mask*(.534*(fizz.x-.724)+.691*(fizz.y-.502)+.199*(fizz.z-.498));
+	}
 	float line=surf+(.5-waves.a)*.64+.3*(detail.a-.5);
 	
 	float coastal=smoothstep(-.3,6.,depth);
 	float deep=smoothstep(.0,64.,depth+4.*waves.a);
 	vec3 wake=broken_water(p,froth);
 	float shade=0.;
+	float trail=.0;
+	if(stroke.w>.0 && dist<77.){
+		vec2 d=p-swimmer.xy;
+		vec2 side=vec2(-swimmer.w,swimmer.z);
+		float behind=-dot(d,swimmer.zw);
+		float u=dot(d,side);
+		float aft=max(.0,behind);
+		float edge=abs(u)-(.285+.198*aft);
+		float swirl=sin(8.*edge-3.86*tide_clock(TIME)+fizz.g*2.7);
+		float wing=exp(-abs(edge)*3.6)*exp(-aft*.28)*smoothstep(-.72,.55,behind);
+		float centre=exp(-abs(u)*1.89-aft*.316)*smoothstep(-.81,.27,behind);
+		float shoulder=exp(-2.84*length(vec2(u-.45*cos(stroke.y),behind+.67)));
+		float form=clamp(stroke.x*.21,.09,1.14);
+		float splash=(wing*.552+centre*.312+shoulder*.562)*form*stroke.w;
+		float fade=1.-smoothstep(.27,1.97,exhaust.z);
+		float ring=length(p-exhaust.xy);
+		float front=exp(-abs(ring-.62-exhaust.z*2.7)*4.06);
+		trail=exhaust.w*fade*(.62*front+1.23*exp(-ring*1.29));
+		trail+=stroke.z*centre;
+		wake.xy+=side*sign(u)*swirl*splash*.491;
+		wake.z+=(splash*(.213+fizz.g+fizz.x*.443)+trail)*(.55+.53*fizz.x);
+		shade=.58*exp(-3.2*length(vec2(u,behind*.43)))*stroke.w;
+		// Foam on the displaced ocean surface, tied to the swim clock.
+		for(int i=0;i<3;i++){
+			vec4 dolphin=pod_trails[i];
+			if(dolphin.z<=0.)continue;
+			vec2 delta=(p-dolphin.xy)/dolphin.w;
+			float along=-dot(delta,swimmer.zw);
+			float width=dot(delta,side);
+			float crest=abs(width)-(.17+.153*max(.0,along));
+			float strength=dolphin.z*smoothstep(-.78,.26,along)*(1.-smoothstep(.7,4.95,along));
+			float white=exp(-8.7*abs(crest))*strength;
+			wake.xy+=side*sign(width)*.32*white;
+			wake.z+=white*(.17+froth*.54+.53*fizz.g);
+			shade+=.27*strength*exp(-2.1*abs(width));
+		}
+		if(tin_ring.w>.0){
+			vec2 offset=p-tin_ring.xy;
+			float radial=length(offset);
+			float ripple=cos(23.*radial-7.52*tide_clock(TIME)+tin_ring.z);
+			float strength=(1.-smoothstep(.45,1.48,radial))*tin_ring.w;
+			wake.xy+=.19*ripple*strength*offset/max(.12,radial);
+			wake.z+=.21*max(.0,ripple)*strength*fizz.g;
+		}
+	}
 	float launch_weight=shipping_range(skiff,CAMERA_POSITION_WORLD.xz);
 	float ferry_weight=shipping_range(ferry,CAMERA_POSITION_WORLD.xz);
 	if(launch_weight>0.){
@@ -98,7 +158,7 @@ void fragment(){
 		float high=(1.-smoothstep(1.2,5.,footprint))*(1.-smoothstep(90.,310.,dist));
 		vec2 drift;
 		float crest;
-		vec3 surface_field=offshore_swell(p,TIME,offshore_gain(),high,drift,crest);
+		vec3 surface_field=offshore_swell(p,tide_clock(TIME),offshore_gain(),high,drift,crest);
 		slope=mix(slope,surface_field.xy,blend);
 		peak=mix(peak,crest,blend);
 	}
@@ -111,7 +171,7 @@ void fragment(){
 	if(storm && dist<56.){
 		vec2 q=p*1.92;
 		float seed=room_lottery(floor(q));
-		float t=fract(TIME*1.93+17.57*seed);
+		float t=fract(tide_clock(TIME)*1.93+17.57*seed);
 		vec2 radial=fract(q)-vec2(.25+seed*.5,.28+fract(27.*seed)*.44);
 		float along=length(radial)-t*.35;
 		drops=step(1.-gas_front.y,fract(seed*31.84))*sin(along*82.)*(1.-t)*exp(-abs(along)*23.)*(1.-smoothstep(30.,56.,dist));
@@ -151,6 +211,13 @@ void fragment(){
 	float beams=pow(clamp(.5+abs(detail.a-waves.a)*.66+.16*micro.a,0.,1.),6.);
 	float glow=(.35+.65*max(0.,dot(gas_sun.xyz,n)))*(.38+hours*.62);
 	vec3 water=art_color(hue)*glow;
+	if(deep<.923 && near_mask>.001){
+		vec2 uv=p*.14+.041*waves.xy+slope*.048;
+		vec3 sand=texture(shoal,uv).rgb;
+		float line_light=texture(shoal,uv.yx*.754+vec2(.12,.27)+sheet*.013).r;
+		float light=2.41*sand.x*line_light+.22*line_light;
+		beams+=.63*light+.244*(sand.g-.48);
+	}
 	water+=art_color(vec3(.28,.82,.64))*hours*(1.-deep)*beams*.38*near_mask;
 	vec3 shelf=art_color(vec3(.50,.519,.437)*(.78+.4*bank))*(.24+.76*hours);
 	water=mix(shelf,water,smoothstep(-1.5,3.,line));
@@ -173,6 +240,23 @@ void fragment(){
 	float foam=clamp(fan*(.13+.74*froth+.55*waves.a)+wake.z*(.61+detail.a*.3+froth*.4),.0,1.);
 	if(abs(p.x-138.)<19. && depth<11.)foam*=1.-.81*smoothstep(0.,4.,river_bank(p));
 	vec3 cream=mix(vec3(.35,.49,.63),vec3(.945,.988,1.),smoothstep(.0,.55,hours));
-	result=mix(result,art_color(cream)*(.84+.22*micro.a),foam);
+	cream=mix(cream,vec3(.73,.973,.364),min(.77,trail));
+	result=mix(result,art_color(cream)*(.788+.23*micro.a+.123*fizz.z),foam);
+	if(underwater){
+		// Snell's window: see the sky overhead, grazing angles show
+		// the reflection of the water column and the passing wake.
+		vec3 through=-view;
+		float angle=dot(through,n);
+		float opening=smoothstep(.601,.736,angle);
+		vec2 address=p*.147+vec2(.0,.041)*tide_clock(TIME);
+		vec3 focus=texture(shoal,address+waves.yx*.053+slope*.082).rgb;
+		float sun=pow(max(.0,dot(through,normalize(vec3(gas_sun.xz,max(.32,gas_sun.y)).xzy))),32.);
+		float extinction=1.-exp(-.069*dist);
+		vec3 shade_blue=vec3(.007,.114,.146);
+		vec3 film=mix(shade_blue,vec3(.251,.681,.694),opening*.75);
+		film+=vec3(.038,.296,.315)*focus.x*(.32+opening)+vec3(.38,.429,.412)*foam;
+		film+=vec3(1.,.886,.647)*sun*opening*1.35;
+		result=mix(film,shade_blue,extinction);
+	}
 	ALBEDO=max(result,vec3(.001));
 }

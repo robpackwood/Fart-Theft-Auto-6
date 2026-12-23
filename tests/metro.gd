@@ -76,6 +76,7 @@ func run()->void:
 	c.logbook.complete("buns")
 	c.resume_streets()
 	r=g.metro.ride
+	preload("res://tests/railway.gd").exercise(g.metro,check)
 	var a:Line=g.metro.tracks[0]
 	var b:Line=g.metro.tracks[1]
 	for line:Line in [a,b]:
@@ -131,6 +132,11 @@ func run()->void:
 	tick(7)
 	g.right=Vector2.ZERO
 	check(not g.player.visible and r.first and not is_equal_approx(yaw,r.yaw),"Right stick pans the passenger view")
+	yaw=r.yaw
+	var mouse:=InputEventMouseMotion.new()
+	mouse.relative=Vector2(60,20)
+	g._input(mouse)
+	check(is_equal_approx(angle_difference(yaw,r.yaw),-.246),"Mouse pans the passenger view without a button")
 	press(KEY_C)
 	var fuel:=g.gas
 	press(KEY_F)

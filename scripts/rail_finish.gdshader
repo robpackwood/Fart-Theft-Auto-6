@@ -1,11 +1,16 @@
 shader_type spatial;
 #include "res://scripts/palette.gdshaderinc"
 #include "res://scripts/island_rays.gdshaderinc"
+#include "res://scripts/coated_metal.gdshaderinc"
 
+instance uniform vec3 line_color=vec3(.02,.577,.553);
 uniform sampler2D concrete:source_color,filter_linear_mipmap_anisotropic,repeat_enable;
 uniform sampler2D texture_fleck:source_color,filter_linear_mipmap_anisotropic,repeat_enable;
 uniform sampler2D fabric:source_color,filter_linear_mipmap_anisotropic,repeat_enable;
 uniform bool wet=false;
+// Cosine and sine of fan rotation, then wiper deflection. The simulation
+// supplies both, so the mechanism stops when the player opens photo mode.
+uniform vec4 motion=vec4(1.,0.,1.,0.);
 uniform bool interior=false;
 uniform bool tail=false;
 varying vec3 world;
@@ -16,9 +21,26 @@ varying flat float detail;
 
 void vertex(){
 	local=VERTEX;
+	detail=UV.x;
+	if(detail==31.){
+		vec2 axis=vec2(0.,sign(VERTEX.z)*.659);
+		mat2 turn=mat2(motion.xy,vec2(-motion.y,motion.x));
+		VERTEX.xz=axis+turn*(VERTEX.xz-axis);
+		NORMAL.xz=turn*NORMAL.xz;
+		detail=2.;
+	}else if(detail==32.||detail==33.){
+		if(wet&&!tail){
+			float side=sign(VERTEX.x);
+			vec2 hub=vec2(.956*side,.93);
+			float t=-side*motion.w;
+			mat2 sweep=mat2(vec2(motion.z,t),vec2(-t,motion.z));
+			VERTEX.xy=hub+sweep*(VERTEX.xy-hub);
+			NORMAL.xy=sweep*NORMAL.xy;
+		}
+		detail=detail==32.?14.:0.;
+	}
 	world=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 	face=NORMAL;
-	detail=UV.x;
 	eye=(inverse(MODEL_MATRIX)*vec4(CAMERA_POSITION_WORLD,1.)).xyz-local;
 }
 float seam(float v,float w,float aa){
@@ -33,6 +55,9 @@ void fragment(){
 	float grit=dot(speck,vec3(.333));
 	vec3 cement=texture(concrete,p*.266).rgb;
 	float aa=max(.00001,max(length(dFdx(p)),length(dFdy(p))));
+	// Measure across the rib, so a shallow view along it retains the detail.
+	float across=fwidth(p.y);
+	float hazard_width=clamp(fwidth((p.y+.63*p.x)*3.11)*.5,.001,.25);
 	float fine=1.-smoothstep(.013,.142,aa);
 	float near=1.-smoothstep(.08,.34,aa);
 	float rim=pow(1.-clamp(dot(n,v),0.,1.),3.);
@@ -42,11 +67,18 @@ void fragment(){
 	float hot=.0;
 	vec3 reflected=vec3(0.);
 	int k=int(round(detail));
+	// Only the Blender parts use UV.y for baked ambient exposure.
+	float exposure=UV.y>.0?mix(.28,1.,UV.y):1.;
+	if(k==29||k==30){
+		tint=art_color(line_color);
+		k=k==29?24:20;
+	}
 	if(k==24||k==27){
 		// Baked enamel, satin steel and shadow under the swaged ribs.
-		float ribs=sin(p.y*89.);
-		float crease=seam(p.y*14.165,.088,aa*5.);
-		float grain=sin(p.y*587.+3.*grit);
+		float relief=1.-smoothstep(.014,.035,across);
+		float ribs=sin(p.y*89.)*relief;
+		float crease=mix(.176,seam(p.y*14.165,.088,max(.001,across*5.)),relief);
+		float grain=sin(p.y*587.+3.*grit)*(1.-smoothstep(.002,.005,across));
 		float mud=1.-smoothstep(-.24,.47,p.y+(grit-.41)*.084);
 		if(k==27){
 			tint*=.89+.16*grit+fine*(ribs*.162-.247*crease+.034*grain);
@@ -57,16 +89,30 @@ void fragment(){
 			rough=.238;
 			metal=.218;
 		}
+		if(fine>.0)tint=metal_finish(tint,p*.674,mud*.5+.06,metal,fine,rough);
 		tint*=1.-mud*.22*(.31+.93*grit);
 		reflected=art_color(mix(gas_horizon,gas_sky,.6))*(.12+.47*rim);
 	}else if(k==25){
 		vec3 bow=normalize(NORMAL+mat3(VIEW_MATRIX)*mat3(MODEL_MATRIX)*vec3(local.x*.084,(local.y-1.48)*.061,0.));
 		vec3 ray=mat3(INV_VIEW_MATRIX)*reflect(-VIEW,bow);
 		vec3 sky=art_color(mix(gas_horizon,gas_sky,smoothstep(-.1,.46,ray.y)));
-		if(gas_rt&&length(eye)<89.)sky=trace_city(world,ray,.045);
+		if(gas_rt&&length(eye)<89.)sky=mix(trace_city(world,ray,.045),sky,smoothstep(73.,89.,length(eye)));
 		float screen=smoothstep(1.58,2.12,p.y);
-		float daylight=.16+.29*screen;
-		reflected=sky*(.33+.39*rim)*(.98-.31*screen)+art_color(vec3(.084,.179,.25))*daylight;
+		float daylight=.29+.24*screen;
+		// Tint the top of the laminated windscreen. The inspection
+		// band and fine ceramic border move with each recessed pane.
+		vec2 edge=vec2(.557,.469)-abs(vec2(abs(p.x)-.653,p.y-1.483));
+		float border=smoothstep(.006,.043,min(edge.x,edge.y));
+		float film=1.-.34*smoothstep(1.757,1.946,p.y);
+		float rain=0.;
+		if(wet&&length(eye)<27.){
+			vec2 bead=p*113.;
+			rain=step(.81,room_lottery(floor(bead)))*(1.-smoothstep(.04,.243,length(fract(bead)-.5)));
+			rain*=1.-smoothstep(.002,.009,aa);
+		}
+		reflected=(sky*(.124+.451*rim)+art_color(vec3(.12,.247,.327))*daylight)*film*border;
+		reflected+=vec3(rain*.206);
+		tint*=mix(.397,1.,border);
 		float dash=(1.-smoothstep(.0,.031+aa,abs(p.y-1.121)))*smoothstep(.3,.4,abs(p.x))*(1.-smoothstep(.95,1.04,abs(p.x)));
 		reflected+=art_color(vec3(.166,.824,.901))*dash*.225*fine;
 		rough=.119;
@@ -77,7 +123,7 @@ void fragment(){
 		if(k==26){
 			if(tail)tint=art_color(vec3(1.,.069,.024));
 			hot=1.35+.93*night;
-			tint*=.75+fine*(dot_grid-.47)*.33;
+			tint*=.75+(1.-smoothstep(.004,.012,aa))*(dot_grid-.47)*.33;
 		}else{
 			reflected=art_color(vec3(.15,.102,.06))*dot_grid*(1.-smoothstep(.002,.008,aa));
 		}
@@ -86,7 +132,8 @@ void fragment(){
 		rough=.313+grit*.193;
 		metal=.54;
 		float stripe=sin(719.*p.y+grit*5.7);
-		tint*=.918+.149*grit+stripe*.043*fine;
+		tint*=.918+.149*grit+stripe*.043*(1.-smoothstep(.0015,.0043,across));
+		if(fine>.0)tint=metal_finish(tint,p*.84,k==14?.56:.11,metal,fine,rough);
 		if(k==13||k==19){
 			float u=k==13?p.x:p.y;
 			float crease=seam(u*7.97,.11,aa*3.);
@@ -109,7 +156,9 @@ void fragment(){
 		}
 		rough=.79;
 	}else if(k==17){
-		tint=mix(tint,art_color(vec3(.109,.109,.135)),step(.5,fract((p.y+.63*p.x)*3.11))*near);
+		float phase=abs(fract((p.y+.63*p.x)*3.11-.25)-.5);
+		float band=smoothstep(.25-hazard_width,.25+hazard_width,phase);
+		tint=mix(tint,art_color(vec3(.109,.109,.135)),mix(.5,band,near));
 	}else if(k==18){
 		float hole=max(seam(p.x*27.,.079,aa*9.),seam(p.y*27.,.079,aa*9.));
 		tint*=vec3(.413+grit*.64+hole*.303*fine);
@@ -117,12 +166,12 @@ void fragment(){
 		float grain=texture(fabric,p*2.13).r;
 		if(k==20){
 			// Two-colour yarn chevrons with a staggered row of gold ticks.
-			vec2 q=(abs(n.y)>.7?local.zx:p)*vec2(12.61,18.72);
+			vec2 q=(abs(n.y)>.7?local.zx:p)*vec2(21.29,29.83);
 			float tooth=abs(fract(q.x*.5)-.5)*2.;
 			float stripe=1.-smoothstep(.074,.091+aa*12.,abs(fract(q.y+tooth*.693)-.5));
 			float stitch=step(.64,fract(q.x+floor(q.y)*.53))*step(.681,fract(q.y));
 			tint=mix(tint,art_color(vec3(.067,.135,.249)),stripe*.713*fine);
-			tint=mix(tint,art_color(vec3(.993,.759,.37)),stitch*.52*fine);
+			tint=mix(tint,art_color(vec3(.993,.759,.37)),stitch*.363*fine);
 			tint*=.529+1.12*grain;
 		}else{
 			float flecks=texture(texture_fleck,p*2.61).g;
@@ -144,9 +193,10 @@ void fragment(){
 	float damp=wet&&!interior?.87:.0;
 	rough=mix(rough,max(.16,rough*.53),damp);
 	float shade=interior?.61+.39*smoothstep(.0,.41,local.y):1.;
+	shade*=exposure;
 	ALBEDO=tint*shade;
 	ROUGHNESS=rough;
 	METALLIC=metal;
 	SPECULAR=.33+metal*.36;
-	EMISSION=reflected+tint*(hot+(interior?.187:night*.061))*shade+art_color(vec3(.34,.497,.642))*metal*(.107+.432*rim);
+	EMISSION=reflected*exposure+tint*(hot+(interior?.187:night*.061))*shade+art_color(vec3(.34,.497,.642))*metal*(.107+.432*rim);
 }

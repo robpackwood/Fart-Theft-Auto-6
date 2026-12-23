@@ -21,7 +21,7 @@ static func typeface(big: bool) -> Font:
 		var small := SystemFont.new()
 		small.font_names = PackedStringArray(["Segoe UI", "Arial"])
 		small.font_weight = 700
-		copy = small
+		copy = preload("res://assets/type/Barlow-Bold.ttf") if RenderingServer.get_current_rendering_method()=="forward_plus" else small
 	return display if big else copy
 
 static func text(parent: Node, words: String, area: Rect2, points: int, color: Color, big := true, align := HORIZONTAL_ALIGNMENT_LEFT) -> Label:

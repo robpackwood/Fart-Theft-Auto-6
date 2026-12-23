@@ -57,7 +57,7 @@ func run() -> void:
 	step(0.3)
 	print("Opening chase ", g.pursuit.count, "  ", g.heat, "  ", g.pursuit.search)
 	check(g.current_car == g.cars[0] and g.pursuit.active and g.pursuit.count > 0 and not guide.tag.visible, "Stealing the highlighted car immediately dispatches a real unit")
-	check(g.pursuit.bearing.visible and g.pursuit.tag.text.contains(" m ") and g.pursuit.search < 0.36,"The closest patrol shows its bearing and range")
+	check(g.pursuit.bearing.visible and g.pursuit.tag.text.contains(" yd ") and g.pursuit.search < 0.36,"The closest patrol shows its bearing and range")
 	check(ui.meter_labels[1].text.begins_with("FART") and g.pursuit.tag.text.ends_with("1 PATROL"), "Heat level and patrol count have distinct labels")
 	check(not ui.radio_card.get_rect().intersects(g.banner.get_rect()), "Radio and car notices have separate space")
 	g.pursuit.reset(g)

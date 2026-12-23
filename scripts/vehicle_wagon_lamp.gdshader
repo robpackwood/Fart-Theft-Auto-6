@@ -1,26 +1,42 @@
 shader_type spatial;
-#include "res://scripts/palette.gdshaderinc"
-
 uniform bool lit = false;
 uniform vec4 tint : source_color = vec4(1.0,0.94,0.78,1.0);
-varying vec3 lens;
-
+instance uniform float lens_damage = 0.;
+global uniform vec4 gas_sun;
+varying vec2 lens;
 void vertex() {
-	lens = VERTEX*2.0;
+	// Two spun bowls in a single 400 mm wide fixture.
+	lens = vec2(abs(VERTEX.x)-.109,VERTEX.y)/.091;
 }
-
 void fragment() {
-	float edge = max(abs(lens.x),abs(lens.y));
-	float seal = smoothstep(0.82,0.94,edge);
-	vec2 pair = vec2((abs(lens.x)-0.409)*2.12,lens.y);
-	float radius = length(pair);
-	float groove = 1.0-smoothstep(0.10,0.15+fwidth(radius),abs(radius-0.613));
-	float stripes = mix(0.5+0.5*cos(lens.x*109.0),0.5,smoothstep(0.01,0.08,fwidth(lens.x)));
-	float optic = 1.0-smoothstep(0.15,0.43,radius);
-	vec3 reflection = mat3(INV_VIEW_MATRIX)*reflect(-VIEW,NORMAL);
-	float chrome = smoothstep(-0.05,0.64,reflection.y)*0.6+0.3*stripes;
-	ALBEDO = mix(art_color(vec3(0.19,0.24,0.29))+chrome*0.22,art_color(vec3(0.065,0.072,0.093)),seal);
-	ROUGHNESS = mix(0.21,0.47,seal);
-	METALLIC = 0.32;
-	EMISSION = (1.0-seal)*tint.rgb*(groove*0.65+stripes*0.12+optic*0.61)*(lit ? 2.8 : 0.56);
+	float radius=length(lens);
+	float pixel=max(.001,length(fwidth(lens)));
+	float detail=1.-smoothstep(.042,.24,pixel);
+	float rim=smoothstep(.82,.98,radius);
+	float bands=.5+.5*cos(lens.x*55.);
+	float ribs=.5+.5*cos(lens.y*26.);
+	float ridges=mix(.5,.71*bands+.29*ribs,detail);
+	float glass=1.-smoothstep(.014,.046+pixel,abs(radius-.74));
+	float optic=1.-smoothstep(.113,.39,radius);
+	vec3 ray=mat3(INV_VIEW_MATRIX)*reflect(-VIEW,normalize(NORMAL));
+	float sky=smoothstep(-.12,.28,ray.y);
+	float strip=1.-smoothstep(.02,.205,abs(ray.y-.21));
+	float day=.08+.92*clamp(gas_sun.w,0.,1.);
+	ALBEDO=mix(vec3(.084,.101,.118)*(.7+.94*ridges),vec3(.025,.032,.041),rim);
+	METALLIC=.42;
+	ROUGHNESS=.16+.11*ridges+.29*rim;
+	CLEARCOAT=.92;
+	CLEARCOAT_ROUGHNESS=.12;
+	vec3 shine=vec3(.72,.84,1.)*(.37*strip+.20*sky)*day*(.52+.68*ridges);
+	EMISSION=shine+day*.12*glass*tint.rgb;
+	float output_power=lit?2.89:.084;
+	EMISSION+=tint.rgb*(1.-rim)*output_power*(.24+.38*ridges+.33*glass+1.25*optic);
+	if(lens_damage>0.){
+		float angle=atan(lens.x,lens.y+.0001);
+		float fault=abs(fract(angle*1.75+.41+.08*sin(21.*radius))-.5);
+		float crack=(1.-smoothstep(.014,.052+pixel,fault*radius))*detail;
+		ALBEDO=mix(ALBEDO,vec3(.046,.058,.071)+vec3(.31)*crack,lens_damage);
+		EMISSION*=1.-lens_damage;
+		ROUGHNESS+=lens_damage*.33;
+	}
 }

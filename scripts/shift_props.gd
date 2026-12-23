@@ -82,8 +82,9 @@ func setup(host:Node)->void:
 	for i in 3:
 		p=Parts.new()
 		p._box(Vector3.ZERO,Vector3(.59,.021,.299),Parts.CHALK)
-		p.sandwich(Vector3.UP*.014,i)
-		items["pickle"+str(i)]=p.mount(self,s.walls.material_override)
+		var tray:=p.mount(self,s.walls.material_override)
+		preload("res://scripts/deli_order.gd").serve(tray,Vector3.UP*.0105,i)
+		items["pickle"+str(i)]=tray
 	p=Parts.new()
 	p.slicer()
 	blade=p.mount(self,s.walls.material_override,Vector3(-.894,1.267,.033))

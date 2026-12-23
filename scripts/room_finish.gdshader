@@ -4,11 +4,14 @@ shader_type spatial;
 
 // Venue mesh tags are authored in metres. The same material is shared
 // between branches. Floor reflections and contact shading are in room space.
+// One sampler for both physical finishes. Keep the whole material
+// within the sixteen texture units available to the compatibility path.
+uniform sampler2DArray heritage:filter_linear_mipmap_anisotropic,repeat_enable;
 uniform sampler2D botanical:source_color,filter_linear_mipmap_anisotropic,repeat_disable;
 uniform bool residence=false;
 uniform bool branch=false;
 uniform float pocket=100.;
-uniform vec4 units[16];
+uniform vec4 units[24];
 uniform int count_units=0;
 uniform bool clerestory=false;
 uniform sampler2D skyline_view:source_color,filter_linear,repeat_disable;
@@ -44,6 +47,7 @@ float noise(vec2 p){
 		mix(hash2(cell+vec2(0.,1.)),hash2(cell+vec2(1.)),f.x),f.y);
 }
 float mark(float k,float pick){return 1.-step(.45,abs(pick-k));}
+#include "res://scripts/room_views.gdshaderinc"
 void fragment(){
 	float brush=mark(11.,UV.x);
 	float mirror=mark(13.,UV.x);
@@ -56,19 +60,21 @@ void fragment(){
 	vec3 r=reflect(-v,n);
 	float rim=pow(1.-clamp(dot(n,v),0.,1.),3.);
 	vec2 p=abs(n.y)>.6?pos.xz:(abs(n.x)>.6?pos.zy:pos.xy);
-	float near_detail=1.-smoothstep(.0015,.016,length(fwidth(p)));
+	float near_detail=1.-smoothstep(.0015,.016,length(fwidth(pos)));
 	float coarse=noise(p*6.);
 	float fleck=(noise(p*178.)-.5)*near_detail;
 	float rub=noise(p*36.);
 	float cut=noise(p*vec2(8.,62.));
 	float brightness=.91+.067*coarse+.054*rub+.12*fleck;
-	if(wood>.5){
-		vec2 rings=p.yx+vec2(0.,sin(p.x*16.+coarse)*.003);
-		float curl=noise(rings*vec2(2.,21.));
-		brightness*=.74+.30*curl+.17*noise(rings*vec2(8.,92.))+.11*near_detail*sin(550.*rings.y+22.*curl);
-	}
+
 	float tiles=step(.93,n.y)*(1.-smoothstep(.17,.20,pos.y));
 	float ao=1.;
+	// The ledge along each ceiling leaves a soft contact band.
+	if(n.y<-.93 && pos.y>2.21){
+		vec2 bounds=branch?extent:(residence?vec2(5.17,3.87):vec2(4.13,3.45));
+		vec2 edge=bounds-abs(pos.xz-vec2(0.,(branch||residence)?0.:.94));
+		ao*=.64+.36*smoothstep(.04,.64,min(edge.x,edge.y));
+	}
 	// Feet, toe boards, wall joints and recessed cabinet seams.
 	if(branch && tiles>0.){
 		float edge=min(extent.x-abs(pos.x),extent.y-abs(pos.z));
@@ -91,11 +97,6 @@ void fragment(){
 			brightness*=.57+.86*texture(cover,p*2.9).r;
 			tiles=.0;
 		}
-		if(lamp>.5&&abs(pos.x)>4.9){
-			float daylight=smoothstep(.03,.55,gas_sun.w);
-			paint=mix(art_color(vec3(.053,.123,.26)),paint,daylight);
-			lamp*=.53+.43*daylight;
-		}
 		if(n.y>.97&&pos.y<.22){
 			float v=length(max(abs(pos.xz-vec2(-3.253,-2.347))-vec2(.996,1.225),vec2(.0)));
 			float w=length(max(abs(pos.xz-vec2(3.126,3.014))-vec2(1.511,.544),vec2(.0)));
@@ -112,7 +113,7 @@ void fragment(){
 		}
 		float penumbra=smoothstep(-.147,.492,nearest);
 		float contact=smoothstep(-.071,.073,nearest);
-		ao*=(.70+.30*penumbra)*(.84+.16*contact);
+		ao*=(.60+.40*penumbra)*(.75+.25*contact);
 		if(clerestory&&sunlight.z<-.04){
 			float run=(pos.z+extent.y)/-sunlight.z;
 			vec2 at=pos.xy+run*sunlight.xy;
@@ -127,7 +128,15 @@ void fragment(){
 	float relief=.0;
 	float gloss=.0;
 	vec2 local=p+phase;
-	if(UV.x>41.5&&UV.x<45.5){
+	if(mark(47.,UV.x)>.5&&residence){
+		paint=bungalow_view(pos,look,smoothstep(.0,.584,gas_sun.w),rim);
+		lamp=.804;
+		gloss=.335;
+	}else if(mark(46.,UV.x)>.5){
+		paint=workstation(UV2,paint,pos-vec3((UV2.x-.5)*.614,.0,.0));
+		lamp=.671;
+		gloss=.196;
+	}else if(UV.x>41.5&&UV.x<45.5){
 		if(UV.x<43.5){
 			float pale=mark(43.,UV.x);
 			vec2 xy=vec2(.5+(UV2.x-.5)*(.894-.19*abs(2.*UV2.y-1.)),.976-.94*UV2.y);
@@ -204,13 +213,19 @@ void fragment(){
 		lamp=.31+day*.49;
 		gloss=.274;
 	}else if(wood>.5){
-		vec2 pl=abs(n.y)>.92?local.yx:local;
-		if(tiles>.5)pl+=vec2(.373,.615)*floor(pos.x/.219);
+		vec2 pl=abs(n.y)>.92?(residence?local:local.yx):local.yx;
+		// Palette variation is constant per physical board. Offset grain
+		// at the real join, including the short cuts along the walls.
+		float plank=hash2(floor(COLOR.rg*255.+.5));
+		if(tiles>.5)pl+=vec2(1.946,.661)*plank;
 		vec3 veneer=stock(pl*vec2(.49,1.13)+.015*coarse,vec2(.0));
 		float ring=balanced(veneer,vec3(.532,.317,.206));
-		paint*=mix(1.,ring,.49);
-		relief=.00076*ring;
-		gloss=.042*ring;
+		vec3 oak=textureGrad(walnut,pl*vec2(.487,1.24),dFdx(pl)*vec2(.487,1.24),dFdy(pl)*vec2(.487,1.24)).rgb;
+		float grain_tone=.67+.79*oak.r-.19*oak.g-.48*oak.b;
+		paint*=mix(1.,ring,.38)*grain_tone;
+		paint*=mix(vec3(.932,.838,.721),vec3(1.044,1.084,1.135),oak.r);
+		relief=.00032*ring+.00049*oak.r-.00021*oak.g-.00057*oak.b;
+		gloss=.017-.155*oak.b-.064*oak.g-.07*tiles;
 	}else if(brush+mirror>.5){
 		vec3 steel=stock(local*.98,vec2(1.));
 		float line=balanced(steel,vec3(.74));
@@ -225,9 +240,18 @@ void fragment(){
 		bool aggregate=mark(15.,UV.x)>.5||(mark(12.,UV.x)<.5&&stone_type<.5);
 		vec3 slab=stock(local*(aggregate?1.36:.402)+.034*coarse,aggregate?vec2(0.,1.):vec2(1.,0.));
 		float veins=balanced(slab,vec3(.873,.848,.8));
-		paint*=.28+.72*veins;
-		gloss=.136;
+		paint*=.34+.66*veins;
+		gloss=.104;
 		relief=.00023*veins;
+		if(aggregate){
+			vec3 chip=texture(terrazzo,local*1.39).rgb;
+			vec3 body=paint*(.83+.28*chip.b);
+			vec3 chalk=mix(vec3(.075,.058,.042),vec3(.818,.729,.581),smoothstep(.2,.89,chip.r));
+			paint=mix(body,chalk,.64*chip.r);
+			paint=mix(paint,vec3(.044,.037,.034),.84*chip.g);
+			gloss=.014+.128*chip.r-.081*chip.g;
+			relief+=.00036*chip.r-.00024*chip.g+.00027*chip.b;
+		}
 	}else if(mark(16.,UV.x)>.5||mark(7.,UV.x)>.5||(tiles>.5&&stone_type>1.5)){
 		vec3 fibre=texture(twill,local*3.15).rgb;
 		float thread=balanced(fibre,vec3(.462));
@@ -247,7 +271,8 @@ void fragment(){
 		gloss=-.154;
 	}else if(mark(19.,UV.x)>.5){
 		// Fine-flecked acoustic plaster.
-		paint*=.94+.092*noise(p*76.)+.161*fleck;
+		paint*=.846+.124*noise(p*76.)+.14*fleck;
+		gloss=-.316;
 		relief=.00098*fleck;
 	}else if(mark(20.,UV.x)>.5){
 		float rib=1.-smoothstep(.012,.047,UV2.x);
@@ -256,15 +281,42 @@ void fragment(){
 		relief=.00073*(rib+veins*.26);
 		gloss=.159;
 	}
+	if(mark(16.,UV.x)+mark(7.,UV.x)>.5||(UV.x>34.5&&UV.x<41.5)){
+		vec3 weave=texture(boucle,local*2.19).rgb;
+		paint*=.68+.42*weave.r+.19*weave.g;
+		paint+=.052*rim*sqrt(paint)*(.42+weave.b);
+		relief+=.00014*weave.r+.00066*weave.g+.00024*weave.b;
+		gloss=-.255;
+	}
+	// Warm fittings keep their brushed edge and a trace of tarnish. Cold
+	// steel still picks up fine polishing marks at grazing angles.
+	if(metal>.5&&mirror<.5){
+		vec3 foundry=texture(heritage,vec3(local*2.84,.0)).rgb;
+		float brass=smoothstep(.062,.29,COLOR.r-COLOR.b);
+		float tarnish=brass*foundry.b*(.19+.36*foundry.r+.24*(1.-ao));
+		paint=mix(paint*(.832+.29*foundry.g-.23*foundry.r),art_color(vec3(.153,.306,.243)),tarnish);
+		relief+=.000106*foundry.g-.00029*foundry.r-.00021*tarnish;
+		gloss+=.085*(foundry.g-.52)-.196*foundry.r-.364*tarnish;
+		metal*=1.-.61*tarnish;
+	}
+	if(tiles>.5&&wood<.5&&UV.x<34.&&metal<.5){
+		vec3 cork=texture(heritage,vec3((p+phase)*.727,1.)).rgb;
+		float print_strength=UV.x>29.5?.56:1.;
+		float wear=cork.b*print_strength;
+		paint*=1.+(.32*(cork.r-.50)+.238*(cork.g-.08))*print_strength;
+		paint=mix(paint,art_color(vec3(.731,.667,.524)),.109*wear);
+		relief+=.00049*cork.g+.00036*cork.r-.00037*wear;
+		gloss-=.289*wear;
+	}
 	NORMAL=relief_normal(NORMAL,VERTEX,relief*near_detail);
 	ALBEDO=paint*(brightness*ao*(.94-.19*tiles));
 	float shine=clamp(.039+.21*metal+.032*wood+.094*rim+.039*tiles-.028*leather-.12*mark(16.,UV.x),.0,.47);
 	vec3 bounce=vec3(.0);
-	if(r.y>.08){
+	if(!branch&&!residence&&r.y>.08&&gloss>-.14&&wood<.5){
 		vec2 q=pos.xz+r.xz*(2.27-pos.y)/r.y;
 		vec2 d=abs(mod(q+vec2(1.1,.9),vec2(2.2,1.8))-vec2(1.1,.9))-vec2(.53,.14);
 		float panel=1.-smoothstep(-.035,.08+tiles*.22,length(max(d,vec2(0.))));
-		bounce=vec3(1.,.887,.683)*panel*(1.-smoothstep(2.9,4.9,length(q-vec2(0.,1.))));
+		bounce=vec3(1.,.887,.683)*panel*.58*(1.-smoothstep(2.9,4.9,length(q-vec2(0.,1.))));
 	}
 	// Intersect a reflected floor ray with the real pane. Reuse the
 	// through-glass buffer and mask the spandrel and mullion positions.
@@ -287,8 +339,8 @@ void fragment(){
 		reflected=city*response;
 		ALBEDO*=1.-response*.77;
 	}
-	EMISSION=(reflected+paint*(.083+lamp*1.57)+paint*vec3(1.,.91,.71)*daylight_patch*.69+art_color(bounce)*shine*(.84+.21*cut)+art_color(vec3(.39,.57,.83))*rim*metal*.44)*ao;
-	ROUGHNESS=clamp(.51+.15*leather-.15*tiles-.26*metal-.068*wood+.14*(rub-.5)+.05*fleck-gloss,.094,.914);
+	EMISSION=(reflected+paint*(.083+lamp*1.12)+paint*vec3(1.,.91,.71)*daylight_patch*.69+art_color(bounce)*shine*(.84+.21*cut)+art_color(vec3(.39,.57,.83))*rim*metal*.44)*ao;
+	ROUGHNESS=clamp(.51+.15*leather-.15*tiles-.26*metal-.068*wood+.095*(rub-.5)+.04*fleck-gloss,.157,.914);
 	METALLIC=metal*.7;
-	SPECULAR=.23+.28*metal+.18*tiles;
+	SPECULAR=.22+.28*metal+.055*tiles;
 }

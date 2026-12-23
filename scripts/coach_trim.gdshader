@@ -1,4 +1,6 @@
 shader_type spatial;
+render_mode cull_disabled;
+global uniform vec4 gas_sun;
 #include "res://scripts/bodywork.gdshaderinc"
 #include "res://scripts/palette.gdshaderinc"
 varying vec3 chassis;
@@ -24,5 +26,16 @@ void fragment(){
 	ALBEDO=art_color(dye)*(1.+weave)+art_color(vec3(.118,.135,.146))*intake*rim_mask*detail;
 	ROUGHNESS=mix(.49,.17,polish)-.08*rim;
 	METALLIC=.14+.69*polish;
-	EMISSION=band*(.018+rim*.056+polish*.21)*(1.-grille);
+	float sky=1.-smoothstep(.012,.16,abs(ray.y-.235));
+	float bright=smoothstep(.24,.79,ray.y);
+	float high=pow(max(0.,dot(ray,gas_sun.xyz)),64.);
+	float satin=polish*(1.-grille);
+	float day=clamp(gas_sun.w,.0,1.);
+	float face=smoothstep(.56,.83,dye.g);
+	ALBEDO*=1.-intake*(.44-.29*rim_mask*detail);
+	EMISSION=band*(.018+rim*.056+satin*.21)*(1.-grille)*(.23+.77*day);
+	EMISSION+=vec3(.77,.89,1.)*(.24*sky+.137*bright+.87*high*day)*satin*(.21+.46*day+.32*face);
+	// Cool silver glass, separate from the brushed metal surrounds.
+	float mirror=step(.995,abs(chassis.x))*step(.79,chassis.y)*smoothstep(.63,.68,dye.g)*smoothstep(.04,.08,dye.b-dye.r);
+	EMISSION+=mirror*mix(vec3(.022,.027,.035),vec3(.27,.42,.68),smoothstep(-.24,.08,ray.y))*(.18+.82*day);
 }

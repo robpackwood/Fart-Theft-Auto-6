@@ -26,7 +26,7 @@ func _shoulder_normal(p:Vector3,side:float,n:Vector3)->Vector3:
 	var weight:=smoothstep(.335,.427,p.y)*smoothstep(.115,.179,absf(p.x))
 	return n.lerp(slope.normalized(),weight*.87).normalized()
 
-func shirt(woman:bool)->ArrayMesh:
+func shirt(woman:bool,street:=false, drape:=PackedVector3Array())->ArrayMesh:
 	# Turn in the hem, then taper to the rib cage. Both necklines share the
 	# same binding and end beneath the animated throat, even on a head turn.
 	var profile:=[[-.038,.169,.119,.003],[-.032,.188,.137,.002],[-.026,.19,.139,.002],
@@ -57,38 +57,123 @@ func shirt(woman:bool)->ArrayMesh:
 		var hem:=.49*pull-.004*front
 		p.y+=hem*(1.-smoothstep(-.013,.14,y))
 		var waist:=y-pull
-		var fold:=.0046*_fold(waist-.007,.014)
-		fold+=.0059*_fold(waist-.055+.018*ray.x,.014-.005*side)
-		fold+=.0053*_fold(y-.107-.039*ray.x+.015*side,.017-.007*side)
-		fold+=.0038*_fold(y-.155-.044*side+.023*ray.x,.012)
-		fold*=(.39+.61*smoothstep(.0,.86,side))*smoothstep(-.023,.002,y)
+		var fold:=.0056*_fold(waist-.007,.014)
+		fold+=.0078*_fold(waist-.055+.018*ray.x,.014-.005*side)
+		fold+=.0069*_fold(y-.107-.039*ray.x+.015*side,.017-.007*side)
+		fold+=.0051*_fold(y-.155-.044*side+.023*ray.x,.012)
+		fold*=(.23+.67*smoothstep(.0,.86,side))*smoothstep(-.023,.002,y)
+		# The waist and the opposing hip pull a soft diagonal across the
+		# front, losing tension as the fabric stretches over the artwork.
+		var slack:=smoothstep(-.012,.034,y)*(1.-smoothstep(.176,.256,y))
+		var diagonal:=y+.315*p.x-.009*sin(27.*p.x+13.*y)
+		fold+=front*slack*(.0048*_fold(diagonal-.092,.014)
+			+.0034*_fold(diagonal-.151-.18*p.x,.01))
 		var armhole:=smoothstep(.31,.96,side)*(1.-smoothstep(.424,.482,y))
 		if woman:armhole*=.48
 		fold+=armhole*(.0049*_fold(y-.19-.112*side,.018)+.0037*_fold(y-.32-.05*side,.022))
+		# The side seams carry tension from the underarm. Long soft pulls
+		# fan toward the waist, with a separate crease below each scapula.
+		var tension:=smoothstep(.081,.166,absf(p.x))*(1.-smoothstep(.362,.454,y))
+		var bias:=.023*ray.x+.009*sin(19.*y+ray.x)
+		fold+=tension*(.0049*_fold(y-.166-.116*side+bias,.017)
+			+.0038*_fold(y-.285-.073*side+.54*bias,.013))
+		var back:=maxf(0.,ray.y)
+		var shoulder_blade:=exp(-pow((absf(p.x)-.088)/.059,2.)-pow((y-.373)/.075,2.))
+		fold+=back*(.009*shoulder_blade-.0041*_fold(y-.286-.056*side,.024))
+		# Raise the cloth over the collarbone without shifting the neck seam.
+		fold+=.0051*front*_fold(y-.451-.104*absf(p.x),.015)*smoothstep(.02,.093,absf(p.x))
 		# A rounded front binding slopes down from the shoulder seam.
-		p.y-=(.029 if woman else .026)*front*sqrt(front)*smoothstep(.433,.526,y)
+		p.y-=(.038 if woman else .033)*front*sqrt(front)*smoothstep(.433,.526,y)
 		if not woman:
 			# The shirt bridges the seam between the chest and deltoid.
 			# Flatten its front at the armhole and slope down to the sleeve.
 			var yoke:=smoothstep(.328,.432,y)*(1.-smoothstep(.469,.517,y))
 			p.z+=ray.y*.027*yoke*side
-			p.y-=.009*yoke*side
+			p.y-=.014*yoke*side
 			fold+=.0023*yoke*_fold(absf(p.x)-.125+.38*(y-.44),.009)
 		p.x+=fold*ray.x
 		p.z+=fold*ray.y
 		radial[k]=Vector2(y,ray.y)
-		styles[k].y+=fold*21.
+		styles[k].y+=fold*23.
 		if woman:
 			# Shape the front panel only. Keep a shallow span of stretched
 			# jersey across the print and ease it into the underarm seams.
-			var fullness:=smoothstep(.208,.348,p.y)*(1.-smoothstep(.344,.469,p.y))
-			var span:float=.042-.004*exp(-pow(p.x/.045,2.))
-			p.z-=smoothstep(.01,.121,-p.z)*fullness*span
+			# Spread the added depth across several rings above and below
+			# the widest section. Follow the curved ribs into the side seam.
+			# Use a pair of overlapping curved sections. Their shallow
+			# centre span keeps the print under continuous tension.
+			var level:=p.y-.315
+			var arc:=exp(-pow(level/.082,2.))
+			var left:=exp(-pow((p.x+.073)/.059,2.))
+			var right:=exp(-pow((p.x-.073)/.059,2.))
+			var panel:=smoothstep(.002,.112,-p.z)*smoothstep(.145,.236,p.y)*(1.-smoothstep(.405,.478,p.y))
+			var rise:float=.015*arc+.021*(left+right)*arc
+			# Allow the cloth to curve into the ribs under the print.
+			rise+=.010*exp(-pow((level+.043)/.057,2.))
+			rise-=.003*exp(-pow((level-.047)/.049,2.))
+			p.z-=panel*rise*(1. if street else .91)
+			p.x+=panel*ray.x*.007*arc
+			var taper:=exp(-pow((p.y-.18)/.097,2.))
+			p.x-=ray.x*.009*taper
+			p.z-=ray.y*.007*taper
+		if street:
+			# A heavier jersey falls past the waistband. Add room around the
+			# seat and a pair of diagonals from each side seam, with a small
+			# return on the underside of the doubled hem.
+			var ease:=1.-smoothstep(.325,.487,y)
+			var skirt:=1.-smoothstep(.006,.176,y)
+			var bias_y:=.051*ray.x+.037*side+.009*sin(ray.x*6.)
+			var crease:=.008*_fold(y-.065-bias_y,.016)+.005*_fold(y-.121+.058*side-.024*ray.x,.021)
+			crease+=.007*_fold(y-.17-.12*side-.022*ray.x,.018)*side
+			crease*=.56*smoothstep(-.019,.023,y)*(.56+.44*side)
+			# The warp hangs off the rib cage. Leave air behind the print
+			# and taper the doubled edge so it doesn't flare like a skirt.
+			var bridge:=smoothstep(.014,.123,y)*(1.-smoothstep(.175,.294,y))
+			var edge:=1.-smoothstep(-.026,.092,y)
+			var slack_x:=.009 if woman else .012
+			var sling:=.005*_fold(y-.079-.47*p.x-.021*side,.017)
+			sling-=.004*_fold(y-.042+.32*p.x,.011)
+			crease+=sling*side*skirt
+			p.x+=ray.x*(crease+ease*slack_x+bridge*.004-edge*.006)
+			p.z+=ray.y*(crease+ease*(.011 if woman else .015)+.005*skirt)
+			p.z-=front*bridge*(.008 if woman else .005)
+			p.y-=skirt*((.014 if woman else .029)-.007*ray.x+.003*sin(4.*ray.x+ray.y))
+			p.y+=edge*(.003*cos(5.*ray.x+ray.y)+.002*sin(9.*ray.y+ray.x))
+			if y<-.029:p.y+=.009*(-.029-y)/.009
+			styles[k].y+=crease*19.
+		# Take the length out below the screen print. The seated pattern
+		# already stops higher, so the two cuts finish at the same belt.
+		var take_up:float=(.054 if woman else .064) if street else .051
+		p.y+=take_up*(1.-smoothstep(.0,.218,p.y))
 		positions[k]=p
+	# Cut the lining from the pattern before the collision fit. A fold
+	# crossing the top of the lining must not change the stitch count.
+	var rows:=0
+	while rows*80<positions.size() && positions[rows*80].y<.112:rows+=1
+	# The offline cloth pass replaces only the outside shell. Rebuild its
+	# lining after the drape so the two hems never separate in motion.
+	if not drape.is_empty():
+		assert(street and drape.size() == positions.size())
+		positions = drape
 	_finish_panel(0,80)
-	if not woman:
-		for k in positions.size():
-			normals[k]=_shoulder_normal(positions[k],signf(positions[k].x),normals[k])
+	if street:
+		# An inner face on the loose bottom panel is visible from below
+		# when the front rides up. It shares the outer spring weights.
+		var start:=positions.size()
+		for k in rows*80:
+			positions.append(positions[k]-normals[k]*.0014)
+			normals.append(-normals[k])
+			styles.append(styles[k])
+			colors.append(colors[k].darkened(.43))
+			radial.append(radial[k])
+		for i in range(0,triangles.size(),3):
+			if maxi(triangles[i],maxi(triangles[i+1],triangles[i+2]))>=rows*80:continue
+			triangles.append(start+triangles[i])
+			triangles.append(start+triangles[i+2])
+			triangles.append(start+triangles[i+1])
+	for k in positions.size():
+		var smooth_n:=_shoulder_normal(positions[k],signf(positions[k].x),normals[k])
+		normals[k]=normals[k].lerp(smooth_n,.65 if woman else 1.).normalized()
 	return bake()
 
 func arm(woman:bool,left:bool)->ArrayMesh:
@@ -121,11 +206,28 @@ func arm(woman:bool,left:bool)->ArrayMesh:
 		p.x+=side*(.004*forearm-.0028*elbow)
 		p.z+=.0031*elbow*maxf(.0,ray.y)
 		p.z-=.0027*forearm*ray.x*side
+		# Model the biceps and triceps as separate masses. Let the radial
+		# muscle twist toward the thumb while the ulna stays straight.
+		var upper:=exp(-pow((p.y+.174)/.066,2.))
+		var radius:=exp(-pow((p.y+.398)/.075,2.))
+		var outer:=maxf(.0,side*ray.x)
+		var inner:=maxf(.0,-side*ray.x)
+		var muscle:=(.0082 if woman else .011)*upper
+		p.z+=muscle*ray.y*(.58+.42*absf(ray.y))+.0038*elbow*maxf(.0,ray.y)
+		p.x+=side*(.0046*outer*radius-.0037*inner*upper+.0024*outer*elbow)
+		p.z-=.0031*radius*outer
 		positions[k]=p
 	_finish_panel(0,40)
 	oval(Vector3(.0,-.524,.0),Vector3(.024,.022,.025)*scale_r,skin,.6,.0,ARM_LEFT if left else ARM_RIGHT,26)
-	var hem:=-.082 if woman else -.17
-	var sleeve:=[[hem+.003,.055,.061,-.002],[hem,.067,.074,-.002],
+	return sleeve_and_trim(woman,left)
+
+func sleeve_and_trim(woman:bool,left:bool)->ArrayMesh:
+	var side:=-1. if left else 1.
+	var hem:=-.137 if woman else -.189
+	# Turn the knit a few centimetres up inside the cuff. With the
+	# elbow above the shoulder the camera can see the entire opening.
+	var sleeve:=[[hem+.042,.009,.012,-.002],[hem+.024,.041,.043,-.002],
+		[hem+.011,.052,.057,-.002],[hem+.003,.055,.061,-.002],[hem,.067,.074,-.002],
 		[hem+.003,.069,.075,-.002],[hem+.013,.068,.075,-.003],[hem+.018,.068,.074,-.003]]
 	if not woman:
 		sleeve.append_array([[-.121,.071,.078,-.005],[-.089,.073,.082,-.004]])
@@ -133,7 +235,7 @@ func arm(woman:bool,left:bool)->ArrayMesh:
 		[.008,.072,.085,-.001],[.03,.062,.073,.0],[.044,.048,.057,.0],
 		[.053,.031,.037,.0],[.058,.015,.017,.0],[.059,.001,.001,.0]])
 	for row:Array in sleeve:
-		var ease:=.801 if woman else .953
+		var ease:=.926 if woman else 1.043
 		row[1]*=ease
 		row[2]*=ease
 	var cap:=positions.size()
@@ -147,6 +249,7 @@ func arm(woman:bool,left:bool)->ArrayMesh:
 		var cuff:=p.y-hem
 		var tuck:=smoothstep(.013,.051,cuff)*(1.-smoothstep(-.046,.026,p.y))
 		var fold:=tuck*.0026*_fold(cuff-.041-.024*ray.x,.012)
+		fold+=.0034*tuck*_fold(cuff-.066+.029*ray.y-.01*ray.x,.012)
 		if not woman:
 			# The sleeve drapes down from the shoulder seam, with the
 			# inward part of its cap concealed below the top panel.
@@ -154,12 +257,28 @@ func arm(woman:bool,left:bool)->ArrayMesh:
 			p.y-=.009*shoulder
 			p.z*=1.-.119*shoulder
 			fold+=.0027*tuck*_fold(p.y+.088+.037*ray.x,.011)
-		p.x+=side*(fold*ray.x-.019*top)
+		fold+=.003*_fold(cuff-.016,.004)+.0035*tuck*_fold(cuff-.079+.017*ray.x,.011)
+		# Pull the underarm up and round the outer edge. Keep the inner
+		# return on the same bias as the cuff, even above the shoulder.
+		var outside:=ray.x
+		var free:=1.-smoothstep(.018,.097,cuff)
+		# Bias the sleeve grain toward the axilla. Keep the outer seam
+		# straight while short diagonal folds collect on the inside.
+		var inset:=smoothstep(.04,.91,-outside)
+		var pull:=cuff-.048-.026*ray.y+.009*side
+		fold+=inset*tuck*(.004*_fold(pull,.012)+.0024*_fold(pull-.043,.009))
+		p.y+=inset*(1.-top)*(.011 if woman else .016)
+		p.y-=smoothstep(.18,.84,outside)*top*.009
+		p.y+=free*(.009*(1.-outside)-.004*ray.y+.0021*sin(4.*ray.y+side))
+		fold+=.0039*tuck*_fold(cuff-.057-.04*outside+.013*ray.y,.012)
+		fold*=.89
+		p.x+=side*(fold*ray.x-.028*top)
 		p.z+=fold*ray.y
 		p.y-=.007*top*ray.x+.003*ray.y*(1.-top)
 		positions[k]=p
 		radial[k].y=cuff
 		styles[k].y+=fold*17.
+		if k<cap+3*48:styles[k].y-=.45
 	_finish_panel(cap,48)
 	# Ease the inward normals toward the chest. The cap still rotates with
 	# the shoulder and retains its own silhouette as the arm rises.
@@ -167,11 +286,12 @@ func arm(woman:bool,left:bool)->ArrayMesh:
 		var n:=normals[k]
 		var inward:=smoothstep(.0,.83,-radial[k].x)*smoothstep(-.13,-.02,positions[k].y)
 		n.x=lerpf(n.x,.46*side,inward*.84)
-		if woman:
-			normals[k]=n.normalized()
-		else:
-			var chest:=positions[k]+Vector3(.178*side,.444,.0)
-			normals[k]=_shoulder_normal(chest,side,n)
+		var chest:=positions[k]+Vector3((.153 if woman else .178)*side,.444,.0)
+		var smooth_n:=_shoulder_normal(chest,side,n)
+		normals[k]=n.lerp(smooth_n,.65 if woman else 1.).normalized()
+	return accessories(woman,left)
+
+func accessories(woman:bool,left:bool)->ArrayMesh:
 	if woman:
 		for j in (1 if left else 3):
 			var y:=-.524+.012*j
@@ -181,7 +301,7 @@ func arm(woman:bool,left:bool)->ArrayMesh:
 			var z:=.028+.0015*j
 			shape([[y,.021,.022,.0],[y,r,z,.0],[y+.0014,r+.0008,z+.0008,.0],
 				[y+.0075,r+.0008,z+.0008,.0],[y+.009,r,z,.0],[y+.009,.021,.022,.0]],
-				Color("ecc890") if j==1 or left else Color("d1d6e1"),METAL,.8,36)
+				Color("e8b361") if j==1 or left else Color("c78b40"),METAL,.8,36)
 	else:
 		if not left:
 			for k in 3:

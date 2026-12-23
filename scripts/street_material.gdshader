@@ -1,4 +1,5 @@
 shader_type spatial;
+#include "res://scripts/coated_metal.gdshaderinc"
 #include "res://scripts/palette.gdshaderinc"
 
 uniform vec4 tint : source_color;
@@ -45,6 +46,12 @@ void fragment() {
 	vec3 shade=finish_color.rgb * art_color(COLOR.rgb)*(1.0+detail*(0.63*grain+0.12*(weather-0.5)-0.28*shadow));
 	ALBEDO = shade+vec3(0.09,0.092,0.116)*chamfer*(1.0+metal)*detail;
 	ROUGHNESS = clamp(mix(0.79,0.34,metal)+grain*0.34+weather*0.08,0.18,0.97);
+	if(!glowing){
+		float adjustment=.0;
+		float distance_fade=1.-smoothstep(.013,.068,length(fwidth(coords)));
+		ALBEDO=metal_finish(ALBEDO,coords.yx,.38+.46*shadow+.28*chamfer,metal,distance_fade,adjustment);
+		ROUGHNESS=clamp(ROUGHNESS+adjustment,.178,.95);
+	}
 	METALLIC = metallic;
 	EMISSION = glowing ? finish_color.rgb * 0.65 : vec3(0.0);
 }

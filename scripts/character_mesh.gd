@@ -24,6 +24,8 @@ static func dress(surface: ShaderMaterial, fabric: int) -> void:
 		preload("res://assets/materials/rough_linen_nor_gl.jpg"),
 		preload("res://assets/materials/poly_wool_herringbone_nor_gl.jpg")]
 	surface.set_shader_parameter("fibre_color", base_color[fabric])
+	surface.set_shader_parameter("rumple", preload("res://assets/materials/rumple.res"))
+	surface.set_shader_parameter("weave", preload("res://assets/materials/jersey.res"))
 	surface.set_shader_parameter("fibre_normal", relief[fabric])
 	surface.set_shader_parameter("fibre_balance", [0.422,0.567,0.659,0.462][fabric])
 	surface.set_shader_parameter("fibre_scale", [5.3,3.1,3.2,3.8][fabric])

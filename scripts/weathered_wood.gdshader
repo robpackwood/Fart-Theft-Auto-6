@@ -1,4 +1,5 @@
 shader_type spatial;
+uniform sampler2D walnut:repeat_enable,filter_linear_mipmap_anisotropic;
 #include "res://scripts/palette.gdshaderinc"
 uniform bool slat_colors = false;
 varying flat vec3 timber;
@@ -37,6 +38,8 @@ void fragment() {
 	float moss = smoothstep(0.52, 0.93, patches) * edge * 0.40;
 	float moisture = wet ? (0.47 + 0.39 * max(axis.y, 0.0)) : 0.0;
 	vec3 wood = timber * (0.85 + pores * fine_detail * 0.052 + rings * ring_detail * 0.055 - knot * 0.26 + edge * 0.12);
+	vec3 oak=texture(walnut,grain_uv*vec2(.52,1.18)+world_at.xz*.029).rgb;
+	wood*=1.+(.727*(oak.r-.5)-.19*oak.g-.31*oak.b)*ring_detail;
 	if (deck_top) {
 		float row = (board.x + 6.6) / 0.245;
 		float course = (board.z + 7.2 + mod(floor(row), 3.0) * 0.83) / 2.49;
@@ -53,5 +56,5 @@ void fragment() {
 		moss = max(moss, edge * smoothstep(0.52, 0.84, board_seed) * 0.22);
 	}
 	ALBEDO = mix(wood, vec3(0.093, 0.13, 0.061), moss) * (1.0 - moisture * 0.24);
-	ROUGHNESS = mix(0.81 + edge * 0.14, 0.39 + moss * 0.21, moisture);
+	ROUGHNESS = mix(0.81 + edge * 0.14, 0.39 + moss * 0.21, moisture)+.08*oak.b-.06*oak.r;
 }

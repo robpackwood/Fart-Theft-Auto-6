@@ -1,5 +1,8 @@
 extends Node3D
 
+const Prop:=preload("res://scripts/mission_prop.gd")
+const Units := preload("res://scripts/units.gd")
+
 # A night shift on the decommissioned mill platform off North Pier.
 # The tuba is a horn. Damage is the landing shock from the whole vehicle.
 const T:=preload("res://scripts/air_type.gd")
@@ -150,10 +153,18 @@ func _build()->void:
 	hull=body.mount(truck,finish)
 	body._sign(hull,"TOOT  •  01",Vector3(0,1.122,2.33),.221,1.004,T.PAPER)
 	g.art.contact_shadow(truck,Vector2(4.56,5.62))
+	var print_finish:=Prop.coating()
+	var marker:=Parts.new()
+	marker.pickup_ring()
+	var rim:=marker.bake()
 	for p:Vector3 in PICKUPS:
-		var can:=Parts.new()
-		can.can()
-		var piece:=can.mount(self,finish,p)
+		var piece:=Prop.mount(self,preload("res://assets/missions/Beans.res"),print_finish,p)
+		piece.set_instance_shader_parameter("ink_shift",cans.size()*.347)
+		var ring:=MeshInstance3D.new()
+		ring.mesh=rim
+		ring.material_override=finish
+		ring.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		piece.add_child(ring)
 		cans.append(piece)
 	var plain:=Parts.new()
 	var roof:=Parts.new()
@@ -452,7 +463,7 @@ func _view(dt:float)->void:
 	var jolt:=Vector3(sin(clock*96.),cos(clock*82.),sin(clock*72.))*shake*.306
 	camera.transform=Transform3D(Basis.IDENTITY,global_position+eye+jolt).looking_at(global_position+look)
 	var range_m:=v.length()
-	distance.text="%d m    /    %03d km/h"%[roundi(range_m),roundi(absf(speed)*3.6)]
+	distance.text="%s    /    %03d mph"%[Units.distance(range_m),roundi(Units.mph(speed))]
 	var inside:=range_m<5.68
 	var angle:=wrapf(atan2(-v.x,-v.z)-truck.rotation.y,-PI,PI)
 	var side:="" if range_m<5.68 else "    TURN LEFT" if angle>.6 else "    TURN RIGHT" if angle<-.6 else ""

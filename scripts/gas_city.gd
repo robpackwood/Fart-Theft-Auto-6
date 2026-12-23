@@ -1,5 +1,7 @@
 extends Node3D
 
+const Units := preload("res://scripts/units.gd")
+
 const CYAN := Color("45d9f2")
 const LIME := Color("b7f53a")
 const NAVY := Color("17233b")
@@ -150,15 +152,62 @@ const ROUTES := {
 	SILENCE_ROUTE: {"name": "SILENCE EXPRESS", "time": 76.0, "points": [Vector3(23, 0, 92), Vector3(69, 0, 92), Vector3(69, 0, 69), Vector3(92, 0, 69), Vector3(92, 0, 92)]}
 }
 const DELIVERY_RECEIPTS := {
-	3: ["Sliders signed for by someone claiming to be the building.", "Napkins delivered under a separate witness protection program.", "Last crate accepted. The elevator is taking the stairs."],
-	4: ["Forklift operator requests a smaller breeze.", "Pallet accepted. The warehouse is counting the gaps.", "Air cushions unloaded. Nobody wants to test them.", "Freight signed for in pencil, in case it comes back."],
-	6: ["First crate delivered with its emotional support receipt.", "The recipient asked for curbside. The curb has signed.", "Parcel left with reception and a very patient fern.", "Invoice filed under 'opening windows now'.", "The city has received all five complaints in good order."],
-	8: ["Night clerk signed with a flashlight and a sigh.", "The loading dock is accepting parcels and quiet apologies.", "The night shift requests a breakfast that can keep a secret.", "Final crate delivered. The moon has declined to sign."],
-	PERMIT_ROUTE: ["Window-opening applications delivered. Reception asked you to slide them under the door.", "The ventilation committee stamped the forms with a rubber fan.", "The inspector approved one inch of fresh air, pending a second signature.", "Permit delivered. The window can now be opened during office hours."],
-	RETURN_ROUTE: ["Returns accepted. The clerk wants the original air back in the box.", "The empty crate is listed as lightly occupied.", "Quality control opened a window and marked the contents as missing.", "Refund approved. Please allow three to five business breezes."],
-	LAUNDRY_ROUTE: ["Lost socks checked in. One has asked to be tried as an adult.", "The spin doctor recommends another thirty minutes in the drum.", "Lint weighed in. The scale has asked for a second opinion.", "Laundry aired. The neighbors would like their breeze back."],
-	FORECAST_ROUTE: ["Rain gauges signed for. They measure everything except disappointment.", "Yesterday's fog has been filed under missing persons.", "The umbrella tester wants hazard pay for every gust.", "The forecast is ninety percent packed. The rest is scattered.", "Forecast delivered. Tomorrow has asked for a second opinion."],
-	SILENCE_ROUTE: ["Loading clerk mouthed the word 'received.' That's legally binding here.", "The archive declined bubble wrap. The bubbles can't keep a secret.", "A whisper was weighed and found mostly air.", "The committee gave its approval in writing. Nobody turned the page.", "The warden signed for one crate of silence, less whatever leaked on the way."]
+	3: [
+		"Room 604 ordered 48 sliders. One fork.",
+		"Room 604 just called down for a match.",
+		"New sign in the elevator. Max occupancy 12, or the guy in 604."
+	],
+	4: [
+		"Forklift’s out. How much can you bench?",
+		"Turns out the pallet’s empty. Just the smell has weight.",
+		"They’ve bottled it. Want a sample?",
+		"Sign here. Little lower. With the other end of the pen."
+	],
+	6: [
+		"Five orders of chili. Hold the beans.",
+		"The cook read that as “double the beans.”",
+		"Reception’s empty. Leave it by the fern.",
+		"Someone on four just opened every window.",
+		"Five complaints. Six if you count the fern."
+	],
+	8: [
+		"Overnight delivery. Don’t wake the clerk.",
+		"Lift with your knees. Clench everything else.",
+		"That was a floorboard, right?",
+		"The clerk’s awake. So’s the next shift."
+	],
+	PERMIT_ROUTE: [
+		"“You need a permit to open a window.”",
+		"“You need all six signatures on one sheet.”",
+		"“And what exactly is the emergency?”",
+		"“Oh. Here. Take the whole window.”"
+	],
+	RETURN_ROUTE: [
+		"“What seems to be wrong with the cushion?”",
+		"“It’s supposed to make that noise.”",
+		"“Sir, that’s not a scratch-and-sniff sticker.”",
+		"“I’ll get your refund. Leave it outside.”"
+	],
+	LAUNDRY_ROUTE: [
+		"A black sock, a white sock and a pair of shorts walk into a dryer.",
+		"Twenty minutes later the black sock comes out alone.",
+		"We found the white sock in the lint trap. It’s gray.",
+		"The shorts are still doing time."
+	],
+	FORECAST_ROUTE: [
+		"Rain gauge is full. It was upside down.",
+		"Fog bank spotted six inches off the ground.",
+		"Three umbrellas just turned inside out.",
+		"That’s the fourth time the wind’s changed since lunch.",
+		"False alarm. The tour bus has left the chili festival."
+	],
+	SILENCE_ROUTE: [
+		"The clerk mouths “thank you.”",
+		"You tiptoe past a roll of bubble wrap.",
+		"The scale reads zero decibels.",
+		"The committee applauds in sign language.",
+		"The warden’s opening it now. He’s got an electric drill."
+	]
 }
 const DELIVERY_HANDOFFS := {
 	3: ["BUILDING CONCIERGE", "WITNESS NAPKIN DESK", "FREIGHT ELEVATOR"],
@@ -191,15 +240,15 @@ const SILENCE_WAYBILL_NOTES := [
 	"RING BELL IN YOUR HEAD",
 ]
 const DELIVERY_BULLETINS := {
-	3: "FOOD DESK: The elevator has declined a crate of sliders. It says it only does ups and downs.",
-	4: "FREIGHT DESK: The test bay has certified a shipment of air cushions. There were no survivors, but everyone agreed the popping sounded expensive.",
-	6: "CITY DESK: An office fern has signed for a parcel. Reception says it's the first employee to put down roots.",
-	8: "LATE NEWS: A breakfast under NDA reached its destination. We can confirm it was served, but the toast has declined to go on the record.",
-	PERMIT_ROUTE: "CITY DESK: The Permit Office has received four sets of forms without a crease. It has opened an investigation into suspiciously smooth paperwork.",
-	RETURN_ROUTE: "CONSUMER DESK: The Refund Office has issued store credit in breezes. Customers are advised to spend it before opening a window.",
-	LAUNDRY_ROUTE: "SOUTH SIDE NEWS: Four loads made it through the Spin Cycle. Two socks were reunited and immediately asked for separate dryers.",
-	FORECAST_ROUTE: "WEATHER DESK: Tomorrow's forecast arrived in a sealed case. The outlook is mostly confidential.",
-	SILENCE_ROUTE: "PARKS DESK: A full crate of silence has arrived. The warden is refusing to open it in case there's a loud silence inside."
+	3: "FOOD DESK   Room 604 just checked out. We’ve got a crew up there counting the windows.",
+	4: "PORT   You can buy the bottled version at the gift shop. Ask for Eau de Toilet.",
+	6: "OFFICE NEWS   The fern’s been moved to the roof. It’s pointing at the stairs.",
+	8: "LATE NEWS   Engineers found no fault in the floorboards. Dave, we know it was you.",
+	PERMIT_ROUTE: "CITY HALL   For the first time in 40 years, all six inspectors agreed on something.",
+	RETURN_ROUTE: "RECALL   Customers returning a whoopee cushion can stop sending us samples.",
+	LAUNDRY_ROUTE: "LATE NEWS   The shorts are out on parole. They’re wearing an ankle sock.",
+	FORECAST_ROUTE: "WEATHER   Clear skies ahead. Unless you’re driving behind that bus.",
+	SILENCE_ROUTE: "QUIET PARK   The warden’s fired up his drill. We’ll have more as soon as we can hear it."
 }
 const REFUND_SIGN_OFFSET := Vector3(5.45, 0.14, 5.8)
 const REFUND_READER_OFFSET := Vector3(5.45, 0.0, 6.52)
@@ -273,12 +322,12 @@ const INSPECTION_NOTES := [
 var inspection_best := 0.0
 var news_seen: Dictionary = {}
 const NEWS := {
-	1: "BREAKING: One fart knocks three people off their feet. Fourth judge gives it a nine.",
-	2: "TRAFFIC: Police chase blue car. Driver just blew through a stop sign. From both ends.",
-	5: "BUSINESS: Local bean factory hires man to test new silent variety. Results deadly.",
-	7: "LOCAL: Botanist identifies rare tootlip. Smells just like a rose. For a second.",
-	9: "WEATHER: South wind expected at noon. Bean festival ends at eleven.",
-	10: "CITY HALL: Mayor denies farting, then asks if anyone else can taste the onions."
+	1: "SPORTS   Three down. Fourth judge gives it a nine.",
+	2: "TRAFFIC   Police are following the blue car at a very respectful distance.",
+	5: "BUSINESS   The silent bean trials are over. We’ll know the results in a minute.",
+	7: "GARDEN   Botanist discovers the tootlip. Smells like a rose for about a second.",
+	9: "WEATHER   South wind expected at noon. Bean festival ends at eleven.",
+	10: "CITY HALL   The mayor denies farting, then asks if anyone else can taste the onions."
 }
 const INSPECTION_STOPS := [Vector3(11.5, 0, -5.7), Vector3(23, 0, -23), Vector3(46, 0, -23), Vector3(57.5, 0, -28.7)]
 const DOWNTOWN := Vector3(69, 0, -23)
@@ -349,10 +398,12 @@ var horn_cooldown := 0.0
 var camera_shake := 0.0
 var hit_count := 0
 const INSURANCE_NOTICES := [
-	"That thump was the bumper. That squeak was you.",
-	"Good news. The dent’s letting some air in.",
-	"Was that a blowout? Check the tires. Then your pants.",
-	"Your airbags are fine. Both cheeks, too."
+	"The airbags didn’t go off. You did.",
+	"Leave a note. Preferably a different one.",
+	"Check the tires. Then your pants.",
+	"That’ll buff out. The smell won’t.",
+	"Insurance wants to know which end backfired.",
+	"Please exchange names and air fresheners."
 ]
 var hud: Label
 var depot:=preload("res://scripts/motor_pool.gd").new()
@@ -403,11 +454,11 @@ var message_time := 0.0
 var yield_feedback := 0.0
 var yield_notice_shown := false
 var yield_notice := 0
+var next_crossing_tip:=.0
+var next_claim:=.0
 const YIELD_NOTICES := [
-	"YIELDING — the pedestrian has right of way and strong opinions.",
-	"YIELDING — please allow the sidewalk to finish crossing.",
-	"YIELDING — the brakes would like a five-star review.",
-	"YIELDING — the crosswalk has reserved this lane for feet."
+	"Crosswalk   •   Tap %s to honk",
+	"Tap %s to clear the lane",
 ]
 var fart_cooldown := 0.0
 const JUMP_SECONDS := 0.86
@@ -451,9 +502,13 @@ var wind := PREVAILING_WIND
 
 func _ready() -> void:
 	get_window().title = "Fart Theft Auto 6  •  Gas City"
-	# Load from source only. The development directory is absent from every export.
-	if OS.has_feature("editor") and OS.is_debug_build() and DisplayServer.get_name() != "headless":
-		add_child(load("res://dev/dev_notes.gd").new())
+	if OS.has_feature("editor") or OS.has_feature("gas_metal"):
+		var notes := load("res://scripts/dev_notes.gd") as GDScript
+		var inbox: String = notes.local_inbox()
+		if not inbox.is_empty():
+			var overlay = notes.new()
+			overlay.notes_dir = inbox
+			add_child(overlay)
 	add_child(sound)
 	add_child(radio)
 	add_child(vehicle_effects)
@@ -529,10 +584,12 @@ func _ready() -> void:
 			_select_quality(bool(settings.get_value("graphics","balanced",false)))
 		else:
 			_select_quality(false)
+		get_window().size_changed.connect(_resize_world)
 	add_child(island_crowds)
 	island_crowds.setup(self)
 	island_crowds.set_process(false)
 	preload("res://scripts/street_detail.gd").prepare(city)
+	city.lettering.prepare_world(self)
 	add_child(preload("res://scripts/render_report.gd").new())
 	if get_tree().has_meta("start_fresh_story"):
 		var chosen:int=get_tree().get_meta("start_fresh_story")
@@ -548,6 +605,10 @@ func _prepare_streets()->void:
 	tree.set_meta("streets_ready",true)
 	preload("res://scripts/street_warmup.gd").new().warm(self)
 
+func _resize_world() -> void:
+	if pacing.automatic:
+		pacing.resize(get_viewport())
+
 func _select_quality(balanced: bool) -> void:
 	if not city.forward_lighting.active:
 		return
@@ -556,7 +617,10 @@ func _select_quality(balanced: bool) -> void:
 	var viewport := get_viewport()
 	# Reduce 3D cost independently of the dashboard on high-density Mac displays.
 	viewport.msaa_3d = Viewport.MSAA_DISABLED if balanced else Viewport.MSAA_2X
-	viewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if balanced else Viewport.SCREEN_SPACE_AA_DISABLED
+	viewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
+	# Avoid shading subpixel triangles in traffic. The playable heads
+	# retain their independent high-detail bias at portrait distance.
+	viewport.mesh_lod_threshold = 2.2 if balanced else 1.82
 	pacing.reset(balanced)
 	pacing.apply(viewport,city.forward_lighting)
 	set_meta("quality_name","Balanced" if balanced else "High")
@@ -770,15 +834,14 @@ func make_car(pos: Vector3, color: Color, occupied: bool, series:=0, entrant:=""
 		var indicator := front_lens.duplicate() as ShaderMaterial
 		indicator.set_shader_parameter("tint", Color("ffac40"))
 		indicators.append(indicator)
-		city.block(car, Vector3(side * 0.82, 0.552, -2.10), Vector3(0.20, 0.063, 0.05), CREAM, false).material_override = indicator
-		city.block(car, Vector3(side * 0.82, 0.552, 2.10), Vector3(0.20, 0.063, 0.05), CREAM, false).material_override = indicator
-		var mirror := box(door_trim, Vector3(side * 1.043, 1.105, -0.48), Vector3(0.211, 0.098, 0.111), color)
+		city.block(car, Vector3(side * 0.811, 0.55, -2.163), Vector3(0.20, 0.063, 0.05), CREAM, false).material_override = indicator
+		city.block(car, Vector3(side * 0.811, 0.55, 2.163), Vector3(0.20, 0.063, 0.05), CREAM, false).material_override = indicator
+		var mirror := art.wagon_body.fitting(door_trim,"mirror",Vector3(side*1.043,1.105,-.48),paint) as MeshInstance3D
 		mirror.name = "WagonSideMirror"
-		mirror.material_override = paint
-		box(mirror.get_parent(), Vector3(side * 1.047, 1.107, -0.421), Vector3(0.169, 0.066, 0.013), steel).material_override = art.car_glass
-		city.block(lenses, Vector3(side * 0.72, 0.7, -2.08), Vector3(0.43, 0.20, 0.08), CREAM, false).material_override = front_lens
-		city.block(lenses, Vector3(side * 0.72, 0.7, 2.08), Vector3(0.43, 0.18, 0.08), CORAL, false).material_override = rear_lens
-		city.block(car, Vector3(side * 0.43, 0.68, 2.105), Vector3(0.125, 0.095, 0.044), CREAM, false).material_override = reverse_lens
+		art.wagon_body.fitting(door_trim,"glass",Vector3(side*1.043,1.105,-.42),art.car_glass)
+		art.wagon_body.fitting(lenses,"front",Vector3(side*.708,.707,-2.15),front_lens)
+		art.wagon_body.fitting(lenses,"stop",Vector3(side*.708,.693,2.167),rear_lens)
+		city.block(car, Vector3(side * 0.417, 0.672, 2.160), Vector3(0.125, 0.095, 0.044), CREAM, false).material_override = reverse_lens
 		for axle: float in [-1.29, 1.29]:
 			var steering := Node3D.new()
 			steering.position = Vector3(side * 1.0, 0.37, axle)
@@ -790,17 +853,10 @@ func make_car(pos: Vector3, color: Color, occupied: bool, series:=0, entrant:=""
 			wheel.material_override = art.tire_material()
 			steering.add_child(wheel)
 			var hub := MeshInstance3D.new()
-			hub.mesh = tire
-			hub.scale = Vector3(0.54, 0.14, 0.54)
-			hub.position.y = -side * 0.16
-			hub.material_override = art.wagon_alloy
+			hub.mesh = art.rims.build(null,art.rims.WAGON,side)
+			hub.rotation.z = -PI / 2.0
+			hub.scale = Vector3(1.56,1.,1.)
 			wheel.add_child(hub)
-			var cap := MeshInstance3D.new()
-			cap.mesh = tire
-			cap.scale = Vector3(0.23, 0.07, 0.23)
-			cap.position.y = -side * 0.19
-			cap.material_override = city._street_enamel(Color("4b5156"))
-			wheel.add_child(cap)
 	car.set_meta("axles", axles)
 	art.contact_shadow(car, Vector2(1.33, 2.45))
 	far_vehicles.install(car)
@@ -871,7 +927,7 @@ func build_actors() -> void:
 			z = [-2.0, -3.0, -2.0, -3.0][n]
 		if n >= 4:
 			x = snappedf(x, 23.0) + (3.5 if n % 2 == 0 else -3.5)
-		make_person(Vector3(x, 0, z), [CORAL, CYAN, Color("eac65a"), Color("ae8be9")][n % 4], n)
+		make_person(Vector3(x, 0, z), [CORAL, CYAN, Color("eac65a"), Color("79936a")][n % 4], n)
 	for i in 6:
 		var resident := make_person(Vector3(67.3 + float(i % 3) * 1.65, 0, -26.0 + float(i / 3) * 5.0), Color("8b725e"), 64 + i)
 		var sign := _mission_sample_sign(resident, SAMPLE_ROLES[i])
@@ -1036,8 +1092,11 @@ func build_ui() -> void:
 	banner.add_theme_color_override("font_outline_color", Color("211530"))
 	banner.add_theme_constant_override("outline_size", 2)
 	banner.add_theme_font_override("font",preload("res://scripts/press.gd").typeface(false))
-	var notification_style: StyleBoxFlat = game_interface.style(Color("1a112ce6"),Color("ffca3b"),3,0)
-	notification_style.border_width_bottom = 3
+	var notification_style: StyleBoxFlat = game_interface.style(Color("0e1326ef"),Color("ffcc4c"),7,0)
+	notification_style.border_width_left = 4
+	notification_style.shadow_color=Color("080d1a50")
+	notification_style.shadow_size=3
+	notification_style.shadow_offset=Vector2(0,2)
 	notification_style.content_margin_left = 20.0
 	notification_style.content_margin_right = 20.0
 	notification_style.content_margin_top = 9.0
@@ -1086,14 +1145,44 @@ func setup_inputs() -> void:
 	if not InputMap.action_has_event("ui_accept", confirm):
 		InputMap.action_add_event("ui_accept", confirm)
 
+func _street_suspended() -> bool:
+	return (not running or paused or wrecks.dead or stores.inside or campaign.frozen()
+		or immersion.active or destination_map.visible or photo_mode.active
+		or game_interface.choice_overlay.visible or club.active or dash.active
+		or campaign.race.modal() or campaign.tank.active or campaign.finale.active
+		or campaign.odd_jobs.active or wedding.ui.completed or lunch.serving
+		or coast_clock.open() or (lunch.shift and lunch.shift.visible))
+
+func _mouse_look_active() -> bool:
+	if leaving_run or stores.passage.active or get_tree().paused:
+		return false
+	if game_interface.settings_panel.visible or game_interface.shop.visible or campaign.music.visible:
+		return false
+	if stores.inside:
+		return running and not paused and not wrecks.dead and stores.can_look_around()
+	if is_instance_valid(roadshow) and roadshow.live:
+		return false
+	if backlot.job.active and backlot.job.stage >= 2:
+		return false
+	return not _street_suspended()
+
+func _sync_mouse_mode() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	var capture := get_window().has_focus() and _mouse_look_active()
+	var mode := Input.MOUSE_MODE_CAPTURED if capture else Input.MOUSE_MODE_VISIBLE
+	if Input.mouse_mode != mode:
+		Input.mouse_mode = mode
+
 func _process(delta: float) -> void:
 	if boarding.active and not boarding.valid():boarding.finish()
-	var hold_effects:bool=not running or paused or wrecks.dead or stores.inside or campaign.frozen() or immersion.active or destination_map.visible or photo_mode.active or game_interface.choice_overlay.visible or club.active or dash.active or campaign.race.modal() or campaign.tank.active or campaign.finale.active or wedding.ui.completed or lunch.serving or coast_clock.open() or (lunch.shift and lunch.shift.visible)
+	_sync_mouse_mode()
+	var hold_effects := _street_suspended()
 	if metro.audio.size() and hold_effects:
 		metro.pause(true)
 		depot.pause()
 	if backlot.job.trick and backlot.job.trick.hot:backlot.job.trick.pause(hold_effects)
-	if not running or metro.ride.active or campaign.tank.active or campaign.finale.active:
+	if not running or metro.ride.active or campaign.tank.active or campaign.finale.active or campaign.odd_jobs.active:
 		if sound.events.audible:sound.events.silence()
 	else:sound.events.pause(hold_effects)
 	if wrecks.dead:
@@ -1146,6 +1235,9 @@ func _process(delta: float) -> void:
 		city.signals.listen(player.position, true)
 		radio.update(self, delta, current_car != null, true)
 		pursuit.pause(true)
+		return
+	if campaign.odd_jobs.active:
+		campaign.odd_jobs.step_frame(delta)
 		return
 	if campaign.tank.active:
 		campaign.tank.step_frame(delta)
@@ -1222,6 +1314,7 @@ func _process(delta: float) -> void:
 		combo = 0
 	game_interface.tick_radio(delta)
 	message_time = maxf(0.0, message_time - delta)
+	if banner.visible:banner.modulate.a=smoothstep(.0,.21,message_time)
 	if message_time == 0.0:
 		banner.text = ""
 		banner.hide()
@@ -1259,6 +1352,7 @@ func _process(delta: float) -> void:
 	city.pose_windsock(garden_windsock, wind, game_time)
 	city.update_terrace_wind(wind, game_time)
 	city.pose_pond_duck(game_time)
+	city.flock.tick(city,player.position,not current_car,delta,game_time)
 	city.pose_garden_flowers(wind, game_time)
 	_pose_clothesline(wind, game_time)
 	_pose_test_umbrella(wind, game_time)
@@ -1449,6 +1543,7 @@ func _coast_step(delta:float) -> void:
 	coast_clock.tick(self,delta)
 
 func _start_run(free_roam: bool, classic := false, resume := false) -> void:
+	city.flock.unfollow()
 	boarding.finish()
 	stores.passage.finish()
 	if running:
@@ -1485,7 +1580,10 @@ func request_tow()->void:
 	terrain.finish_step(self)
 
 func _retry_beat() -> void:
-	if campaign.tank.active:
+	if campaign.odd_jobs.active:
+		_toggle_pause()
+		campaign.odd_jobs.retry()
+	elif campaign.tank.active:
 		_toggle_pause()
 		campaign.tank.reset(campaign.logbook.step_for("tank"))
 	elif campaign.finale.active:
@@ -1537,7 +1635,35 @@ func _return_title() -> void:
 		await RenderingServer.frame_post_draw
 	get_tree().reload_current_scene.call_deferred()
 
+# Handle captured movement before any HUD controls can consume it. Recheck the
+# active view in case a menu opened earlier in the same batch of events.
+func _mouse_look(event: InputEventMouseMotion) -> bool:
+	if DisplayServer.get_name() != "headless" and (Input.mouse_mode != Input.MOUSE_MODE_CAPTURED or not get_window().has_focus()):
+		return false
+	if not _mouse_look_active():
+		return false
+	# Screen deltas keep sensitivity independent of the viewport stretch.
+	var motion := event.screen_relative if event.screen_relative != Vector2.ZERO else event.relative
+	if motion.is_zero_approx():
+		return true
+	using_pad = false
+	if stores.inside:
+		stores._look(motion * .006)
+	elif metro.ride.active:
+		metro.ride.mouse_look(motion)
+	elif midway.trip.active:
+		midway.trip._look(motion.x * .0041, motion.y * .0032)
+	elif not rear_view:
+		var aiming := (event.button_mask & MOUSE_BUTTON_MASK_RIGHT) != 0 and pranks.available() and pranks.selected() != 0
+		view_yaw = wrapf(view_yaw - motion.x * .005, -PI, PI)
+		view_tilt = clampf(view_tilt + motion.y * .003, -.64 if aiming else -.67, .72 if aiming else .96)
+		look_hold = 1.45
+	return true
+
 func _input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion and _mouse_look(event):
+		get_viewport().set_input_as_handled()
+		return
 	if wrecks.dead:
 		get_viewport().set_input_as_handled()
 		return
@@ -1637,12 +1763,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if photo_mode.active:
 		if photo_mode.taking:return
-		if event is InputEventKey and event.keycode == KEY_F12:
+		if event is InputEventKey and event.keycode in [KEY_F12,KEY_ENTER,KEY_KP_ENTER]:
 			photo_mode.capture()
 		elif event.is_action_pressed("ui_cancel"):
 			photo_mode.toggle(self)
 		elif event is InputEventJoypadButton:
 			match event.button_index:
+				JOY_BUTTON_LEFT_STICK: photo_mode.double_exposure(self)
+				JOY_BUTTON_BACK: photo_mode.plume(self)
 				JOY_BUTTON_RIGHT_STICK: photo_mode.guides()
 				JOY_BUTTON_LEFT_SHOULDER: city.toggle_rain(camera)
 				JOY_BUTTON_DPAD_UP: city.weather.cycle(city,camera)
@@ -1657,6 +1785,8 @@ func _unhandled_input(event: InputEvent) -> void:
 						photo_mode.cycle_lens()
 		elif event is InputEventKey and not photo_mode.taking:
 			match event.keycode:
+				KEY_B: photo_mode.double_exposure(self)
+				KEY_F: photo_mode.plume(self)
 				KEY_H: photo_mode.guides()
 				KEY_C: photo_mode.close_up(self)
 				KEY_Q: photo_mode.emote(-1)
@@ -1698,13 +1828,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not running or paused:
 		return
 	if pranks.input(event):return
-	if event is InputEventMouseMotion and event.button_mask&MOUSE_BUTTON_MASK_RIGHT and not rear_view:
-		view_yaw=wrapf(view_yaw-event.relative.x*.005,-PI,PI)
-		view_tilt=clampf(view_tilt+event.relative.y*.003,-.67,.96)
-		look_hold=1.45
-		return
 	if event is InputEventMouseButton and event.pressed:
-		if event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+		if event.button_index == MOUSE_BUTTON_MIDDLE and not rear_view and _mouse_look_active():
+			_center_view()
+		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			camera_zoom = minf(1.4, camera_zoom + 0.08)
 		elif event.button_index == MOUSE_BUTTON_WHEEL_UP:
 			camera_zoom = maxf(0.72, camera_zoom - 0.08)
@@ -1727,14 +1854,14 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_N: city.change_time()
 			KEY_K:
 				city.toggle_golden_hour()
-				message("GOLDEN HOUR — even the potholes look employable." if city.golden_hour else "DAYLIGHT — back to ordinary potholes.", 2.7)
+				message("Golden hour" if city.golden_hour else "Daylight", 1.35)
 			KEY_R:
 				if event.shift_pressed:
 					city.weather.cycle(city,camera)
 					message("ISLAND WEATHER    /    "+city.weather.caption(),2.6)
 					return
 				city.toggle_rain(camera)
-				message("WEATHER: Roads slick. Excuses even slicker." if city.wet else "WEATHER: Dry roads. Damp reputations.", 3.0)
+				message("Rain   •   Wet roads" if city.wet else "Rain cleared", 1.6)
 			KEY_F7:
 				injuries.set_blood(not injuries.effects.blood)
 				message("Blood effects on" if injuries.effects.blood else "Blood effects off",2.2)
@@ -1797,6 +1924,7 @@ func _emit_gas(jumping:bool) -> void:
 			message("Let the beans kick in." if wedding.active else "Out of gas! Use paste in your phone or order at a counter.", 2.0)
 		return
 	sound.let_rip(self, jumping)
+	if current_car and not jumping:radio.answer(self,false)
 	gas -= cost
 	if current_car:nitrous.arm(self)
 	if jumping:
@@ -1805,6 +1933,8 @@ func _emit_gas(jumping:bool) -> void:
 		camera_shake = 0.12
 	fart_cooldown = 0.55
 	var source := current_car if current_car != null else player
+	city.shopfronts.dill.call_out(source.position,false)
+	if not current_car and not campaign.odd_jobs.active:city.flock.reply(player.position,game_time)
 	# Back up to a live mic or camera for the gag. Otherwise follow the actor's hips.
 	if not current_car and wedding.active and mission in [0, 5] and wedding.target.is_finite():
 		var toward: Vector3 = wedding.target - player.position
@@ -1936,7 +2066,7 @@ func refill() -> void:
 	for restaurant in city.restaurants:
 		if restaurant.distance_to(pos) < 10.0:
 			var castle:=city.castle_stops.has(restaurant)
-			var brand:="WHITE CASTLE" if castle else "TACO BELL"
+			var brand:="SLIDER PALACE" if castle else "TACO HUT"
 			if campaign.live and not ROUTES.has(mission) and replay_delivery<0:
 				if not current_car:
 					message("Walk through the front door and order at the counter.",2.)
@@ -1969,14 +2099,14 @@ func refill() -> void:
 					message("DEPARTMENT OF AIR — provide four samples. Your nose is the paperwork.", 4.0)
 				else:
 					const REFILL_RECEIPTS := [
-						"The receipt lists the fumes as a side dish.",
-						"Please keep the windows open until the complimentary breeze arrives.",
-						"The cashier asked if you wanted a bag for the air."
+						"“You want that to go?”   “In about ten minutes.”",
+						"Napkins, ketchup, spare underwear. You’re all set.",
+						"Drive-through only. We’re still airing out the dining room."
 					]
 					var index := posmod(roundi(restaurant.x / city.BLOCK) + roundi(restaurant.z / city.BLOCK) * 2, REFILL_RECEIPTS.size())
 					message(brand+" · GAS TANK FULL\n" + REFILL_RECEIPTS[index], 4.0)
 			return
-	message("Find a White Castle or Taco Bell on the shop map.", 2.0)
+	message("Find a Slider Palace or Taco Hut on the shop map.", 2.0)
 
 func interact() -> void:
 	boarding.finish()
@@ -2036,8 +2166,6 @@ func _change_vehicle() -> void:
 		cabin = 0.0
 		player.visible = true
 		_update_ordinance_reading_ring()
-		if not wedding.active:
-			message("On foot", 1.0)
 		return
 	var nearest := nearby_car()
 	if campaign.alibi.active and campaign.alibi.car.visible and not campaign.alibi.car.has_meta("burning") and not rollovers.is_active(campaign.alibi.car):
@@ -2075,8 +2203,6 @@ func _change_vehicle() -> void:
 			pursuit.incident(self,1.2,current_car.position,"CAR THEFT",passenger)
 		score += 500
 		message("The siren’s yours. The paperwork’s theirs.    "+("[L3]" if using_pad else "[H]")+"  Siren    +500" if patrol else "Borrowed indefinitely.   +500",2.3)
-	else:
-		message("Back behind the wheel.", 1.5)
 	if campaign.alibi.active:campaign.alibi.entered()
 	if not wedding.active and mission == 1 and nearest == cars[0] and passenger:
 		mission = 2
@@ -2089,7 +2215,7 @@ func _windows() -> void:
 		boxing.dodge(self)
 		return
 	if current_car == null:
-		message("No car windows to open. The whole city is your window.", 1.8)
+		message("Already outside.", 1.8)
 		return
 	windows_open = not windows_open
 	if campaign.alibi.active and current_car==campaign.alibi.car:
@@ -2097,7 +2223,7 @@ func _windows() -> void:
 		return
 	if windows_open and passenger and cabin > 12.0:
 		_release_window_vapor()
-	message("Windows %s — %s" % ["OPEN" if windows_open else "CLOSED", "bonus fading" if windows_open else "bad decisions intensifying"], 1.7)
+	message("Windows open   •   Airing out" if windows_open and cabin>12. else ("Windows open" if windows_open else "Windows closed"), 1.3)
 
 func _release_window_vapor() -> void:
 	var car := current_car
@@ -2349,7 +2475,9 @@ func _update_yield_feedback(yielded: bool, delta: float) -> void:
 		message("Honk to clear the lane  [%s]" % ("L3" if using_pad else "H"), 1.8)
 		yield_notice_shown = true
 	elif not wedding.active and not yield_notice_shown and message_time <= 0.0:
-		message(YIELD_NOTICES[yield_notice], 2.2)
+		if game_time<next_crossing_tip or radio.on_air() or pursuit.active or campaign.race.active:return
+		next_crossing_tip=game_time+42.
+		message(YIELD_NOTICES[yield_notice] % ("L3" if using_pad else "H"), 1.65)
 		yield_notice = (yield_notice + 1) % YIELD_NOTICES.size()
 		yield_notice_shown = true
 
@@ -2849,7 +2977,7 @@ func update_hud() -> void:
 			stage = "DUTCH OVEN   Fart in the car and drive  %.1f / 3 sec   •   Then lose the police" % minf(hot_box_time, 3.0)
 		3, 4, 6, 8:
 			var route: Dictionary = ROUTES[mission]
-			stage = "%s   Refill at a White Castle to start" % route.name
+			stage = "%s   Refill at a Slider Palace to start" % route.name
 			if delivery_time > 0.0:
 				_show_objective_arrow("CHECKPOINT")
 				stage = "%s   %d/%d   •   %.1f sec\nNEXT · %s · %s" % [route.name, delivery_index + 1, route.points.size(), delivery_time, DELIVERY_HANDOFFS[mission][delivery_index], city.intersection_name(delivery_marker.position)]
@@ -2874,7 +3002,7 @@ func update_hud() -> void:
 				stage+="\nIsland Drive    •    Get in a car to continue"
 			if replay_delivery >= 0:
 				var replay: Dictionary = ROUTES[replay_delivery]
-				stage = "%s   Refill at a White Castle to start" % replay.name
+				stage = "%s   Refill at a Slider Palace to start" % replay.name
 				if delivery_time > 0.0:
 					stage = "%s   %d/%d   •   %.1f sec" % [replay.name, delivery_index + 1, replay.points.size(), delivery_time]
 					stage += "\nNEXT · " + DELIVERY_HANDOFFS[replay_delivery][delivery_index]
@@ -2954,7 +3082,7 @@ func update_hud() -> void:
 	if boxing.card.visible:
 		boxing.card.position.y = maxf(84., hud.position.y + hud.size.y + 8.) if hud.visible else (111. if midway.fight.active else 84.)
 	if banner.visible:
-		var notice_width := 588. if boxing.card.visible else 700. if pursuit.card.visible else 788.
+		var notice_width := minf(notice_measure,588. if boxing.card.visible else 700. if pursuit.card.visible else 788.)
 		if banner.custom_minimum_size.x != notice_width:
 			banner.custom_minimum_size.x = notice_width
 			banner.position.x = (1280. - notice_width) * .5
@@ -2967,6 +3095,7 @@ func _toggle_pause() -> void:
 	paused = not paused
 	if metro.ride.active:metro.ride.layer.visible=not paused
 	if midway.trip.active:midway.trip.layer.visible=not paused
+	if campaign.odd_jobs.active:campaign.odd_jobs.pause(paused)
 	if campaign.tank.active:campaign.tank.pause(paused)
 	if campaign.finale.active:campaign.finale.pause(paused)
 	if paused and campaign.bonus.version:campaign.bonus.halt()
@@ -2975,8 +3104,19 @@ func _toggle_pause() -> void:
 	if immersion.active:game_interface.gameplay.visible=paused
 	game_interface.show_pause(paused)
 
+var notice_measure:=788.
+
 func message(words: String, duration: float = 2.0) -> void:
 	message_time = duration
+	# Fit a short toast once, avoiding a full-width banner for a two-word cue.
+	var font:=banner.get_theme_font("font")
+	notice_measure=180.
+	for row in words.split("\n"):
+		notice_measure=maxf(notice_measure,ceilf(font.get_string_size(row,HORIZONTAL_ALIGNMENT_LEFT,-1.,19).x)+56.)
+	notice_measure=minf(788.,notice_measure)
+	banner.custom_minimum_size.x=notice_measure
+	banner.position.x=(1280.-notice_measure)*.5
+	banner.modulate.a=1.
 	banner.text = words
 	banner.reset_size()
 	banner.show()
@@ -3693,14 +3833,14 @@ func _build_delivery_marker() -> void:
 func _start_delivery(route_id: int) -> void:
 	replay_splits.clear()
 	const DISPATCH_NOTES := {
-		3: "Keep the sliders level. They already have too many layers.",
-		4: "The loading dock signed for the breeze. It still needs the crate.",
-		6: "Five stops. The receipt has its own seat belt.",
-		8: "The night clerk accepts crates and whispered apologies.",
-		PERMIT_ROUTE: "Keep the forms dry. The ink has applied for leave.",
-		RETURN_ROUTE: "Four stops. The empty crate is going back under warranty.",
-		LAUNDRY_ROUTE: "Four stops. The socks have been sorted into matching alibis.",
-		FORECAST_ROUTE: "Five stops. A chance of showers inside the case.",
+		3: "Who orders four dozen sliders for one hotel room?",
+		4: "They sent a forklift for a crate marked LIGHT AIR.",
+		6: "Hot lunch for a very small office.",
+		8: "They’ve got a light sleeper on the graveyard shift.",
+		PERMIT_ROUTE: "Somebody in Records had the special. Get that window open.",
+		RETURN_ROUTE: "One defective whoopee cushion. Get your money back.",
+		LAUNDRY_ROUTE: "Last load before closing. Check the pockets.",
+		FORECAST_ROUTE: "They’re getting some strange readings up north.",
 		SILENCE_ROUTE: "Five stops. Honking or collisions will spoil the silence."
 	}
 	var route: Dictionary = ROUTES[route_id]
@@ -3863,7 +4003,7 @@ func update_deliveries(delta: float, drive_start := Vector3.INF) -> void:
 			9:
 				_late_marker(GARAGE, "GARAGE")
 				message("NIGHT SHIFT COMPLETE — bring a car to the garage.", 5.0)
-		banner.text += "\n" + receipt
+		message(banner.text+"\n"+receipt,message_time)
 	else:
 		delivery_marker.position = route.points[delivery_index]
 		_marker_text(_delivery_stop_text(route_id))
@@ -4023,6 +4163,10 @@ func _save_record() -> void:
 		best_score = score
 
 func _notification(what: int) -> void:
+	if what in [NOTIFICATION_WM_WINDOW_FOCUS_OUT, NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_EXIT_TREE]:
+		if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		return
 	if what==NOTIFICATION_WM_CLOSE_REQUEST and has_meta("reset_in_progress"):return
 	if what == NOTIFICATION_WM_CLOSE_REQUEST and has_meta("render_benchmark"):
 		return
@@ -4097,7 +4241,7 @@ func _show_objective_arrow(words: String) -> void:
 	var offset := active_mission_target() - at
 	var directions := ["↑", "↗", "→", "↘", "↓", "↙", "←", "↖"]
 	var heading := posmod(roundi(atan2(offset.x, -offset.z) / (PI / 4.0)), 8)
-	delivery_arrow.text = "%s %s  %dm" % [directions[heading], words, int(offset.length())]
+	delivery_arrow.text = "%s %s  %s" % [directions[heading], words, Units.distance(offset.length())]
 
 
 
@@ -4838,6 +4982,7 @@ func _reaction(person: Node3D, words: String, grimace := false) -> float:
 		caption.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 		caption.width=540.
 		caption.visibility_range_end=19.
+		if city.forward_lighting.active:city.lettering.filter_label(caption)
 		person.add_child(caption)
 	else:
 		clear_reaction(person)
@@ -5861,6 +6006,11 @@ func _read_evening_draft() -> bool:
 
 
 func _update_news() -> void:
+	# No unrelated ticker across a phone call, radio skit or live objective.
+	if current_car or radio.on_air() or campaign.live or message_time>.0 or pursuit.active or (game_interface.local_timer and game_interface.local_timer.is_valid()):
+		news_strip.text=""
+		return
+	if mission==10 and not campaign_completed:return
 	if not NEWS.has(mission) or news_seen.has(mission):
 		return
 	news_seen[mission] = true
@@ -5895,7 +6045,7 @@ func _damage_replay_cargo(reason: String) -> bool:
 
 func _report_impact(speed: float, motion: Vector3, stopped_at: Vector3) -> void:
 	city.transit.report_impact(current_car)
-	var cargo_damaged := _damage_replay_cargo("The crate has requested a supervisor.")
+	var cargo_damaged := _damage_replay_cargo("Check the straps on the roof.")
 	if impact_cooldown > 0.0:
 		return
 	impact_cooldown = 1.1
@@ -5904,8 +6054,9 @@ func _report_impact(speed: float, motion: Vector3, stopped_at: Vector3) -> void:
 	var direction := motion.normalized()
 	_impact_sparks(stopped_at + Vector3.UP * 0.48, -direction)
 	wedding.impact()
-	if not cargo_damaged and not wedding.active:
-		message(INSURANCE_NOTICES[hit_count % INSURANCE_NOTICES.size()], 2.7)
+	if not cargo_damaged and not wedding.active and not pursuit.active and message_time<=.0 and not radio.on_air() and game_time>=next_claim and not campaign.race.active:
+		next_claim=game_time+30.
+		message(INSURANCE_NOTICES[hit_count % INSURANCE_NOTICES.size()], 2.25)
 	air_miles.penalty(self, 10.0, air_miles.CRASH_LINES[air_miles.fare_index])
 	fragile_air.impact(self, strength)
 	hit_count += 1
@@ -5936,6 +6087,8 @@ func honk() -> void:
 		return
 	horn_cooldown = 1.25
 	sound.horn(current_car)
+	city.shopfronts.dill.call_out(current_car.position,true)
+	radio.answer(self,true)
 	island_traffic.coast.ask(self)
 	immersion.echo.ask(self)
 	if campaign.bonus.version:campaign.bonus.toot_back()

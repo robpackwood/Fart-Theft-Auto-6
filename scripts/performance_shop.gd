@@ -1,5 +1,7 @@
 extends ColorRect
 
+const Units := preload("res://scripts/units.gd")
+
 const Press:=preload("res://scripts/press.gd")
 const Wallet:=preload("res://scripts/wallet.gd")
 var ui:Control
@@ -20,7 +22,7 @@ var costs:Array[Label]=[]
 var controls:Array[Button]=[]
 var preview:=preload("res://scripts/showroom.gd").new()
 var model:Label
-var max_kmh:Label
+var max_mph:Label
 var balance:int
 var current:=0
 var choices:Array[Node3D]=[]
@@ -55,7 +57,7 @@ func build(owner_ui:Control)->void:
 	Press.strip(stage_frame,Rect2(1,369,644,2),Color("314464"),0.)
 	model=Press.text(stage_frame,"",Rect2(26,379,374,40),29,Press.PAPER)
 	Press.text(stage_frame,"DRAG OR USE RIGHT STICK TO ROTATE",Rect2(28,415,385,28),13,Color("a4c9de"),false)
-	max_kmh=Press.text(stage_frame,"",Rect2(402,377,212,45),30,Press.MINT,true,HORIZONTAL_ALIGNMENT_RIGHT)
+	max_mph=Press.text(stage_frame,"",Rect2(402,377,212,45),30,Press.MINT,true,HORIZONTAL_ALIGNMENT_RIGHT)
 	Press.text(stage_frame,"TOP SPEED  /  NO BOOST",Rect2(378,416,238,26),13,Color("a4c9de"),false,HORIZONTAL_ALIGNMENT_RIGHT)
 	status=Press.text(self,"",Rect2(51,584,555,54),17,Press.MANGO,false)
 	status.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
@@ -215,7 +217,7 @@ func refresh()->void:
 		for j in 3:stars[i][j].color=Press.MINT if j<game.wallet.levels[i] else Color("3a4f70")
 	var spec:Dictionary=game.wallet.handling(choices[current].get_meta("handling"))
 	model.text="FART CART" if choices[current]==game.lunch.cart else spec.name
-	max_kmh.text="%d KM/H"%roundi(spec.top*3.6)
+	max_mph.text="%d MPH"%roundi(Units.mph(spec.top))
 
 func open(from_world:=false)->void:
 	if visible or game.immersion.active or game.dash.active:return

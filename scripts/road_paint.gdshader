@@ -1,18 +1,30 @@
 shader_type spatial;
+#include "res://scripts/palette.gdshaderinc"
 #include "res://scripts/street_shadows.gdshaderinc"
 #include "res://scripts/vehicle_road_light.gdshaderinc"
 #include "res://scripts/road_repairs.gdshaderinc"
 #include "res://scripts/surface_grain.gdshaderinc"
 #include "res://scripts/ground_weather.gdshaderinc"
+#include "res://scripts/road_grit.gdshaderinc"
+#include "res://scripts/pavement_finish.gdshaderinc"
 uniform sampler2D substrate : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D substrate_normal : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D catseye : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform vec4 tint : source_color;
+// Fragment to light, using the actual direction of each headlight.
+varying float beads;
 uniform float wetness = 0.0;
 varying vec2 street;
 varying vec2 stencil;
+varying vec2 edge_distance;
 void vertex() {
 	// Keep the stencil close to the road, even at a low camera angle.
 	VERTEX.y *= 0.11;
+	// Set downtown stencil planes four millimetres above the road. Parking
+	// and plaza markings sit on their own raised surfaces.
+	if (MODEL_MATRIX[3].y>=.001 && MODEL_MATRIX[3].y<.017)
+		VERTEX.y -= MODEL_MATRIX[3].y+.006;
+	edge_distance=vec2(length(MODEL_MATRIX[0].xyz),length(MODEL_MATRIX[2].xyz));
 	street = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
 	stencil = VERTEX.xz;
 }
@@ -59,12 +71,59 @@ void fragment() {
 	float texture_grit=aggregate_relief(substrate,uv);
 	float flakes = smoothstep(0.44,0.8,chips+texture_grit*1.5);
 	bare = clamp((bare+flakes*0.41)*(0.46+age*0.61),0.0,1.0);
-	vec3 ink = tint.rgb*(0.99+0.089*grit+texture_grit*0.66-0.08*age);
+	float coverage_tone = 0.99+0.089*grit+texture_grit*0.66-0.08*age;
+	vec3 ink = tint.rgb*coverage_tone;
 	vec3 exposed = vec3(0.095, 0.100, 0.109) * (0.70 + grit * 0.44);
-	vec3 paint = mix(ink, exposed, bare * 0.63);
-	ALBEDO = mix(vec3(0.255, 0.265, 0.302), paint, ink_area) * (1.0 - wetness * 0.10) * street_shadow(street);
+	vec2 road_dx=dFdx(street),road_dy=dFdy(street);
+	vec3 bed=pavement_grain(street,road_dx,road_dy);
+	vec3 stress=pavement_stress(street,road_dx,road_dy);
+	float worn=clamp(.35*bed.g+.91*stress.r+.19*stress.g,.0,1.);
+	// The extruder follows the long axis of the street. Sample derivatives
+	// before turning the coordinate system at the middle of a junction.
+	bool north=lane.x<lane.y;
+	vec2 flow=north?street:street.yx;
+	vec3 film=textureGrad(catseye,flow/.72,(north?road_dx:road_dx.yx)/.72,(north?road_dy:road_dy.yx)/.72).rgb;
+	float close=1.-smoothstep(.017,.063,footprint);
+	float binder=(film.g-.501)*close;
+	float peel=film.b*close*(.264+.479*age+.612*max(inner_wheel,outer_wheel)+.73*worn_edge);
+	ink*=1.+.212*binder;
+	worn=clamp(worn+.82*peel,.0,1.);
+	ink*=.957+.14*bed.r+.09*(stress.b-.5);
+	float loss = bare * 0.63;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+	// Tint is already linear. Match the worn paint's display-space
+	// attenuation before bright sun and the highlight rolloff.
+	ink *= coverage_tone * 0.82;
+	loss *= 2.0-loss;
+	vec4 grit_detail=aggregate_grit(street,road_dx,road_dy);
+	// Worn thermoplastic pulls away at recesses, first on the tire paths.
+	vec2 margin=(vec2(.5)-abs(stencil))*edge_distance;
+	float mm=min(margin.x,margin.y);
+	float ridge=1.-smoothstep(.0019,.0084,mm);
+	float raggedness=clamp(.25+grit_detail.w+.51*chips+.36*grit_detail.z,.0,1.);
+	float pits=grit_detail.w*(.52+.41*age+.31*max(inner_wheel,outer_wheel));
+	pits+=ridge*raggedness*.78*close;
+	pits+=smoothstep(.18,.48,grit_detail.z)*(.18+.59*age+.26*tire_scuff);
+	if (mm < .0036*raggedness*close) discard;
+	loss=mix(loss,1.,clamp(pits+.31*worn_edge,.0,.96));
+	ink*=1.+grit_detail.z*.79-.14*age;
+	exposed*=1.+grit_detail.z*.61;
+#endif
+	loss=mix(loss,1.,worn);
+	exposed=mix(exposed,vec3(.231,.244,.271),.72)*(1.-.64*stress.r);
+	// A broken edge reveals the real aggregate, preserving every repair.
+	float raw=close*(.153*chips+.172*film.b+.093*abs(binder));
+	if(edge<.041*raw || (peel>.83 && loss>.81))discard;
+	beads=(.88+1.53*film.r+.282*binder)*max(.0,1.-loss)*(1.-.61*wetness)*ink_area;
+	vec3 paint = mix(ink, art_color(exposed), loss);
+	ALBEDO = mix(art_color(vec3(0.255, 0.265, 0.302)), paint, ink_area) * (1.0 - wetness * 0.10) * street_shadow(street);
 	NORMAL_MAP = texture(substrate_normal,uv).rgb;
-	NORMAL_MAP_DEPTH = 0.38+bare*0.43;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+	NORMAL_MAP.xy+=grit_detail.xy*(.54+.37*loss);
+#endif
+	vec2 slope=planar_slope(road_dx,road_dy,bed.b*.00076-bed.g*.00082-stress.r*.0038-stress.g*.00171+.0017*(1.-loss)+.00107*binder);
+	NORMAL_MAP.xy+=vec2(-slope.x,slope.y)*.41;
+	NORMAL_MAP_DEPTH = 0.34+bare*0.39;
 	ROUGHNESS = mix(mix(0.90, 0.62, wetness), 0.86, bare);
 	SPECULAR = mix(0.28, 0.52, wetness);
 	float breakup = mix(0.58, 0.34, bare) * (0.83 + grit * 0.17);
@@ -80,4 +139,11 @@ void light() {
 	vec3 reflected = vec3(incidence * 0.32 + retro * sqrt(incidence) * 0.37);
 #endif
 	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * reflected;
+	// A narrow response when source and eye are close, with a dimmer
+	// shoulder visible from the chase camera. Damp beads return less light.
+	if(!LIGHT_IS_DIRECTIONAL){
+		float return_angle=max(.0,dot(normalize(VIEW),LIGHT));
+		float beam=.22*pow(return_angle,69.)+.49*retro*sqrt(incidence);
+		SPECULAR_LIGHT+=LIGHT_COLOR*ATTENUATION*beam*beads*(.23+.77*tint.rgb);
+	}
 }

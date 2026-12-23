@@ -100,6 +100,9 @@ func _envelope(style:String)->void:
 			if posmod(j+decor+(2 if side>0 else 0),3)==1 or living and j==2:
 				mural(pos,Vector3.LEFT*side,rng.randf_range(1.538,2.256),posmod(wall_art+j+int(side)*3,12))
 			else:_window_unit(pos,side)
+	# The closing leaf reaches y=2.123. Fill the transom up to the exit sign.
+	_box(Vector3(0,2.26,4.024),Vector3(1.701,.28,.188),veneer,WOOD)
+	_box(Vector3(0,2.146,3.92),Vector3(1.612,.06,.061),accent,BRUSH)
 	_box(Vector3(0,2.759,4.024),Vector3(1.701,.75,.188),tone)
 	_box(Vector3(0,2.471,3.91),Vector3(.844,.265,.053),JADE,LAMP)
 	_box(Vector3(0,1.526,-4.01),Vector3(9.122,3.064,.144),tone,PLASTERED)

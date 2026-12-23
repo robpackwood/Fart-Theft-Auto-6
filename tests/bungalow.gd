@@ -94,6 +94,11 @@ func run()->void:
 			if not s.passage.active:break
 			tick(1)
 		tick(10)
+		var mouse:=InputEventMouseMotion.new()
+		mouse.relative=Vector2(80,30)
+		g._input(mouse)
+		check(is_equal_approx(s.turn,-.48) and s.peek>0.,"Mouse looks around inside without a button")
+		press(KEY_C)
 		g.right=Vector2(.5,.0)
 		tick(7)
 		g.right=Vector2.ZERO
@@ -102,6 +107,9 @@ func run()->void:
 		walk(Vector2(-3.54,2.24))
 		walk(h.STOPS[1])
 		press(JOY_BUTTON_A,true)
+		var before:float=s.turn
+		g._input(mouse)
+		check(not g._mouse_look_active() and is_equal_approx(s.turn,before),"Closet releases the pointer and freezes the view")
 		check(h.closet.visible and h.owned.size()==4 and s.wardrobe.hat.visible,"Only owned clothes are offered, with preview")
 		press(JOY_BUTTON_A,true)
 		press(JOY_BUTTON_B,true)

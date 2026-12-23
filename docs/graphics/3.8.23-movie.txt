@@ -1,0 +1,26 @@
+Gas City 3.8.23   •   The Final Cut
+aerial02   1981 frames at 30 FPS (movie length: 00:01:06:01), recorded in 00:01:53 (58% of real-time speed).
+rain02     1261 frames at 30 FPS (movie length: 00:00:42:01), recorded in 00:00:48 (87% of real-time speed).
+leads02    649 frames at 30 FPS (movie length: 00:00:21:19), recorded in 00:00:36 (58% of real-time speed).
+race02     391 frames at 30 FPS (movie length: 00:00:13:01), recorded in 00:00:29 (44% of real-time speed).
+run02      391 frames at 30 FPS (movie length: 00:00:13:01), recorded in 00:00:28 (46% of real-time speed).
+jobs02     153 frames at 30 FPS (movie length: 00:00:05:03), recorded in 00:00:23 (21% of real-time speed).
+queen02    1213 frames at 30 FPS (movie length: 00:00:40:13), recorded in 00:00:42 (95% of real-time speed).
+crown03    1213 frames at 30 FPS (movie length: 00:00:40:13), recorded in 00:00:40 (100% of real-time speed).
+clock03    1265 frames at 40 FPS (movie length: 00:00:31:25), recorded in 00:00:43 (72% of real-time speed).
+sal02      594 frames at 40 FPS (movie length: 00:00:14:34), recorded in 00:00:32 (43% of real-time speed).
+duck02     477 frames at 40 FPS (movie length: 00:00:11:37), recorded in 00:00:30 (36% of real-time speed).
+watt02     2801 frames at 40 FPS (movie length: 00:01:10:01), recorded in 00:01:13 (95% of real-time speed).
+pod02      1386 frames at 40 FPS (movie length: 00:00:34:26), recorded in 00:00:45 (75% of real-time speed).
+
+PASS two minutes, all frames, stereo, -0.8 peak, -14.7 LUFS
+PASS 31 spoken lines in sync, 40 caption cues. Minimum match 0.77
+Bytes 422794154 74476203 AAC unchanged, fast start
+PASS AVFoundation Gas City - The Final Cut.mp4 120.0 (1920.0, 1080.0) 30.0 3600 5760000
+PASS AVFoundation Gas City - The Final Cut - iPhone.mp4 120.0 (1920.0, 1080.0) 30.0 3600 5760000
+Gas City - The Final Cut.mp4 wall seconds 120.38857208332047 frames observed 3600 largest sampling gap 0
+Gas City - The Final Cut - iPhone.mp4 wall seconds 120.38857208332047 frames observed 3600 largest sampling gap 0
+PASS normal speed playback
+3576a9ba0924c097a503476240c22e5d6924dc5e7806fbdcd56017baa0437258  Gas City - The Final Cut - iPhone.mp4
+125d2f7f5f83ab523b30f56206a4efc74e290823a0056ae727cfe73877c5bf25  Gas City - The Final Cut.mp4
+ff7b14561a658288eddde525a2fda04d7f6c5774ffb3fba2a9c0ea66171e6b25  Gas City - The Final Cut.srt

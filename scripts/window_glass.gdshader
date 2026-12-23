@@ -1,8 +1,10 @@
 shader_type spatial;
+#include "res://scripts/power_grid.gdshaderinc"
 #include "res://scripts/palette.gdshaderinc"
 #include "res://scripts/island_rays.gdshaderinc"
 #include "res://scripts/surface_grain.gdshaderinc"
 
+#include "res://scripts/glass_finish.gdshaderinc"
 uniform bool night = false;
 uniform bool offices = false;
 uniform vec4 coating : source_color = vec4(1.0);
@@ -37,6 +39,8 @@ void fragment() {
 	vec2 bow = centered * (1.0 - centered.yx * centered.yx);
 	vec2 tilt = vec2(suite, fract(suite * 17.9)) - 0.5;
 	vec2 deflection = (tilt * 0.004 + bow * (0.0026 + 0.0068 * suite)) * quality;
+	vec3 film=glass_condition(UV*pane_size_m+pane_position.xz,min(UV,1.-UV)*pane_size_m,rain?1.:.0,distance(CAMERA_POSITION_WORLD,world));
+	deflection+=vec2(film.x,-film.x*.43);
 	vec3 pane_normal = normalize(NORMAL + TANGENT * deflection.x + BINORMAL * deflection.y);
 	vec3 ray = mat3(INV_VIEW_MATRIX) * reflect(-normalize(VIEW), pane_normal);
 	vec3 axis = abs(mat3(INV_VIEW_MATRIX) * NORMAL);
@@ -61,16 +65,37 @@ void fragment() {
 	}
 	float lights = occupied*(night?1.0:0.46);
 	float powered = night ? 0.081+lamp_power*1.29 : 0.91;
-	vec2 room_start = (UV-0.5)*vec2(0.76,-0.63)+0.5;
+	// The stage artwork is 4:3, and these panes range from small shaft
+	// lights to 2.01 m office windows. A change of window width should
+	// expose more of the office, keeping the furniture at the same scale.
+	float size_m=max(1.74,.867*pane_size_m.x);
+	vec2 plane_m=vec2(1.333333,1.)*size_m;
+	vec2 room_start=(vec2(UV.x,1.-UV.y)-.5)*pane_size_m/plane_m+.5;
 	float blind=step(.71,suite)*step(.5,1.-UV.y);
 	float room_lod=1.-smoothstep(.054,.178,footprint_m);
 	vec3 room=lamp*(.46+.26*pane-.25*blind);
 	float shade=0.;
 	if(room_lod>.0){
-		vec3 furnishings=suite_interior(room_start,slope*vec2(.95,-1.38),suite,level,lamp,offices,lights,aa);
+		// The binormal points up on this BoxMesh. Looking upwards from the
+		// street must intersect the ceiling above the sill.
+		vec2 projected=slope*(offices?2.072:1.643)/plane_m;
+		vec3 furnishings=suite_interior(room_start,projected,suite,level,lamp,offices,lights,aa);
 		if (!entrance) {
-			vec2 behind_glass=vec2(UV.x,1.-UV.y)+slope*vec2(.055,-.071);
+			vec2 behind_glass=vec2(UV.x,1.-UV.y)+slope*.078/max(pane_size_m,vec2(.1));
 			furnishings=window_shades(furnishings,behind_glass,suite,level,aa,offices,lamp,lights,shade);
+			// Mask the room by the opening behind the glass. The near jamb
+			// grows as the viewer walks past and the opposite one disappears.
+			float throat=offices?.088:mix(.121,.184,level);
+			vec2 inside=(vec2(UV.x,1.-UV.y)-.5)*pane_size_m+slope*throat;
+			vec2 clear=.5*pane_size_m-abs(inside);
+			float gap=min(clear.x,clear.y);
+			float edge_aa=clamp(footprint_m*.91,.002,.09);
+			float lining=1.-smoothstep(-edge_aa,edge_aa,gap);
+			vec3 reveal=mix(vec3(.154,.151,.143),vec3(.347,.318,.277),
+				step(.0,-inside.y)*step(clear.y,clear.x));
+			reveal*=.73+.42*level;
+			furnishings=mix(furnishings*(.69+.31*smoothstep(.0,.138,gap)),reveal,lining);
+			shade=max(shade,lining);
 		}
 		room=mix(room,furnishings,room_lod);
 		shade*=room_lod;
@@ -129,16 +154,24 @@ void fragment() {
 		glass=mix(glass,reflected,.13*(1.-occupied));
 	}
 	glass *= mix(vec3(0.93,1.04,0.99),vec3(1.09,0.97,0.93),suite);
+	glass = pane_finish(glass,film,reflected);
 	glass += weather*0.071;
 	glass = mix(glass,art_color(vec3(0.54,0.58,0.55)),frost*0.31);
 	glass = mix(glass,art_color(tint),edge*0.08);
 	glass *= (0.87+suite*0.21)*(1.0-bevel*(0.76-0.25*seal_lod));
 	glass *= 0.53+0.47*smoothstep(0.01,0.19,UV.y);
+	float jamb_occlusion=1.-smoothstep(.0,.082,rim_m);
+	glass *= 1.-.29*jamb_occlusion*room_lod;
 	glass = mix(glass, art_color(vec3(0.065, 0.079, 0.083)), gasket);
 	glass = mix(glass, art_color(vec3(0.48, 0.53, 0.54)) * (night ? 0.36 : 0.87), spacer);
 	NORMAL = pane_normal;
 	ALBEDO = glass*0.31;
-	EMISSION = glass*(night ? 0.97:0.84);
+	EMISSION = glass*(night ? 1.18:0.84);
 	METALLIC = 0.18 * (1.0 - gasket) + 0.56 * spacer;
-	ROUGHNESS = mix(0.19 + frost * 0.31 - weather * 0.072, 0.74, gasket) + 0.14 * spacer;
+	ROUGHNESS = mix(0.163 + film.y*.21 + frost * 0.31 - weather * 0.072, 0.74, gasket) + 0.14 * spacer;
+	if(gas_city_power.x>.5){
+		float current=city_supply(world);
+		ALBEDO*=mix(.38,1.,current);
+		EMISSION*=mix(.034,1.26,current);
+	}
 }

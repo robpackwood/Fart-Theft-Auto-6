@@ -113,7 +113,7 @@ func try_enter(g:Node3D,velocity:Vector3)->bool:
 	if river:
 		# Do not carry a sideways launch through the next bridge abutment.
 		launch.z=clampf(launch.z,-maxf(0.,River.crossing(p)-2.),maxf(0.,River.crossing(p)-2.))
-		island.river.quays.set_shader_parameter("breach",Vector3(p.x,p.y,3.6))
+		island.river.walk.finish.set_shader_parameter("breach",Vector3(p.x,p.y,3.6))
 	contact=origin+launch+Vector3.UP*waterline
 	force=clampf(.22+speed/53.+airborne*.29,.28,1.32)
 	travel=minf(21.,maxf(5.6,speed*.37))
@@ -188,7 +188,7 @@ func recover(g:Node3D)->void:
 	spray.hide()
 	card.hide()
 	g.game_interface.gameplay.show()
-	g.city.island.river.quays.set_shader_parameter("breach",Vector3.ZERO)
+	g.city.island.river.walk.finish.set_shader_parameter("breach",Vector3.ZERO)
 	var car:Node3D=g.current_car
 	if shadow:shadow.show()
 	car.rotation=Vector3(0,yaw,0)

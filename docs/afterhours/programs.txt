@@ -1,0 +1,66 @@
+# Each cut has its own number, program, catalog title, bed and dialogue cues.
+# Asterisk cues advance the clock. Plus cues play under following lines.
+# A tilde adds a pause. A slash after the cue name sets playback speed.
+00|The Butt Dial|It was going well|line|K So how’d the date go?|M I farted in the elevator, Kit.|K Did she notice?|M She got out.|*bell|K Was it that bad?|~.22|M We were between floors.
+01|The Butt Dial|Do not disturb|line|K When did you know he was the one?|S He farted in his sleep. I farted back.|K A duet!|~.07|S No. He rolled over and said, don’t pick up. That’s work.
+02|The Butt Dial|The great Phil|line|P I can throw my farts.|K All right, Phil. Right here on my desk.|*desk|~.23|K Where are you calling from?|+ferry|P The ferry.
+03|The Butt Dial|Round trip|line|J I let one go in a revolving door.|K At least you got outside.|J Yeah. Then I remembered my purse.|*swing|~.14|J I met it coming back.
+04|The Butt Dial|Pretty boy|line|K What did the parrot learn to say?|A Nothing. He just does this.|*squawk|*chair/1.32|K How do you get him to stop?|A I give him a cracker.|~.14|A Now when I do it, he gets a cracker.
+05|The Butt Dial|The grand prize|line|+win|K You’ve won a year’s supply of baked beans!|M Could I have the cash?|K We’ve already put them on the truck.|~.15|M Lady, I won last year. I need a new roof.
+06|Rear End Radio|Can you make that noise again?|garage|G Can you make that noise again, sir?|*sousaphone|~.04|G And how long has the car been doing that?|P What car? I’m at the bus stop.
+07|Rear End Radio|Rush hour|garage|G The tunnel’s closed both ways.|Q Was there an accident?|+brakes|G A coach full of chili judges hit a speed bump.|~.17|Q So, yes. About forty of them.
+08|Rear End Radio|Road test|garage|G Check your mirrors. Now demonstrate a three-point turn.|*pip|*pip/.82|~.12|*last_bean/1.21|~.21|G Lovely. Now try it with the car.
+09|Rear End Radio|A wheel alignment|garage|M My wife says the passenger seat squeaks.|G Is she in the car now?|M No.|*vinyl/1.14|~.14|G Well, that’s her cleared.
+10|Rear End Radio|Quiet as a mouse|garage|G Why do you want to return your electric car?|I It’s too quiet.|G That’s the idea.|~.14|I Well, I used to be able to blame the engine.
+11|Rear End Radio|Roadside assistance|garage|F A little man with a balloon in his lap just lit up on my dashboard.|G That’s a safety feature.|~.18|F Oh, thank God. I thought it knew.
+12|Gas City Sports|Photo finish|field|B We’re live at the silent fart championships.|~.38|*pop|~.09|B And that’s it for Canada.|+groan|Q Look at the replay. The judge’s hair moves first.
+13|Gas City Sports|The rookie|field|B Coach, why’s Dennis still on the bench?|R Listen.|*chair/.868|B So the bench squeaks.|~.22|R Bill, that’s concrete.
+14|Gas City Sports|Lane four|pool|+water|B Look at lane four go!|Q What a start!|+bubbles|B Wait. Here come the bubbles.|*peep|~.08|Q Disqualified. Outboard motor.
+15|Gas City Sports|The long jump|field|+cheer|B Nine meters! A new world record!|Q Just waiting for a measurement on the shorts.|~.18|B Where did they land?|~.14|Q They haven’t.
+16|Gas City Sports|A difficult lie|green|C Absolute silence on the green.|~.32|*elevator/.91|*putt|+golf|~.12|Q Straight in the cup!|~.24|C He hasn’t taken a club out of the bag.
+17|Gas City Sports|Extra innings|field|B A long drive to left field!|+cheer|~.21|B The wind’s picked up!|~.36|B It’s gone!|Q We need to move that chili stand.
+18|Ask Doctor Wind|Lower back exercises|clinic|P Every time I bend over, I fart.|D Then stand up straight.|P I can’t.|~.16|D Why not?|~.21|P I dropped my wallet.
+19|Ask Doctor Wind|House call|clinic|D When you feel one coming, try a little cough.|*coughing|*drumroll/.879|~.13|D You’re going to need a longer cough.
+20|Ask Doctor Wind|A quiet consultation|clinic|S My farts are silent. I’ve done three since you picked up.|~.09|D I counted four.|~.31|S Sorry?|D Let’s talk about your hearing.
+21|Ask Doctor Wind|A recurring dream|clinic|F I’m at a fancy dinner. I let one rip. Everybody stands up.|D And then you wake up?|+golf|F No, they start clapping.|~.18|F Doctor, I’m out of material.
+22|Ask Doctor Wind|Many happy returns|clinic|D Last thing you remember?|P They lit the candles. Somebody said, blow ’em out.|D Did you?|~.12|P I got the candles. And the porch light across the street.
+23|Ask Doctor Wind|Take a deep breath|clinic|D I want you to take a deep breath and hold it.|~.34|*question|~.26|D That was for me. You can breathe now.
+24|Buy Local|Silent But Deli|deli|+bell|L At Silent But Deli, we cut the cheese right in front of you.|*slicer|~.08|L Gary! Use the machine.
+25|Buy Local|A message from our sponsor|room|V This hour is brought to you by the Gas City Hotel.|+linen|V One honeymoon suite. One king-sized bed.|~.21|V Two completely separate blankets.
+26|Buy Local|A word from Sal|deli|L Silent But Deli. Our new sandwich is called the Witness Protection.|*wrap|L Different name. Fresh papers. Nobody saw you eat it.
+27|Buy Local|Walk a mile|room|+win|V At Frequent Flyers, we give you extra legroom, free peanuts and a little fan.|*fan|V It’s pointed at the next row.
+28|Buy Local|The Supper Club|deli|A At Wind and Dine, our famous bean soup comes with a roll.|*drumroll/1.36|~.13|A The roll comes with an apology.
+29|Buy Local|Terms and conditions|room|V Try our new noise-canceling trousers.|*hiccups|~.25|V Batteries sold separately.|+rip|V Returns by mail only.
+30|The Night Shift|A little to the left|line|K Gas City, you’re live. What’s that noise?|J Our neighbor hung wind chimes on our side of the fence.|*chimes|K That’s pretty.|~.13|J We’re indoors.
+31|The Night Shift|The decoy|line|K You blamed the dog?|P I had to. Her parents were right there.|K Did it work?|*door|~.09|P Her dad went outside to let him in.
+32|The Night Shift|On the record|line|S Kit, my husband can fart the whole alphabet in one go.|K All the way to Z?|~.15|S Well. He gets a little wet around P.
+33|The Night Shift|Lost and found|room|K To whoever left a whoopee cushion in studio two, you can come and get it.|~.08|*chair|~.17|K Oh. Len’s still here.
+34|The Night Shift|Parental advisory|line|K Caller, you’re whispering.|M The baby’s finally asleep.|~.27|*pip/1.39|~.18|K Was that you?|~.11|M No. But I’ve got to change it.
+35|The Night Shift|Cheap seats|hall|+tune|C The man in row F has been asked to stop joining in with the orchestra.|*low_c/.936|~.23|C He’s half a cheek flat.
+
+# Live calls. The two physical inputs and a missed call have separate endings.
+36|The Butt Dial|Caller nine|line|+win|K You’re caller number nine! For a whole year’s supply of baked beans, let’s hear your horn!|~.08|K Either end of the car.
+37|Rear End Radio|Free inspection|garage|G A free inspection, live on the air.|~.13|G Driver, let’s hear that funny noise you get when you sit down.
+38|Gas City Sports|Sound check|field|+cheer|B We’re trying out new sounds for the goal buzzer.|*peep/.78|B You there, listening in the car!|~.25|B Let’s hear what you’ve got!
+39|The Night Shift|Wedding request|hall|+tune/.79|K We’ve got a couple on the line, getting married right now.|~.17|K Drivers of Gas City, does anyone object to this marriage?
+40|The Butt Dial|Front bumper|line|K Congratulations. We’ll leave them on your porch.|+rip|K All twelve pallets.
+41|The Butt Dial|Rear bumper|line|K That’s the one!|+win|K Tell you what, let’s just send the money. You’ve had enough beans.
+42|The Butt Dial|Nobody home|line|~.18|K Nobody?|~.22|K Ed, you’ve won again.|M Oh, God, no.
+43|Rear End Radio|Roadworthy|garage|G Excellent horn.|~.21|G It was a bit sharp. Have you tried sitting on a cushion?
+44|Rear End Radio|Call a tow truck|garage|G Ah. Blown gasket.|~.31|G Just to be clear, the car’s fine.
+45|Rear End Radio|Road test|garage|G Does it every time, until you bring it in. Typical.
+46|Gas City Sports|Away team|field|+cheer|B We’ll use that when the visitors score!
+47|Gas City Sports|Home crowd|field|+cheer|B Oh, they love it!|Q Sign those pants to a five-year deal.
+48|Gas City Sports|Open tryouts|field|B And the crowd goes wild.|*cricket|Q Same as last season.
+49|The Night Shift|Parked outside|hall|K That’ll be her dad. His car’s blocked in by the limo.
+50|The Night Shift|Speak now|hall|~.14|K Hang on, the bride wants to say something.|~.08|*chair/1.141|~.17|K Oh, they’re perfect for each other.
+51|The Night Shift|Hold your peace|hall|K Aw. You held it in.|*bell|K I give the marriage a week.
+# Follow-ups selected only by events in the current save.
+52|Gas City News|Rita’s police sketch|line|V A break-in on Breezy Pines. Rita, can you describe the suspect?|I In words, no.|*question|~.17|M It was lower, dear.|*question/.673|I That’s the one!
+53|Gas City News|Meter reading|room|V Power has returned to Gas City.|+breaker|V If your lights flicker, please be patient.|~.13|V Our new energy provider is laughing.
+54|Gas City News|Extra help|room|+breaker|V The utility is asking people to hold off on using their dryers.|~.21|V The entire night shift has gone to the bathroom.
+55|The Night Shift|Time flies|line|K We’ve got Ed from Breezy Pines. How’s the investigation going?|M Still no sign of that cuckoo clock.|~.18|K You miss it?|M Every hour, on the hour.
+56|Gas City News|The deep end|pool|B The new harbor record won’t stand.|+bubbles|B The swimmer tested positive for three kinds of beans.|Q Four, if you count the coffee.
+57|Gas City News|A customer complaint|deli|+bell|L Silent But Deli. Who’s this?|K It’s Kit. A listener’s complaining about the chili.|~.13|L I can’t hear you over the customers.|+crowd|K Sal, that is the complaint.
+58|Gas City News|Storm warning|room|+thunder|V That low rumble across town wasn’t thunder. The weather service has issued a warning.|~.17|V Specifically to Glenn.
+59|Gas City News|Last orders|room|K The last train’s leaving in two minutes. Last night’s curry left at nine.|*door|K It’s still on the platform.

@@ -2,6 +2,7 @@ extends RefCounted
 
 # Build loops in the pedestrian rig's bind space, in metres (+X ahead,
 # +Z to the right). The skeleton faces +Z after the final quarter turn.
+const Capture:=preload("res://scripts/captured_pose.gd")
 const Stride := preload("res://scripts/stride.gd")
 const WALK := 1.28
 const RUN := 2.70
@@ -125,11 +126,16 @@ func _leg(pose:Dictionary, prefix:String, hip:Vector3, toe:Vector4, pitch:float,
 	pose[shoe]=foot
 
 func sample(phase:float) -> Dictionary:
+	var take:=Capture.gait(phase,jog,.13+.16*posmod(stance,4))
 	var roll:=sin(phase-.04)
 	var lead:=cos(phase-.15)
 	var rebound:=-cos(2.*phase-(1.781*jog-.481*dash))
 	var position:=Vector3(.0,_hip_height(phase,rebound),-(.028-.012*jog)*roll)
 	var pelvis:=Basis(Vector3.UP,-(.098+.045*jog+.031*dash)*lead)*Basis(FORWARD,-.044*roll)*Basis(Vector3.BACK,-.072*jog-.046*dash)
+	var hip_turn:=take[Capture.HIPS]
+	position.z=lerpf(position.z,take[Capture.TRAVEL].x,.52)
+	position.y+=take[Capture.TRAVEL].y*(.45-.22*jog)
+	pelvis=pelvis.slerp(Basis(Vector3.UP,hip_turn.y)*Basis(FORWARD,-hip_turn.z)*Basis(Vector3.BACK,hip_turn.x-.09*jog),.61)
 	var pose:={}
 	var shoes:Array[Vector4]=[]
 	var angles:Array[float]=[]
@@ -140,6 +146,7 @@ func sample(phase:float) -> Dictionary:
 		var u:=fposmod(phase+i*PI,TAU)/PI
 		var lift:=maxf(.0,(u-contact)/(2.-contact))
 		var state:=_support(u) if u<=contact else _swing(lift)
+		state.y+=smoothstep(.0,.25,minf(lift,1.-lift))*.19*take[Capture.ANKLE+i*Capture.SIDE].y
 		var width:=.087-.022*jog+.007*body+.015*sin(lift*PI)
 		var foot:=Vector4(state.x,state.y,side*width,-side*(.082-.039*jog))
 		shoes.append(foot)
@@ -158,35 +165,50 @@ func sample(phase:float) -> Dictionary:
 	for i in 2:
 		_leg(pose,SIDE_NAMES[i],position+socket[i],shoes[i],angles[i],SIDES[i])
 	var lean:=.124+.135*jog+.142*dash+.029*body+.027*rebound
-	var twist:=(.114+.08*jog+.032*dash)*cos(phase-.251)
+	# Delay chest rotation through the spine. Separate the loading of the
+	# supporting leg from the forward swing of the opposite hand.
+	var lag:=.08+.058*jog+.026*body
+	var travel:=.114+.08*jog+.032*dash
+	var twist:=travel*cos(phase-.251-lag)
 	var tilt:=roll*(.045-.019*jog)+.024*body
-	pose["Spine"]=turn*Basis(Vector3.UP,twist*.19)*Basis(Vector3.BACK,-lean*.75)
-	pose["Spine1"]=turn*Basis(Vector3.UP,twist*.646)*Basis(Vector3.BACK,-lean*.928)
+	var thorax:=take[Capture.CHEST]
+	twist=lerpf(twist,thorax.y*1.28,.68)
+	tilt=lerpf(tilt,-thorax.z,.69)
+	lean-=thorax.x*.77
+	pose["Spine"]=turn*Basis(Vector3.UP,travel*.19*cos(phase-.12))*Basis(Vector3.BACK,-lean*.75)
+	pose["Spine1"]=turn*Basis(Vector3.UP,travel*.646*cos(phase-.23))*Basis(Vector3.BACK,-lean*.928)
 	var yaw:=Basis(Vector3.UP,twist)*turn
 	pose["Spine2"]=yaw*Basis(FORWARD,tilt)*Basis(Vector3.BACK,-lean)
 	# Keep the eyes up as the sternum leans into the run.
 	var look:=(.052-.026*jog)*sin(phase-.663)+body*.051
+	look+=take[Capture.HEAD].y*.81
 	pose["Neck"]=Basis(Vector3.UP,look*.62)*Basis(Vector3.RIGHT,.281+lean*.54)*turn
-	pose["Head"]=Basis(Vector3.UP,look)*Basis(Vector3.RIGHT,.207+.026*body+.021*rebound+.044*jog)*Basis(Vector3.BACK,tilt*.52)*turn
+	pose["Head"]=Basis(Vector3.UP,look)*Basis(Vector3.RIGHT,.207-take[Capture.HEAD].x*.75+.026*body+.021*rebound+.044*jog)*Basis(Vector3.BACK,tilt*.52)*turn
 	for i in 2:
-		_arm(pose,SIDE_NAMES[i],SIDES[i],phase,yaw)
+		_arm(pose,SIDE_NAMES[i],SIDES[i],phase,yaw,take[Capture.ARM+Capture.SIDE*i],take[Capture.SHOULDER+Capture.SIDE*i])
 	return pose
 
-func _arm(pose:Dictionary, prefix:String, side:float, phase:float, yaw:Basis) -> void:
+func _arm(pose:Dictionary, prefix:String, side:float, phase:float, yaw:Basis,arm:Vector3,shoulder:Vector3) -> void:
 	# A shoulder drives opposite the advancing thigh. The elbow folds
 	# toward the chest, then opens as it passes the rear pocket.
 	var swing:=side*cos(phase-.184-.082*body)
 	var follow:=side*cos(phase-.431-.077*body)
 	var elbow:=-.203-.205*jog+.031*dash+(.302+.228*jog+.275*dash+.039*body)*swing
-	var flex:=elbow+.367+.132*follow+.058*body+jog*(.964+.128*follow)+.213*dash
-	var lift:=.121-.044*swing+.021*body-.044*dash
+	elbow=lerpf(elbow,-.188-.219*jog+arm.x*(1.81+.68*jog),.65-.26*dash)
+	# Carry the whole forearm a little higher on the forward sprint
+	# stroke. Preserve the captured elbow bend and rearward reach.
+	elbow+=.036*dash*smoothstep(.0,1.,swing)
+	var flex:=elbow+arm.y*.67+.367+.132*follow+.058*body+jog*(.964+.128*follow)+.213*dash
+	var roll:=side*sin(phase-.32)
+	var lift:=-shoulder.y*3.2+.121-.044*swing+.021*body-.044*dash+.021*roll
 	# Open the rear elbow slightly as the wrist passes the belt.
 	var sweep:=smoothstep(.08,.831,-swing)*(.376*jog+.624*dash)
-	var spread:=1.22-.027*body-.053*jog+.024*dash-.091*sweep
+	var spread:=1.22-side*.38*arm.z-.027*body-.053*jog+.024*dash-.091*sweep
 	var inward:=smoothstep(-.13,.951,follow)*jog
-	var stroke:=.058*swing+.078*jog*follow
+	var stroke:=.047*swing+.052*jog*follow-3.1*shoulder.z
 	pose[prefix+"Shoulder"]=yaw*Basis(Vector3.UP,side*stroke)*Basis(FORWARD,side*lift)
 	pose[prefix+"Arm"]=yaw*Basis(Vector3.BACK,elbow)*Basis(FORWARD,side*spread)
 	pose[prefix+"ForeArm"]=yaw*Basis(Vector3.BACK,flex)*Basis(FORWARD,side*(1.462+.038*jog+.209*inward-.083*sweep))*Basis(Vector3.BACK,.192)
-	var hand:=yaw*Basis(Vector3.BACK,flex-.081+.065*follow)*Basis(FORWARD,side*(1.502+.032*jog+.206*inward-.067*sweep))*Basis(Vector3.BACK,.362-.18*jog)
+	var wrist:=side*cos(phase-.659-.09*body)
+	var hand:=yaw*Basis(Vector3.BACK,flex-.081+.095*wrist)*Basis(FORWARD,side*(1.502+.032*jog+.206*inward-.067*sweep))*Basis(Vector3.BACK,.362-.18*jog)
 	pose[prefix+"Hand"]=hand

@@ -57,7 +57,7 @@ func setup(g:Node3D)->void:
 		var pin_at:=course[(j+1)*96]-Vector2(16,16)
 		pins.append(Press.text(plan,str(j+1),Rect2(pin_at,Vector2(32,32)),19,Press.INK,true,HORIZONTAL_ALIGNMENT_CENTER))
 	Press.text(plan,"GAS CITY",Rect2(66,111,260,54),39,Press.MINT,true,HORIZONTAL_ALIGNMENT_CENTER)
-	Press.text(plan,"4.75  KM",Rect2(66,163,260,28),17,Press.PAPER,false,HORIZONTAL_ALIGNMENT_CENTER)
+	Press.text(plan,"5,195  YD",Rect2(66,163,260,28),17,Press.PAPER,false,HORIZONTAL_ALIGNMENT_CENTER)
 	Press.text(plan,"GOLD     3:10",Rect2(66,207,260,27),17,Press.MANGO,false,HORIZONTAL_ALIGNMENT_CENTER)
 	line=Press.text(self,"",Rect2(168,502,939,40),19,Press.MINT,false)
 	foot=Press.text(self,"",Rect2(167,640,947,54),17,Press.PAPER,false,HORIZONTAL_ALIGNMENT_CENTER)

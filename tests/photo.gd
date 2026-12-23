@@ -46,11 +46,14 @@ func run() -> void:
 	var spot: Vector3 = car.position
 	var hero: Node3D = g.player.get_meta("cartoon_hero")
 	var face: Node3D = hero.face
+	var fan_start: float = g.city.boulevard.motor_angle
+	check(fan_start > 0., "Wall fans turn during gameplay")
 	var start := g.game_time
 	var from: Vector3 = g.player.position
 	press(KEY_P)
 	press(KEY_L)
 	g._process(.03)
+	check(g.city.boulevard.motor_angle == fan_start, "Photo mode stops the wall fans")
 	var view := g.camera.global_transform
 	var lens := g.camera.fov
 	check(mode.active and mode.lens==2 and not mode.interface.visible,"Normal photo lens works on foot")
@@ -104,10 +107,49 @@ func run() -> void:
 		button(JOY_BUTTON_DPAD_LEFT)
 		button(JOY_BUTTON_B)
 		check(not mode.active and not mode.portrait and mode.interface.visible and face.expression.x==0. and g.view_lens.get_shader_parameter("aperture")==0.,"Direct exit clears portrait focus")
+		press(KEY_P)
+		press(KEY_L)
+		g._process(.016)
+		var prior:=g.camera.global_transform
+		var original:int=hero.lead_id
+		press(KEY_B)
+		g._process(.016)
+		check(mode.pair!=null and not g.player.visible and mode.portrait==null,"B stages the pair independently of the campaign avatar")
+		if mode.pair:
+			var duo:=mode.pair
+			check(duo.actors.size()==2 and duo.shades.visible and duo.steam[0].visible and duo.steam[5].visible,"Both rigs and title effects are present")
+			for actor in duo.actors:
+				check(g.camera.is_position_in_frustum(actor.face.to_global(Vector3(0,.12,.099))),"Both faces fit the photo")
+			press(KEY_E)
+			check(duo.look==1 and duo.shades.visible and duo.steam[0].visible and not duo.steam[5].visible,"First accusation changes the plume and keeps her aviators")
+			button(JOY_BUTTON_DPAD_RIGHT)
+			check(duo.look==2 and duo.shades.visible and not duo.steam[0].visible and duo.steam[5].visible,"Reverse the accusation")
+			var before_gas:=g.fart_cooldown
+			press(KEY_F)
+			check(not duo.steam[5].visible,"F hides the puff")
+			button(JOY_BUTTON_BACK)
+			check(duo.steam[5].visible and g.fart_cooldown==before_gas,"Controller effect leaves the city untouched")
+			mode.taking=true
+			press(KEY_B)
+			button(JOY_BUTTON_Y)
+			press(KEY_E)
+			check(mode.pair==duo and mode.pair.look==2,"A capture holds both models")
+			mode.taking=false
+			button(JOY_BUTTON_LEFT_STICK)
+			check(mode.pair==null and g.player.visible and g.camera.global_transform.is_equal_approx(prior),"L3 restores the city framing")
+			button(JOY_BUTTON_LEFT_STICK)
+			button(JOY_BUTTON_Y)
+			check(not mode.pair and mode.portrait!=null and g.player.visible,"Switch straight from duo to single")
+			press(KEY_B)
+			check(mode.pair and not mode.portrait,"Switch straight back from single to duo")
+		press(KEY_P)
+		check(g.player.visible and not mode.active and not mode.pair and hero.lead_id==original and g.player.position==from and g.game_time==start,"Direct exit restores play and leaves the original player in place")
 		press(KEY_E)
 		button(JOY_BUTTON_DPAD_DOWN)
 		button(JOY_BUTTON_Y)
 		check(mode.active and not mode.portrait and g.current_car==car and mode.toast.text.contains("Step out"),"Triangle stays in the car during a street photo")
+		press(KEY_B)
+		check(not mode.pair,"No photographic stand-ins while seated")
 		var initial_weather: int = g.city.weather.phase
 		button(JOY_BUTTON_DPAD_UP)
 		check(mode.active and g.city.weather.phase != initial_weather, "D-pad Up changes the photo forecast without leaving the camera")

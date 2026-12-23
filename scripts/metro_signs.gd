@@ -144,7 +144,7 @@ func refresh(dt:float)->void:
 		if open:action.text=use+"  Step out at "+line.current()+("   •   Change lines here" if line.last==Line.HUB[line.id] else "")
 		elif ride.exit_next:action.text=use+"  Cancel stop request   •   Getting off at "+ride.next_stop()
 		else:action.text=use+"  Get off at "+ride.next_stop()
-		control.text=("[LS]  Walk    •    [RS]  Look    •    [R3]  View    •    [B]  Street" if pad else "WASD  Walk    •    Right drag  Look    •    [C]  View    •    [G]  Street")
+		control.text=("[LS]  Walk    •    [RS]  Look    •    [R3]  View    •    [B]  Street" if pad else "WASD  Walk    •    Mouse  Look    •    [C]  View    •    [G]  Street")
 		if not ride.job.active:control.text+="    •    "+("[RB]" if pad else "[F]")+"  Fart"
 	if ride.job.active:ride.job.show_status()
 	if ride.crossing:action.text="Watch the gap"

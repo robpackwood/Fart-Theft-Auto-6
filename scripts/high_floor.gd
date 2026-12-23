@@ -60,7 +60,7 @@ func _build()->void:
 		bulb.layers=HALL
 		bulb.light_cull_mask=HALL|Mirror.ACTOR
 		bulb.light_energy=1.224
-		bulb.light_specular=.371
+		bulb.light_specular=.236
 		lights.append(bulb)
 		add_child(bulb)
 	glow.layers=HALL
@@ -80,6 +80,7 @@ func _build()->void:
 	outdoors.add_child(lens)
 	lens.make_current()
 	glazing.shader=preload("res://scripts/high_window.gdshader")
+	preload("res://scripts/surface_library.gd").glass(glazing)
 	glazing.set_shader_parameter("streets",outdoors.get_texture())
 	material.set_shader_parameter("skyline_view",outdoors.get_texture())
 	glass.mesh=pane
@@ -263,7 +264,7 @@ func tick(s:RefCounted,dt:float)->void:
 	tip_time=maxf(.0,tip_time-dt)
 	var act:="Y" if g.using_pad else "E"
 	var lift:="D-pad Up" if g.using_pad else "V"
-	var turn:="Right stick" if g.using_pad else "RMB"
+	var turn:="Right stick" if g.using_pad else "Mouse"
 	var use:=("Back" if read_view else "Look outside") if at_window or read_view else String(space.title)
 	note.text=space.line if tip_time>.0 else "Walk to the glass for a closer view. Take the elevator to G to return to the street."
 	s.footer.text="%s   %s      /      %s   Look      /      %s   Elevator"%[act,use,turn,lift]

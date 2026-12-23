@@ -427,8 +427,6 @@ func handle(event:InputEvent)->bool:
 	elif k==KEY_C or b==JOY_BUTTON_RIGHT_STICK:
 		s.turn=.0
 		s.peek=.0
-	elif event is InputEventMouseMotion and event.button_mask&MOUSE_BUTTON_MASK_RIGHT:
-		s._look(event.relative*.006)
 	elif k==KEY_F or b==JOY_BUTTON_RIGHT_SHOULDER:
 		s.g.sound.let_rip(s.g,false)
 	return true

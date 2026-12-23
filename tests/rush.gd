@@ -1,6 +1,7 @@
 extends SceneTree
 
 const Avenues:=preload("res://scripts/avenues.gd")
+const Units:=preload("res://scripts/units.gd")
 var failures:=0
 func _initialize()->void:
 	call_deferred("test")
@@ -121,7 +122,7 @@ func test()->void:
 		model.handling=game.Fleet.SPECS[id]
 		model.throttle=1.
 		for j in 900:model.advance(1./90.)
-		check(is_equal_approx(model.speed,model.handling.top),"%s on level tarmac reaches %.1f km/h"%[model.handling.name,model.speed*3.6])
+		check(is_equal_approx(model.speed,model.handling.top),"%s on level tarmac reaches %.1f mph"%[model.handling.name,Units.mph(model.speed)])
 	check(game.cars[3].get_meta("handling").name=="BREEZE GT" and game.cars[3].get_meta("length_ratio")<.9,"The silver Breeze GT shares the short two-door body")
 	var coupes:Dictionary={}
 	for car:Node3D in game.cars:
@@ -133,7 +134,7 @@ func test()->void:
 		var length:float=shell.mesh.get_aabb().size.x*shell.scale.x
 		var far:MeshInstance3D=car.get_node("StreetBody")
 		var distant:float=far.mesh.get_aabb().size.x*far.scale.x
-		check(length<4.05 and length>3.7 and absf(length-distant)<.12,"Coupe %d has matching short close and far bodies"%id)
+		check(length<4.05 and length>3.7 and absf(length-distant)<.12,"Coupe %d has matching short close and far bodies (%.4f / %.4f)"%[id,length,distant])
 		var hubs:=true
 		for pivot:Node3D in car.get_meta("axles"):
 			if absf(absf(pivot.position.z)-1.318*ratio)>.001:hubs=false

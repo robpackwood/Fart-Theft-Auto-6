@@ -1,4 +1,6 @@
 shader_type spatial;
+#include "res://scripts/power_grid.gdshaderinc"
+#include "res://scripts/coated_metal.gdshaderinc"
 #include "res://scripts/palette.gdshaderinc"
 #include "res://scripts/surface_grain.gdshaderinc"
 
@@ -244,10 +246,12 @@ void fragment(){
 		polished=.51;
 	}
 	vec3 c=art_color(seed);
+	if(polished>.01&&kind!=24.)c=metal_finish(c,plane,.87,polished,detail,gloss);
 	float haze=mix(.76,1.,smoothstep(.02,.47,abs(local.z)));
 	float bounce=.052+.07*max(.0,-side.y);
 	ALBEDO=c*max(.41,1.+(relief*.41+spot*.57))*haze;
 	ROUGHNESS=clamp(gloss+relief*.14,.08,.99);
 	EMISSION=glow+night*ALBEDO*bounce;
+	if(gas_city_power.x>.5)EMISSION*=mix(.018,1.24,max(lamp_supply(pos_m.xz),city_supply(pos_m)));
 	METALLIC=polished;
 }

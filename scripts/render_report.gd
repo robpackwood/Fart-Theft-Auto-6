@@ -83,7 +83,7 @@ func _quality() -> String:
 
 func refresh_quality() -> void:
 	if hints:
-		hints.text = "B   BENCHMARK      I   STATS      RAYS " + ("ON" if game.city.island.traced else "OFF")
+		hints.text = "SHIFT+B   BENCHMARK      I   STATS      RAYS " + ("ON" if game.city.island.traced else "OFF")
 		if _method() == "Forward+":
 			hints.text += "      Q   " + ("BALANCED" if game.city.forward_lighting.balanced else "HIGH")
 
@@ -115,9 +115,12 @@ func _input(event: InputEvent) -> void:
 		toggle_meter()
 		get_viewport().set_input_as_handled()
 	elif not game.running and game.game_interface.title_screen.visible:
-		if key.keycode == KEY_B:
+		if key.keycode == KEY_B and game.game_interface.title_screen.page.visible:
 			get_viewport().set_input_as_handled()
-			_begin()
+			if key.shift_pressed:
+				_begin()
+			else:
+				game.game_interface.title_screen.toggle_beach()
 		elif key.keycode == KEY_Q:
 			refresh_quality.call_deferred()
 
@@ -271,6 +274,9 @@ func _report() -> String:
 	lines.append("API        " + RenderingServer.get_video_adapter_api_version())
 	var vsync := ["Off","On","Adaptive","Mailbox"][DisplayServer.window_get_vsync_mode()] as String
 	lines.append("Window     %s    3D scale %.2f    VSync %s    FPS limit %s" % [get_window().size,get_viewport().scaling_3d_scale,vsync,"Off" if Engine.max_fps == 0 else str(Engine.max_fps)])
+	var extent:=preload("res://scripts/frame_pacing.gd").output_pixels(get_window())
+	var pixels:=Vector2(extent)*get_viewport().scaling_3d_scale
+	lines.append("3D target  %d × %d    Output  %d × %d" % [roundi(pixels.x),roundi(pixels.y),extent.x,extent.y])
 	lines.append("")
 	for i in PASSES.size():
 		var row := results[i]
@@ -299,7 +305,13 @@ func _finish() -> void:
 	elif DisplayServer.get_name() != "headless":
 		print("Saved ",ProjectSettings.globalize_path(path))
 	if automatic:
-		get_tree().quit(0 if written and (not captures or captured == PASSES.size()) else 1)
+		# Let the audio thread release the current radio stream before
+		# shutting down a command-line benchmark.
+		var code := 0 if written and (not captures or captured == PASSES.size()) else 1
+		var tree := get_tree()
+		game.sound.suspend()
+		game.queue_free()
+		tree.create_timer(.5).timeout.connect(tree.quit.bind(code))
 		return
 	_results()
 

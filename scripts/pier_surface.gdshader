@@ -1,5 +1,7 @@
 shader_type spatial;
 #include "res://scripts/palette.gdshaderinc"
+uniform sampler2D tideline : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D enamel : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D deck : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D grain : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D factory : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -40,6 +42,15 @@ void fragment(){
 	ROUGHNESS=kind<.5?.32:.57-.385*metal;
 	METALLIC=metal*.72;
 	EMISSION=paint*(.071+lamp*1.25)+art_color(vec3(.74,.84,1.))*(strip*.18+rim*.11)*(.45+metal);
+	vec2 projection=abs(face.y)>.72?local.xz:vec2(abs(face.z)>.65?local.x:local.z,-local.y);
+	if(kind<2.5){
+		vec3 coat=texture(enamel,projection*.713).rgb;
+		vec3 brine=texture(tideline,projection*.581).rgb;
+		float rust=coat.r*smoothstep(.18,.73,brine.g);
+		vec3 base=mix(paint,art_color(vec3(.25,.112,.046)),rust*.73);
+		ALBEDO=base*(.791+.362*coat.b+.146*coat.g)+brine.r*.048;
+		ROUGHNESS=clamp(ROUGHNESS+.31*rust+.14*brine.r+.17*coat.g,.22,.88);
+	}
 	if(kind>10.5){
 		// Mesh-space projection keeps the bricks attached as the mill falls apart.
 		vec2 wall=vec2(abs(face.z)>.63?local.x:local.z,-local.y);
@@ -88,8 +99,16 @@ void fragment(){
 			float flash=pow(.5+.5*sin(TIME*3.1+step(0.,local.x)*1.4),7.);
 			EMISSION=paint*(.48+2.17*flash);
 		}else{
-			ALBEDO=paint*texture(casting,wall*.092).rgb*(.81+.61*smoothstep(1.,5.,local.y));
-			ROUGHNESS=.42;
+			vec3 crust=texture(tideline,wall*.338).rgb;
+			float band=1.-smoothstep(1.61,5.3,local.y+.84*crust.y);
+			float kelp=band*(.118+.67*crust.y);
+			float lichen=crust.b*band;
+			float spray=crust.r*(.4+.61*band);
+			vec3 salt=art_color(vec3(.916,.862,.687));
+			vec3 concrete=paint*texture(casting,wall*.092).rgb*(.96+.55*smoothstep(1.,5.,local.y));
+			ALBEDO=mix(concrete,art_color(vec3(.089,.174,.109)),kelp);
+			ALBEDO=mix(ALBEDO,salt,min(.69,lichen*.498+spray*.34));
+			ROUGHNESS=.611-.33*band+.19*lichen+.13*spray;
 		}
 	}
 }

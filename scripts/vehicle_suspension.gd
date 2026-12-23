@@ -47,6 +47,7 @@ func settle(car: Node3D) -> void:
 			part.transform = pieces[id]
 	if is_instance_valid(shadow):
 		shadow.position.y = shadow_y
+		shadow.set_instance_shader_parameter(&"steering_pair",Vector2.ZERO)
 	for value in ["body_pitch","body_roll","yaw_rate","side_speed","tire_slip"]:
 		car.set_meta(value,0.0)
 
@@ -59,6 +60,7 @@ func pose(car: Node3D, city: Node3D, driver: RefCounted, dt: float, cake: Node3D
 	var nose := 0.0
 	var right := 0.0
 	var pivot_angle := tan(float(driver.steer_angle))
+	var steering_pair:=Vector2.ZERO
 	for i in wheels.size():
 		var hub := wheels[i]
 		var rest := hubs[i]
@@ -67,6 +69,7 @@ func pose(car: Node3D, city: Node3D, driver: RefCounted, dt: float, cake: Node3D
 		# outside pair travels farther around a corner and rotates faster.
 		var angle := atan(pivot_angle*driver.wheelbase/(driver.wheelbase+rest.x*pivot_angle)) if front else 0.0
 		hub.rotation.y = angle
+		if front:steering_pair[0 if rest.x<0. else 1]=angle
 		var length: float = (driver.travel+rest.x*driver.turn_distance) / cos(angle)
 		if not front:
 			length *= 1.0 - float(driver.lockup)*0.96
@@ -83,6 +86,7 @@ func pose(car: Node3D, city: Node3D, driver: RefCounted, dt: float, cake: Node3D
 		nose += ground*(0.5 if front else -0.5)/float(driver.wheelbase)
 		right += ground*0.25/rest.x
 	shadow.position.y = shadow_y + maxf(0.0,city.wet_footstep_height(car.position)-0.023)
+	shadow.set_instance_shader_parameter(&"steering_pair",steering_pair)
 	var count := maxi(1,ceili(dt*90.0))
 	var h := dt/count
 	for i in count:

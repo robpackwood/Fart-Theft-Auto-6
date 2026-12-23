@@ -1,11 +1,14 @@
 extends RefCounted
 
+const Surfaces:=preload("res://scripts/surface_library.gd")
 const Property:=preload("res://scripts/house_exterior.gd")
 const ADDRESS:=Vector2i(-2,16)
 const NAMES:=["Breezy Pines","Palm Court","Windbreak Park","Turtle Cove"]
 const WARDS:=[Rect2i(-3,8,5,4),Rect2i(4,9,6,3),Rect2i(-5,-12,6,3),Rect2i(-16,-2,3,5)]
 const BASES:=[&"Cottages",&"Courtyards",&"Villas",&"Townhouses"]
 const DETAILS:=[&"Porches",&"Pergolas",&"Louvers",&"Verandas"]
+const PORCHES:=preload("res://assets/detail/porches.res")
+const FITTINGS:=[&"Gables",&"BarrelTiles",&"SunBreaks",&"Balconies"]
 const WALLS:=[
 	[Color("779ead"),Color("c69d71"),Color("f1dcbc"),Color("7d9b80"),Color("a56c5d")],
 	[Color("efe0be"),Color("dfb084"),Color("f5e1ce"),Color("b4b6a1"),Color("d98a68")],
@@ -19,7 +22,18 @@ var facings:Dictionary[Vector2i,Vector3]={}
 var styles:Dictionary[Vector2i,int]={}
 var models:Dictionary[StringName,ArrayMesh]={}
 var paint:=ShaderMaterial.new()
+var joinery:=ShaderMaterial.new()
 var home:Dictionary={}
+
+static func number(tile:Vector2i)->int:
+	return 100+(tile.x+40)*80+tile.y+40
+
+static func plate(tile:Vector2i)->Color:
+	# The player's mailbox carries the HOME sign. Other posts share the
+	# district's door numbering. Four small values survive half precision.
+	if tile==ADDRESS:return Color(0.,0.,0.,0.)
+	var n:=number(tile)
+	return Color((n/1000)%10/9.,(n/100)%10/9.,(n/10)%10/9.,(n%10)/9.)
 
 static func zone(p:Vector2)->int:
 	var block:=Vector2i((p/46.).round())
@@ -29,18 +43,23 @@ static func zone(p:Vector2)->int:
 
 func prepare()->void:
 	paint.shader=preload("res://scripts/residential.gdshader")
+	joinery.shader=preload("res://scripts/porches.gdshader")
+	joinery.set_shader_parameter("numerals",PORCHES.get_meta("Numbers"))
+	Surfaces.metal(joinery)
+	Surfaces.timber(joinery)
+	paint.set_shader_parameter("drapery",preload("res://assets/detail/drapery.res"))
+	Surfaces.stone(paint)
+	Surfaces.glass(paint)
+	Surfaces.rooms(paint)
+	Surfaces.roofs(paint)
+	paint.set_shader_parameter("pantiles",Surfaces.TILING.get_meta("Pantile"))
+	Surfaces.gardens(paint)
+	paint.set_shader_parameter("walnut",preload("res://assets/materials/walnut.res"))
 	paint.set_shader_parameter("stucco",preload("res://assets/materials/white_stucco_02_diff.jpg"))
 	paint.set_shader_parameter("masonry",preload("res://assets/materials/factory_brick_diff.jpg"))
 	paint.set_shader_parameter("turf",preload("res://assets/materials/leafy_grass_diff.jpg"))
 	paint.set_shader_parameter("plaster",preload("res://assets/materials/white_stucco_02_nor_gl.jpg"))
 	paint.set_shader_parameter("bark",preload("res://assets/materials/bark_brown_02_diff.jpg"))
-	var trunk:=Property.new()
-	trunk.lathe(Vector3.ZERO,[0.,.216,.178,.185,1.419,.121,2.126,.102,3.182,.05],Color("835636"),Property.TIMBER,10)
-	for i in 4:
-		var p:=Vector3(.0,1.443+i*.242,0.)
-		var t:=Vector3(cos(i*2.4),.0,sin(i*2.4))
-		trunk._bar(p,p+Vector3.UP*.927+t*.814,.075,Color("714226"),Property.TIMBER)
-	models[&"Trunks"]=trunk.bake()
 	for j in 4:
 		var part:=Property.new()
 		part.shell(j,false)
@@ -48,6 +67,7 @@ func prepare()->void:
 		part=Property.new()
 		part.details(j)
 		models[DETAILS[j]]=part.bake()
+		models[FITTINGS[j]]=PORCHES.get_meta(FITTINGS[j])
 
 func develop(land:RefCounted,tile:Vector2i,center:Vector2,base:Vector3)->bool:
 	var area:=zone(center)
@@ -77,6 +97,9 @@ func develop(land:RefCounted,tile:Vector2i,center:Vector2,base:Vector3)->bool:
 	if hero:_build_home(land._city,base)
 	else:land._instance(BASES[style],base,Vector3.ONE,tone,yaw)
 	land._instance(DETAILS[style],base,Vector3.ONE,tone,yaw)
+	land._instance(FITTINGS[style],base,Vector3.ONE,plate(tile),yaw)
+	var compressor:=base+Basis(Vector3.UP,yaw)*Vector3(.763,2.311,-4.196)
+	land._instance(&"HouseCoolers",compressor,Vector3.ONE,Color.WHITE,yaw+PI)
 	_garden(land,base,tile,style,lot,yaw)
 	return true
 
@@ -98,7 +121,7 @@ func _garden(land:RefCounted,base:Vector3,tile:Vector2i,style:int,lot:int,yaw:fl
 	if land.Relief.ground(origin)>.01:return
 	var scale:=1.12+.188*sin(lot*.5)
 	land._instance(&"Trunks",origin,Vector3.ONE*scale,Color.WHITE,float(lot))
-	land._instance(&"GardenTree",origin+Vector3.UP*3.172*scale,Vector3(3.562,3.02,3.562)*scale,Color.WHITE,lot*2.484)
+	land._instance(&"GardenTree",origin,Vector3.ONE*scale,Color.WHITE,float(lot))
 	city.obstacle(city,origin,Vector2(.305,.305))
 	city.register_camera_prop(city,origin+Vector3.UP*1.31,Vector3(.34,2.71,.34))
 
@@ -111,9 +134,11 @@ func _build_home(city:Node3D,base:Vector3)->void:
 	part.shell(0,true)
 	var house:=part.mount(location,paint)
 	house.name="Home"
-	part=Property.new()
-	part.entry(Vector3(.75,0.,0.),true)
-	var door:=part.mount(location,paint,Vector3(-.75,0.,4.018))
+	var door:=MeshInstance3D.new()
+	door.position=Vector3(-.75,.118,4.018)
+	door.scale=Vector3(.93,1.14,1.)
+	city.shopfronts.entrances.mount(door,.0,true,true)
+	location.add_child(door)
 	door.name="FrontDoor"
 	part._sign(location,"6",Vector3(1.265,1.847,4.105),.32,.27,Color("fff4bf"))
 	part._sign(location,"HOME",Vector3(-2.154,1.163,6.242),.134,.53,Color("fffad0"))

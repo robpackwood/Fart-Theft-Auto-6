@@ -6,9 +6,13 @@ const ROOT:="res://assets/"
 const GAME:="res://main.tscn"
 const BULLETINS:=[
 	["HIGH WIND ADVISORY","If you left a fart on the Brown Line, please collect it.\nWe’ve had the doors open for twenty minutes."],
-	["BREAKING WIND","The chili cook-off is tied. First one to break wind wins.\nWe’re going live to our rear correspondent."],
-	["TRAFFIC REPORT","Delays outside Silent But Deli. Somebody cut the cheese\nand the entire intersection is backing up."],
-	["LOCAL FORECAST","A warm front is moving in from the rear.\nExpect scattered toots with a chance of thunder."]
+	["BREAKING WIND","No fingerprints at the Breezy Pines burglary.\nThe bloodhound took one sniff and got back in the car."],
+	["LOST AND FOUND","A whoopee cushion was left at the courthouse.\nThe judge is still trying to get everyone to rise."],
+	["POWER UPDATE","If the lights flicker, please don’t call the plant.\nThe man on the turbine needs a little privacy."],
+	["DUCK GARDEN","Please stop farting by the duck pond.\nWe’re running out of little birth certificates."],
+	["TRAFFIC REPORT","One fart on the number 9 bus. Seventeen people\nrang the bell. The driver got off first."],
+	["PARKS DESK","No, the new park benches aren’t musical.\nWe just asked the man to leave."],
+	["SILENT BUT DELI","Our pastrami is cured. You’re not.\nTry the six-inch before you commit to the footlong."]
 ]
 const LOOSE:=["asphalt_07_Diffuse.jpg","asphalt_07_nor_gl.jpg","brick_wall_001_Diffuse.jpg","brick_wall_001_nor_gl.jpg","concrete_tile_facade_Diffuse.jpg","concrete_tile_facade_nor_gl.jpg"]
 const OPTIONAL:=["asphalt_03_arm.jpg","sand_01_arm.jpg","sand_01_height.jpg"]
@@ -77,7 +81,12 @@ func _air(dt:float)->void:
 
 func _process(dt:float)->void:
 	_air(dt)
-	if finishing:return
+	if finishing:
+		# All textures are resident and the progress caption has had a
+		# frame to draw. Hand off once, even if the window is occluded.
+		set_process(false)
+		_enter_city()
+		return
 	for i in range(inflight.size()-1,-1,-1):
 		var path:=inflight[i]
 		if ResourceLoader.load_threaded_get_status(path)==ResourceLoader.THREAD_LOAD_IN_PROGRESS:continue
@@ -96,8 +105,8 @@ func _process(dt:float)->void:
 	finishing=true
 	meter.caption.text="BUILDING GAS CITY"
 	meter.percent(.6)
-	await RenderingServer.frame_post_draw
-	if not is_inside_tree():return
+
+func _enter_city()->void:
 	var world:=load(GAME) as PackedScene
 	ready_maps.clear()
 	get_tree().set_meta("opening_shot",scene.texture)

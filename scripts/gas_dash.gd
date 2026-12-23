@@ -1,5 +1,7 @@
 extends Node3D
 
+const Units := preload("res://scripts/units.gd")
+
 # A radio sports day on the closed boulevard. The road is a timed course, so
 # neither NPC pathfinding nor traffic is allowed to determine a player's result.
 const Press := preload("res://scripts/press.gd")
@@ -16,7 +18,7 @@ const MINT := Press.MINT
 const ROSE := Press.PINK
 const PAPER := Press.PAPER
 const INTRO := [
-	["Flo, any tips for the 100-metre Gas Dash?", "Never trust a warm-up fart. I had to change my name in ’68."],
+	["Flo, any tips for the 109-yard Gas Dash?", "Never trust a warm-up fart. I had to change my name in ’68."],
 	["Is that a tailwind, Flo?", "It is now. That flag was pointing the other way a second ago."],
 	["The judges have asked for a clean race.", "Then they shouldn’t have put a chili cook-off at the start line."]
 ]
@@ -282,7 +284,7 @@ func _board() -> void:
 	ui.gameplay.move_child(board,ui.pause_screen.get_index())
 	Press.strip(board,Rect2(22,20,246,77),Color("100e24e9"),15)
 	Press.strip(board,Rect2(28,20,86,43),SUN,9)
-	Press.text(board,"100 M",Rect2(40,20,65,42),23,INK)
+	Press.text(board,"109 YD",Rect2(38,20,70,42),22,INK)
 	Press.text(board,"GAS DASH",Rect2(118,19,144,46),29,SUN)
 	for i in 7:
 		ticks.append(Press.strip(board,Rect2(41+29*i,71,26,12),INK,4))
@@ -430,7 +432,9 @@ func _camera(delta: float) -> void:
 
 func _refresh() -> void:
 	progress.scale.x = maxf(0.001,distance/METRES)
-	target.text = "%d / 100 m" % int(distance)
+	var finish_yd := roundi(Units.yards(METRES))
+	var covered := finish_yd if distance >= METRES else mini(finish_yd-1, floori(Units.yards(distance)))
+	target.text = "%d / %d yd" % [covered, finish_yd]
 	pace.text = "%05.2f s" % (elapsed+2.0*(index-hits))
 	split.text = "BEST   %.2f s" % record if record > 0 else "MISS   +2 SECONDS"
 	var pad: bool = game.using_pad
@@ -482,7 +486,7 @@ func _finish() -> void:
 	pic.position = Vector2(57,79)
 	pic.size = Vector2(176,176)
 	pic.rotation = -0.045
-	pic.texture = Press.portrait(CAST,2 if hits >= 5 else 3,game.campaign.logbook.avatar)
+	pic.texture = Press.portrait(CAST,2 if hits >= 5 else 3,game.campaign.logbook.player_id)
 	card.add_child(pic)
 	var joke := "All seven! I’d like to thank my coach, my mother and the entire bean family." if hits == 7 else "My shorts held up beautifully. The elastic just asked for a transfer." if hits >= 4 else "I’d like to appeal. At least three of those farts crossed the finish line before I did."
 	var quote := Press.text(card,joke,Rect2(63,263,555,66),19,INK,false,HORIZONTAL_ALIGNMENT_CENTER)

@@ -1,3 +1,5 @@
+#include "res://scripts/coated_metal.gdshaderinc"
+#include "res://scripts/power_grid.gdshaderinc"
 uniform bool wet = false;
 #ifdef FIXED_PIGMENTS
 varying flat vec3 pigment;
@@ -61,7 +63,7 @@ void fragment() {
 	if (shop_sign_lit && plate_front > 0.5 && world_normal.z > 0.5) {
 		vec2 flare = vec2((plate_at.x - 0.5) * 1.13, (plate_at.y - 1.13) * 0.64);
 		float spill = 1.0 - smoothstep(0.03, 0.58, length(flare));
-		EMISSION = (ALBEDO * vec3(0.76, 0.50, 0.30) + vec3(0.025, 0.013, 0.005)) * spill * (0.38 + 0.62 * spill);
+		EMISSION = (ALBEDO * vec3(0.76, 0.50, 0.30) + vec3(0.025, 0.013, 0.005)) * spill * (0.38 + 0.62 * spill)*city_supply(world_at);
 	}
 	if (street_name_plate && plate_front > 0.5) {
 		vec2 margin = min(plate_at, 1.0 - plate_at);
@@ -86,6 +88,11 @@ void fragment() {
 	}
 	METALLIC = mix(base_metallic, 0.58, exposed);
 	ROUGHNESS = 0.58 - max(0.0, base_metallic - 0.23) * 0.28 + dirt * 0.35 + blister * 0.12 - water * 0.18 - runoff * 0.10;
+	if(!license_plate&&!plate_light&&!street_name_plate&&!bumper_rubber){
+		float adjustment=.0;
+		ALBEDO=metal_finish(ALBEDO,face,paint_wear,clamp(base_metallic*2.,.0,1.),detail,adjustment);
+		ROUGHNESS=clamp(ROUGHNESS+adjustment,.144,.967);
+	}
 #ifdef FIXED_PIGMENTS
 	// Narrow, worn folds in the stamped sheet metal. Filter the lip
 	// at distance to avoid glitter on slender poles and screw heads.

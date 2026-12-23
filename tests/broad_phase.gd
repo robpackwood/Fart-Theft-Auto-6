@@ -157,6 +157,7 @@ func run() -> void:
 	root.add_child(g)
 	g.set_process(false)
 	parity(g)
+	await g.stop_title_audio()
 	g.queue_free()
 	await process_frame
 	await create_timer(.25).timeout

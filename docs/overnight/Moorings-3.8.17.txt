@@ -1,0 +1,37 @@
+Riverfront on Apple M5 Max, 2560 × 1440 Metal. Times are elapsed milliseconds with forced draws and no swap. Lower is better. The GPU timer on this machine returned zero. See Metal-3.8.17.txt for the separate packaged driving test.
+
+Paired run, 3.8.16 river on the left and final 3.8.17 river on the right
+The same city, skyline, positions, graphics options, bridge models and traffic were held in memory. Only the river assembly changed. Each median uses 124 samples with 12 settling frames skipped on each switch. The four blocks per model followed an ABBA BAAB sequence. Wide river views add 31 to 39 draws with the final 92 m grouping. Rain in the boat and driver views cost about 0.9 ms more. The result varies by location and system load.
+
+DATA Clear boat medians 4.257 / 4.621 ms, draws [452, 456] geometry [508498, 524134] shadows [334538, 319106]
+DATA Clear river medians 5.324 / 5.283 ms, draws [539, 571] geometry [785640, 763680] shadows [369584, 373016]
+DATA Clear rail medians 7.557 / 7.594 ms, draws [692, 725] geometry [787526, 782834] shadows [422212, 420364]
+DATA Clear driver medians 9.899 / 9.825 ms, draws [762, 801] geometry [935104, 908440] shadows [458350, 456262]
+DATA Clear Gust medians 12.762 / 12.645 ms, draws [1265, 1281] geometry [1421365, 1404529] shadows [1462921, 1462921]
+DATA Storm boat medians 5.146 / 6.085 ms, draws [465, 467] geometry [508868, 524504] shadows [0, 0]
+DATA Storm river medians 6.265 / 5.994 ms, draws [591, 623] geometry [834580, 812620] shadows [0, 0]
+DATA Storm rail medians 7.928 / 7.479 ms, draws [768, 799] geometry [799948, 795256] shadows [0, 0]
+DATA Storm driver medians 8.675 / 9.550 ms, draws [802, 840] geometry [940706, 914042] shadows [0, 0]
+DATA Storm Gust medians 12.518 / 12.333 ms, draws [1296, 1306] geometry [1413643, 1403719] shadows [0, 0]
+
+Earlier separate runs for comparison, 96 samples after 40 warm-up frames. These had different background loads.
+
+3.8.16
+DATA Clear boat median 4.23 ms, GPU 0.00 ms, 452 draws, 508498 visible, 334538 shadow
+DATA Clear river median 4.84 ms, GPU 0.00 ms, 538 draws, 785268 visible, 369584 shadow
+DATA Clear rail median 5.96 ms, GPU 0.00 ms, 713 draws, 791114 visible, 422212 shadow
+DATA Clear driver median 7.51 ms, GPU 0.00 ms, 785 draws, 947444 visible, 458350 shadow
+DATA Storm boat median 3.57 ms, GPU 0.00 ms, 466 draws, 508876 visible, 0 shadow
+DATA Storm river median 5.37 ms, GPU 0.00 ms, 593 draws, 834588 visible, 0 shadow
+DATA Storm rail median 6.09 ms, GPU 0.00 ms, 735 draws, 791784 visible, 0 shadow
+DATA Storm driver median 7.86 ms, GPU 0.00 ms, 806 draws, 947828 visible, 0 shadow
+
+3.8.17 first trial with 46 m groups, before the final skyline material fix
+DATA Clear boat median 4.62 ms, GPU 0.00 ms, 455 draws, 521674 visible, 314726 shadow
+DATA Clear river median 5.08 ms, GPU 0.00 ms, 599 draws, 764540 visible, 366944 shadow
+DATA Clear rail median 6.53 ms, GPU 0.00 ms, 776 draws, 787654 visible, 417364 shadow
+DATA Clear driver median 9.59 ms, GPU 0.00 ms, 845 draws, 921788 visible, 451006 shadow
+DATA Storm boat median 5.47 ms, GPU 0.00 ms, 469 draws, 522052 visible, 0 shadow
+DATA Storm river median 7.40 ms, GPU 0.00 ms, 654 draws, 813860 visible, 0 shadow
+DATA Storm rail median 7.80 ms, GPU 0.00 ms, 798 draws, 788324 visible, 0 shadow
+DATA Storm driver median 10.35 ms, GPU 0.00 ms, 867 draws, 922172 visible, 0 shadow

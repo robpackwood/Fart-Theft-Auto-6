@@ -13,7 +13,10 @@ var street_mask:=0
 
 # The street, door preview and interior share a world. Give the main
 # camera only the room and the player's outfit while the door is shut.
+const CLOSED:=Transform3D(Basis.IDENTITY,Vector3(-.81,.15,4.006))
+
 func enter_room(s:RefCounted)->void:
+	leaf.transform=CLOSED
 	var g:Node3D=s.g
 	street_mask=g.camera.cull_mask
 	for item:GeometryInstance3D in g.player.find_children("*","GeometryInstance3D",true,false):
@@ -119,13 +122,12 @@ func stock(s:RefCounted,f:Dictionary)->void:
 	if not prepared:
 		_build()
 		leaf=MeshInstance3D.new()
-		leaf.mesh=s.g.city.shopfronts.hinge
-		leaf.material_override=s.g.city.shopfronts.enamel
-		leaf.position=Vector3(.81,.15,4.006)
-		leaf.rotation.y=PI
+		s.g.city.shopfronts.entrances.mount(leaf)
+		leaf.transform=CLOSED
 		leaf.layers=HALL
 		leaf.hide()
 		add_child(leaf)
+	s.g.city.shopfronts.entrances.tenant(leaf,f)
 	preview_only(s)
 	var code:int=f.serial
 	if sets.has(code):recent.erase(code)
@@ -173,7 +175,7 @@ func stock(s:RefCounted,f:Dictionary)->void:
 	sign.text=store_name.text
 	T.fit(sign,37,427.)
 	specialty=f.line if f.id>=Indies.FIRST or f.zone=="office" else ""
-	quip.text=f.line
+	quip.text="The roaches just put a down payment on the place. Please get them out!" if is_home and f.title==s.Book.INFO.pest.place else f.line
 	show()
 
 func close()->void:
@@ -238,6 +240,9 @@ func _camera(s:RefCounted)->void:
 func ready_at(s:RefCounted)->bool:
 	return s.on_floor.distance_to(visitor.position)<2.159 if is_home else absf(s.on_floor.x-space.desk.x)<1.879 and absf(s.on_floor.z-space.desk.z)<1.662
 
+func _pest_house(s:RefCounted)->bool:
+	return s.active.title==s.Book.INFO.pest.place
+
 func tick(s:RefCounted,dt:float)->void:
 	var g:Node3D=s.g
 	if s.home.music_open:
@@ -281,10 +286,14 @@ func tick(s:RefCounted,dt:float)->void:
 	var act:="Y" if g.using_pad else "E"
 	var walk:="Left stick" if g.using_pad else "WASD"
 	var how:=act+"   "+("Say hello" if is_home else "At the counter") if ready_at(s) else walk+"   Explore"
-	s.footer.text=how+"     /     "+("RB   Fart      R   Look      B   Leave" if g.using_pad else "F   Fart      RMB   Look      Esc   Leave")
+	if is_home and _pest_house(s):how=act+"   Pest in Peace" if ready_at(s) else walk+"   Visit the host for pest control"
+	s.footer.text=how+"     /     "+("RB   Fart      R   Look      B   Leave" if g.using_pad else "F   Fart      Mouse   Look      Esc   Leave")
 
 func interact(s:RefCounted)->void:
 	if not ready_at(s):return
+	if is_home and _pest_house(s):
+		s.menu()
+		return
 	if is_home:
 		s.g.sound.cue(true)
 		quip.text="My house, my rules. If you’re going to toot, at least do it in tune." if mood<=0. else "You can let yourself out. Leave the windows open."
@@ -295,6 +304,9 @@ func interact(s:RefCounted)->void:
 func offers(s:RefCounted)->void:
 	var f:Dictionary=s.active
 	s.category.text=f.trade.to_upper()
+	if is_home and _pest_house(s):
+		s._jobs(["pest"])
+		return
 	s.catalog=[["talk",0,0,"Meet the team" if f.zone=="office" else "Chat with the clerk"]]
 	var dish:String=PLATES.get(f.id,"")
 	if f.id>=Indies.FIRST:
@@ -306,7 +318,7 @@ func offers(s:RefCounted)->void:
 		s.catalog.append(["meal",3,7,"Bean paste packet"])
 	elif style=="fashion":
 		# Specialist shops carry a subset. The downtown fitting room carries the range.
-		for piece:Array in s.wardrobe.STOCK:
+		for piece:Array in s.wardrobe.stock_for_lead():
 			if piece[0]=={4:"shirt",5:"hat",17:"shades",19:"shirt"}[f.id]:s.catalog.append(piece)
 	elif style=="vinyl":s.catalog.append(["listen",0,0,"Browse the collection"])
 	elif f.id==13:

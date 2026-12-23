@@ -1,5 +1,7 @@
 extends Control
 
+const Units := preload("res://scripts/units.gd")
+
 const T:=preload("res://scripts/air_type.gd")
 const Line:=preload("res://scripts/race_line.gd")
 const Book:=preload("res://scripts/episodes.gd")
@@ -155,7 +157,7 @@ func _preview()->void:
 	_fit(47,165,439,Book.title(event.id).to_upper(),88,WHITE,T.HEAD)
 	_fit(55,200,430,spec.grid+"    >    "+spec.end,23,mood,T.NARROW)
 	_course(Rect2(55,224,387,169),false)
-	_text(56,426,200,"%.2f KM"%[line.length*.001],25,WHITE,T.NARROW)
+	_text(56,426,200,Units.distance(line.length).to_upper(),25,WHITE,T.NARROW)
 	_text(191,426,135,"%d GATES"%line.gate.size(),25,WHITE,T.NARROW)
 	_text(302,426,140,("PB   "+_time(event.best)) if event.best else ("$%d"%Book.INFO[event.id].pay),25,GOLD,T.NARROW,END)
 	var blurb:String=spec.intro
@@ -180,7 +182,7 @@ func _overview()->void:
 	_text(938,200,275,"TO   "+event.spec.end,26,mood,T.NARROW)
 	_block(938,223,260,2,FAINT)
 	_text(938,268,275,"GATE    %02d / %02d"%[mini(e.gate+1,line.gate.size()),line.gate.size()],27,WHITE,T.NARROW)
-	_text(938,304,275,"%d m   to finish"%ceili(line.length-e.progress),24,FAINT,T.BOLD)
+	_text(938,304,275,"%s   to finish"%Units.remaining(line.length-e.progress),24,FAINT,T.BOLD)
 	_text(938,404,275,"Green   /   straight",23,CYAN)
 	_text(938,445,275,"Gold   /   turn",23,GOLD)
 	_text(938,486,275,"Red   /   rival",23,HOT)
@@ -204,7 +206,7 @@ func _result()->void:
 		_plate(53,y,399,42,mood if hero else Color("25334a"))
 		_text(75,y+30,50,"%02d"%(i+1),26,fg,T.HEAD)
 		_text(125,y+29,154,"YOU" if hero else entry.name,24,fg,T.NARROW)
-		var finish:="– %d m"%ceili(line.length-entry.progress)
+		var finish:="– "+Units.remaining(line.length-entry.progress)
 		if entry.done:finish=_time(roundi(entry.stamp*1000.))
 		_text(266,y+30,168,finish,25,fg,T.NARROW,END)
 	var record:="NEW BEST" if event.personal and event.best else ("FIRST WIN" if event.first_win and won else "YOUR TIME   "+_time(event.score_ms))
@@ -271,7 +273,7 @@ func _direction()->void:
 	if terminal:
 		_plate(537,110,196,44,SHADE)
 		_check(555,122,7,3,5,GOLD)
-		_text(599,140,123,"FINISH   %d m"%ceili(relative.length()),21,WHITE,T.NARROW)
+		_text(599,140,123,"FINISH   "+Units.remaining(relative.length()),21,WHITE,T.NARROW)
 		return
 	var future:=n
 	while future<line.turn.size() and line.turn[future]==0:future+=1
@@ -287,7 +289,7 @@ func _direction()->void:
 	_turn(580,134,bend,INK)
 	var tip:="BRAKE" if warning else ("RIGHT" if bend>0 else "LEFT")
 	_text(611,130,111,tip,23,tint,T.NARROW,CENTER)
-	_text(611,153,111,"%d m"%ceili(remaining),19,WHITE,T.BOLD,CENTER)
+	_text(611,153,111,Units.remaining(remaining),19,WHITE,T.BOLD,CENTER)
 
 func _competitors()->void:
 	var camera:Camera3D=g.camera
@@ -310,7 +312,7 @@ func _running()->void:
 	var e=event.player
 	var ratio:=clampf(e.progress/line.length,.0,1.)
 	var gap:float=event.gap if is_finite(event.gap) else 0.
-	var delta_text:="EVEN" if absf(gap)<1. else "%d m   %s"%[roundi(absf(gap)),"AHEAD" if gap>0. else "BEHIND"]
+	var delta_text:="EVEN" if absf(gap)<1. else "%s   %s"%[Units.distance(absf(gap)),"AHEAD" if gap>0. else "BEHIND"]
 	_plate(22,22,298,88,SHADE,15.)
 	_plate(23,22,92,88,mood,15.)
 	_text(34,88,46,str(event.place),66,INK,T.HEAD,CENTER)

@@ -25,6 +25,11 @@ var complexion := Color.WHITE
 const Attention := preload("res://scripts/citizen_attention.gd")
 var listener: Attention
 var source: ShaderMaterial
+var outfit: MeshInstance3D
+var fabric:=preload("res://scripts/fabric_motion.gd").new()
+const Cotton:=preload("res://scripts/shirt_dynamics.gd")
+var cotton:Cotton
+var near_cloth:=false
 var finish := ShaderMaterial.new()
 var expression := Vector3.ZERO
 var pose_alarm := 0.
@@ -36,6 +41,11 @@ var flowing := false
 var in_cabin := false
 var last_tip := Vector3.INF
 var bend := Vector3.ZERO
+var tips := Vector3.ZERO
+var tip_rate := Vector3.ZERO
+var last_axis := Vector3.ZERO
+var split := Vector3.ZERO
+var split_rate := Vector3.ZERO
 var rate := Vector3.ZERO
 
 func attach(anchor: Node3D, clothing: ShaderMaterial, variant: int, kind: int) -> void:
@@ -49,6 +59,7 @@ func attach(anchor: Node3D, clothing: ShaderMaterial, variant: int, kind: int) -
 	var atlas: String = mesh.get_meta("skin")
 	var hair: String = mesh.get_meta("hair")
 	finish.shader = preload("res://scripts/portrait.gdshader")
+	finish.set_shader_parameter("cast_relief",preload("res://assets/detail/relief.res"))
 	var face_map := "mature" if label == "sailor" else atlas
 	var relief := "mature" if atlas.contains("african") else "sunwarm"
 	finish.set_shader_parameter("skin_map", load(ART+face_map+".res"))
@@ -64,6 +75,7 @@ func attach(anchor: Node3D, clothing: ShaderMaterial, variant: int, kind: int) -
 	if lead:finish.set_shader_parameter("dye",Color("261811"))
 	finish.set_shader_parameter("fibers",preload("res://assets/portraits/fibers.res"))
 	finish.set_shader_parameter("irises", preload("res://assets/portraits/irises.res"))
+	finish.set_shader_parameter("complexion_field",preload("res://assets/portraits/complexion_field.res"))
 	finish.set_shader_parameter("epidermis", preload("res://assets/portraits/epidermis.res"))
 	finish.set_shader_parameter("whiskers",preload("res://assets/portraits/beard.res"))
 	finish.set_shader_parameter("enamel", preload("res://assets/portraits/enamel.res"))
@@ -94,8 +106,20 @@ func attach(anchor: Node3D, clothing: ShaderMaterial, variant: int, kind: int) -
 			finish.set_shader_parameter("cut_lift",minf(.18,finish.get_shader_parameter("cut_lift")))
 	if clothing!=null:clothing.set_shader_parameter("complexion",complexion)
 	material_override = finish
-	lod_bias = 1.45
+	# Preserve the eyelids and lip loops at normal conversation distance.
+	lod_bias = 2.4 if RenderingServer.get_current_rendering_method()=="forward_plus" else 1.45
 	attach_groom(self)
+	if not lead and RenderingServer.get_current_rendering_method()=="forward_plus":
+		# The shadow pass can use the distant facial topology, with the
+		# same head transform and expression shader as the visible face.
+		cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var shade:=MeshInstance3D.new()
+		shade.name="PortraitShadow"
+		shade.mesh=mesh
+		shade.material_override=finish
+		shade.lod_bias=.065
+		shade.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		add_child(shade)
 	if not lead and kind!=7:preload("res://scripts/optician.gd").dress_face(self,label,variant)
 	anchor.add_child(self)
 	set_process(source != null or flowing)
@@ -110,23 +134,37 @@ func cast_lead(woman:bool)->void:
 	mesh=load(ART+label+".res")
 	get_node("Groom").mesh=load(ART+label+"_groom.res")
 	var atlas:String=mesh.get_meta("skin")
-	complexion=Color(SKIN[atlas])
+	# Calibrated to the two player portraits in daylight. Reuse this
+	# swatch in the hand, arm, seated and booking-camera materials.
+	complexion=Color("c88a6a") if woman else Color("c88b6e")
+	finish.set_shader_parameter("performer_skin",complexion)
 	source.set_shader_parameter("complexion",complexion)
 	flowing=woman
-	finish.set_shader_parameter("skin_map",load(ART+atlas+".res"))
+	var complexion_map:=atlas if woman else "middleage_caucasian_male"
+	finish.set_shader_parameter("skin_map",load(ART+complexion_map+".res"))
 	finish.set_shader_parameter("duo",preload("res://assets/portraits/duo.png") if woman else preload("res://assets/portraits/finger_tone.res"))
+	# Share the pigment sampler with the street material. The Finger
+	# keeps his separate freckle atlas in the duo slot.
+	finish.set_shader_parameter("complexion_detail", preload("res://assets/portraits/sunwarm.res") if woman else preload("res://assets/portraits/duo.png"))
+	finish.set_shader_parameter("player_skin",preload("res://assets/portraits/players_front.res"))
+	finish.set_shader_parameter("follicles",preload("res://assets/detail/follicle.res"))
 	finish.set_shader_parameter("lead_id",2 if woman else 1)
 	finish.set_shader_parameter("long_style",woman)
 	finish.set_shader_parameter("crop",not woman)
-	finish.set_shader_parameter("structure",Vector4(-.68,.19,-.71,-.19) if woman else Vector4.ZERO)
-	finish.set_shader_parameter("dye",Color("3c251c") if woman else Color("302017"))
-	finish.set_shader_parameter("silver",.0 if woman else .19)
-	finish.set_shader_parameter("iris_tone",Color("543927") if woman else Color("486e90"))
-	finish.set_shader_parameter("iris_center",.0297 if woman else .0312)
-	finish.set_shader_parameter("stubble",.0 if woman else .247)
-	finish.set_shader_parameter("age",.313 if woman else .539)
-	finish.set_shader_parameter("relief_gain",.23 if woman else .296)
-	finish.set_shader_parameter("smile",.838 if woman else .337)
+	finish.set_shader_parameter("structure",Vector4(-.14,-.22,-.16,-.12) if woman else Vector4(.0,.0,.26,.14))
+	finish.set_shader_parameter("dye",Color("21191a") if woman else Color("432d22"))
+	finish.set_shader_parameter("silver",.0 if woman else .245)
+	finish.set_shader_parameter("iris_tone",Color("543927") if woman else Color("203d5d"))
+	finish.set_shader_parameter("iris_center",.03065 if woman else .0317)
+	finish.set_shader_parameter("stubble",.0 if woman else .226)
+	finish.set_shader_parameter("age",.185 if woman else .60)
+	finish.set_shader_parameter("relief_gain",.245 if woman else .422)
+	finish.set_shader_parameter("smile",.468 if woman else .207)
+	finish.set_shader_parameter("mouth_height",.0468 if woman else .0395)
+	finish.set_shader_parameter("beard_shape",0 if woman else 1)
+	finish.set_shader_parameter("beard_length",.0 if woman else .00148)
+	finish.set_shader_parameter("brow_density",.961 if woman else .96)
+	finish.set_shader_parameter("nuance",Vector4(-.19,.21,.18,.05) if woman else Vector4(.1,.26,.31,-.13))
 	last_tip=Vector3.INF
 
 static func attach_groom(face: MeshInstance3D) -> void:
@@ -149,8 +187,18 @@ func comb_motion(pose:Transform3D,dt:float) -> void:
 		travel=(sample-last_tip)/dt
 	else:
 		bend=Vector3.ZERO
+		tips=Vector3.ZERO
+		tip_rate=Vector3.ZERO
 		rate=Vector3.ZERO
+		split=Vector3.ZERO
+		split_rate=Vector3.ZERO
+		last_axis=pose.basis.x.normalized()
 	last_tip=sample
+	# The two sections acquire opposite velocities when she turns.
+	var axis:=pose.basis.x.normalized()
+	var spin:=pose.basis.orthonormalized().transposed()*(last_axis-axis)/maxf(dt,.0001)
+	var differential:=(spin*.0054).limit_length(.021)
+	last_axis=axis
 	var force := pose.basis.orthonormalized().transposed()*(breeze*1.45-travel)
 	force*=Vector3(.012,.0045,.0075)
 	force.z=minf(.005,force.z)
@@ -160,6 +208,12 @@ func comb_motion(pose:Transform3D,dt:float) -> void:
 	for i in count:
 		rate+=((force-bend)*135.0-rate*13.1)*h
 		bend=(bend+rate*h).limit_length(.030)
+		tip_rate+=((bend-tips)*182.-tip_rate*12.)*h
+		tips=(tips+tip_rate*h).limit_length(.036)
+		split_rate+=((differential-split)*124.-split_rate*13.4)*h
+		split=(split+split_rate*h).limit_length(.024)
+	finish.set_shader_parameter("parting_drag",split)
+	finish.set_shader_parameter("loose_ends",tips)
 	finish.set_shader_parameter("trailing",bend)
 
 func road_gaze(steer: float, dt: float) -> void:
@@ -168,14 +222,50 @@ func road_gaze(steer: float, dt: float) -> void:
 		expression = Vector3.ZERO
 		finish.set_shader_parameter("reaction",expression)
 
+# The bind mesh has +X forward and -Z across the chest. Follow the
+# animated upper body, using the unscaled root for travel and yaw.
+func drape(dt:float,nearby:=false)->void:
+	if not outfit:return
+	var frame:=outfit.global_basis.orthonormalized()
+	var anchor:=Transform3D(Basis(-frame.z,frame.y,frame.x),global_position)
+	var wet:=float(source.get_shader_parameter("wetness"))
+	var reset_motion:=not fabric.previous.is_finite() or fabric.previous.distance_squared_to(anchor.origin)>1.44
+	var drag:=fabric.step(anchor,dt,wet)
+	if nearby:
+		if not cotton: cotton=Cotton.new()
+		if reset_motion: cotton.reset()
+		cotton.solve(dt,drag,Vector2.ZERO,Vector2.ZERO,wet>.5,mesh.get_meta("skin").ends_with("_female"))
+		cotton.publish(outfit)
+		near_cloth=true
+	else:
+		release_cloth()
+	outfit.set_instance_shader_parameter("hem_drag",drag)
+
+func release_cloth()->void:
+	if near_cloth:
+		cotton.reset()
+		cotton.publish(outfit)
+		near_cloth=false
+
 func _process(delta: float) -> void:
 	if not is_visible_in_tree():
 		last_tip=Vector3.INF
+		fabric.reset()
+		release_cloth()
 		return
 	var camera := get_viewport().get_camera_3d()
 	if not camera or camera.global_position.distance_squared_to(global_position) > 28.0*28.0:
 		last_tip=Vector3.INF
+		fabric.reset()
+		release_cloth()
 		return
+	if outfit:
+		if camera.global_position.distance_squared_to(global_position)<14.*14.:
+			drape(delta,camera.global_position.distance_squared_to(global_position)<6.*6.)
+		elif fabric.previous.is_finite():
+			fabric.reset()
+			release_cloth()
+			outfit.set_instance_shader_parameter("hem_drag",Vector4.ZERO)
 	var interest:=.0
 	if listener:interest=listener.watch(self,delta,expression.x)
 	if flowing and not in_cabin:

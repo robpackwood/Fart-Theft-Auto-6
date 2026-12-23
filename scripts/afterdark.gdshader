@@ -7,6 +7,23 @@ uniform int shot = 0;
 uniform float phase = 0.0;
 uniform float seconds = 0.0;
 uniform float opacity = 1.0;
+uniform sampler2D palace : filter_linear_mipmap, repeat_disable;
+
+// The two covers share a street. Project the same lit lettering onto
+// both fascias in artwork space so it follows the pan and the zoom.
+vec3 storefront(vec3 street, vec2 at, vec2 center, vec2 span, float grade, float taper) {
+	vec2 d=at-center;
+	d.y+=d.x*grade;
+	vec2 p=d/vec2(span.x,span.y*(1.+taper*d.x/span.x));
+	float lod=max(0.,log2(fwidth(at.x)*789./span.x));
+	if(abs(p.x)>.60 || abs(p.y)>.92) return street;
+	vec2 edge=smoothstep(vec2(.51,.61),vec2(.60,.92),abs(p));
+	vec2 trim=smoothstep(vec2(.495,.49),vec2(.504,.52),abs(p));
+	float core=textureLod(palace,p+.5,lod+.55).a*(1.-max(trim.x,trim.y));
+	float bloom=textureLod(palace,p+.5,lod+2.4).a*(1.-max(edge.x,edge.y));
+	vec3 lit=vec3(.038,.093,.209)+vec3(.035,.27,.42)*bloom+vec3(.64,.90,1.)*core;
+	return mix(lit,street,max(edge.x,edge.y));
+}
 
 float noise(vec2 p){
 	vec3 n=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));
@@ -53,9 +70,8 @@ float embers(vec2 uv,vec2 density,float speed){
 void fragment(){
 	float arc=phase*phase*(3.0-2.0*phase);
 	float zoom=(shot==1 || shot==3) ? 1.-arc : arc;
-	vec2 uv=shot==7 ? mix(UV,vec2(.63,.224),.014*zoom) : mix(UV,vec2(.68,.43),.046*zoom);
-	// Extend the dark background under the menu, leaving the duo at full scale.
-	if(shot==7)uv.x-=.052*smoothstep(.0,.30,uv.x);
+	// The opening illustration includes its own clear space for the menu.
+	vec2 uv=shot==7 ? mix(UV,vec2(.67,.245),.014*zoom) : mix(UV,vec2(.68,.43),.046*zoom);
 	vec2 pos=uv;
 	if(shot==0 || shot==2 || shot==3 || shot==8){
 		// Ripple only the low band of reflected light below the tires.
@@ -64,6 +80,11 @@ void fragment(){
 		pos.y+=drift*.0019*road;
 	}
 	vec3 c=texture(TEXTURE,pos).rgb;
+	if(shot==7){
+		vec2 at=pos*vec2(3840.,2160.);
+		c=storefront(c,at,vec2(1088.,1176.),vec2(272.,34.),.014,0.);
+		c=storefront(c,at,vec2(3440.,991.),vec2(325.,55.),.197,.22);
+	}
 	float l=dot(c,vec3(.25,.65,.10));
 	if(shot!=7){
 		c=mix(vec3(l),c,1.115);
@@ -130,11 +151,11 @@ void fragment(){
 		float gas=smoothstep(.03,.23,c.g-c.b)*smoothstep(.0,.06,c.g-c.r)
 			*smoothstep(.54,.63,uv.y)*(1.-smoothstep(.78,.81,uv.y));
 		c+=vec3(.105,.265,.015)*gas;
-		c+=vec3(.065,.067,.067)*smoothstep(.56,.82,l)*haze(uv,vec2(.47,.56),vec2(.07,.11));
-		// Catch the rims and fingertips without bathing either face in flashing lights.
+		c+=vec3(.065,.067,.067)*smoothstep(.56,.82,l)*haze(uv,vec2(.544,.51),vec2(.05,.09));
+		// Reflections on the tower beacon and the edge of the aviators.
 		float spark=pow(.5+.5*cos(seconds*3.14),8.);
-		c+=vec3(1.,.71,.21)*(.048+.097*spark)*haze(uv,vec2(.63,.19),vec2(.067,.087));
-		c+=vec3(.57,.82,1.)*.36*spark*haze(uv,vec2(.751,.313),vec2(.017,.004));
+		c+=vec3(1.,.71,.21)*(.048+.097*spark)*haze(uv,vec2(.463,.122),vec2(.02,.039));
+		c+=vec3(.57,.82,1.)*.36*spark*haze(uv,vec2(.759,.242),vec2(.012,.003));
 	}
 	if(shot==8){
 		c+=beam(uv,vec2(.589,.619))+.89*beam(uv,vec2(.741,.612));

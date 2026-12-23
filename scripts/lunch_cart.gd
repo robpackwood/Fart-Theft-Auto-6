@@ -1,5 +1,7 @@
 extends Node3D
 
+const Units := preload("res://scripts/units.gd")
+
 const Pot := preload("res://scripts/casserole.gd")
 const Press := preload("res://scripts/press.gd")
 const Residents := preload("res://scripts/citizen_rig.gd")
@@ -232,7 +234,7 @@ func guide(job:RefCounted) -> void:
 		var unit := Vector2(delta.x,delta.z).normalized()
 		bearing.position = Vector2(615,335)+unit*minf(430./maxf(absf(unit.x),.001),122./maxf(absf(unit.y),.001))
 		bearing.get_child(0).rotation = unit.angle()+PI*.5
-		bearing.get_child(1).text = "%d m"%roundi(meters)
+		bearing.get_child(1).text = Units.distance(meters)
 	clock.text = "%.1f s    $%d"%[job.elapsed,job.PAY[job.order]]
 	task.text = job.instruction()
 	var value:float

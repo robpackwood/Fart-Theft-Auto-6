@@ -172,13 +172,40 @@ func lighting(c:Node3D)->void:
 	env.fog_light_color=fog
 	var density:=.00156 if dusk else .00096
 	if f.active:
-		density=.00202 if dusk else .00139
+		# A clear street has a directional key and cool soft sky light.
+		# Cloud cover progressively closes that exposure difference.
+		var clear := 1.0-shade
+		sun.light_energy *= 1.0+clear*(.21 if dusk else .17)
+		fill.light_energy *= 1.0-clear*(.22 if dark else .32)
+		env.ambient_light_energy *= 1.0-clear*(.26 if dark else .18)
+		if dark:
+			env.fog_light_color = fog.lerp(Color("183776"),.65*(1.-haze))
+			env.ambient_light_color = env.ambient_light_color.lerp(Color("79a3ee"),clear*.58)
+		elif dusk:
+			# Warm backlight remains distinct from the open sky in shadow.
+			fill.light_color=fill.light_color.lerp(Color("9dbbfe"),clear*.46)
+			sun.light_color=sun.light_color.lerp(Color("ff9355"),clear*.32)
+			env.ambient_light_energy*=1.+.066*clear
+		if dark:
+			# Pavement and glass return a little street light under the brow.
+			fill.light_color=fill.light_color.lerp(Color("f1b6a1"),.31*rain)
+			fill.light_energy*=1.+.14*rain
+		# Distance and volumetric fog add together in linear light. Keep
+		# clear streets transparent without thinning actual cloud or mist.
+		density=.00135 if dusk else .00062
 		density+=cover*.00125
 		if not f.balanced:density*=.68
-		env.volumetric_fog_density=(.00235 if dusk else .0012)+.0017*cover+.0071*haze*haze
+		env.volumetric_fog_density=(.00155 if dusk else .00046)+.0017*cover+.0071*haze*haze
 		env.volumetric_fog_albedo=Color.WHITE.lerp(mist,haze*.29)
-		sun.shadow_opacity=(.61 if dark else .92)*(1.-shade*.924)
-		sun.shadow_blur=1.02+.79*shade
+		env.adjustment_contrast=1.02 if dark else 1.08
+		env.adjustment_saturation=.935 if dark else .98
+		# A storm covers the moon. Fade out the directional shadow before
+		# releasing its four maps. The local street lamps, contact shadows
+		# and sky fill remain independent of the lightning flash intensity.
+		var moon:=1.-smoothstep(.38,.85,cover) if dark else 1.
+		sun.shadow_opacity=(.61 if dark else .92)*(1.-shade*.924)*moon
+		if sun.shadow_enabled!=(moon>.0):sun.shadow_enabled=moon>.0
+		sun.shadow_blur=(1.67 if dusk else 1.29)+.69*shade
 	env.fog_density=density+.0009*rain+.00062*cover+.0113*haze*haze
 	env.fog_sky_affect=haze*.49
 	c.skyline.sky_horizon_color=horizon

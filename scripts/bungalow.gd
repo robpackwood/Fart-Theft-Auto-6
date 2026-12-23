@@ -72,6 +72,9 @@ func _furnish()->void:
 	finish.shader=preload("res://scripts/room_finish.gdshader")
 	preload("res://scripts/interior_finishes.gd").dress(finish)
 	finish.set_shader_parameter("residence",true)
+	finish.set_shader_parameter("yard_view",preload("res://assets/interiors/yard.res"))
+	preload("res://scripts/surface_library.gd").glass(finish)
+	preload("res://scripts/interior_finishes.gd").contacts(finish,BOUNDS)
 	finish.set_shader_parameter("cover",preload("res://assets/materials/rough_linen_diff.jpg"))
 	var part:=Decor.new()
 	part.build()
@@ -231,7 +234,7 @@ func _use()->void:
 			drape.color.a=.0
 		1:
 			owned.clear()
-			for row:Array in s.wardrobe.STOCK:
+			for row:Array in s.wardrobe.stock_for_lead():
 				if g.wallet.owns(row[0],row[1]):owned.append(row)
 			pick=0
 			closet.show()
@@ -308,7 +311,7 @@ func tick(dt:float)->void:
 	elif listening:guide.text=g.radio.current_title()
 	else:guide.text="Left    Bed & closet         Back    Fridge         Right    Records"
 	T.fit(guide,23,958.)
-	s.footer.text="Left stick   Move     Right stick   Look      RB   Fart      B   Leave" if pad else "WASD   Move      Right drag   Look      F   Fart      Esc   Leave"
+	s.footer.text="Left stick   Move     Right stick   Look      RB   Fart      B   Leave" if pad else "WASD   Move      Mouse   Look      F   Fart      Esc   Leave"
 
 func handle(event:InputEvent)->void:
 	if music_open:
@@ -316,9 +319,6 @@ func handle(event:InputEvent)->void:
 		if not deck.visible:_return_record()
 		return
 	if sleep_time>.0:return
-	if event is InputEventMouseMotion and event.button_mask&MOUSE_BUTTON_MASK_RIGHT and not closet.visible:
-		s._look(event.relative*.006)
-		return
 	var key:=-1
 	var b:=-1
 	if event is InputEventKey and event.pressed and not event.echo:key=event.keycode

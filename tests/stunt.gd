@@ -41,6 +41,8 @@ func run()->void:
 	c.resume_streets()
 	lot=g.backlot
 	j=lot.job
+	var base:float=lot.can.get_aabb().position.y*lot.can.scale.y
+	check(lot.can.mesh==preload("res://assets/missions/Fuel.res") and absf(lot.can.position.y+base-.847)<.001,"Blender jug sits on the props case")
 	var balance:=g.wallet.balance
 	c.join("stunt")
 	tick(4)
@@ -82,6 +84,7 @@ func run()->void:
 	g.keys=[]
 	tick(2)
 	check(j.stage==2 and not g.wrecks.dead and not lot.carrying,"Walk to mark past the moving dolly")
+	check(absf(lot.can.position.y+base-.046)<.001 and lot.can.rotation.is_zero_approx(),"Jug stands on its foot at the stunt mark")
 	if j.stage!=2:
 		quit(1)
 		return

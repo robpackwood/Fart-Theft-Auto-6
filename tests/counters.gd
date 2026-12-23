@@ -53,6 +53,7 @@ func run()->void:
 		g._process(.016)
 		pad(JOY_BUTTON_Y)
 		expect(s.counter.visible,"Controller opens counter")
+		expect(not g._mouse_look_active(),"Counter releases the pointer")
 		if kind=="castle":
 			pad(JOY_BUTTON_A)
 			expect(g.gas==10.,"No unpaid order")

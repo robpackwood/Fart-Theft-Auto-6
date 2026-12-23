@@ -362,6 +362,11 @@ func render(body:MeshInstance3D) -> void:
 	var lens:=Camera3D.new()
 	lens.fov=60.
 	lens.cull_mask=8
+	lens.environment=Environment.new()
+	lens.environment.background_mode=Environment.BG_COLOR
+	lens.environment.background_color=Color.BLACK
+	lens.environment.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
+	lens.environment.ambient_light_color=Color.WHITE
 	stage.add_child(lens)
 	lens.make_current()
 	var sun:=DirectionalLight3D.new()
@@ -375,6 +380,16 @@ func render(body:MeshInstance3D) -> void:
 	for distance:float in [1.,1.5,2.,2.75,4.,6.,9.,13.,18.,24.,36.,48.]:
 		lens.position=Vector3(0,1.,distance)
 		for i in 3:await RenderingServer.frame_post_draw
+		if distance==1.5:
+			# A failed Metal pipeline can still submit every triangle.
+			# Only the skinned body is on layer 8, against a black clear.
+			var shot:=root.get_texture().get_image()
+			shot.resize(80,45,Image.INTERPOLATE_BILINEAR)
+			var lit:=0
+			for y in 45:
+				for x in 80:
+					if shot.get_pixel(x,y).v>.14:lit+=1
+			check(lit>100,"The clothing shader draws visible fabric pixels")
 		var count:=root.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE,Viewport.RENDER_INFO_PRIMITIVES_IN_FRAME)
 		print("Body at ",distance,"m: ",count," triangles")
 		levels[count]=true

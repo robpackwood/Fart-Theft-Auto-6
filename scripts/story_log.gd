@@ -8,6 +8,10 @@ const DRAFT := FILE + ".writing"
 const VERSION := 1
 
 var avatar:=0 # Zero preserves pre-3.3 saves.
+# A fresh profile or a legacy career can have no recorded selection. Use
+# the same lead for 3D scenes and callers without writing a new choice.
+var player_id: int:
+	get: return 2 if avatar==2 else 1
 var started := false
 var active := ""
 var tracked := ""
@@ -15,6 +19,7 @@ var done := {}
 var steps := {}
 var service := []
 var tasters := 0
+var pest_rooms := 0 # One bit per cleared room. The player chooses the order.
 var pressing := {}
 var record := {}
 var best := {}
@@ -47,6 +52,7 @@ func read() -> void:
 		steps=data.steps
 		service=data.get("service",[])
 		tasters=data.get("tasters",0)
+		pest_rooms=data.get("pest_rooms",0)
 		pressing=data.get("pressing",{})
 		record=data.get("record",{})
 		tracked=data.tracked
@@ -78,6 +84,9 @@ func _valid(raw:Variant) -> bool:
 			if not v is int or v<0:return false
 			if k=="steps" and v>=Book.INFO[id].steps.size():return false
 			if k!="steps" and v<1:return false
+	var rooms:Variant=raw.get("pest_rooms",0)
+	if not rooms is int or rooms<0 or rooms>7:return false
+	if [0,1,1,2,1,2,2,3][rooms]!=mini(3,raw.steps.get("pest",0)):return false
 	var food:Variant=raw.get("tasters",0)
 	if not food is int or food<0 or food>3 or food>0 and not raw.steps.has("riot"):return false
 	var values:Variant=raw.get("service",[])
@@ -108,7 +117,7 @@ func store() -> bool:
 	if locked or not started:return false
 	var cfg:=ConfigFile.new()
 	var data:={"avatar":avatar,"active":active,"tracked":tracked,"done":done,"steps":steps,"best":best,
-		"tasters":tasters,"service":service,"pressing":pressing,"record":record,"choices":choices,"messages":messages,"seen":seen,"failed":failed}
+		"pest_rooms":pest_rooms,"tasters":tasters,"service":service,"pressing":pressing,"record":record,"choices":choices,"messages":messages,"seen":seen,"failed":failed}
 	if not _valid(data):
 		issue="Invalid checkpoint. Kept your last save."
 		return false
@@ -236,6 +245,7 @@ func complete(id:String,time_ms:=0,option:=0) -> bool:
 	steps.erase(id)
 	if id=="shift":service.clear()
 	if id=="riot":tasters=0
+	if id=="pest":pest_rooms=0
 	failed.erase(id)
 	active=""
 	tracked=Book.recommend(done)

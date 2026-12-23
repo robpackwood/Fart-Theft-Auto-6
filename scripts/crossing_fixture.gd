@@ -1,95 +1,43 @@
 extends RefCounted
 
-# A single indexed surface for both sides of each signal, the pole and
-# the pedestrian display. UV2.x assigns a fixture function to each face.
-const STEEL := Color("596566")
-const GRAPHITE := Color("292e33")
-const INK := Color("11181b")
-const BRASS := Color("e1a832")
-const EDGE := Color("969b96")
-const GLASS := [Color("32f390"), Color("ffbb30"), Color("ff372d")]
-const UV := [Vector2.ZERO, Vector2.DOWN, Vector2.ONE, Vector2.RIGHT]
-const QUAD := [0,1,2,2,3,0]
+# Lenses, the timed walking display, ground indicator and lamp stay in
+# the original two signal batches. The nearby hardware has no live slots.
+const PARTS:=preload("res://assets/detail/signals.res")
+const INDICATOR_OFFSET:=.252
 
-var _mesh: SurfaceTool
-var _index := 0
-var _turn := Basis.IDENTITY
+func build(axis:int)->ArrayMesh:
+	return PARTS.get_meta("CrossingPost" if axis==0 else "AvenuePost")
 
-func _face(a: Vector3, b: Vector3, c: Vector3, d: Vector3, tint: Color, channel := 0) -> void:
-	var corners := [a,b,c,d]
-	_mesh.set_normal(_turn * (c-a).cross(b-a).normalized())
-	_mesh.set_color(tint)
-	_mesh.set_uv2(Vector2(channel,0))
-	for i in 4:
-		_mesh.set_uv(UV[i])
-		_mesh.add_vertex(_turn * corners[i])
-	for i in QUAD:
-		_mesh.add_index(_index + i)
-	_index += 4
+# The two city-wide batches span four cascades. Only the pole, housings,
+# hoods and lamp contribute to the silhouette at the shadow map resolution.
+static func block(tool:SurfaceTool,center:Vector3,size:Vector3,yaw:=0.)->void:
+	var box:=BoxMesh.new()
+	box.size=size
+	tool.append_from(box,0,Transform3D(Basis(Vector3.UP,yaw),center))
 
-func _box(at: Vector3, size: Vector3, tint: Color, channel := 0) -> void:
-	var x := Vector3.RIGHT * size.x * 0.5
-	var y := Vector3.UP * size.y * 0.5
-	var z := Vector3.BACK * size.z * 0.5
-	for s: float in [-1.0,1.0]:
-		var p := at + z*s
-		_face(p-x*s-y, p-x*s+y, p+x*s+y, p+x*s-y, tint, channel)
-		p = at + x*s
-		_face(p+z*s-y, p+z*s+y, p-z*s+y, p-z*s-y, tint, channel)
-		p = at + y*s
-		_face(p-x-z*s, p-x+z*s, p+x+z*s, p+x-z*s, tint, channel)
+static func silhouette(axis:int)->ArrayMesh:
+	var tool:=SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	block(tool,Vector3(0,.29,0),Vector3(.209,.252,.209))
+	block(tool,Vector3(0,1.407,0),Vector3(.102,2.054,.102))
+	block(tool,Vector3(0,2.02,0),Vector3(.571,.411,.245),-PI*.25+PI*axis)
+	block(tool,Vector3(0,2.77,0),Vector3(.25,.79,.316))
+	for i in 3:block(tool,Vector3(0,2.625+i*.24,0),Vector3(.452,.055,.205))
+	if axis==0:
+		block(tool,Vector3(0,3.25,0),Vector3(.066,.215,.066))
+		block(tool,Vector3(-.375,3.359,0),Vector3(.75,.068,.068))
+		block(tool,Vector3(-.884,3.34,0),Vector3(.389,.1,.213))
+	return tool.commit()
 
-func _pole(lower: float, upper: float, bottom: float, top: float, color: Color) -> void:
-	for i in 12:
-		var a := Vector3.BACK.rotated(Vector3.UP, TAU*i/12.0)
-		var b := Vector3.BACK.rotated(Vector3.UP, TAU*(i+1)/12.0)
-		_face(Vector3.UP*lower+a*bottom,Vector3.UP*upper+a*top,
-			Vector3.UP*upper+b*top,Vector3.UP*lower+b*bottom,color)
+func attach(post:Node3D,axis:int,housing:ShaderMaterial)->void:
+	var trim:=MeshInstance3D.new()
+	trim.name="SignalHardware"
+	trim.mesh=PARTS.get_meta("CrossingTrim" if axis==0 else "AvenueTrim")
+	trim.material_override=housing
+	trim.visibility_range_end=23.
+	trim.visibility_range_end_margin=2.5
+	trim.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	post.add_child(trim)
 
-func _hood(y: float, row: int) -> void:
-	var center := Vector3(0,y,0.119)
-	var x := Vector3.RIGHT*0.103
-	var h := Vector3.UP*0.103
-	_face(center-x-h,center-x+h,center+x+h,center+x-h,GLASS[row],row+1)
-	for i in range(-1,9):
-		var a := Vector3.RIGHT.rotated(Vector3.BACK, PI*i/8.0)
-		var b := Vector3.RIGHT.rotated(Vector3.BACK, PI*(i+1)/8.0)
-		var u := center + a*0.103
-		var v := center + b*0.103
-		var lip_a := Vector3.BACK*(0.070+0.056*a.y)
-		var lip_b := Vector3.BACK*(0.070+0.056*b.y)
-		_face(u,v,v+lip_b,u+lip_a,GRAPHITE)
-		_face(u+lip_a,v+lip_b,v+lip_b+b*0.006,u+lip_a+a*0.006,EDGE)
-		_face(u+a*0.006,u+lip_a+a*0.006,v+lip_b+b*0.006,v+b*0.006,INK)
-
-func build(axis: int) -> Mesh:
-	_mesh = SurfaceTool.new()
-	_mesh.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_index = 0
-	_turn = Basis.IDENTITY
-	_pole(0.17,0.31,0.097,0.075,GRAPHITE)
-	_pole(0.31,0.35,0.075,0.059,EDGE)
-	_pole(0.35,2.44,0.059,0.051,STEEL)
-	_pole(2.27,2.36,0.064,0.064,EDGE)
-	_box(Vector3(0,0.168,0),Vector3(0.31,0.034,0.31),Color.WHITE,4)
-	if axis == 0:
-		_box(Vector3(0,3.26,0),Vector3(0.092,0.25,0.092),STEEL)
-		_box(Vector3(-0.43,3.36,0),Vector3(0.91,0.073,0.082),STEEL)
-		_box(Vector3(-0.89,3.33,0),Vector3(0.36,0.082,0.215),GRAPHITE)
-		_box(Vector3(-0.89,3.28,0),Vector3(0.32,0.025,0.18),Color("ffdc91"),5)
-	# The signal head faces along the lanes. The walking display faces
-	# the inside corner and remains on the original angled label frame.
-	_turn = Basis(Vector3.UP, -PI*0.25 if axis == 0 else PI*0.75)
-	_box(Vector3(0,2.02,0.02),Vector3(0.57,0.40,0.21),BRASS)
-	_box(Vector3(0,2.02,0.11),Vector3(0.535,0.37,0.04),GRAPHITE)
-	_box(Vector3(0,2.02,0.13),Vector3(0.51,0.34,0.016),INK,6)
-	_box(Vector3(0,2.211,0.163),Vector3(0.563,0.012,0.115),GRAPHITE)
-	_turn = Basis(Vector3.UP, PI*0.5)
-	_box(Vector3(0,2.77,0),Vector3(0.312,0.79,0.196),STEEL)
-	for s: float in [-1.,1.]:
-		_turn = Basis(Vector3.UP, s*PI*0.5)
-		_box(Vector3(0,2.77,0.102),Vector3(0.302,0.78,0.014),BRASS)
-		_box(Vector3(0,2.77,0.113),Vector3(0.269,0.75,0.010),GRAPHITE)
-		for row in 3:
-			_hood(2.53+row*0.24,row)
-	return _mesh.commit()
+func indicator(axis:int)->Vector3:
+	return Vector3(INDICATOR_OFFSET if axis==0 else -INDICATOR_OFFSET,.192,0.)

@@ -1,5 +1,7 @@
 extends "res://scripts/atlas_cartography.gd"
 
+const Units := preload("res://scripts/units.gd")
+
 const Snap:=preload("res://scripts/sea_chart.gd")
 const Book:=preload("res://scripts/episodes.gd")
 const ZOOM_MIN:=.427
@@ -357,10 +359,6 @@ func handle(e:InputEvent)->void:
 		menu.hide()
 		story.open_phone(job)
 
-func _meters(m:float)->String:
-	if not is_finite(m):return ""
-	return "%.2f km"%(m*.001) if m>=1000. else "%d m"%roundi(m)
-
 func _draw()->void:
 	if g==null:return
 	draw_world()
@@ -493,13 +491,13 @@ func _compass()->void:
 		var a:=Vector2.RIGHT.rotated(i*PI*.5)
 		var b:=a.orthogonal()
 		draw_polyline(PackedVector2Array([all+a*4.+b*10.,all+a*10.+b*10.,all+a*10.+b*4.]),PAPER,2.4,true)
-	var m:=10. if zoom>=3. else 20. if zoom>=1.5 else 50. if zoom>=.72 else 100.
-	var length:=m*zoom
+	var yards:=10. if zoom>=3. else 20. if zoom>=1.5 else 50. if zoom>=.72 else 100.
+	var length:=yards*Units.METRES_PER_YARD*zoom
 	_box(Rect2(688,24,145,37),Color("0c1426ef"),9)
 	draw_line(Vector2(700,44),Vector2(700+length,44),PAPER,2.,true)
 	for side in [0.,length]:
 		draw_line(Vector2(700+side,39),Vector2(700+side,45),PAPER,2.,true)
-	_word(708+length,48,120.-length,"%d m"%int(m),16,PAPER,T.BOLD)
+	_word(708+length,48,120.-length,"%d yd"%int(yards),16,PAPER,T.BOLD)
 	_box(Rect2(23,647,810,55),Color("0c1426f5"),14,1,Color("556c82"))
 	draw_circle(Vector2(52,675),7.,COLORS[tab])
 	var label:=nameplate
@@ -507,7 +505,7 @@ func _compass()->void:
 	if holding:
 		label="Put "+Book.title(logbook.active)+" on hold?"
 		text="SAVE CHECKPOINT"
-	elif waypoint.is_finite():text+="    /    "+_meters(distance)
+	elif waypoint.is_finite():text+="    /    "+Units.distance(distance)
 	else:text="NO ROUTE"
 	_word(72,682,433,label,24,PAPER,T.BOLD)
 	_word(515,681,297,text,17,MINT if not partial else Color("ffb2a4"),T.BOLD,HORIZONTAL_ALIGNMENT_RIGHT)
@@ -539,7 +537,7 @@ func _side()->void:
 		_center(pt+Vector2.DOWN*6.,26.,str(i+1),19,INK if sel else PAPER,T.NARROW)
 		_word(936,y+27,222,data.title,21,PAPER,T.BOLD)
 		_word(936,y+48,270,data.detail,14,hue,T.BOLD)
-		_word(1159,y+27,75,_meters(data.gap),16,hue,T.BOLD,HORIZONTAL_ALIGNMENT_RIGHT)
+		_word(1159,y+27,75,Units.distance(data.gap),16,hue,T.BOLD,HORIZONTAL_ALIGNMENT_RIGHT)
 	if count>MAX_ROWS:
 		var h:=380.*MAX_ROWS/count
 		_box(Rect2(1261,148,3,380),Color("263752"),2)

@@ -51,34 +51,6 @@ func booth_sign(shop:Node3D)->void:
 	_sign(shop,"CAST  &  CREW",Vector3(0,2.717,-.546),.349,2.246,YELLOW)
 	shop.get_child(-1).rotation.y=PI
 
-func jug()->void:
-	# Origin sits on the handgrip. The purple prop is stamped on both sides.
-	var p:=Vector3.DOWN*.312
-	_box(p,Vector3(.394,.405,.214),MAGENTA,MAT)
-	_box(p,Vector3(.443,.344,.219),MAGENTA,MAT)
-	for side:float in [-1.,1.]:
-		var rib:=p+Vector3.UP*(.172*side)
-		_box(rib,Vector3(.421,.048,.229),PLUM,MAT)
-		var foot:=Vector3(.112*side,-.136,.0)
-		_bar(foot,Vector3(.082*side,.0,.0),.031,PLUM,MAT)
-		_box(p+Vector3.BACK*.116*side,Vector3(.352,.222,.018),YELLOW,MAT)
-		_box(p+Vector3.BACK*.126*side,Vector3(.317,.178,.009),BLUE,MAT)
-		for j in [-1.,1.]:
-			var bolt_at:=p+Vector3(.189*j,.0,.117*side)
-			_box(bolt_at,Vector3(.016,.23,.014),PLUM,MAT)
-	_bar(Vector3.LEFT*.096,Vector3.RIGHT*.096,.027,PLUM,MAT)
-	_bar(Vector3.LEFT*.064,Vector3.RIGHT*.064,.031,JET)
-	cap(Vector3(-.164,-.143,.0),.049,.061,JET,MAT,13)
-	cap(Vector3(-.164,-.089,.0),.058,.057,YELLOW,MAT,15)
-	for i in 12:
-		var a:=Vector3.RIGHT.rotated(Vector3.UP,TAU*i/12.)*.056+Vector3(-.164,-.086,.0)
-		_bar(a,a+Vector3.UP*.05,.006,BRASS,MAT)
-
-func jug_text(jar:Node3D)->void:
-	for s:float in [-1.,1.]:
-		_sign(jar,"GAS",Vector3(0,-.318,.138*s),.176,.265,YELLOW)
-		jar.get_child(-1).rotation.y=PI if s<.0 else .0
-
 func camera_cart()->void:
 	_box(Vector3(0,.269,.0),Vector3(1.75,.233,1.13),JET,STEELWORK)
 	for sign_x:float in [-1.,1.]:

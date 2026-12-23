@@ -1,0 +1,19 @@
+Residential drive at 2560 x 1440 on Metal, M5 Max
+Each camera moves from the road to the front path. Medians of 76 samples after 22 warm-up frames. Forced rendering without display swap, separate from signed-app Gust Avenue benchmark.
+The viewport GPU timer returned zero on this setup, so these are elapsed frame and rendering CPU times. Scene counts use Godot viewport counters.
+
+porchesPrior
+Metal 4.0 - Forward+ - Using Device #0: Apple - Apple M5 Max (Apple9)
+DATA Cottage frame / CPU ms, draws, visible and shadow triangles [5.5, 1.09, 984.0, 1431248.0, 906052.0]
+DATA Patio frame / CPU ms, draws, visible and shadow triangles [4.55, 0.66, 301.0, 586324.0, 708086.0]
+DATA Villa frame / CPU ms, draws, visible and shadow triangles [5.63, 1.05, 998.0, 1585796.0, 1064222.0]
+DATA Townhouse frame / CPU ms, draws, visible and shadow triangles [4.97, 0.66, 334.0, 1563890.0, 747506.0]
+PASS residential drive
+
+porchesAfter
+Metal 4.0 - Forward+ - Using Device #0: Apple - Apple M5 Max (Apple9)
+DATA Cottage frame / CPU ms, draws, visible and shadow triangles [5.55, 1.05, 988.0, 1387944.0, 781744.0]
+DATA Patio frame / CPU ms, draws, visible and shadow triangles [4.68, 0.57, 317.0, 555036.0, 566930.0]
+DATA Villa frame / CPU ms, draws, visible and shadow triangles [5.57, 1.0, 1009.0, 1530086.0, 810352.0]
+DATA Townhouse frame / CPU ms, draws, visible and shadow triangles [4.96, 0.66, 352.0, 1507046.0, 578932.0]
+PASS residential drive

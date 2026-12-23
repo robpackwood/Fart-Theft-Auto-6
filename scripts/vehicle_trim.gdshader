@@ -29,6 +29,17 @@ void fragment() {
 	EMISSION += vec3(0.58,0.78,1.0) * smoothstep(0.12,0.68,ray.y) * (chrome*0.45 + 0.095);
 	EMISSION += vec3(0.52,0.68,0.88)*(1.0-smoothstep(0.01,0.13,abs(ray.y-0.21)))*(0.076+chrome*0.39);
 	EMISSION *= (1.0-0.46*salt)*(1.0+0.28*(brush-0.5)*chrome);
+	// The three boards are separate pieces of weathered lumber.
+	if (fitting.y>1.6 && COLOR.r-COLOR.g>.115) {
+		vec2 wood=vec2(fitting.x+fitting.y,fitting.z);
+		float rings=texture(finish_map,wood*vec2(1.47,.043)).r;
+		float cuts=texture(finish_map,wood*vec2(6.13,.123)).r;
+		float fiber_line=sin(wood.x*419.+16.*rings);
+		ALBEDO*=.48+.66*rings+.32*cuts+.094*fiber_line*(1.-smoothstep(.002,.014,fwidth(wood.x)));
+		METALLIC=.0;
+		ROUGHNESS=.71+.16*cuts;
+		EMISSION*=.04;
+	}
 	if (crush_a.w > 0.0) {
 		vec4 point = nearest_hit(fitting);
 		float breakage = smoothstep(0.3,0.82,point.w)*(1.0-smoothstep(0.39,0.73,distance(point.xyz,fitting)));

@@ -167,7 +167,7 @@ const Fingers := preload("res://tests/hand_samples.gd")
 func arm_clearance() -> void:
 	var hero = game.player.get_meta("cartoon_hero")
 	var previous := Vector2(hero.speed,hero.stride)
-	for pace: float in [0.62,0.8,1.0]:
+	for pace: float in [0.18,0.39,0.62,0.8,1.0]:
 		hero.speed=pace
 		var minimum := INF
 		hero._pose(0.)
@@ -183,7 +183,7 @@ func arm_clearance() -> void:
 					var p:Vector3=wrist*point
 					if p.y>=-0.056 and p.y<0.24:
 						minimum=minf(minimum,Vector2(p.x/0.204,p.z/0.154).length_squared())
-		check(minimum>=1.0 and minimum<INF,"Both hands clear the jacket through 72 poses at speed "+str(pace))
+		check(minimum>=1.0 and minimum<INF,"Lead %d hands clear the torso over 72 poses at speed %.2f (min %.3f)"%[hero.lead_id,pace,minimum])
 	hero.speed=previous.x
 	hero.stride=previous.y
 	hero._pose(0.0)
@@ -198,7 +198,9 @@ func test() -> void:
 	root.add_child(game)
 	game.set_process(false)
 	game._start_tour()
-	arm_clearance()
+	for role in [2,1]:
+		game.stores.wardrobe.cast_lead(role)
+		arm_clearance()
 	var count: int = game.runner.footfalls
 	var cursor: int = game.footstep_audio.cursor
 	for i in 39:

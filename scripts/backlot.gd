@@ -3,6 +3,7 @@ extends Node3D
 # A permanent film set. The marked stage, its walls and the collapsed
 # rubble all stay inside the same platform on the street collision grid.
 const Office:=preload("res://scripts/backlot_office.gd")
+const Prop:=preload("res://scripts/mission_prop.gd")
 const Props:=preload("res://scripts/backlot_props.gd")
 const Grain:=preload("res://scripts/material_grain.gd")
 const SITE:=Vector3(92,0,322)
@@ -10,6 +11,7 @@ const BASE:=Vector3(0,0,-7.21)
 const MARK:=SITE+Vector3(0,0,-2.13)
 const GATE:=SITE+Vector3(0,0,12.42)
 const NICKEL:=preload("res://scripts/backlot_surface.gdshader")
+const JUG_SCALE:=.768
 
 var job:=preload("res://scripts/stunt_double.gd").new()
 var g:Node3D
@@ -28,6 +30,7 @@ var elapsed:=.0
 
 func _coat(mat:ShaderMaterial)->void:
 	mat.shader=NICKEL
+	preload("res://scripts/surface_library.gd").rooms(mat)
 	mat.set_shader_parameter("stone",preload("res://assets/materials/precast_concrete_wall_diff.jpg"))
 	mat.set_shader_parameter("grout",preload("res://assets/materials/concrete_tile_facade_height.jpg"))
 	mat.set_shader_parameter("brick",preload("res://assets/materials/factory_brick_diff.jpg"))
@@ -115,33 +118,33 @@ func _studio()->void:
 	g.city.obstacle(stall,Vector3.ZERO,Vector2(2.335,1.143))
 	g.city.register_camera_prop(stall,Vector3.UP*.433,Vector3(2.335,.841,1.169))
 	lamp(Props.COUNTER+Vector3(.32,2.326,.464),Color("ffbb91"),4.2,1.36)
-	var kit:=Props.new()
-	kit.jug()
-	can=kit.mount(self,grounds)
-	can.scale=Vector3.ONE*.847
+	# The grip is the Blender origin and the lettering is part of the mould.
+	can=Prop.mount(self,preload("res://assets/missions/Fuel.res"),Prop.coating())
+	can.scale=Vector3.ONE*JUG_SCALE
 	can.visibility_range_end=47.
-	kit.jug_text(can)
 	rack()
 	var rig:=Props.new()
 	rig.camera_cart()
 	dolly=rig.mount(self,grounds,Vector3(6.61,.0,Props.DOLLY))
 	dolly.visibility_range_end=98.
 	for label:Label3D in find_children("*","Label3D",true,false):
-		# The carried jug retires at 47 m. Its lettering must fade first.
 		var reach:=label.visibility_range_end
-		if label.get_parent()==can:reach=35.
-		elif reach==0.:reach=77.
+		if reach==0.:reach=77.
 		g.city.lettering.mount(label,reach)
 
 func rack()->void:
 	carrying=false
 	can.show()
-	can.position=Props.COUNTER+Vector3(.06,1.277,.22)
+	can.position=Props.COUNTER+Vector3(.06,.847-can.get_aabb().position.y*can.scale.y,.22)
 	can.rotation=Vector3(.0,.136,.0)
 
 func in_hand(wrist:Node3D,step:float)->void:
-	can.global_position=wrist.to_global(Vector3(.019,-.097,-.016))
-	can.rotation=Vector3(.041,g.player.rotation.y+PI*.5,.297*step)
+	# The carrying hand is mirrored. Center the grip between the finger
+	# pads and palm and let the weight swing about the long axis of the grip.
+	can.global_position=wrist.to_global(Vector3(-.031,-.074,-.004))
+	var axis:Vector3=-wrist.global_basis.z.normalized()
+	var broad:=axis.cross(Vector3.UP).normalized()
+	can.global_basis=Basis(axis,broad.cross(axis),broad).rotated(axis,.189*step).scaled(Vector3.ONE*JUG_SCALE)
 
 func _weather()->void:
 	weather=int(g.city.night)+2*int(g.city.wet)+4*int(g.city.golden_hour)

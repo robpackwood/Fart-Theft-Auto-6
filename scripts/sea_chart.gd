@@ -1,5 +1,7 @@
 extends Control
 
+const Units := preload("res://scripts/units.gd")
+
 const Waterfront:=preload("res://scripts/waterfront_map.gd")
 const ISLAND := preload("res://scripts/island.gd")
 const INK := Color("10192c")
@@ -123,5 +125,5 @@ func _draw() -> void:
 		draw_line(arrow,pin,Color("ffec8baa"),1.3,true)
 		draw_circle(pin,7,Color.WHITE,false,2.0,true)
 		draw_circle(pin,3,Color("ff6184"))
-		words="%s   /   %d m"%[menu.game.city.district_name(point),roundi(arrow.distance_to(pin)/SCALE)]
+		words="%s   /   %s"%[menu.game.city.district_name(point),Units.distance(arrow.distance_to(pin)/SCALE)]
 	_label(Vector2(18,406),words,GOLD,15)

@@ -36,8 +36,8 @@ void fragment(){
 	}
 	vec3 r=reflect(ray,n);
 	vec3 sky=art_color(mix(gas_horizon,gas_sky,smoothstep(-.1,.6,r.y)));
-	if(gas_rt&&length(eye)<95.)sky=trace_city(p+n*.234,r,.16);
+	if(gas_rt&&length(eye)<95.)sky=mix(trace_city(p+n*.234,r,.16),sky,smoothstep(79.,95.,length(eye)));
 	float interior=1.-smoothstep(1.,2.,length(eye));
-	ALBEDO=sky*.72+art_color(vec3(.064,.141,.218))+vec3(trail*.27);
-	ALPHA=clamp(.247+.34*rim+trail*.42-.155*interior,.085,.72);
+	ALBEDO=sky*.535+art_color(vec3(.066,.146,.218))+vec3(trail*.27);
+	ALPHA=clamp(.213+.39*rim+trail*.42-.142*interior,.085,.72);
 }

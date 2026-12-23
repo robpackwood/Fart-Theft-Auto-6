@@ -70,10 +70,17 @@ void fragment() {
 			float arm = segment(local, project_joint(i + 4), project_joint(i + 5)) - 0.082;
 			float hand = segment(local, project_joint(i + 5), project_joint(i + 6)) - 0.066;
 			silhouette = min(silhouette, min(min(thigh, calf), min(foot, min(arm, hand))));
-			float height = max(0.0, min(joints[i + 2].y - 0.099, joints[i + 3].y - 0.05) + lift);
-			float distance = segment(local, joints[i + 2].xz, joints[i + 3].xz);
-			float sole = 1.0 - smoothstep(0.024, 0.155 + 0.42 * height, distance);
-			contact += sole * 0.78 * exp(-10.0 * height);
+			// Treat the heel and toe as separate contacts. A planted toe
+			// should not leave a dark outline under the rising heel.
+			vec3 ankle=joints[i+2];
+			vec3 toe=joints[i+3];
+			vec2 span=toe.xz-ankle.xz;
+			float u=clamp(dot(local-ankle.xz,span)/max(.00001,dot(span,span)),-.21,1.1);
+			float distance=length(local-ankle.xz-u*span);
+			float height=max(0.,lift+mix(ankle.y-.098,toe.y-.052,u));
+			float width=.049+.014*smoothstep(.19,.81,u);
+			float sole=1.-smoothstep(width*.47,width+.075+.37*height,distance);
+			contact+=sole*.82*exp(-13.*height);
 		}
 		contact += 0.25 * exp(-8.0 * dot(local, local) - 3.0 * lift);
 		contact = min(contact, 0.88);

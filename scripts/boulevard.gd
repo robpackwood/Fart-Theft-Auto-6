@@ -10,26 +10,55 @@ const PALM_HEIGHT := 4.7
 const PALM_SWITCH := 104.0
 
 var city: Node3D
-var _palm_mesh: ArrayMesh
-var _distant_palm:ArrayMesh
+var _palm_mesh:ArrayMesh=preload("res://assets/detail/coconut.res")
+var _distant_palm:ArrayMesh=_palm_mesh.get_meta("grove")
 var _palm_finish := ShaderMaterial.new()
+var _stone_finish := ShaderMaterial.new()
+var _wrought := StandardMaterial3D.new()
 var _display := SystemFont.new()
-var _sphere := SphereMesh.new()
-var _tube := CylinderMesh.new()
+# Same order as Frontage, with two restaurant finishes.
+const CABINETS := preload("res://assets/detail/cabinets.res")
+const CASE_NAMES := ["Arcade","Paris","Coast","Foundry","Exchange","Sliders","Burritos"]
+const CONDENSER := preload("res://assets/detail/condenser.res")
+var cooling := ShaderMaterial.new()
+var motor_angle := 0.0
+var cabinet_finish := ShaderMaterial.new()
+var _diner_finish := ShaderMaterial.new()
+const MARQUEES := preload("res://assets/detail/marquees.res")
+var _neon_finish := ShaderMaterial.new()
+var _drum_angle := 0.0
+const AIRSHIP := preload("res://assets/detail/airship.res")
+var _flight_finish := ShaderMaterial.new()
 var _airship: Node3D
 var _flight_time := 0.0
 
 func _init(parent: Node3D) -> void:
 	city = parent
+	cooling.shader = preload("res://scripts/condenser.gdshader")
+	preload("res://scripts/surface_library.gd").metal(cooling)
+	cabinet_finish.shader = preload("res://scripts/shop_case.gdshader")
+	cabinet_finish.set_shader_parameter("limestone",preload("res://assets/detail/limestone.res"))
+	preload("res://scripts/surface_library.gd").stone(cabinet_finish)
+	preload("res://scripts/surface_library.gd").metal(cabinet_finish)
+	preload("res://scripts/surface_library.gd").timber(cabinet_finish)
+	_neon_finish.shader = preload("res://scripts/marquee.gdshader")
+	preload("res://scripts/surface_library.gd").metal(_neon_finish)
+	_flight_finish.shader = preload("res://scripts/broadcast_hull.gdshader")
+	_flight_finish.set_shader_parameter("frequency", AIRSHIP.get_meta("frequency"))
+	preload("res://scripts/surface_library.gd").metal(_flight_finish)
 	_display.font_names = PackedStringArray(["Arial Black", "Segoe UI Black", "Arial"])
 	_display.font_weight = 900
 	_display.generate_mipmaps = true
-	_sphere.radial_segments = 24
-	_sphere.rings = 10
-	_tube.height = 1.0
-	_tube.radial_segments = 24
-	_tube.rings = 1
+	_diner_finish.shader = preload("res://scripts/diner_slider.gdshader")
+	preload("res://scripts/surface_library.gd").metal(_diner_finish)
+	_wrought.vertex_color_use_as_albedo = true
+	_wrought.vertex_color_is_srgb = true
+	_wrought.metallic = .63
+	_wrought.roughness = .41
+	_stone_finish.shader = preload("res://scripts/window_surround.gdshader")
+	_stone_finish.set_shader_parameter("limestone", preload("res://assets/detail/limestone.res"))
 	_palm_finish.shader = preload("res://scripts/palm.gdshader")
+	_palm_finish.set_shader_parameter("pinnae",preload("res://assets/detail/pinnae.res"))
 	_palm_finish.set_shader_parameter("bark",preload("res://assets/materials/palm_tree_bark_diff.jpg"))
 	_palm_finish.set_shader_parameter("relief",preload("res://assets/materials/palm_tree_bark_nor_gl.jpg"))
 	_palm_finish.set_shader_parameter("lamina",preload("res://assets/materials/island_tree_01_leaves_diff.jpg"))
@@ -61,75 +90,74 @@ func broadcast_blimp() -> void:
 	_airship = Node3D.new()
 	_airship.name = "DraftAirship"
 	city.add_child(_airship)
-	var hull := _shape(_airship, _sphere, Vector3.ZERO, Vector3(15.8, 6.22, 6.12), PINK)
-	var skin := ShaderMaterial.new()
-	skin.shader = preload("res://scripts/broadcast_hull.gdshader")
-	hull.material_override = skin
-	for side: float in [-1.0, 1.0]:
-		var tail := Vector3(-6.8, side * 2.0, 0)
-		city.block(_airship, tail, Vector3(2.68, 2.73, 0.31), PINK, false).rotation.z = side * 0.38
-		city.block(_airship, tail + Vector3.UP * side * 0.53, Vector3(2.76, 0.58, 0.40), SUN, false, true).rotation.z = side * 0.38
-		var call_sign: Label3D = city._sign(_airship, "97.3", Vector3(0, 0.12, 3.43 * side), 96, IVORY)
-		call_sign.rotation.y = PI if side < 0 else 0.0
-		call_sign.font = _display
-		call_sign.pixel_size = 0.025
-		city.lettering.mount(call_sign, 475.0)
-		call_sign.outline_size = 12
-		call_sign.outline_modulate = INK
-		city.block(_airship, Vector3(0, -1.22, 2.96 * side), Vector3(4.52, 0.19, 0.29), MINT, false, true)
-		city.block(_airship, Vector3(-7.41, 0, side * 1.2), Vector3(2.86, 0.22, 3.1), PINK, false)
-	var cabin := Vector3(0, -3.16, 0)
-	city.block(_airship, cabin, Vector3(4.65, 1.68, 1.8), INK, false)
-	for x in 4:
-		city.block(_airship, cabin + Vector3((x - 1.5) * 1.07, -0.28, 0), Vector3(0.82, 0.54, 1.89), MINT, false, true)
-	_shape(_airship, _sphere, Vector3(7.8, 0, 0), Vector3.ONE * 0.52, SUN, true)
-	city._batch_lot(_airship, false)
+	var craft := MeshInstance3D.new()
+	craft.name = "Broadcast"
+	craft.mesh = AIRSHIP
+	craft.material_override = _flight_finish
+	craft.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_airship.add_child(craft)
 	advance_flight(0.0)
 
 func advance_flight(delta: float) -> void:
+	_drum_angle = fposmod(_drum_angle + delta * TAU / 2.24, TAU)
+	_neon_finish.set_shader_parameter("drum", _drum_angle)
 	_flight_time = fposmod(_flight_time + delta, 214.0)
 	var t := _flight_time * TAU / 214.0 - 0.097
-	_airship.position = Vector3(71.0 * sin(t), 22.7 + sin(9.0 * t), -71.0 * cos(t))
+	# Keep the skids clear of the high Crosstown train and Junction canopy.
+	_airship.position = Vector3(71.0 * sin(t), 26.1 + 0.52 * sin(9.0 * t), -71.0 * cos(t))
+	_flight_finish.set_shader_parameter("flight", _flight_time)
 	_airship.rotation = Vector3(0, -t, -0.045 + 0.026 * cos(t * 13.0))
 
-func _shape(parent: Node3D, mesh: Mesh, at: Vector3, size: Vector3, tint: Color, lit := false) -> MeshInstance3D:
-	var part := MeshInstance3D.new()
-	part.mesh = mesh
-	part.position = at
-	part.scale = size
-	part.material_override = city.material(tint, lit)
-	part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	parent.add_child(part)
-	return part
+func turn_fans(delta: float) -> void:
+	motor_angle = fposmod(motor_angle + delta * TAU * 1.88, TAU)
+	cooling.set_shader_parameter("motor", motor_angle)
 
 # The street plan puts each central shop's usable entry on local +Z.
 # Finish the other elevations as display windows before the lot is batched.
-func display_windows(lot: Node3D) -> void:
+func display_windows(lot: Node3D, walls: Array[Node3D], style: int, taco: bool, glass: Material) -> void:
+	var model: Mesh = CABINETS.get_meta(CASE_NAMES[style + int(taco)])
 	var precinct := lot.position in preload("res://scripts/motor_pool.gd").LOTS
-	for wall in lot.get_children():
-		if wall.get_class() != "Node3D" or wall.basis.z.z > .5: continue
-		var center: Array[MeshInstance3D] = []
-		var glass: Material
+	var bays: Array[Transform3D] = []
+	var guards: Array[Transform3D] = []
+	for wall in walls:
 		for piece in wall.get_children():
 			if not piece is MeshInstance3D or piece.mesh != city._cube: continue
 			var at: Vector3 = piece.position
-			if at.y > 2. or at.z < 4.5: continue
-			if is_zero_approx(at.x):
-				center.append(piece)
-			elif piece.material_override == city._glass or city.shop_glass.has(piece.material_override):
-				glass = piece.material_override
-		if center.size() != 4 or not glass: continue
-		# Remove the dummy door, glazing, push bar and pavement step. Fit
-		# the existing jambs with a shallow display over the solid plinth.
-		for piece in center: piece.free()
-		# A separate police desk and garage occupy the rear of four lots.
+			# The backing panel gives the exact clear width before batching.
+			# Keep the shop signs, front doors and police bays unobstructed.
+			if at.y < 4.4 and is_equal_approx(at.z,4.51) and is_equal_approx(piece.scale.y,1.22):
+				if not (precinct and wall.basis.z.z < -.5 and at.y < 2.):
+					var fit := Basis.from_scale(Vector3(piece.scale.x/1.76,1.,1.))
+					var opening: Transform3D = wall.transform*Transform3D(fit,at)
+					# A separate system now frames every upper opening, including
+					# the street-facing ones above the third floor.
+					if at.y<2.:bays.append(opening)
+					# Clear the entry signs and the occupied pavement. Retain
+					# each facade's rhythm across the three upper bays.
+					var pattern := posmod(roundi(lot.position.x/23.)+roundi(lot.position.z/23.),3)
+					if not precinct and at.y>2. and (pattern==0 or (pattern==1 and absf(at.x)>1.)):
+						guards.append(opening)
+		# A rear counter at the precincts takes the place of a display.
 		if precinct and wall.basis.z.z < -.5: continue
-		city.block(wall, Vector3(0,1.36,4.678), Vector3(1.28,.94,.306), INK, false)
+		var frame := MeshInstance3D.new()
+		frame.mesh = model
+		frame.material_override = cabinet_finish
+		frame.position.z = 4.5
+		frame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		wall.add_child(frame)
+		city.facade_batches.decal(frame, preload("res://scripts/facade_batches.gd").Kind.FIXED)
+		# The rear wall and the loading side of mills have wall-mounted
+		# equipment. Do not put brackets through police counter windows.
+		if wall.basis.z.z < -.5 or (style == preload("res://scripts/frontage.gd").MILL and wall.basis.z.x > .5):
+			var unit := MeshInstance3D.new()
+			unit.mesh = CONDENSER
+			unit.material_override = cooling
+			unit.position = Vector3(1.342, 1.43, 4.696)
+			unit.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			wall.add_child(unit)
+			city.facade_batches.decal(unit, preload("res://scripts/facade_batches.gd").Kind.FIXED)
 		var pane: MeshInstance3D = city.block(wall, Vector3(0,1.36,4.847), Vector3(1.15,.808,.038), city.GLASS, false)
 		pane.material_override = glass
-		city.block(wall, Vector3(0,1.61,4.878), Vector3(1.16,.038,.032), INK, false)
-		city.block(wall, Vector3(0,.9,4.732), Vector3(1.49,.077,.414), city.CURB, false)
-		city.block(wall, Vector3(0,.68,4.64), Vector3(1.53,.35,.311), INK, false)
 		# Local +Z is left or right on the sides, directly behind the rear wall.
 		var direction := roundf(wall.basis.x.z)
 		var words := "SHOP ENTRY" if precinct else "ENTRANCE"
@@ -145,11 +173,47 @@ func display_windows(lot: Node3D) -> void:
 			var at := Vector3(direction*.622, .68+sign_y*.041, 4.807)
 			var stripe: MeshInstance3D = city.block(wall, at, Vector3(.115,.038,.021), SUN, false, true)
 			stripe.rotation.z = -direction * sign_y * .82
+	if bays.is_empty(): return
+	var trim := MultiMesh.new()
+	trim.transform_format=MultiMesh.TRANSFORM_3D
+	trim.use_custom_data=true
+	trim.mesh=preload("res://assets/detail/surround.res")
+	trim.instance_count=bays.size()
+	for i in bays.size():
+		trim.set_instance_transform(i,bays[i])
+		trim.set_instance_custom_data(i,Color(fposmod(i*.213,1.),fposmod(i*.561,1.),float(lot.position.x>46.),1.))
+	var frames := MultiMeshInstance3D.new()
+	frames.name="WindowSurrounds"
+	frames.multimesh=trim
+	frames.material_override=_stone_finish
+	frames.visibility_range_end=51.
+	frames.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	lot.add_child(frames)
+	if guards.is_empty(): return
+	var iron := MultiMesh.new()
+	iron.transform_format = MultiMesh.TRANSFORM_3D
+	iron.mesh = preload("res://assets/detail/railing.res")
+	iron.instance_count = guards.size()
+	var bounds: AABB = guards[0]*iron.mesh.get_aabb()
+	for i in guards.size():
+		var rail_bounds: AABB = guards[i]*iron.mesh.get_aabb()
+		bounds = bounds.merge(rail_bounds)
+		iron.set_instance_transform(i,guards[i])
+	iron.custom_aabb = bounds
+	var rails := MultiMeshInstance3D.new()
+	rails.name = "UpperWindowGuards"
+	rails.multimesh = iron
+	rails.material_override = _wrought
+	# The existing masonry reveal and AO ground the rail. Exclude
+	# subpixel pickets from the four full directional shadow maps.
+	rails.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	rails.visibility_range_end = 46.
+	rails.visibility_range_end_margin = 3.
+	lot.add_child(rails)
 
 # Keep the street-level footprint, then change the silhouette above the awning.
 # All the rectangular pieces join the existing per-lot MultiMesh batches.
 func architecture(lot: Node3D, tile: Vector2i, height: float, color: Color, downtown: bool, industrial: bool, restaurant: bool, shop: int, historic := false) -> void:
-	if not restaurant: display_windows(lot)
 	var style := posmod(tile.x * 7 + tile.y * 3, 4)
 	var accent: Color = [PINK, MINT, SUN, SKY][style]
 	var width := 9.53
@@ -158,17 +222,11 @@ func architecture(lot: Node3D, tile: Vector2i, height: float, color: Color, down
 			_marquee(lot, ["SPIN", "FLY", "WASH", "BEAN", "SIP", "GLASS"][shop], accent, height)
 		return
 	if restaurant:
-		city.block(lot, Vector3.UP * (height + 0.14), Vector3(9.65, 0.066, 9.65), MINT, false, true)
-		if posmod(tile.x - tile.y, 4) == 2:
+		if tile in city.island.PALACES or posmod(tile.x - tile.y, 4) == 2:
 			_roof_burger(lot, height)
 		return
 	if industrial:
-		# Warehouse sawtooth skylights, with amber hazard stripes on the edges.
-		for x: float in [-2.55, 0.0, 2.55]:
-			var panel: MeshInstance3D = city.block(lot, Vector3(x, height + 0.72, 0), Vector3(2.61, 0.13, 8.52), INK, false)
-			panel.rotation.z = 0.31
-			city.block(lot, Vector3(x + 1.17, height + 0.72, 0), Vector3(0.085, 0.78, 8.50), city.GLASS, false)
-			city.block(lot, Vector3(x, height + 0.72, 4.27), Vector3(2.6, 0.11, 0.10), SUN, false).rotation.z = 0.31
+		# The city mounts the sawtooth roof on the same datum as the deck.
 		for x: float in [-4.23, 4.23]:
 			for z: float in [-4.23, 4.23]:
 				city.block(lot, Vector3(x, height * 0.5 + 0.14, z), Vector3(0.64, height, 0.64), INK, false)
@@ -177,17 +235,27 @@ func architecture(lot: Node3D, tile: Vector2i, height: float, color: Color, down
 		return
 
 	# Stepped cornices, raised pilasters, and illuminated pinstripes.
-	var cap := IVORY if not downtown else Color("80d3ed")
+	var cap:Color = IVORY
+	if downtown:
+		# Keep the saturated colour on the signs and evening lights.
+		# The piers are stone, with a different cast across the district.
+		cap=[Color("999895"),Color("9c9990"),Color("7b858b"),Color("948777")][style]
+		accent=accent.lerp(Color("edcc92"),.56)
 	city.block(lot, Vector3.UP * (height + 0.08), Vector3(width, 0.2, width), cap, false)
 	city.block(lot, Vector3.UP * (height + 0.29), Vector3(width + 0.11, 0.078, width + 0.11), accent, false, true)
+	# The rounded bays cover the corners of the square floor plate. Keep
+	# the diagonal of each pier inside the radius, clear of the glazing.
+	var wrap := style in [1, 2] or tile in [Vector2i(-1, -1), Vector2i(0, -2)]
+	var pier := .40 if wrap else .61
 	for x: float in [-4.31, 4.31]:
 		for z: float in [-4.31, 4.31]:
 			var rise := height + (1.54 if downtown else (0.97 if style == 0 else 0.08))
-			city.block(lot, Vector3(x, rise * 0.5 + 0.14, z), Vector3(0.61, rise, 0.61), cap, false)
+			city.block(lot, Vector3(x, rise * 0.5 + 0.14, z), Vector3(pier, rise, pier), cap, false)
 			if style == 0 or downtown:
 				city.block(lot, Vector3(x, rise + 0.18, z), Vector3(0.75, 0.18, 0.75), INK, false)
 				city.block(lot, Vector3(x, rise + 0.28, z), Vector3(0.48, 0.075, 0.48), accent, false, true)
-				city.block(lot, Vector3(x * 1.07, rise * 0.5 + 1.0, z * 1.07), Vector3(0.09, rise - 1.80, 0.09), accent, false, true)
+				if not wrap:
+					city.block(lot, Vector3(x * 1.07, rise * 0.5 + 1.0, z * 1.07), Vector3(0.09, rise - 1.80, 0.09), accent, false, true)
 	if (style == 1 and downtown) or style == 3:
 		# Apartment terraces on the upper floors.
 		for floor_index in range(2, roundi((height - 1.30) / 1.55)):
@@ -221,56 +289,32 @@ func _marquee(lot: Node3D, words: String, accent: Color, height: float) -> void:
 		body = minf(3.08, body)
 	var middle := Vector3.UP * (body * 0.5)
 	city.register_camera_prop(anchor, middle, Vector3(1.31, body, 0.41))
-	city.block(anchor, middle, Vector3(1.31, body, 0.41), INK, false)
-	city.block(anchor, middle + Vector3.BACK * 0.22, Vector3(1.16, body - 0.14, 0.075), accent, false, true)
-	city.block(anchor, middle + Vector3.BACK * 0.26, Vector3(1.02, body - 0.28, 0.06), INK, false)
+	var cabinet := MeshInstance3D.new()
+	cabinet.name = "Neon"
+	cabinet.mesh = MARQUEES.get_meta(words + str(roundi(body * 100.0)))
+	cabinet.material_override = _neon_finish
+	cabinet.set_instance_shader_parameter("edging", Vector3(accent.r, accent.g, accent.b))
+	cabinet.set_instance_shader_parameter("badge_height", body + 0.56)
+	cabinet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	anchor.add_child(cabinet)
 	var pitch := (body - 0.47) / words.length()
 	for i in words.length():
-		var point := Vector3(0, 0.235 + pitch * (words.length() - i - 0.5), 0.309)
+		var point := Vector3(0, 0.235 + pitch * (words.length() - i - 0.5), 0.256)
 		var glyph: Label3D = city._sign(anchor, words[i], point, 64, IVORY)
 		glyph.font = _display
 		glyph.pixel_size = minf(0.015, pitch * 0.017)
 		glyph.outline_size = 0
 		city.lettering.mount(glyph, 182.0)
-	var disk := Vector3(0, body + 0.56, 0)
-	for i in 3:
-		var size := 1.55 - 0.17 * i
-		var color: Color = [INK, accent, INK][i]
-		_shape(anchor, _tube, disk + Vector3.BACK * (0.152 * i), Vector3(size, 0.26, size), color, i == 1).rotation.x = PI * 0.5
-	var center := disk + Vector3.BACK * 0.46
-	if words == "SPIN":
-		# A front-loading washer. The white highlight circles the drum.
-		_shape(anchor, _tube, center, Vector3(0.98, 0.15, 0.98), MINT, true).rotation.x = PI * 0.5
-		_shape(anchor, _tube, center + Vector3.BACK * 0.052, Vector3(0.76, 0.15, 0.76), Color("1569a7")).rotation.x = PI * 0.5
-		var drum := Node3D.new()
-		anchor.add_child(drum)
-		drum.position = center + Vector3.BACK * 0.158
-		for i in 5:
-			var d := 0.165 - 0.023 * i
-			_shape(drum, _sphere, Vector3(cos(i * 0.45), sin(i * 0.45), 0) * 0.248, Vector3(d, d, 0.07), IVORY, true)
-		drum.create_tween().set_loops().tween_property(drum, "rotation:z", TAU, 2.24).from(0.0)
-	else:
-		for i in 4:
-			var ray: MeshInstance3D = city.block(anchor, center, Vector3(0.09, 0.92 if i % 2 == 0 else 0.61, 0.064), SUN, false, true)
-			ray.rotation.z = i * PI / 4.0
 
 func _roof_burger(lot: Node3D, height: float) -> void:
-	# A diner sign built as a freestanding sculpture, visible from every road.
-	var post := Vector3(0, height + 1.1, 2.34)
-	city.block(lot, post, Vector3(0.25, 1.55, 0.25), INK, false)
-	var base := post + Vector3.UP * 1.34
-	var bun := Color("ffb047")
-	_shape(lot, _sphere, base + Vector3.UP * 0.34, Vector3(3.2, 1.61, 3.2), bun)
-	_shape(lot, _sphere, base - Vector3.UP * 0.73, Vector3(3.1, 0.72, 3.1), bun)
-	_shape(lot, _tube, base - Vector3.UP * 0.40, Vector3(3.22, 0.36, 3.22), Color("773444"))
-	city.block(lot, base - Vector3.UP * 0.19, Vector3(2.68, 0.13, 2.68), SUN, false, true).rotation.y = PI * 0.23
-	_shape(lot, _tube, base - Vector3.UP * 0.035, Vector3(3.02, 0.21, 3.02), Color("ed433b"))
-	for i in 12:
-		var normal := Vector3(cos(i * TAU / 12.0), 0, sin(i * TAU / 12.0))
-		_shape(lot, _sphere, base + Vector3.UP * 0.10 + normal * 1.33, Vector3(0.91, 0.29, 0.91), Color("97dc37"))
-		var spread := 0.59 if i % 2 == 0 else 1.24
-		var y := 0.34 + 0.81 * sqrt(1.0 - pow(spread / 1.6, 2))
-		_shape(lot, _sphere, base + normal * spread + Vector3.UP * y, Vector3(0.22, 0.14, 0.13), IVORY)
+	var base := Vector3(0.0, height + 2.44, 2.34)
+	var sculpture := MeshInstance3D.new()
+	sculpture.name = "Slider"
+	sculpture.position = base
+	sculpture.mesh = preload("res://assets/detail/slider.res")
+	sculpture.material_override = _diner_finish
+	sculpture.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	lot.add_child(sculpture)
 	city.register_camera_prop(lot, base, Vector3(3.3, 2.3, 3.3))
 
 func palm_bounds() -> AABB:
@@ -279,8 +323,6 @@ func palm_bounds() -> AABB:
 	return _make_palm().get_aabb().merge(_make_palm(true).get_aabb()).grow(0.85)
 
 func palm(parent: Node3D, at: Vector3, size: float) -> void:
-	if _palm_mesh == null:
-		_palm_mesh = _make_palm()
 	var tree := MeshInstance3D.new()
 	tree.mesh = _palm_mesh
 	tree.material_override = _palm_finish
@@ -291,6 +333,15 @@ func palm(parent: Node3D, at: Vector3, size: float) -> void:
 	parent.add_child(tree)
 	tree.custom_aabb = palm_bounds()
 	tree.visibility_range_end = PALM_SWITCH
+	tree.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var shadow:=MeshInstance3D.new()
+	shadow.name="PalmShadow"
+	shadow.mesh=_distant_palm
+	shadow.custom_aabb=tree.custom_aabb
+	shadow.material_override=_palm_finish
+	shadow.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	shadow.visibility_range_end=PALM_SWITCH
+	tree.add_child(shadow)
 	var distant:=MeshInstance3D.new()
 	distant.mesh=_make_palm(true)
 	distant.material_override=_palm_finish
@@ -314,101 +365,6 @@ func palm(parent: Node3D, at: Vector3, size: float) -> void:
 func wind(draft: Vector2) -> void:
 	_palm_finish.set_shader_parameter("wind", draft)
 
-# A mature coconut palm. The rachis rises in a long arc. Each individual
-# leaflet folds along a central vein and hangs further toward the tip.
+# Outer groves and the town square share these indexed Blender surfaces.
 func _make_palm(far_tree := false) -> ArrayMesh:
-	if not far_tree and _palm_mesh: return _palm_mesh
-	if far_tree and _distant_palm:return _distant_palm
-	var mesh := SurfaceTool.new()
-	mesh.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var rings := 5 if far_tree else 36
-	var sides := 6 if far_tree else 17
-	for i in rings:
-		var u := float(i)/rings
-		var v := (i+1.0)/rings
-		var a := _stem(u)
-		var b := _stem(v)
-		var r := _radius(u)
-		var s := _radius(v)
-		for j in sides:
-			var left := float(j)/sides
-			var right := (j+1.0)/sides
-			var x := Vector3.RIGHT.rotated(Vector3.UP,left*TAU)
-			var y := Vector3.RIGHT.rotated(Vector3.UP,right*TAU)
-			var pos := [a+x*r,a+y*r,b+y*s,b+x*s]
-			var tex := [Vector2(left,4.35*u),Vector2(right,4.35*u),Vector2(right,4.35*v),Vector2(left,4.35*v)]
-			mesh.set_color(Color(1,1,1,0))
-			for k:int in [0,1,2,0,2,3]:
-				var n:=x if k==0 or k==3 else y
-				mesh.set_normal(n)
-				mesh.set_tangent(Plane(n.z,0,-n.x,1))
-				mesh.set_uv(tex[k])
-				mesh.add_vertex(pos[k])
-	var crown:=_stem(1.0)
-	for i in (11 if far_tree else 23):
-		var angle:=float(i)*2.39996+0.134*sin(i*3.32)
-		var age:=float(i)/(10.0 if far_tree else 22.0)
-		var axis:=Vector3(cos(angle),0,sin(angle))
-		var side:=axis.cross(Vector3.UP)
-		var reach:=2.39-1.43*pow(age,3.0)+0.24*cos(i*13.53)
-		var lift:=1.58+age*2.21+sin(angle*7.4)*0.34
-		var curve:=3.16-1.21*age+0.23*cos(i*9.3)
-		var twist:=side*0.30*sin(i*4.33)
-		var tint:=Color("376535").lerp(Color("91b143"),age).darkened(0.09+0.11*sin(i*17.1))
-		if i<2 and not far_tree:
-			tint=Color("97804d")
-			reach*=0.65
-			lift*=0.52
-		var count:=7 if far_tree else 39
-		for j in count:
-			var u:=float(j)/count
-			var v:=(j+1.0)/count
-			var a:=crown+axis*reach*u+Vector3.UP*(lift*u-curve*u*u)+twist*u*u
-			var b:=crown+axis*reach*v+Vector3.UP*(lift*v-curve*v*v)+twist*v*v
-			if not far_tree:
-				var radius:=side*lerpf(0.045,0.006,u)
-				_blade(mesh,a-radius,a+radius,b+radius,b-radius,tint.lightened(0.17),u,v,4.0)
-				if j<3: continue
-			for edge:float in [-1.0,1.0]:
-				var seed:=27.45*j+angle*47.0+edge*7.03
-				var length:=pow(maxf(0.0,sin(PI*(u*0.88+0.055))),0.59)*(0.61+0.079*sin(seed))
-				var sweep:=axis*(0.39+u*u*0.62)+side*edge*(0.96+0.085*cos(seed))
-				var tip:=sweep*length-Vector3.UP*(0.063+length*(0.44+0.49*u+0.23*cos(seed*3.7)))
-				var leaf:=tint.darkened(0.078*(1.0+cos(seed*5.76)))
-				if far_tree:
-					_blade(mesh,a,b,b+tip*0.81,a+tip,leaf)
-				else:
-					# Ragged older fronds expose their ribs through split or lost leaflets.
-					if age<0.35 and sin(seed*34.2)>0.82: continue
-					var mid:=sweep*length*0.58-Vector3.UP*length*(0.064+0.22*u+0.13*cos(seed*3.7))
-					var r:=a.lerp(b,0.97+0.18*sin(seed))
-					var delta:=(b-a)*0.144
-					var left:=a+mid+delta
-					var right:=r+mid-delta
-					var point:=a+tip+delta*2.0+axis*(0.05*cos(seed*2.9))
-					_blade(mesh,a,r,right,left,leaf,0.0,0.55)
-					_blade(mesh,left,right,point+delta*0.11,point,leaf,0.55,1.0)
-	mesh.index()
-	var result:=mesh.commit()
-	if not far_tree: _palm_mesh=result
-	else:_distant_palm=result
-	return result
-
-func _stem(u:float) -> Vector3:
-	return Vector3(u*u*0.19+sin(u*PI)*0.18,u*PALM_HEIGHT,sin(PI*u)*0.13)
-
-func _radius(u:float) -> float:
-	return 0.171-0.061*u+0.128*pow(1.0-u,18)+0.012*cos(u*59.0)+0.089*pow(u,13.0)
-
-func _blade(mesh:SurfaceTool, a:Vector3,b:Vector3,c:Vector3,d:Vector3,color:Color,
-		start:=0.0, end:=1.0, offset:=2.0) -> void:
-	var normal:=(b-a).cross(c-a).normalized()
-	if normal.y<0.0: normal=-normal
-	mesh.set_normal((normal+Vector3.UP*0.32).normalized())
-	mesh.set_tangent(Plane((b-a).normalized(),1.0))
-	mesh.set_color(color)
-	var pos:=[a,b,c,d]
-	var tex:=[Vector2(0,start),Vector2(1,start),Vector2(1,end),Vector2(0,end)]
-	for k:int in [0,1,2,0,2,3]:
-		mesh.set_uv(tex[k]+Vector2(offset,0.0))
-		mesh.add_vertex(pos[k])
+	return _distant_palm if far_tree else _palm_mesh

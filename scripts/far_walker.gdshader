@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode shadows_disabled;
+#include "res://scripts/skin_field.gdshaderinc"
 #include "res://scripts/palette.gdshaderinc"
 
 global uniform float gas_portrait_time;
@@ -95,6 +96,13 @@ void fragment(){
 		float mouth=length((vec2(x,h)-vec2(0.,1.546))*vec2(30.,95.));
 		c*=1.-front*(.68*(1.-smoothstep(.33,1.,eyes))+.48*(1.-smoothstep(.23,1.,mouth)));
 		c*=.72+.28*smoothstep(1.48,1.6,h);
+	}
+	// The distant crowd samples broad pigment only. Mipmaps filter
+	// away fine skin relief before the detailed rig is retired.
+	bool shore=coat.a>.5;
+	if(UV.x==2. || (UV.x==6. && (shore || tone.w==5.) && h<1.2)
+			|| (shore && h<.55 && (UV.x==1. || UV.x==4.))){
+		c*=skin_tint(skin_field(local,offset_seed),.82);
 	}
 	ALBEDO=c;
 	ROUGHNESS=.82;

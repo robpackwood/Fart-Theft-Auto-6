@@ -58,6 +58,7 @@ func run_course(jump: bool) -> void:
 				launched = gate
 		tick(keys)
 	check(race.finished and is_equal_approx(race.distance, 100.0) and race.index == 7, "Finish 100 metres and resolve seven rings")
+	check(race.target.text=="109 / 109 yd","The sprint displays yards through the finish")
 	var expected := 7 if jump else 0
 	check(race.hits == expected and race.streak == expected, "Count %d successful jumps" % expected)
 	var penalty := 0.0 if jump else 14.0

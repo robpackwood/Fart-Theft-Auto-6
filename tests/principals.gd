@@ -24,6 +24,20 @@ func anatomy(shell:ArrayMesh)->void:
 	for field in [Mesh.ARRAY_CUSTOM0,Mesh.ARRAY_CUSTOM1,Mesh.ARRAY_CUSTOM2]:
 		check(buffers[field].size()==length*4,"Expression follows the complete skin surface")
 	var labels:PackedVector2Array=buffers[Mesh.ARRAY_TEX_UV2]
+	var fitted:PackedColorArray=buffers[Mesh.ARRAY_COLOR]
+	var points:PackedVector3Array=buffers[Mesh.ARRAY_VERTEX]
+	var right_panel:=shell.resource_path.ends_with("/singer.res")
+	var samples:=0
+	var registered:=fitted.size()==length
+	for i in fitted.size():
+		var p:=points[i]
+		if roundi(labels[i].x)!=0 or p.z<.085 or absf(p.x)>.043 or p.y<.029 or p.y>.149:continue
+		var uv:=fitted[i]
+		var u:=uv.r+uv.b/255.
+		var v:=uv.g+uv.a/255.
+		if (u>.5)!=right_panel or v<.2 or v>.9:registered=false
+		samples+=1
+	check(registered and samples>1000,"Fitted face coordinates stay within the matching portrait")
 	var motion:PackedFloat32Array=buffers[Mesh.ARRAY_CUSTOM2]
 	var count:={}
 	var locked:=true
@@ -84,11 +98,11 @@ func broadcast()->void:
 		for code in [0,1,2,3]:
 			ui.show_call(code,"Testing the microphone",tour.FACES,tour.NAMES[code])
 			var picture:AtlasTexture=ui.pic.texture
-			if id==0 or code<2:
-				check(picture.atlas==tour.FACES,"Radio hosts and old saves keep their cast")
+			if code<2:
+				check(picture.atlas==tour.FACES,"Radio hosts keep their cast")
 			else:
 				check(picture.atlas==preload("res://assets/portraits/callers.res") and
-						picture.region.get_center()==Vector2(256+512*(code-2),256+512*(id-1)),
+						picture.region.get_center()==Vector2(256+512*(code-2),256+512*(maxi(id,1)-1)),
 						"Player portrait matches this career and line")
 		ui.show_call(2,"Over to you")
 		check(ui.pic.texture.atlas==ui.FACES,"A separate cast keeps its own portrait")
@@ -114,7 +128,19 @@ func run():
 	for id in [1,2,1]:
 		var woman:bool=id==2
 		wardrobe.cast_lead(id)
-		g.wallet.equip("shades",1 if woman else 0,0,"Fitting")
+		if woman:
+			check(g.wallet.get_item("shades")==0 and wardrobe.shades.visible and wardrobe.shades.mesh!=null,
+				"Heartbreaker wears her aviators with an empty saved slot")
+			var frames:Mesh=wardrobe.shades.mesh
+			for choice in [0,2]:
+				wardrobe.wear("shades",choice)
+				check(wardrobe.shades.visible and wardrobe.shades.mesh==frames,"Fittings keep the same aviators")
+			wardrobe.wear()
+			check(wardrobe.stock_for_lead().all(func(row:Array)->bool:return row[0]!="shades"),
+				"Shops and the closet skip incompatible glasses")
+		else:
+			check(wardrobe.stock_for_lead().size()==wardrobe.STOCK.size() and not wardrobe.shades.visible,
+				"Switching back preserves the other lead's glasses options")
 		g.current_car=car
 		cab._process(1.)
 		var label:="singer" if woman else "finger"
@@ -122,8 +148,26 @@ func run():
 		check(hero.face.finish.get_shader_parameter("duo")==tone and
 			hero.face.finish.get_shader_parameter("lead_id")==id,
 			label+" uses the matching facial pigment map and sculpt")
+		var detail:Texture2D=preload("res://assets/portraits/sunwarm.res") if woman else preload("res://assets/portraits/duo.png")
+		check(hero.face.finish.get_shader_parameter("complexion_detail")==detail and
+			cab.head.material_override.get_shader_parameter("complexion_detail")==detail,
+			label+" restores the correct skin detail on foot and in the driver's seat")
+		var field:=preload("res://assets/portraits/complexion_field.res")
+		for surface:ShaderMaterial in [hero.face.finish,hero.performer.surface.material_override,hero.fingers,cab.driver.material_override]:
+			check(surface.get_shader_parameter("complexion_field")==field,label+" has skin detail on the face, body, hands and driver")
+		var complexion:Color=hero.face.complexion
+		check(hero.face.finish.get_shader_parameter("performer_skin")==complexion and
+			hero.performer.surface.material_override.get_shader_parameter("complexion")==complexion and
+			hero.fingers.get_shader_parameter("complexion")==complexion and cab.driver.get_instance_shader_parameter("complexion")==complexion,
+			label+" uses one skin tone across poses and costume changes")
+		var fitted:Texture2D=hero.face.finish.get_shader_parameter("player_skin")
+		check(fitted!=null and fitted.get_size()==Vector2(1536,1024) and
+			cab.head.material_override.get_shader_parameter("player_skin")==fitted,
+			label+" shares the projected skin atlas with the seated avatar")
 		var iris:Color=hero.face.finish.get_shader_parameter("iris_tone")
-		check(iris.r>iris.b if woman else iris.b>iris.g and iris.g>iris.r,
+		var expected_iris:=Color("543927") if woman else Color("203d5d")
+		var seated_iris:Color=cab.head.material_override.get_shader_parameter("iris_tone")
+		check(iris.is_equal_approx(expected_iris) and seated_iris.is_equal_approx(expected_iris),
 			label+" keeps the correct eye colour after switching leads")
 		var print_name:="hearts" if woman else "finger"
 		var groom:MeshInstance3D=cab.head.get_node("Groom")
@@ -143,6 +187,16 @@ func run():
 		check(cab.head.material_override==hero.face.finish and groom.material_override==hero.face.finish and
 			hero.face.finish.get_shader_parameter("speech").x>.5,"Seated speech is driven by the live voice")
 		hero.speak(Vector4.ZERO,1.)
+		if woman:
+			var yaw:float=car.get_meta("yaw_rate",.0)
+			car.set_meta("yaw_rate",.92)
+			for tick in 24:cab._process(1./60.)
+			var ends:Vector3=hero.face.finish.get_shader_parameter("loose_ends")
+			check(ends.x<-.003 and ends.length()<.018,"Driver hair responds to lateral loading in the cabin")
+			car.set_meta("yaw_rate",yaw)
+			for tick in 120:cab._process(1./60.)
+			ends=hero.face.finish.get_shader_parameter("loose_ends")
+			check(absf(ends.x)<.0001,"Driver hair settles once the car straightens")
 		if arms.has(id):
 			check(arms[id]==cab.driver.mesh and eyes[id]==cab.head.mesh,"Reusing an existing car also reuses its seated pose")
 		else:

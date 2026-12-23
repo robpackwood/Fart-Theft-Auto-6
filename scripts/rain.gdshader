@@ -40,6 +40,8 @@ void fragment() {
 	float phase=fract(v);
 	float length_drop=((.27+.36*seed)*(.51+.49*gas_front.y))*(1.0-.57*close_sheet);
 	float tail=smoothstep(.05,.15,phase)*(1.0-smoothstep(.139,.151+length_drop,phase));
-	ALBEDO = vec3(.73,.82,.95);
-	ALPHA = intensity*tail*step(weight,seed)*strength*(1.32-.61*close_sheet);
+	// A short bright head and a softer tail, attenuated through haze.
+	float bead=1.-smoothstep(.0,.063,abs(phase-.136));
+	ALBEDO = mix(vec3(.62,.726,.864),vec3(.89,.936,1.),bead);
+	ALPHA = intensity*tail*step(weight,seed)*strength*(.91+.32*bead-.47*close_sheet)*(1.-.37*far_sheet*gas_front.z);
 }

@@ -8,12 +8,27 @@ const Tailor := preload("res://scripts/citizen_tailor.gd")
 var builds := {}
 var original: Mesh
 var hats := {}
+var cut_shaders: Dictionary[int, Shader] = {}
 var posture := preload("res://scripts/citizen_posture.gd").new()
 
+func _set_pattern(jacket: ShaderMaterial, style: int) -> void:
+	# The combined wardrobe overflows the Metal fragment compiler on Apple
+	# silicon. Specialize once per cut, keeping one draw and the same material
+	# for the body and hat. Distant walkers still read the pattern uniform.
+	if RenderingServer.get_current_rendering_driver_name() == "metal":
+		if not cut_shaders.has(style):
+			var shader := Shader.new()
+			shader.code = "#define GAS_CUT %d\n" % style + preload("res://scripts/clothing.gdshader").code
+			cut_shaders[style] = shader
+		jacket.shader = cut_shaders[style]
+	jacket.set_shader_parameter("pattern", style)
+
 func assemble(model: Node3D, body_mesh: MeshInstance3D, jacket: ShaderMaterial, variant: int, groom: bool) -> void:
-	var build := 0 if groom else posmod(variant + variant / 6, 3) - 1
+	# Decouple stature and silhouette from the six recurring outfits.
+	# A returning street ID always gets the same cut and proportions.
+	var build := 0 if groom else posmod(variant*3 + variant / 7, 5) - 2
 	if not groom:
-		model.scale.y *= 1.0 + 0.016 * (posmod(variant * 3, 5) - 2)
+		model.scale.y *= 1.0 + 0.0165 * (posmod(variant * 5 + variant/11, 7) - 3)
 	var rig: Skeleton3D = model.find_children("*", "Skeleton3D", true, false)[0]
 	var bone := BoneAttachment3D.new()
 	bone.bone_name = "Head"
@@ -30,16 +45,18 @@ func assemble(model: Node3D, body_mesh: MeshInstance3D, jacket: ShaderMaterial, 
 	Parts.dress(jacket, 3 if groom else posmod(variant*3+variant/6, 4))
 	var face := preload("res://scripts/portrait.gd").new()
 	face.attach(bone, jacket, variant, kind)
+	face.outfit=body_mesh
 	var unit := 1.0 / bone.global_basis.x.length()
 	face.basis = Basis(Vector3.RIGHT, -0.23).scaled(Vector3.ONE * unit)
 	var atlas: String = face.mesh.get_meta("skin")
 	var fitted := atlas.ends_with("_female")
 	face.position = face.basis*Vector3(0.,-.014 if fitted else -.009,.002)
 	var style := Tailor.Cut.DUTY if officer else Tailor.pattern(kind,jacket.get_shader_parameter("raincoat"))
-	jacket.set_shader_parameter("pattern", style)
+	_set_pattern(jacket, style)
 	if original==null:original = body_mesh.mesh
 	var cut := Vector3i(build, int(fitted), style)
 	body_mesh.set_meta("cut",cut)
+	preload("res://scripts/performer.gd").dress_resident(rig,body_mesh,fitted)
 	body_mesh.mesh = _garment(body_mesh.skin,cut)
 	posture.install(model,rig,body_mesh.skin,variant)
 	model.set_meta("has_hat", kind in [0, 4, 6])
@@ -87,7 +104,7 @@ func seaside(person:Node3D, beach:bool) -> void:
 	body.mesh = builds[cut]
 	body.set_surface_override_material(0,material)
 	material.set_shader_parameter("seaside", beach)
-	material.set_shader_parameter("pattern", cut.z)
+	_set_pattern(material, cut.z)
 
 # A short additive performance over the active walk/run animation. Attach this
 # only while someone is reacting. SkeletonModifier3D restores the underlying

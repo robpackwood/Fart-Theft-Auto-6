@@ -251,8 +251,7 @@ func _build_plant_display(city: Node3D) -> void:
 	city.block(display, Vector3.UP * 0.59, Vector3(0.74, 0.07, 0.77), soil)
 	city.obstacle(display, Vector3.ZERO, Vector2(0.74, 0.77))
 	city._prop_shadow(display, Vector3.UP * 0.16, Vector2(0.89, 0.91))
-	city._tree_trunk(display, Vector3.UP * 0.60, 0.29)
-	city._canopy(display, Vector3.UP * 0.57, 0.32)
+	city._plant_tree(display, Vector3.UP * 0.60, 0.29)
 	var plaque: Label3D = city._sign(display, "FICUS SECURITY\nREAD LOG [G]", Vector3(0, 0.42, 0.365), 24, Color("f3ddac"))
 	plaque.pixel_size = 0.0021
 	plaque.outline_size = 1

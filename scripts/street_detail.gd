@@ -24,10 +24,10 @@ static func prepare(city:Node3D)->void:
 			"high_street.gdshader","distant_buildings.gdshader":continue
 			# These pavement batches span downtown, even if their bounds
 			# have not been uploaded when this pass runs.
-			"road_paint.gdshader","tactile_paving.gdshader","storm_grate.gdshader":continue
+			"road_paint.gdshader","tactile_paving.gdshader","storm_grate.gdshader","foundry.gdshader":continue
 			"signal_lens.gdshader","lamplight.gdshader":limit=285.
 			"contact_shadow.gdshader","signal_reflection.gdshader":limit=141.
-			"street_material.gdshader","street_enamel.gdshader","static_enamel.gdshader","weathered_wood.gdshader","canvas_awning.gdshader","billboard_print.gdshader","":
+			"parking_concrete.gdshader","street_material.gdshader","street_enamel.gdshader","static_enamel.gdshader","weathered_wood.gdshader","canvas_awning.gdshader","billboard_print.gdshader","":
 				var bounds:AABB=part.global_transform*part.get_aabb()
 				var span:=bounds.get_longest_axis_size()
 				if span<=10. and bounds.end.y<14.:

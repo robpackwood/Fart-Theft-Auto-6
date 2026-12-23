@@ -1,0 +1,26 @@
+Shot 1 aerial02 start 0 length 99 frames
+   game  largest local flash at  67, (265,289)  0.67 levels
+ master  largest local flash at  67, (265,289)  0.71 levels
+  phone  largest local flash at  67, (265,288)  0.45 levels
+Phone mean absolute difference 1.98, peak frame-difference RMS 3.61
+Frame 45 closest source offsets 0 0
+Frame 81 closest source offsets 0 0
+Shot 2 aerial02 start 99 length 88 frames
+   game  largest local flash at 182, ( 13, 91)  71.21 levels
+ master  largest local flash at 182, ( 13, 91)  75.89 levels
+  phone  largest local flash at 182, ( 13, 91)  74.38 levels
+Phone mean absolute difference 1.86, peak frame-difference RMS 4.05
+Frame 143 closest source offsets 0 0
+Shot 3 aerial02 start 187 length 80 frames
+   game  largest local flash at 251, ( 10, 10)  24.34 levels
+ master  largest local flash at 251, ( 11, 10)  26.38 levels
+  phone  largest local flash at 251, ( 10, 10)  25.93 levels
+Phone mean absolute difference 2.04, peak frame-difference RMS 4.92
+Frame 227 closest source offsets 0 0
+Shot 4 aerial02 start 267 length 81 frames
+   game  largest local flash at 299, (503,102)  1.56 levels
+ master  largest local flash at 299, (503,103)  1.63 levels
+  phone  largest local flash at 319, (271, 46)  1.58 levels
+Phone mean absolute difference 2.48, peak frame-difference RMS 5.36
+Frame 307 closest source offsets 0 0
+PASS opening alignment

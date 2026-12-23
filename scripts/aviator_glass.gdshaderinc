@@ -1,6 +1,6 @@
 // Heartbreaker's two convex lenses pick up separate stretches of the
 // waterfront. Work in lens coordinates, moving the horizon with the view.
-vec3 aviator_glass(vec3 ray) {
+vec3 aviator_glass(vec3 ray, vec3 local) {
 	float side = sign(local.x);
 	vec2 p = vec2((abs(local.x) - .034) / .028, (local.y - .104) / .024);
 	p += vec2(.215 * side * ray.x + .044, .252 * ray.y + .084 * p.x * p.x);
@@ -31,8 +31,8 @@ vec3 aviator_glass(vec3 ray) {
 	vec2 bulb = vec2((fract(row) - .5) * .16, h - .061 * lamp);
 	float bloom = exp(-dot(bulb, bulb) * 158.);
 	float flare = mark(length(bulb) - .013 - lamp * .013, aa);
-	glass += vec3(.79,.512,.32) * (.24 + .76 * lamp) * (.145 * bloom + flare) * detail;
-	vec3 street = mix(vec3(.075,.076,.098), vec3(.135,.116,.113), dusk);
+	glass += vec3(.93,.623,.333) * (.24 + .76 * lamp) * (.145 * bloom + flare) * detail;
+	vec3 street = mix(vec3(.064,.06,.069), vec3(.124,.094,.083), dusk);
 	float sheen = h + .272 + side * p.x * .107 - .115 * ray.y;
 	street += vec3(.038,.031,.027) * exp(-sheen * sheen * 21.) * smoothstep(-.73,.31,p.x);
 	glass = mix(street, glass, smoothstep(-.134,-.013,h));
@@ -44,7 +44,7 @@ vec3 aviator_glass(vec3 ray) {
 	float halo = exp(-dot(spread, spread));
 	float pane = length(max(abs(sign_uv) - vec2(.039,.103), vec2(.0))) - .022;
 	float strip = max(abs(sign_uv.x + .151) - .018, abs(sign_uv.y + .024) - .114);
-	glass += vec3(.223,.379,.508) * halo;
+	glass += vec3(.214,.348,.413) * halo;
 	glass += vec3(.419,.532,.582) * mark(pane, aa + .038) * (.46 + .54 * detail);
 	glass += vec3(.574,.42,.32) * mark(strip, aa + .019) * detail;
 	return glass;

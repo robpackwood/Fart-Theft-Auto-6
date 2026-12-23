@@ -12,6 +12,7 @@ class Studio extends Node3D:
 	var boxing:=preload("res://scripts/wind_boxing.gd").new()
 	var backlot:={"carrying":false}
 	var jump_height:=.0
+	var wet:=false
 	var running:=false
 	var city:
 		get:return self
@@ -53,12 +54,12 @@ func setup():
 	e.background_mode=Environment.BG_COLOR
 	e.background_color=Color.TRANSPARENT
 	e.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
-	e.ambient_light_color=Color("ffeacc")
-	e.ambient_light_energy=.41
-	light(Vector3(-.705,.77,-1.),1.41,Color("fff3e3"))
-	light(Vector3(.64,.04,-.45),.397,Color("bdedff"))
-	light(Vector3(-.55,.49,1.),1.65,Color("ffcd4c"))
-	light(Vector3(.874,.63,.48),1.21,Color("74e3ff"))
+	e.ambient_light_color=Color("e4edff")
+	e.ambient_light_energy=.285
+	light(Vector3(-.705,.77,-1.),1.08,Color("fff8f3"))
+	light(Vector3(.64,.04,-.45),.284,Color("bdedff"))
+	light(Vector3(-.55,.49,1.),1.22,Color("ffcd4c"))
+	light(Vector3(.874,.63,.48),.748,Color("74e3ff"))
 	ink.shader=preload("res://docs/portraits/callers.gdshader")
 	var card:=TextureRect.new()
 	card.material=ink
@@ -79,10 +80,12 @@ func bake():
 		var star:=Actor.new()
 		base.add_child(star)
 		star.choose_lead(id)
+		star.set_process(false)
 		if id==2:
 			var kit=preload("res://scripts/wardrobe.gd").new()
 			kit.optics(1,true)
-			kit.attach(star.face,star.finish(star.PURPLE))
+			var finish:=preload("res://scripts/block_light.gd").eyewear() if RenderingServer.get_current_rendering_method()=="forward_plus" else star.finish(star.PURPLE)
+			kit.attach(star.face,finish)
 		star.face.set_process(false)
 		for column in 2:
 			var squeeze:=column!=0
@@ -95,7 +98,7 @@ func bake():
 			face.set_shader_parameter("pose_time",1.554)
 			face.set_shader_parameter("attention",Vector2(-.003,.0015))
 			# The quiet reaction uses each lead's own relaxed smile.
-			face.set_shader_parameter("effort",Vector4(.0,.81,.0,.951) if squeeze else Vector4.ZERO)
+			face.set_shader_parameter("effort",Vector4(.0,.81,.0,.951) if squeeze else Vector4(.0,.0,.172 if id==1 else .574,.0))
 			face.set_shader_parameter("speech",Vector4(.056,1.,.0,.65) if squeeze else Vector4.ZERO)
 			ink.set_shader_parameter("squeeze",squeeze)
 			face.set_shader_parameter("reaction",Vector3(.0,.02,.0) if squeeze else Vector3.ZERO)
@@ -111,6 +114,7 @@ func bake():
 		base.free()
 	var result:=OK
 	var opts:=OS.get_cmdline_user_args()
+	if opts.has("--proof"):atlas.save_png("user://view-sheet.png")
 	if opts.has("--preview") and opts[0].is_valid_identifier():
 		result=atlas.save_png("res://.build-tools/encore/"+opts[0]+"-s.png")
 	else:

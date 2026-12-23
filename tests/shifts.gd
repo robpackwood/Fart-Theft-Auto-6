@@ -144,8 +144,18 @@ func run()->void:
 		c.logbook.begin(key)
 		c.logbook.complete(key)
 	if start("pickle"):
+		var last_width:=.0
 		for i in 3:
 			walk_to(job.PICKUP)
+			var tray:MeshInstance3D=job.art.delivery
+			var sub:=tray.get_node_or_null("Hoagie") as MeshInstance3D
+			expect(sub!=null and sub.is_visible_in_tree(),"Fresh sub attached to tray "+str(i+1))
+			if sub:
+				var food:AABB=sub.transform*sub.get_aabb()
+				var board:=tray.get_aabb()
+				expect(absf(food.position.y-board.end.y)<.001,"Paper rests on tray")
+				expect(food.size.x>last_width and food.size.x<=board.size.x and food.size.z<=board.size.z,"Larger order still fits")
+				last_width=food.size.x
 			if i==0:press(KEY_F)
 			for n in 135:
 				if job.whir and job.delay<=0.:break

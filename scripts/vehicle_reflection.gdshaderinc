@@ -2,6 +2,7 @@
 // keep buildings fixed as the driver turns. Translation supplies parallax.
 #include "res://scripts/palette.gdshaderinc"
 #include "res://scripts/island_rays.gdshaderinc"
+#include "res://scripts/block_light.gdshaderinc"
 uniform vec4 sky_color : source_color = vec4(0.20, 0.51, 0.81, 1.0);
 uniform vec4 horizon_color : source_color = vec4(0.71, 0.86, 0.96, 1.0);
 uniform bool night = false;
@@ -9,7 +10,7 @@ uniform vec3 sun_axis = vec3(0.44,0.8,0.41);
 uniform vec4 sun_tint : source_color = vec4(1.0);
 uniform float sun_strength = 0.0;
 
-vec3 avenue(vec3 ray, vec3 world, float blur) {
+vec3 virtual_avenue(vec3 ray, vec3 world, float blur) {
 	if (gas_rt) { return trace_city(world + ray*0.04, normalize(ray), blur); }
 	float az = atan(ray.x, ray.z + 0.0001);
 	float x = az * (24.0 / TAU) + dot(vec2(ray.z,-ray.x),world.xz) * 0.067;
@@ -54,4 +55,22 @@ vec3 avenue(vec3 ray, vec3 world, float blur) {
 #else
 	return mix(reflection,tower,wall);
 #endif
+}
+
+vec3 avenue(vec3 ray, vec3 world, float blur) {
+	vec3 street=virtual_avenue(ray,world,blur);
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+	// Preserve the silhouettes from the world-space rays. Add the fine
+	// detail of nearby storefronts inside the original downtown grid.
+	float range=1.-smoothstep(87.,171.,max(abs(world.x),abs(world.z)));
+	float focus=1.-smoothstep(.041,.11,blur);
+	float fade=range*focus*(1.-smoothstep(.389,.811,abs(ray.y)));
+	vec3 direction=normalize(ray+vec3(sin(world.x*.127),.0,sin(world.z*.127))*.265);
+	float pixel=max(length(dFdx(direction)),length(dFdy(direction)));
+	if(fade>.002){
+		vec3 block=reflected_block(direction,pixel,blur*.52,gas_sun.w);
+		street=mix(street,block*(gas_rt?.774:.42),fade*(gas_rt?.386:.584));
+	}
+#endif
+	return street;
 }

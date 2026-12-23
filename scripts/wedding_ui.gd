@@ -1,5 +1,7 @@
 extends Control
 
+const Units := preload("res://scripts/units.gd")
+
 const Press := preload("res://scripts/press.gd")
 const TAKES := preload("res://assets/second-takes.png")
 const FACES := preload("res://assets/wedding-cast.png")
@@ -155,7 +157,7 @@ func show_call(index: int, words: String, faces: Texture2D = FACES, override_nam
 	copy.add_theme_font_size_override("font_size",font_size)
 	who.text = NAMES[index] if override_name.is_empty() else override_name
 	name_tag.color = TONES[index]
-	pic.texture = Press.portrait(faces,index,game.campaign.logbook.avatar)
+	pic.texture = Press.portrait(faces,index,game.campaign.logbook.player_id)
 	if is_instance_valid(ui.local_call):
 		ui.local_call.hide()
 	if call_motion and call_motion.is_valid():
@@ -253,7 +255,7 @@ func _point_at(at: Vector3) -> void:
 		return
 	pointer.position = screen
 	arrow.rotation = dir.angle() + PI / 2
-	distance.text = "%d m" % roundi(meters)
+	distance.text = Units.distance(meters)
 	pointer.show()
 
 func finish() -> void:

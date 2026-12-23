@@ -13,11 +13,15 @@ uniform sampler2D paving : source_color, repeat_enable, filter_linear_mipmap_ani
 uniform sampler2D paving_normal : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
 instance uniform bool plaza_pattern = false;
 instance uniform vec3 plaza_inlay = vec3(1.0);
+varying vec3 axis;
+varying vec3 world;
 varying vec2 ground;
 varying vec2 plaza_center;
 
 void vertex() {
-	ground = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
+	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	axis=abs(MODEL_NORMAL_MATRIX*NORMAL);
+	ground=world.xz;
 	plaza_center = MODEL_MATRIX[3].xz;
 }
 
@@ -40,6 +44,18 @@ void fragment() {
 		ROUGHNESS = 0.96-0.25*damp-0.18*dew;
 		AO = 1.0-0.11*border;
 	} else {
+		if(axis.y<.53){
+			// Continue the aggregate down the vertical face of the edging.
+			// Projecting only from above stretched it into vertical stripes.
+			vec2 trim=vec2(axis.x>.5?world.z:world.x,world.y);
+			vec3 finish=texture(paving,trim*.389).rgb;
+			float seam=1.-smoothstep(.003,.017,abs(fract(trim.x*1.56)-.5));
+			vec3 ledge=vec3(.126,.109,.089)*(.61+1.273*finish);
+			ALBEDO=ledge*(.578+.42*smoothstep(.121,.25,trim.y))*(1.-seam*.49);
+			ROUGHNESS=.869-.277*damp;
+			NORMAL_MAP=texture(paving_normal,trim*.389).rgb;
+			NORMAL_MAP_DEPTH=.576;
+		}else{
 		vec2 tile = ground * 2.0;
 		tile.x += mod(floor(tile.y), 2.0) * 0.5;
 		vec2 edge = abs(fract(tile) - 0.5);
@@ -84,5 +100,6 @@ void fragment() {
 		ALBEDO = art_color(ALBEDO)*(1.0+0.42*scan.r+0.22*scan.b);
 		ROUGHNESS = clamp(ROUGHNESS+scan.g-0.12*scan.b,0.23,0.99);
 		AO = clamp(1.0+min(0.0,scan.r)-joint*0.17,0.53,1.0);
+		}
 	}
 }

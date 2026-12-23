@@ -63,6 +63,7 @@ func finish(id:String,time_ms:=0,choice:=0)->void:
 
 var music:=preload("res://scripts/record_shelf.gd").new()
 var bonus:=preload("res://scripts/signing_bonus.gd").new()
+var odd_jobs:=preload("res://scripts/odd_jobs.gd").new()
 var tank:=preload("res://scripts/septic_tank.gd").new()
 var finale:=preload("res://scripts/live_finale.gd").new()
 var alibi:=preload("res://scripts/alibi.gd").new()
@@ -86,6 +87,8 @@ func build()->void:
 	layer.name="Airwaves"
 	add_child(layer)
 	add_child(bonus)
+	add_child(odd_jobs)
+	odd_jobs.setup(g,layer)
 	add_child(tank)
 	tank.setup(g,layer)
 	add_child(finale)
@@ -133,6 +136,10 @@ func input(event:InputEvent)->bool:
 		return true
 	var key:bool=event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_TAB and not event.alt_pressed and not event.meta_pressed and not event.ctrl_pressed
 	var back:bool=event is InputEventJoypadButton and event.pressed and event.button_index==JOY_BUTTON_BACK
+	if odd_jobs.active and not g.paused:
+		if (back or key) and available():open_phone()
+		else:odd_jobs.handle(event)
+		return true
 	if tank.active and not g.paused:
 		if (back or key) and available():open_phone()
 		else:tank.handle(event)
@@ -157,6 +164,7 @@ func available()->bool:
 	if not live or not g.running or g.leaving_run or g.immersion.active or g.metro.ride.active or g.midway.trip.active:return false
 	if g.photo_mode.active or g.destination_map.visible or g.wedding.ui.completed or g.stores.inside:return false
 	if g.game_interface.shop.visible or g.game_interface.settings_panel.visible or g.game_interface.choice_overlay.visible:return false
+	if odd_jobs.active and odd_jobs.finished:return false
 	if finale.active and finale.phase>=finale.CODA:return false
 	if race.active and race.phase==race.RESULT:return false
 	if g.backlot.job.finishing:return false
@@ -170,6 +178,7 @@ func open_phone(job:="",inbox:=false)->bool:
 	if is_instance_valid(g.roadshow) and g.roadshow.live:g.roadshow.finish()
 	if g.paused:g._toggle_pause()
 	if bonus.version:bonus.halt()
+	if odd_jobs.active:odd_jobs.pause(true)
 	if tank.active:tank.pause(true)
 	if finale.active:finale.mix.freeze(true)
 	g.sound.suspend()
@@ -193,6 +202,7 @@ func open_phone(job:="",inbox:=false)->bool:
 func close_phone()->void:
 	if not phone.visible:return
 	phone.hide()
+	if odd_jobs.active:odd_jobs.pause(false)
 	if tank.active:tank.pause(false)
 	g.sound.voices.mail.stop()
 	if finale.active:finale.mix.freeze(false)
@@ -287,6 +297,7 @@ func resume_streets()->void:
 		g.update_hud()
 
 func _location(id:String)->Vector3:
+	if odd_jobs.handles(id):return odd_jobs.address(id)
 	if id in Book.INDOOR:return shifts.address(id)
 	if id=="stunt":return g.backlot.GATE
 	if id=="riot":return g.midway.MOUTH

@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Units := preload("res://scripts/units.gd")
+
 # Compare like-for-like passages on the 384-gate ring. The comparison
 # always comes from a complete lap, never a sum of unrelated best sectors.
 const SAVE:="user://island-drive.cfg"
@@ -145,7 +147,7 @@ func caption(g:Node3D)->String:
 	var elapsed:=roundi(g.coast_elapsed*1000.)
 	var prefix:="ISLAND DRIVE    %d%%    %s"%[mark*100/COUNT,timecode(elapsed)]
 	if wrong_way:return prefix+"\nWRONG WAY    •    Turn around"
-	if g.coast_distance>(58. if mark==0 else 34.) and elapsed>0:return prefix+"\nRejoin the yellow route    •    %d m"%roundi(g.coast_distance)
+	if g.coast_distance>(58. if mark==0 else 34.) and elapsed>0:return prefix+"\nRejoin the yellow route    •    %s"%Units.distance(g.coast_distance)
 	var compare:="GOLD  3:10"
 	if not record.is_empty():
 		compare="BEST  "+timecode(record[-1]) if mark<1 else margin(marks[-1]-record[mark-1])

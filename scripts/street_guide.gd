@@ -125,7 +125,7 @@ func caption(g: Node3D) -> String:
 	var fart := "R1" if pad else "F"
 	if g.current_car and g.current_car.has_meta("burning"):
 		if g.campaign.race.active:return "ENGINE FIRE    •    Restarting at the last gate"
-		return "ENGINE FIRE    •    Get out and run at least 4 m"
+		return "ENGINE FIRE    •    Get out and run at least 5 yd"
 	if not g.current_car and g.wrecks.near_fire:
 		return "ENGINE FIRE    •    Sprint [%s] away from the wreck" % ("L3" if pad else "Shift")
 	if g.lunch.at_door():

@@ -1,4 +1,6 @@
 shader_type spatial;
+#include "res://scripts/formed_concrete.gdshaderinc"
+#include "res://scripts/planar_slope.gdshaderinc"
 #include "res://scripts/palette.gdshaderinc"
 #include "res://scripts/street_shadows.gdshaderinc"
 
@@ -33,7 +35,8 @@ void vertex() {
 void fragment() {
 	float top = abs(face.y);
 	vec2 wall_at = vec2(abs(face.x) > 0.5 ? world_at.z : world_at.x, world_at.y);
-	vec2 p = mix(wall_at, world_at.xz, top);
+	vec2 p = top>.68 ? world_at.xz : wall_at;
+	vec3 brush=broom_marks(p,dFdx(p),dFdy(p));
 	float footprint = max(length(dFdx(p)), length(dFdy(p)));
 	vec2 drift = ground_drift(p);
 	float grit_relief=aggregate_relief(pebble,(p-drift)/7.15);
@@ -57,7 +60,10 @@ void fragment() {
 	float to_joint = min(edges.x,edges.y)+grit_relief*0.005;
 	float detail = 1.0-smoothstep(0.029,0.16,footprint);
 	float joint = (1.0-smoothstep(kerf-joint_width,kerf+joint_width,to_joint))*top*detail;
-	float curb = smoothstep(0.479, 0.487, max(abs(lot_at.x), abs(lot_at.z)));
+	// Follow the rolled 330 mm corner, including the expansion joint.
+	vec2 end = abs(lot_at.xz)*14.-vec2(6.67);
+	float inset = .33-length(max(end,vec2(0.)))-min(0.,max(end.x,end.y));
+	float curb = 1.-smoothstep(.245,.269,inset+grit_relief*.009);
 	float oil = smoothstep(0.72,0.97,stains+0.32*drift.y+grit_relief*0.63);
 	vec2 block = floor(world_at.xz / 23.0);
 	vec2 slab = floor(slab_coordinates) + block * 8.0;
@@ -75,7 +81,7 @@ void fragment() {
 	vec3 fresh = textureGrad(cement_fines,cast_at,cast_dx,cast_dy).rgb;
 	vec3 fine_normal = unrotate_grain(textureGrad(cement_normal,cast_at,cast_dx,cast_dy).rgb);
 	float curb_band = curb * top;
-	float curb_distance = 0.5 - max(abs(lot_at.x), abs(lot_at.z));
+	float curb_distance = inset / 14.;
 	float vertical_scuff = (1.0 - top) * (1.0 - smoothstep(0.045, 0.13, world_at.y));
 	float curb_shoulders = (1.0 - smoothstep(0.001, 0.016, curb_distance)) * top;
 	float scrape_axis = abs(lot_at.x) >= abs(lot_at.z) ? lot_at.z : lot_at.x;
@@ -112,7 +118,10 @@ void fragment() {
 	cement = mix(cement, curb_paint, curb * (0.84 - joint * 0.26 - tire_scuff * 0.32));
 	float curb_joint=(1.0-smoothstep(0.006,0.016+min(0.022,footprint),abs(curb_distance*14.0-0.262+0.008*grit_relief)))*detail;
 	float eroded=smoothstep(0.48,0.84,grit+0.18*(stains-0.67));
-	cement*=1.0+0.27*curb*grit_relief;
+	float brake_dust = curb*(1.-smoothstep(-.015,.099,world_at.y));
+	float score = smoothstep(.21,.82,.60*scored+.41*scrape_band+grit_relief*.65);
+	cement *= 1.+.23*curb*grit_relief-.19*brake_dust;
+	cement = mix(cement,aggregate*vec3(.82,.79,.72),max(vertical_scuff,curb_shoulders)*impact*score*.46);
 	cement=mix(cement,aggregate,(eroded+0.53*spall)*curb*0.61);
 	cement *= 1.0-0.46*curb_slot;
 	cement = mix(cement,vec3(0.141,0.139,0.132)*(0.87+grit*0.32),dragged*0.86);
@@ -149,13 +158,23 @@ void fragment() {
 	face_mix *= (1.0-0.17*oil-0.48*crack)*street_shadow(world_at.xz)*(wet ? 0.62 : 0.97);
 	ALBEDO = mix(art_color(ALBEDO),face_mix,0.42*top*(1.0-joint)*(1.0-curb));
 	float bare = (1.0-pooled)*(1.0-joint);
-	ALBEDO *= 1.0+bare*(0.58*scan.r + 0.39*scan.b);
+	ALBEDO *= 1.0+bare*(0.48*scan.r + 0.33*scan.b);
+	// Each separate pour weathers up to the saw cut. Add a pale
+	// efflorescent border where the joint repeatedly wets and dries.
+	float halo = smoothstep(.01,.033,to_joint)*(1.-smoothstep(.033,.138,to_joint));
+	float alkali = halo*top*detail*bare*(1.-curb)*smoothstep(.22,.79,.53*stains+.47*condition);
+	ALBEDO *= 1.+vec3(.127,.176,.214)*(shade-.5)*top*bare;
+	ALBEDO *= 1.+alkali*vec3(.21,.185,.161);
+	ALBEDO *= concrete_tone(brush,pooled);
+	ALBEDO *= 1.-.14*brush.g*(curb_slot+joint+spall);
 	AO = clamp(1.0+min(0.0,scan.r)*bare-0.26*joint-0.22*crack-0.23*curb_slot,0.52,1.0);
 	vec3 face_normal = mix(texture(concrete_normal,stone_uv).rgb,fine_normal,0.76*fines);
 	face_normal.xy += bevel*vec2(0.123,-0.123);
-	NORMAL_MAP = face_normal;
+	float step_m=.00024*brush.r-.0011*brush.g+.00055*brush.b;
+	face_normal.xy+=planar_slope(dFdx(p),dFdy(p),step_m)*vec2(-.34,.34);
+	NORMAL_MAP=face_normal;
 	float normal_detail = 1.0 - smoothstep(0.012, 0.06, footprint);
 	NORMAL_MAP_DEPTH = (wet ? mix(0.48, 0.14, pooled) : 0.62) * normal_detail;
 	ROUGHNESS = wet ? clamp(0.63 + oil * 0.15 + chip * 0.12 + spall * 0.16 - crack * 0.10 + patch * 0.10 - pooled * 0.37 - runoff * 0.17, 0.23, 0.94) : min(1.0, 0.87 + patch * 0.07 + spall * 0.08);
-	ROUGHNESS = clamp(ROUGHNESS+bare*(scan.g-0.17*scan.b-0.08*fines)-0.15*dragged-0.12*expansion*joint,0.18,0.98);
+	ROUGHNESS = clamp(ROUGHNESS+bare*(scan.g-0.17*scan.b-0.08*fines+.14*brush.g+.081*brush.b)-0.15*dragged-0.12*expansion*joint,0.18,0.98);
 }

@@ -4,11 +4,32 @@ uniform sampler2D fibre_color : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D fibre_normal : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform float fibre_balance = 0.45;
 uniform float fibre_scale = 4.0;
+// Cycles swatch. R encodes folded relief, G distressed ink, B twill wear.
+uniform sampler2D rumple : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D weave : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D denim : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D denim_normal : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D leather : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D leather_normal : repeat_enable, filter_linear_mipmap_anisotropic;
+
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+global uniform vec4 gas_sun;
+#include "res://scripts/street_reflection.gdshaderinc"
+// Keep the skin and cloth on the same side of the light as the portrait.
+// Lit fibres take on the colour of the sky while bare arms transmit warmth.
+vec3 street_bounce(vec3 cloth,vec3 n,vec3 view,mat3 camera,float skin,float damp) {
+	float key=max(.0,dot(n,camera*normalize(vec3(-.66,.71,.34))));
+	float warm=max(.0,dot(n,camera*normalize(vec3(.74,.39,.59))));
+	float sky=max(.0,dot(n,camera[1])+.29);
+	float fuzz=pow(1.-clamp(abs(dot(n,view)),.0,1.),3.);
+	float sun=clamp(gas_sun.w,.0,1.);
+	float back=max(.0,-dot(camera*gas_sun.xyz,view));
+	vec3 fill=cloth*(vec3(1.,.945,.893)*(.37*key+.069*sky)+vec3(1.,.74,.555)*.24*warm);
+	vec3 edge=vec3(.83,.88,1.)*.027*sky*(1.-.76*damp)+vec3(1.,.571,.287)*.077*back;
+	vec3 ambient=street_reflection(n,view,camera,sun,damp)*(.37+.24*skin);
+	return ambient+(fill+edge*fuzz*(1.-.29*skin))*(.26+.74*sun);
+}
+#endif
 
 // Read the photographs as scalar data in both colour pipelines. Derive a
 // tangent frame in view space after skinning, since the rest pose and the
@@ -35,12 +56,14 @@ float dress_surface(vec3 rest, vec3 point, inout vec3 normal, bool hide, bool co
 	float weave_mask=1.0-smoothstep(0.00062,0.0024,footprint);
 	float slub_mask=1.0-smoothstep(0.002,0.009,footprint);
 	if (!hide && slub_mask>0.0) {
-		vec2 yarn=cloth*vec2(2170.0,1730.0);
-		float slub=texture(weave,cloth*vec2(1.3,6.4)).r-0.50;
-		float phase=yarn.x-yarn.y*0.68+2.4*slub;
-		float ridge=sin(phase)*weave_mask;
-		slope+=vec2(0.18,-0.122)*ridge+vec2(0.0,slub*0.31*slub_mask);
-		value+=vec3(0.089*slub*slub_mask+0.024*cos(phase)*weave_mask);
+		// Loop direction follows the unposed panel. Dye has the widest
+		// footprint. The fine nap disappears before the knit itself.
+		vec2 grain=cloth;
+		vec3 yarn=texture(weave,grain*6.25).rgb-.5;
+		float nap=yarn.b*weave_mask;
+		float raised=yarn.g*weave_mask;
+		slope+=vec2(raised*.41+nap*.28,yarn.r*.25*slub_mask-nap*.31);
+		value+=vec3(.117*yarn.r*slub_mask+.072*raised+.05*nap);
 	}
 	vec2 du = dFdx(uv);
 	vec2 dv = dFdy(uv);
@@ -74,12 +97,10 @@ vec3 textile(vec3 p) {
 	float yarn = cos(1590.0*warp.x)*cos(1320.0*warp.y);
 	float rib = sin(694.0*(warp.x+warp.y)+1.12*grain);
 	float stitch = 0.68*yarn+0.32*rib;
-	// Nested cotton loops on the fine yarn. Fade them before one thread
-	// would span fewer than two pixels during movement.
-	float loops=1.-smoothstep(.00034,.00072,footprint);
-	vec2 ply=warp*vec2(5088.,4224.);
-	float nap=cos(ply.x+1.13*grain+.77*sin(ply.y))*sin(ply.y+.68*grain);
-	stitch+=.63*nap*loops;
+	// Correlate broad variations in dye to the underlying fabric.
+	vec3 spun=texture(weave,warp*3.125).rgb-.5;
+	grain+=.47*spun.r;
+	stitch+=.83*spun.g+.55*spun.b;
 	return vec3(dye*0.24+wide*grain*0.35+fine*stitch*0.14,grain*wide,stitch*fine);
 }
 

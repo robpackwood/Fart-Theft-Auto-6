@@ -12,7 +12,7 @@ varying vec2 lens_at;
 varying vec3 model_at;
 
 void vertex() {
-	lens_at = VERTEX.xy * 2.0;
+	lens_at = split_tail ? VERTEX.xy / vec2(.2145,.0945) : VERTEX.xy * 2.0;
 	model_at = VERTEX;
 }
 

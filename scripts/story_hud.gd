@@ -1,5 +1,7 @@
 extends Control
 
+const Units := preload("res://scripts/units.gd")
+
 # Persistent one-line phone prompt above the map. An incoming text expands
 # over it for a few seconds, without covering the player or the subtitles.
 const T:=preload("res://scripts/air_type.gd")
@@ -132,7 +134,7 @@ func guide()->bool:
 		destination.text=Book.title(route_id)
 		T.fit(destination,28,284.)
 	var arrive:=direct<9.
-	length.text="HERE" if arrive else ("%d m"%roundi(direct) if direct<1000. else "%.2f km"%(direct*.001))
+	length.text="HERE" if arrive else Units.distance(direct)
 	kind.text=("[%s]   START JOB"%("R3" if g.using_pad else "Enter")) if arrive else "GPS    /    "+Book.INFO[route_id].type
 	if direct>120. or direct<4.:return true
 	point.y+=Relief.ground(point)+2.65

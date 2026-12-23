@@ -11,6 +11,7 @@ const INK:=Color("161827")
 const OCHRE:=Color("f99d38")
 const TILE:=Color("4a8f9c")
 const VERMILION:=Color("eb603b")
+const STREET_GLASS:=47
 const WARM:=Color("ffdc90")
 
 func build()->void:
@@ -39,10 +40,19 @@ func build()->void:
 		for face_sign:float in [-1.,1.]:
 			var p:=Vector3(s*5.083,1.715,1.911*face_sign)
 			_box(p,Vector3(.086,1.765,2.133),WHITE_WOOD,WOOD)
-			_box(p-Vector3.RIGHT*s*.051,Vector3(.057,1.592,1.954),Color("7396a9"),LAMP)
+			_box(p-Vector3.RIGHT*s*.051,Vector3(.057,1.592,1.954),Color.WHITE,STREET_GLASS)
 			_box(p-Vector3.RIGHT*s*.09,Vector3(.078,1.617,.067),WHITE_WOOD,WOOD)
 			for row in 13:
-				_box(p+Vector3(-.099*s,.819-row*.058,0),Vector3(.072,.036,1.967),PALE,WOOD)
+				var center:=p+Vector3(-.133*s,.796-row*.059,0)
+				var tilt:=Vector3(-.031*s,.016,.0)
+				var edge:=Vector3.BACK*.973
+				_face(center-edge-tilt,center+edge-tilt,center+edge+tilt,center-edge+tilt,PALE,WOOD)
+				_face(center-edge+tilt,center+edge+tilt,center+edge-tilt,center-edge-tilt,PALE,WOOD)
+				_box(center-tilt,Vector3(.006,.008,1.942),PALE,WOOD)
+			for k:float in [-1.,1.]:
+				var chain:=p+Vector3(-.164*s,.437,k*.647)
+				_box(chain,Vector3(.004,.747,.008),CLOTH,WIRE)
+			_bar(p+Vector3(-.228*s,1.044,-1.27),p+Vector3(-.228*s,1.044,1.27),.023,INK,STEELWORK)
 			for k:float in [-1.,1.]:
 				for pleat in 5:
 					var pleat_at:=p+Vector3(-s*(.203+.027*sin(pleat*3.)),.022,k*(.83+pleat*.086))
@@ -92,14 +102,11 @@ func _sleep()->void:
 	_box(p+Vector3(0,.734,-1.214),Vector3(1.913,1.381,.156),BIRCH,WOOD)
 	for i in 17:_box(p+Vector3((i-8)*.105,.728,-1.124),Vector3(.053,1.297,.056),WALNUT,WOOD)
 	pad_mesh(p+Vector3.UP*.534,Vector3(1.901,.243,2.32),WHITE_WOOD,BOUCLE,.081)
-	pad_mesh(p+Vector3(.0,.585,.273),Vector3(1.982,.229,1.921),CORNFLOWER,TWEED,.082)
-	for j in 11:
-		oval(p+Vector3((j-5)*.171,.678,.308),Vector3(.176,.056,.931),CORNFLOWER,.0,.0,TWEED,16)
+	furnishing("quilt",p+Vector3(0,.706,.421),CORNFLOWER,CLOTH,Basis.from_scale(Vector3(1.36,1.,1.12)),TWEED)
 	for side:float in [-1.,1.]:
-		pad_mesh(p+Vector3(side*.46,.771,-.841),Vector3(.858,.207,.535),CLOTH,BOUCLE,.093,Basis(Vector3.RIGHT,.197)*Basis(Vector3.BACK,side*.051),.052)
+		var lean:=Basis(Vector3.RIGHT,.21)*Basis(Vector3.BACK,side*.048)
+		furnishing("pillow",p+Vector3(side*.46,.706,-.807),CLOTH,PALE,lean.scaled_local(Vector3(1.28,1.03,1.16)),BOUCLE)
 		cushion(p+Vector3(side*.536,.912,-.564),Vector3(.502,.459,.258),OCHRE if side>0. else VERMILION,OCHRE_LEAF if side>0. else HERRINGBONE,Basis(Vector3.BACK,.168*side)*Basis(Vector3.RIGHT,-.284))
-	pad_mesh(p+Vector3(0,.751,.837),Vector3(1.924,.084,.569),CLOTH,SAILCLOTH,.037)
-	for i in 64:_bar(p+Vector3((i-31.5)*.03,.764,1.11),p+Vector3((i-31.5)*.03,.719,1.171+.023*cos(float(i))),.007,CLOTH,FOAM)
 	var stand:=Vector3(-4.661,.111,-3.056)
 	_box(stand+Vector3.UP*.315,Vector3(.722,.628,.652),BIRCH,WOOD)
 	for i in 2:

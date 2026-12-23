@@ -46,6 +46,55 @@ func difference(a: Image, b: Image, p: Vector2, span: Vector2i) -> float:
 			total += absf(diff.r)+absf(diff.g)+absf(diff.b)
 	return total/((span.x*2+1)*(span.y*2+1))
 
+# Exercise the playable sculpts and their real eyelids separately from
+# the base face. Hold the clock still to isolate blink and speech motion.
+func players(face:Portrait)->void:
+	face.source=ShaderMaterial.new()
+	face.source.shader=preload("res://scripts/cartoon_hero.gdshader")
+	face.set_process(false)
+	var mat:=face.finish
+	mat.set_shader_parameter("phase",.0)
+	mat.set_shader_parameter("attention",Vector2.ZERO)
+	mat.set_shader_parameter("reaction",Vector3.ZERO)
+	for id in [1,2]:
+		face.cast_lead(id==2)
+		mat.set_shader_parameter("effort",Vector4.ZERO)
+		mat.set_shader_parameter("speech",Vector4.ZERO)
+		mat.set_shader_parameter("pose_time",.65)
+		var still:=await picture("player-"+str(id))
+		mat.set_shader_parameter("effort",Vector4(0.,0.,0.,1.))
+		var closed:=await picture("closed-"+str(id))
+		mat.set_shader_parameter("effort",Vector4.ZERO)
+		# Test the timed blink separately from a forced wince. The short
+		# seal and slower opening must affect both eyes in the same frame.
+		var start := 2.45 if id==1 else 3.19
+		mat.set_shader_parameter("pose_time",start+.086)
+		var blink:=await picture("seal-"+str(id))
+		mat.set_shader_parameter("pose_time",start+.30)
+		var release:=await picture("release-"+str(id))
+		for side in [-1.,1.]:
+			var socket := Vector2(.031*side,.112)
+			var span := Vector2i(10,3)
+			var moved := difference(release,blink,socket,span)
+			var sealed := difference(closed,blink,socket,span)
+			check(moved>.05 and sealed<moved*.54,"Player %d blinks and reopens eye %d"%[id,side])
+		mat.set_shader_parameter("pose_time",.65)
+		mat.set_shader_parameter("effort",Vector4(.0,.0,.83,.0))
+		var grin:=await picture("grin-"+str(id))
+		var cheek:=difference(still,grin,Vector2(.039,.083),Vector2i(9,6))
+		var crease:=difference(still,grin,Vector2(.031,.112),Vector2i(10,3))
+		print("Player ",id," cheek and lid lift ",[cheek,crease])
+		check(cheek>.008 and crease>.019,"Player %d smiles with cheeks and eyes"%id)
+		mat.set_shader_parameter("effort",Vector4.ZERO)
+		mat.set_shader_parameter("speech",Vector4(.64,.03,.06,0.))
+		var talking:=await picture("vowel-"+str(id))
+		var eyelid:=difference(still,closed,Vector2(.031,.112),Vector2i(10,3))
+		var centre:=Vector2(.0,.042 if id==1 else .048)
+		var speaking:=difference(still,talking,centre,Vector2i(18,8))
+		var skull:=difference(still,talking,Vector2(.0,.159),Vector2i(12,6))
+		print("Player ",id," eyelid, speech, forehead ",[eyelid,speaking,skull])
+		check(eyelid>.056 and speaking>.065 and skull<.006,"Player %d has moving eyelids and lips with a stable forehead"%id)
+
 func run() -> void:
 	if DisplayServer.get_name()=="headless":
 		quit(2)
@@ -103,6 +152,7 @@ func run() -> void:
 	var parted := difference(laugh,gasp,Vector2(0,.036),Vector2i(19,10))
 	print("Gasp ",parted)
 	check(parted>.10,"A wet and startled face differs from a laugh")
+	await players(face)
 	face.visible = false
 	var hand := MeshInstance3D.new()
 	hand.mesh = preload("res://assets/portraits/palm.res")

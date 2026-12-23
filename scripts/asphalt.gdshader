@@ -1,10 +1,13 @@
 shader_type spatial;
+#include "res://scripts/power_grid.gdshaderinc"
 #include "res://scripts/palette.gdshaderinc"
 #include "res://scripts/street_shadows.gdshaderinc"
 #include "res://scripts/island_rays.gdshaderinc"
 
 #include "res://scripts/surface_grain.gdshaderinc"
 #include "res://scripts/road_fines.gdshaderinc"
+#include "res://scripts/road_grit.gdshaderinc"
+#include "res://scripts/pavement_finish.gdshaderinc"
 #include "res://scripts/surface_relief.gdshaderinc"
 #include "res://scripts/ground_weather.gdshaderinc"
 uniform sampler2D resurfaced : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
@@ -23,9 +26,14 @@ uniform vec2 storm_drain_offset;
 #include "res://scripts/traffic_wear.gdshaderinc"
 #include "res://scripts/rain_puddles.gdshaderinc"
 varying vec2 ground_position;
+varying flat float flatness;
 
 void vertex() {
-	ground_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
+	vec3 world=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+	vec3 face=abs(normalize(MODEL_NORMAL_MATRIX*NORMAL));
+	flatness=face.y;
+	// Give exposed edges of a parking slab a vertical UV span.
+	ground_position=world.xz+face.xz*world.y;
 }
 
 float grain(vec2 p) {
@@ -54,13 +62,36 @@ void fragment() {
 	vec3 scan;
 	vec3 road_eye = CAMERA_POSITION_WORLD-vec3(p.x,0.0,p.y);
 	vec2 drift = ground_drift(p);
+	vec2 road_dx=dFdx(p),road_dy=dFdy(p);
+	vec3 bed=pavement_grain(p,road_dx,road_dy);
+	vec3 stress=pavement_stress(p,road_dx,road_dy);
 	vec2 stone_uv = scan_surface(street_height,street_arm,(p+drift)/5.9,floor_slope(road_eye),
 			vec3(0.955,0.913,0.452),vec3(3.9,3.75,2.67),0.0021,scan);
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+	// Differentiate the road plane, before the height lookup. Otherwise a
+	// single pit can blur the photograph across many neighbouring stones.
+	float base_grey=textureLod(street_photo,vec2(.5),10.).r;
+	float sample_grey=textureGrad(street_photo,stone_uv,road_dx/5.9,road_dy/5.9).r;
+	// Blend the scan with a second, rotated patch of the same bed.
+	// Long mineral deposits decide where the aggregate changes. Use
+	// continuous coordinates and derivatives across paving boundaries.
+	float quarry = smoothstep(.23,.81,mineral_field(p*vec2(.271,.193)+drift));
+	float blend = .73 * quarry * (1.-smoothstep(.019,.077,pixel));
+	vec2 rotated = vec2(stone_uv.y,-stone_uv.x)*1.347+vec2(.394,.61);
+	vec2 du = vec2(road_dx.y,-road_dx.x)*.2283;
+	vec2 dv = vec2(road_dy.y,-road_dy.x)*.2283;
+	if(blend>.001) {
+		float rock_sample = textureGrad(street_photo,rotated,du,dv).r;
+		sample_grey = mix(sample_grey,rock_sample,blend);
+	}
+	float grit=clamp(sqrt(sample_grey/max(.025,base_grey))-1.,-.36,.54);
+#else
 	float grit = aggregate_relief(street_photo, stone_uv);
+#endif
 	float rock = aggregate_relief(street_photo, cross_grain(p)/14.3-drift*0.11);
 	float dust = mineral_field(p*vec2(2.65,2.73));
-	float gravel = 1.0 + clamp(1.13*grit + 1.12*rock + 0.14*(dust-0.5),-0.34,0.53);
-	vec3 asphalt = vec3(0.283,0.292,0.336) * gravel * (0.92 + 0.082*patches);
+	float gravel = 1.0 + clamp(0.72*grit + 0.42*rock + 0.114*(dust-0.5),-0.241,0.265);
+	vec3 asphalt = vec3(0.286,0.297,0.324) * gravel * (0.92 + 0.082*patches);
 	// At speed the two wheel tracks are more legible than individual stones.
 	float shine_mask = smoothstep(3.44,5.13,along)*(paved_lot ? 0.0:1.0);
 	vec2 lane_at = vec2(mod(avenue_uv.x+11.5,23.0)-11.5,avenue_uv.y);
@@ -75,10 +106,12 @@ void fragment() {
 	float age = mineral_field(p*0.029+vec2(4.0,8.0));
 	float weather = smoothstep(0.18,0.81,age+drift.x*0.49+0.056*patches);
 	vec3 patchwork = patch_course(lane_at,23.0,course,patches+grit+chips,pixel)*shine_mask;
+	vec3 wear_detail = bitumen_wear(lane_at,pixel,shine_mask,wheels,patchwork,weather);
+	rut_fill = clamp(rut_fill+.36*wear_detail.x,0.,1.16);
 	float repair_fill = patchwork.x;
 	float repair_edge = patchwork.y;
 	float fine = max(repair_fill,smoothstep(0.29,0.78,1.0-weather+0.34*drift.y));
-	vec3 new_mix = vec3(0.219,0.238,0.267)*(1.0+1.46*chips+0.38*grit+0.13*patches);
+	vec3 new_mix = vec3(0.237,0.252,0.277)*(1.0+.86*chips+0.24*grit+0.108*patches);
 	asphalt *= mix(vec3(0.96,0.97,0.98),vec3(1.15,1.065,0.95),weather);
 	asphalt = mix(asphalt,new_mix,0.81*fine);
 	asphalt *= 1.0 - repair_fill*0.12 - repair_edge*0.32 + patchwork.z*0.068;
@@ -134,7 +167,12 @@ void fragment() {
 	float feather = min(0.16, fwidth(across));
 	float keyline = 1.0 - smoothstep(0.035, 0.071 + feather, shoulder_distance);
 	vec4 fines=road_fines(p,pixel,shoulder);
-	asphalt *= 1.0+fines.z*(1.0-0.57*seal);
+	float broken=stress.r*(1.-.88*repair_fill);
+	float weathered=stress.g*(1.-.79*repair_fill);
+	asphalt*=1.+fines.z*.63*(1.-.57*seal);
+	asphalt*=1.+(.214*bed.r-.175*bed.g)*(1.-.64*seal-.17*tire);
+	asphalt*=1.-.51*broken-.12*weathered+.174*(stress.b-.5);
+	asphalt *= 1.0+.18*wear_detail.z-.16*wear_detail.x-.23*wear_detail.y;
 	float wear = (1.0-fines.w)*smoothstep(0.0,0.46,0.28+0.49*chips+0.52*grit+pebbles*0.125-0.13*weather);
 	keyline *= traffic_wear * smoothstep(5.1, 5.26, along) * (1.0 - smoothstep(0.08, 0.22, feather));
 	asphalt = mix(asphalt, vec3(0.89, 0.84, 0.72), keyline * (0.19 + 0.47 * wear));
@@ -145,7 +183,7 @@ void fragment() {
 	float trench_seal = trench.y;
 	asphalt *= 1.0 - trench_fill * (0.18 + pebbles * 0.09) - trench_seal * 0.31;
 	float pools = 0.0;
-	if (wetness*road>0.0) pools = standing_water(p,drift,wheels.x,shoulder,grit,pixel);
+	if (wetness*road*flatness>0.0) pools = standing_water(p,drift,wheels.x,shoulder,grit,pixel);
 	pools = max(pools, trench_fill * (0.46 + patches * 0.15));
 	vec2 drain_offset = mod(p - storm_drain_offset + 11.5, 23.0) - 11.5;
 	float drain_pool = 1.0 - smoothstep(0.23, 1.0, length(drain_offset * vec2(1.3, 0.62)) + patches * 0.07);
@@ -166,11 +204,21 @@ void fragment() {
 		float along_gutter = abs(drain_offset.y);
 		float channel = abs(drain_offset.x - sin(drain_offset.y * 1.7) * 0.055);
 		gutter_runoff = (1.0 - smoothstep(0.035, 0.19, channel)) * (1.0 - smoothstep(1.3, 4.4, along_gutter));
+		// Crown the road between junctions. Rain collects in the worn
+		// tracks and follows the camber to the joint at the curb.
+		float crown=(1.-smoothstep(.51,3.81,across))*shine_mask;
+		float rut=smoothstep(.18,.83,rut_fill+.11*patches);
+		float broken_edge=smoothstep(.31,.74,.42+.46*patches+.31*grit+.25*bed.r);
+		float porous=clamp(.26+.53*crown+.22*weathered-.33*rut-.37*broken_edge,0.,.9);
+		pools*=1.-porous;
+		float curb_runoff=1.-smoothstep(.054,.284,abs(across-4.237+patches*.075));
+		pools=max(pools,curb_runoff*shine_mask*(.49+.46*broken_edge));
+		pools=max(pools,broken_edge*max(.53*rut,.61*trench_fill));
 		pools = max(pools, max(drain_pool * 0.88, gutter_runoff * 0.63));
 	}
 	// Pockets in the aggregate fill faster than the raised chips.
 	pools = clamp(pools-scan.b*0.11,0.0,1.0);
-	float wet = mix(wetness,smoothstep(.025,.592,wetness),pools) * road;
+	float wet = mix(wetness,smoothstep(.025,.592,wetness),pools) * road * flatness;
 	vec3 wavefront = water_rings(p,pixel,pools*wet);
 	float rings = wavefront.z;
 	vec2 ripple_normal = wavefront.xy*0.046;
@@ -180,29 +228,64 @@ void fragment() {
 	ALBEDO = mix(vec3(0.22, 0.29, 0.22) * (0.89 + pebbles * 0.22), asphalt, road);
 	ALBEDO *= street_shadow(p) * (1.0 - 0.34 * smoothstep(3.88, 4.52, across) * traffic_wear);
 	ALBEDO = art_color(ALBEDO);
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+	// Recover the local aggregate contrast lost to sky fill. Let water,
+	// polished tracks and fresh sealant retain their smoother finish.
+	float mineral = mix(grit+0.55*rock,chips,fine);
+	float dry_stone = road*(1.0-wet*pools)*(1.0-rut_fill*0.48)*(1.0-seal);
+	ALBEDO *= 1.0 + clamp(mineral*0.43,-0.18,0.214)*dry_stone;
+	vec4 grit_detail=aggregate_grit(p,road_dx,road_dy);
+	// The base course carries patch colour. Resolve the smaller fractured
+	// stones separately underfoot, with less contrast on compressed runs.
+	float face_detail=1.-smoothstep(.0031,.018,pixel);
+	float basalt = 1.+clamp(grit_detail.z*1.96-.25*grit_detail.w,-.72,.95);
+	float grade = .21*(quarry-.47)-.72*mineral*face_detail+.063*face_detail;
+	ALBEDO*=1.+(basalt-1.+grade)*dry_stone;
+	ALBEDO*=vec3(1.032,1.008,.974);
+
+#endif
 	float exposed = road*(1.0-wet*pools)*(1.0-0.66*fine);
-	ALBEDO *= 1.0 + (0.68*scan.r+0.38*scan.b)*exposed;
+	ALBEDO *= 1.0 + (0.43*scan.r+0.253*scan.b)*exposed;
 	AO = clamp(1.0+min(0.0,scan.r)*exposed-0.28*rim-0.14*repair_edge,0.47,1.0);
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+	vec3 grit_normal=textureGrad(street_normal,stone_uv,road_dx/5.9,road_dy/5.9).rgb;
+	if(blend>.001) {
+		vec2 turned = textureGrad(street_normal,rotated,du,dv).rg;
+		grit_normal.xy=mix(grit_normal.xy,vec2(1.-turned.y,turned.x),blend);
+	}
+	grit_normal.xy=mix(grit_normal.xy,vec2(.5),face_detail*.49);
+	grit_normal.xy+=grit_detail.xy*.91*dry_stone;
+	AO*=1.-.245*grit_detail.w*dry_stone;
+#else
 	vec3 grit_normal = texture(street_normal, stone_uv).rgb;
+#endif
 	grit_normal.xy += (texture(street_normal,p/13.4-drift*0.11).xy-0.5)*0.64;
 	grit_normal = mix(grit_normal,unrotate_grain(texture(resurfaced_normal,fine_uv).rgb),fine*0.77);
 	float polish = clamp(rut_fill*0.21+trench_seal*0.44+repair_edge*0.35+seal*0.46,0.0,0.8);
-	grit_normal.xy = mix(grit_normal.xy+fines.xy,vec2(0.5),polish);
+	vec2 slope=planar_slope(road_dx,road_dy,bed.b*.00106-bed.g*.00092-.0038*broken-.00171*weathered-.0025*wear_detail.y+.0012*wear_detail.z);
+	grit_normal.xy=mix(grit_normal.xy+fines.xy*.71+vec2(-slope.x,slope.y)*.41,vec2(.5),polish);
 	NORMAL_MAP = mix(grit_normal, vec3(vec2(0.5) + ripple_normal, 1.0), wet * pools);
-	NORMAL_MAP_DEPTH = mix(0.84, 0.39, wet * pools);
+	NORMAL_MAP_DEPTH = mix(0.85, 0.36, wet * pools);
 	// Preserve fine grazing highlights without turning smooth wheel paths
 	// and bitumen edges into bright strips at low sun angles.
 	SPECULAR = mix(0.26,0.36,wet);
 	ROUGHNESS = mix(0.86+grit*0.18-rut_fill*0.069, mix(0.47, 0.15, pools), wet) - (seal * traffic_wear + trench_seal) * mix(0.079, 0.05, wet);
-	ROUGHNESS = clamp(ROUGHNESS + (scan.g-0.31*scan.b)*exposed - (fine*0.055+repair_edge*0.061+0.016*wheels.x)*(1.0-wet),0.11,0.98);
+	ROUGHNESS = clamp(ROUGHNESS + (scan.g-0.31*scan.b+.17*bed.g-.091*bed.r+.19*weathered)*exposed - (fine*0.055+repair_edge*0.061+0.016*wheels.x+.062*wear_detail.x-.084*wear_detail.z)*(1.0-wet),0.11,0.98);
 	float breakup = (0.45 + 0.55 * pools) * (0.76 + 0.24 * patches + rings * 0.09);
 	EMISSION = rear_road_light(p, wet, breakup) + front_road_light(p, wet, breakup);
 	// Intersect the view reflection with the nearest row of shopfronts.
 	// Rain breaks the lit windows into vertical streaks on both street axes.
 	vec3 mirrored = vec3(0.0);
 	if (gas_rt && wet > 0.01) {
-		mirrored = mirror_road(vec3(p.x,0.0,p.y),-normalize(road_eye),vec3(0.0,1.0,0.0),
-				grit_normal.xy-0.5, wavefront, pools) * wet;
+		// Small bits of open aggregate cannot resolve the ray image.
+		// Keep nearby rough asphalt lit by headlights and sky fill.
+		float clarity=smoothstep(.053,.36,pools);
+		float horizon=smoothstep(12.,31.,length(road_eye));
+		float visible_image=max(clarity,.49*horizon);
+		if(visible_image>.0){
+			mirrored = mirror_road(vec3(p.x,0.0,p.y),-normalize(road_eye),vec3(0.0,1.0,0.0),
+					grit_normal.xy-0.5, wavefront, pools) * (wet*visible_image);
+		}
 	} else if (wet > 0.0 && !paved_lot && !live_reflections) {
 		vec3 ray = mat3(INV_VIEW_MATRIX) * -normalize(VIEW);
 		vec2 street_ray = lane.x < lane.y ? ray.xz : ray.zx;
@@ -239,10 +322,11 @@ void fragment() {
 #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
 	// Restrict sharp reflections to standing water. The porous sections
 	// still scatter the light, with lower grain contrast inside each pool.
-	ROUGHNESS = clamp(mix(ROUGHNESS, mix(0.61,0.125,pools),wet * 0.70),0.10,1.0);
-	EMISSION *= live_reflections ? 0.31 : 0.58;
+	ROUGHNESS = clamp(mix(ROUGHNESS, mix(0.62,0.114,pools),wet * 0.70),0.10,1.0);
+	EMISSION *= live_reflections ? 0.42 : 0.58;
 #endif
 	EMISSION += mirrored + art_color(vec3(0.30,0.39,0.51))*rings*0.66;
+	if(gas_city_power.x>.5)EMISSION*=mix(.051,1.48,lamp_supply(p));
 }
 
 

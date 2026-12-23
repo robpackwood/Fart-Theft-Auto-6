@@ -8,6 +8,7 @@ const MIRROR:=13
 const SPECKLE:=15
 const WEAVE:=16
 const PLASTERED:=17
+const DISPLAY:=46
 const PRINT:=18
 const ACOUSTIC:=19
 const COLOURS:=[
@@ -326,11 +327,14 @@ func _bed(p:Vector3,luxury:bool,medical:=false)->void:
 	_box(p+Vector3.UP*.194,Vector3(width-.147,.103,1.989),DARK,WOOD)
 	_box(p+Vector3.UP*.32,base,veneer if not medical else STEEL,WOOD if not medical else BRUSH)
 	pad_mesh(p+Vector3.UP*.523,base+Vector3(.05,-.037,.04),MILK,WEAVE,.061)
-	pad_mesh(p+Vector3(.0,.668,.283),Vector3(width+.083,.11,1.597),tone.lightened(.18) if not medical else EDGE_WHITE,WEAVE if medical else [SAILCLOTH,BOUCLE,TWEED,WEAVE][plan],.052,Basis.IDENTITY,.013)
+	var quilt_tag:int=WEAVE if medical else [SAILCLOTH,BOUCLE,TWEED,WEAVE][plan]
+	furnishing("quilt",p+Vector3(.0,.667,.391),EDGE_WHITE if medical else tone.lightened(.16),MILK if medical else accent,Basis.from_scale(Vector3(width/1.38,.86,1.)),quilt_tag)
 	for i in range(2 if luxury else 1):
-		pad_mesh(p+Vector3((i-.5)*.693 if luxury else .0,.729,-.713),Vector3(.635,.18,.458),MILK,WEAVE,.086,Basis(Vector3.RIGHT,.182),.044)
-	for i in 7:
-		_box(p+Vector3(0,.731,.78+i*.035),Vector3(width+.09,.023,.034),accent if i in [0,6] else tone,WEAVE)
+		var x:=(i-.5)*.678 if luxury else .0
+		var slope:=Basis(Vector3.RIGHT,.211)*Basis(Vector3.UP,x*.144)
+		furnishing("pillow",p+Vector3(x,.671,-.721),MILK,accent,slope)
+		if luxury:
+			cushion(p+Vector3(x*.85,.807,-.512),Vector3(.42,.335,.202),accent,HERRINGBONE,slope*Basis(Vector3.RIGHT,-.49))
 	_box(p+Vector3(0,.699,-1.047),Vector3(width+.12,1.12,.066),veneer if not medical else STEEL,WOOD if not medical else BRUSH)
 	if not medical:
 		for i in 8:
@@ -377,21 +381,36 @@ func _office(p:Vector3,dual:bool)->void:
 		_box(q+Vector3.UP*.021,Vector3(.264,.035,.192),JET)
 		_box(q+Vector3.UP*.195,Vector3(.06,.344,.044),STEEL,BRUSH)
 		_box(q+Vector3.UP*.348,Vector3(.644,.389,.044),CHARCOAL)
-		_box(q+Vector3(.0,.348,.025),Vector3(.618,.357,.01),Color("14394e"),MAT)
-		for j in 6:
-			_box(q+Vector3(-.112,.458-.049*j,.034),Vector3(.167+.089*posmod(i+j,3),.012,.01),ICE if j in [1,3] else LINEN,LAMP)
+		var panel:=q+Vector3(.0,.348,.0229)
+		var x:=Vector3.RIGHT*.307
+		var y:=Vector3.UP*.172
+		_face(panel-x-y,panel+x-y,panel+x+y,panel-x+y,Color("4feaef") if i==0 else Color("ffb75c"),DISPLAY)
+		radial[-4]=Vector2.ZERO
+		radial[-3]=Vector2.RIGHT
+		radial[-2]=Vector2.ONE
+		radial[-1]=Vector2.DOWN
+		_box(q+Vector3(.283,.165,.023),Vector3(.012,.005,.003),ICE,LAMP)
+		var backend:=q+Vector3(.071,.311,-.024)
+		curve([backend,backend+Vector3(.064,-.139,-.065),q+Vector3(.023,.006,-.236)],[.004,.005,.005],DARK,.0,WIRE,5)
 	var key:=p+Vector3(0,.994,.176)
 	_box(key,Vector3(.493,.034,.165),STEEL,BRUSH)
 	for j in 4:
 		for i in 12:_box(key+Vector3((i-5.5)*.039,.019,(j-1.5)*.038),Vector3(.035,.016,.034),JET)
+	var mouse:=p+Vector3(.406,.986,.189)
+	_box(mouse-Vector3.UP*.014,Vector3(.224,.006,.254),JET,VINYL)
+	oval(mouse,Vector3(.036,.026,.061),MILK,.0,.0,MAT,12)
+	_box(mouse+Vector3(.0,.024,-.026),Vector3(.006,.012,.02),JET)
+	var stack:=p+Vector3(-.494,.981,.184)
+	for i in 3:
+		var item:=stack+Vector3(i*.014,i*.017,i*.005)
+		_box(item,Vector3(.228,.016,.291),[tone,JET,JADE][i],VINYL)
+		_box(item+Vector3(.007,.0,.003),Vector3(.219,.009,.288),LINEN,PAPER)
+	var pencil:=stack+Vector3(-.02,.05,.013)
+	_bar(pencil,pencil+Vector3(.092,.0,-.093),.005,AMBER,MAT)
 	_chair(p+Vector3.BACK*.673,1.)
 
 func _chair(p:Vector3,s:float)->void:
-	for j in [-1.,1.]:
-		for k in [-1.,1.]:
-			_bar(p+Vector3(j*.21,.155,k*.183),p+Vector3(j*.166,.544,k*.149),.019,STEEL)
-	pad_mesh(p+Vector3.UP*.563,Vector3(.498,.106,.485),tone,VINYL,.048,Basis.IDENTITY,.014)
-	pad_mesh(p+Vector3(.0,.812,.227*s),Vector3(.508,.542,.081),tone,VINYL,.039,Basis(Vector3.RIGHT,.13*s),.019)
+	furnishing("chair",p+Vector3.UP*.61,tone,accent,Basis(Vector3.UP,.0 if s>0. else PI))
 
 func _dining(p:Vector3,board:bool)->void:
 	solid(p.x,p.z,1.54,2.468,1.137)

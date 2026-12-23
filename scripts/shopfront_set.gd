@@ -11,26 +11,36 @@ const TRIM:=[GILT,ICE,Color("ffb748"),GILT,Color("70f9e0"),Color("ff726e"),
 const IVORY:=Color("fff1d6")
 const JOBS:={0:"tailor",2:"laundry",3:"coffee",8:"tower",5:"pranks",14:"castle",15:"bell",16:"oven",1:"tickets"}
 const POLES:=[0,6,8,11,12]
+const Storefront := preload("res://scripts/storefront_assembly.gd")
 var shells:={}
+var exterior:ShaderMaterial
+# Window set indices match docs/surfaces/window_sets.py. A shop uses
+# the same display on its front, side and rear elevations.
+const STOCK:=[13,14,10,12,11,8,1,4,5,7,8,4,6,8,11,11,11,15]
 const MAX_CASHIERS:=8
+var dill:=preload("res://scripts/deli_mascot.gd").new()
 var rooms:={}
 var recent:Array[Vector3]=[]
-var hinge:ArrayMesh
+var footprints:Array[Rect2]=[]
+var entrances:=preload("res://scripts/entrances.gd").new()
 var enamel:=preload("res://scripts/novelty_models.gd").surface()
 
 func put(city:Node3D,lot:Node3D,style:int,title:String)->void:
 	if not shells.has(style):
 		var builder=get_script().new()
 		builder.front(style)
-		shells[style]=builder.bake()
+		shells[style]=Storefront.assemble(builder,style)
+	if not exterior:
+		exterior=Storefront.material()
+		exterior.set_shader_parameter("wet",city.wet)
 	var front_mesh:=MeshInstance3D.new()
 	front_mesh.mesh=shells[style]
-	front_mesh.material_override=enamel
+	front_mesh.material_override=exterior
 	front_mesh.visibility_range_end=228.
 	lot.add_child(front_mesh)
 	for side in [-1.,1.]:
 		var pane=city.block(lot,Vector3(side*2.6,1.32,4.514),Vector3(3.2,1.69,.045),city.GLASS,false)
-		pane.material_override=city.shop_glass[[1,1,2,0,3,1,4,1,1,0,1,1,0,1,3,4,4][style]]
+		pane.material_override=city.shop_glass[STOCK[style]]
 	if style!=16:
 		var off:=.46 if style in [2,3,4,5,7,10,13,14] else -.42 if style==1 else .0
 		var high:=style in [8,11,12]
@@ -46,15 +56,10 @@ func put(city:Node3D,lot:Node3D,style:int,title:String)->void:
 		city.other_shops.append({"lot":lot,"style":style,"title":title})
 		lot.set_meta("walk_in",true)
 		return
-	if not hinge:
-		var leaf=get_script().new()
-		leaf.door()
-		hinge=leaf.bake()
 	var pivot:=MeshInstance3D.new()
-	pivot.mesh=hinge
 	pivot.position=Vector3(-.81,.16,4.52)
 	pivot.name="SwingDoor"
-	pivot.material_override=enamel
+	entrances.mount(pivot,float(STOCK[style]),true)
 	lot.add_child(pivot)
 	var marker=city._sign(lot,"OPEN",Vector3(-1.64,1.31,4.605),42,TRIM[style])
 	marker.pixel_size=.0043
@@ -64,64 +69,17 @@ func put(city:Node3D,lot:Node3D,style:int,title:String)->void:
 	city.shops_open.append({"door":pivot,"step":step,"lot":lot,"kind":JOBS[style],"style":style,"title":title})
 	lot.set_meta("walk_in",true)
 
-func door()->void:
-	_box(Vector3(.81,.987,0),Vector3(1.606,1.979,.067),Color("17283b"))
-	for j in [-1.,1.]:
-		_box(Vector3(.81+j*.746,1.01,.04),Vector3(.045,1.94,.025),STEEL,STEELWORK)
-		_box(Vector3(.81,1.31+j*.61,.04),Vector3(1.5,.045,.025),STEEL,STEELWORK)
-		_box(Vector3(.81+j*.356,1.31,.048),Vector3(.687,1.18,.025),Color("38596b"),STEELWORK)
-	_box(Vector3(.81,.33,.053),Vector3(1.49,.48,.02),GRAY,STEELWORK)
-	# Reverse face visible from the lobby and outside as the door is pulled open.
-	for j in [-1.,1.]:
-		_box(Vector3(.81+j*.741,1.01,-.043),Vector3(.067,1.94,.026),STEEL,STEELWORK)
-		_box(Vector3(.81,1.31+j*.61,-.041),Vector3(1.49,.058,.028),STEEL,STEELWORK)
-		_box(Vector3(.81+j*.353,1.31,-.036),Vector3(.684,1.168,.026),Color("4c6875"),STEELWORK)
-		_box(Vector3(.81+j*.631,1.041,-.08),Vector3(.091,.136,.094),STEEL,STEELWORK)
-		for y in [.117,.246,.693,1.918]:
-			_box(Vector3(.81+j*.692,y,-.061),Vector3(.012,.012,.008),JET)
-	_box(Vector3(.81,.169,-.039),Vector3(1.449,.186,.026),GILT,STEELWORK)
-	_box(Vector3(.81,1.04,-.145),Vector3(1.364,.101,.054),STEEL,STEELWORK)
-	_box(Vector3(.81,1.047,-.175),Vector3(1.15,.039,.01),CHARCOAL)
-	_bar(Vector3(1.34,.72,.105),Vector3(1.34,1.32,.105),.037,GILT)
-	for h in [.755,1.29]:_bar(Vector3(1.34,h,.052),Vector3(1.34,h,.105),.028,GILT)
-
 func front(id:int)->void:
 	var ink:Color=PAINT[id]
 	var trim:Color=TRIM[id]
-	for j in [-1.,1.]:
-		var x:float=j*2.61
-		_box(Vector3(x,.32,4.51),Vector3(3.52,.43,.24),ink)
-		_box(Vector3(x,.53,4.595),Vector3(3.51,.07,.17),trim,STEELWORK)
-		for k in [4.24,.91]:
-			_box(Vector3(j*k,1.16,4.55),Vector3(.2,2.09,.22),ink)
-			_box(Vector3(j*k,1.22,4.679),Vector3(.038,1.98,.043),trim,LAMP if id in [7,9,15] else STEELWORK)
-		for k in range(1,4 if id in POLES else 2):
-			_box(Vector3(j*(1.+3.2*k/(4. if id in POLES else 2.)),1.35,4.565),Vector3(.055,1.63,.047),ink)
-		if id in POLES:
-			for k in [1.24,3.95]:
-				cap(Vector3(j*k,.15,4.94),.154,2.17,IVORY if id!=6 else ink,MAT,12)
-				for y in [.15,.29,2.04,2.13]:
-					cap(Vector3(j*k,y,4.94),.208,.08,trim,STEELWORK,12)
-		elif id in [5,7,9,13]:
+	# Brand-specific blades above the shared Blender shop joinery.
+	# The diner gates are batched with their matching stone and enamel.
+	if id in [14,15,16]:return
+	if id in [5,7,9,13]:
+		for j in [-1.,1.]:
 			for n in 4:
 				_box(Vector3(j*(3.55+n*.147),1.47,4.72),Vector3(.063,2.49-n*.164,.33),trim if n%2==0 else ink,LAMP if n%2==0 else MAT)
-	_box(Vector3(0,2.2,4.61),Vector3(8.96,.16,.53),ink)
-	if id==16:return
 	var w:=5.53 if id in [1,2,3,4,5,7,10,13,14] else 4.7
-	if id in [0,3,4,6,16]:
-		for i in 19:
-			var x:=(i-9)*.411
-			var color:=ink if i%2==0 else IVORY
-			var a:=Vector3(x-.206,2.42,4.61)
-			var b:=a+Vector3(.412,0,0)
-			var d:=Vector3(0,-.134,1.)
-			_face(a,a+d,b+d,b,color,MAT)
-			_box(Vector3(x,2.223,5.61),Vector3(.411,.139,.041),color)
-			cap(Vector3(x,2.144,5.61),.128,.04,color,MAT,16,PI*.5)
-	else:
-		_box(Vector3(0,2.16,4.91),Vector3(8.76,.16,1.17),ink)
-		_box(Vector3(0,2.17,5.51),Vector3(8.74,.048,.05),trim,LAMP)
-	_box(Vector3(0,2.64,4.756),Vector3(w,.78,.56),ink)
 	if id in [8,11,12]:
 		_box(Vector3(0,2.96,4.73),Vector3(6.44,.41,.6),ink)
 		for j in [-1.,1.]:
@@ -135,25 +93,12 @@ func front(id:int)->void:
 				_box(Vector3(j*(2.51+n*.22),2.6,5.12),Vector3(.087,1.47-n*.395,.025),trim,LAMP)
 			for i in 21:
 				cap(Vector3((i-10)*.217,2.623+j*.338,5.031),.032,.05,IVORY,LAMP,8,PI*.5)
-	elif id==15:
-		_box(Vector3(-3.28,2.722,4.592),Vector3(1.74,2.59,.611),ink)
-		cap(Vector3(-3.28,3.73,4.28),.872,.62,ink,MAT,40,PI*.5)
-		cap(Vector3(-3.28,3.49,4.915),.761,.07,trim,LAMP,40,PI*.5)
-		lathe(Vector3(-3.28,3.13,5.05),[0,.025,.02,.613,.098,.55,.19,.417,.576,.344,.756,.284,.84,.07],IVORY,LAMP,18)
-		cap(Vector3(-3.28,3.02,4.99),.144,.18,AMBER,LAMP,16,PI*.5)
 	elif id in [3,4]:
 		var p:=Vector3(-2.061,2.46,5.075)
 		lathe(p,[0,.21,.52,.314,.568,.337,.657,.31,.668,0],IVORY,MAT,24)
 		cap(p+Vector3.UP*.618,.33,.055,trim,MAT,24)
 		_bar(p+Vector3.UP*.57,p+Vector3(.19,1.01,0),.038,trim)
 		cap(p+Vector3(0,.32,.26),.124,.048,ink,MAT,16,PI*.5)
-	elif id==14:
-		for j in [-1.,1.]:
-			_box(Vector3(j*3.74,2.78,4.64),Vector3(1.34,1.53,.56),IVORY)
-			for i in 3:_box(Vector3(j*3.74+(i-1)*.49,3.715,4.64),Vector3(.32,.36,.56),IVORY)
-			_box(Vector3(j*3.74,3.094,4.945),Vector3(1.42,.09,.09),ink)
-		for i in 3:_box(Vector3(-1.969+(i-1)*.212,2.66,5.05),Vector3(.154,.44,.095),IVORY,LAMP)
-		_box(Vector3(-1.969,2.55,5.05),Vector3(.57,.25,.098),IVORY,LAMP)
 	else:
 		for j in [-1.,1.]:
 			_box(Vector3(0,2.636+j*.352,5.042),Vector3(w,.041,.038),trim,LAMP)
@@ -173,6 +118,7 @@ func suite(style:int,door:Vector3)->ArrayMesh:
 		builder.interior(style,hash(door))
 		if recent.size()>=MAX_CASHIERS:rooms.erase(recent.pop_front())
 		rooms[door]=builder.bake()
+		rooms[door].set_meta("footprints",builder.footprints)
 	recent.append(door)
 	return rooms[door]
 
@@ -199,16 +145,30 @@ func interior(style:int,place:=0)->void:
 	_box(Vector3(0,1.24,-2.55),Vector3(8.68,2.25,.19),pigment)
 	_box(Vector3(0,2.328,.8),Vector3(8.6,.02,7.16),IVORY if layout!=4 else GRAY,19)
 	_box(Vector3(0,.143,.82),Vector3(8.6,.006,7.19),GRAY)
-	# Grouted tile and matched baseboard
-	for i in range(-9,9):
-		for j in range(-5,9):
-			var marble:=Color("eecfa3").lerp(Color("fffbe3"),.11*posmod(i*23+j*7,9))
-			if (i+j)%2==0:marble=Color("394568") if style in [14,16] else marble.lerp(pigment,.22)
-			if style==3:marble=Color("9e634a").lightened(.033*posmod(i*31+j*11,7))
-			if style==2:marble=Color("57adb0") if i in [-5,4] or j in [1,6] else CERAMIC
-			if office:marble=Color("344156") if (i+j)%2==0 else Color("344962")
-			if style==17:marble=Color("1e342f") if (i+j)%2==0 else CHALK
-			_box(Vector3(i*.49+.245,.152,j*.49+.245),Vector3(.487,.011,.487),marble if not chain or layout<2 else (wood.lightened(.156) if floor_tag==4 else CHALK),floor_tag if chain else WOOD if style==3 else 16 if office else 15)
+	footprints.append(Rect2(-2.175,-.575,4.35,.83))
+	if style==3 or (chain and floor_tag==WOOD):
+		# Stagger actual sawn pieces. The previous grid cut across the
+		# wood every 49 cm, more like parquet tiles than long boards.
+		for x in range(-20,20):
+			var left:=-2.764
+			var first:=.66+.47*posmod(x*7+place,4)
+			for z in 5:
+				var right:=minf(4.402,left+(first if z==0 else 2.095))
+				var dye:=wood.lightened(.119+.027*posmod(x*31+z*3,6))
+				if style==3:dye=Color("865133").lightened(.024*posmod(x*17+z*5,8))
+				_box(Vector3(.217*(x+.5),.152,(left+right)*.5),Vector3(.214,.011,right-left-.003),dye,WOOD)
+				left=right
+				if left>=4.402:break
+	else:
+		# Grouted tile and matched baseboard
+		for i in range(-9,9):
+			for j in range(-5,9):
+				var marble:=Color("eecfa3").lerp(Color("fffbe3"),.11*posmod(i*23+j*7,9))
+				if (i+j)%2==0:marble=Color("394568") if style in [14,16] else marble.lerp(pigment,.22)
+				if style==2:marble=Color("57adb0") if i in [-5,4] or j in [1,6] else CERAMIC
+				if office:marble=Color("344156") if (i+j)%2==0 else Color("344962")
+				if style==17:marble=Color("1e342f") if (i+j)%2==0 else CHALK
+				_box(Vector3(i*.49+.245,.152,j*.49+.245),Vector3(.487,.011,.487),marble if not chain or layout<2 else CHALK,floor_tag if chain else 16 if office else 15)
 	for side in [-1.,1.]:
 		if style!=17:
 			# Stone reveal, interior metal casement and rubber seal.
@@ -226,6 +186,14 @@ func interior(style:int,place:=0)->void:
 		for n in 4:
 			var at:=Vector3(side*3.655,1.08,-1.9+n*1.59)
 			var seat:=(seats>>(2*(n-1 if side<0. else n+2)))&3 if n>0 else 0
+			var size:=Vector2(.81,.95) if n==0 else Vector2(1.22,1.29)
+			var foot_center:=Vector2(side*(3.67 if n==0 else 3.376),at.z)
+			if n>0 and (style==3 or (chain and seat==1)):
+				size=Vector2(.386,.414)
+				foot_center.x=side*3.213
+				for end in [-1.,1.]:
+					footprints.append(Rect2(foot_center+Vector2(-.12*side-.177,end*.647-.147),Vector2(.354,.294)))
+			footprints.append(Rect2(foot_center-size*.5,size))
 			if chain and n==3 and side>0.:
 				# Leave the call button and an approach to the elevator clear.
 				planter(Vector3(3.708,.165,2.768))
@@ -268,8 +236,20 @@ func interior(style:int,place:=0)->void:
 					_box(at+Vector3(-side*.17,r*.43-.824,0),Vector3(.655,.05,1.46),IVORY)
 					for j in 4:
 						_box(at+Vector3(-side*.328,r*.43-.634,j*.351-.53),Vector3(.275,.31,.31),CAPS[(r+j+n)%3])
-			_box(at+Vector3(-side*1.93,1.208,0),Vector3(1.315,.038,.212),IVORY,LAMP)
-			_box(at+Vector3(-side*1.93,1.228,0),Vector3(1.381,.04,.279),STEEL,STEELWORK)
+			# Keep the fluorescent fixtures in utility spaces. Cafés get
+			# tracks and downlights, offices have inset louvres.
+			var light:=at+Vector3(-side*1.93,1.214,0)
+			if style==3 or food:
+				if n==0:_box(light+Vector3(.0,.0,2.62),Vector3(.054,.037,6.02),CHARCOAL,STEELWORK)
+				for dx in [-.38,.38]:
+					var bulb:=light+Vector3(0,-.145,dx)
+					cap(bulb,.082,.14,JET,STEELWORK,16)
+					cap(bulb+Vector3.DOWN*.004,.067,.02,COPPER,STEELWORK,16)
+					cap(bulb+Vector3.DOWN*.008,.057,.014,IVORY,LAMP,16)
+			else:
+				_box(light,Vector3(1.315,.038,.212),IVORY,LAMP)
+				_box(light+Vector3.UP*.02,Vector3(1.381,.04,.279),STEEL,STEELWORK)
+				for k in range(-5,6):_box(light+Vector3(.114*k,-.027,.0),Vector3(.011,.018,.226),CHROME,STEELWORK)
 			if n>0 and (chain or office or style==3):
 				var center:=Vector3(side*4.027,1.674,at.z)
 				mural(center,Vector3.LEFT*side,1.271,posmod(n+signature+int(side)*3,12))
@@ -282,6 +262,14 @@ func interior(style:int,place:=0)->void:
 				_bar(at+Vector3(-side*.65,.77,0),at+Vector3(-side*.65,1.22,0),.016,CHARCOAL)
 				lathe(at+Vector3(-side*.65,.674,0),[0,.211,.018,.213,.182,.066,.211,.057],accent,STEELWORK,20)
 				cap(at+Vector3(-side*.65,.657,0),.184,.02,IVORY,LAMP,18)
+	if style==3:
+		# Timber baffles, recessed strip and brass nosings at the bar.
+		_box(Vector3(0,2.297,-.066),Vector3(4.864,.05,1.348),ESPRESSO)
+		for k in range(-24,25):
+			_box(Vector3(k*.098,2.235,-.066),Vector3(.064,.092,1.32),wood.lightened(.057*posmod(k,4)),WOOD)
+		for j in [-1.,1.]:
+			_box(Vector3(.0,2.221,.598*j-.066),Vector3(4.837,.113,.03),GILT,STEELWORK)
+			_box(Vector3(.0,2.167,.598*j-.066),Vector3(4.81,.016,.029),IVORY,LAMP)
 	# Slatted counter and brass foot rail
 	_box(Vector3(0,.549,-.16),Vector3(4.35,.807,.83),wood,WOOD)
 	if chain and layout in [1,2,4]:
@@ -313,8 +301,9 @@ func interior(style:int,place:=0)->void:
 	_box(Vector3(.586,1.103,.216),Vector3(.152,.055,.201),CHARCOAL)
 	for j in 3:
 		for i in 3:_box(Vector3(.542+.042*i,1.135,.208+j*.039),Vector3(.032,.011,.029),ICE if i==2 else GRAY)
-	cap(Vector3(-.697,1.077,.047),.091,.17,accent,STEELWORK,18)
-	cap(Vector3(-.697,1.241,.047),.097,.016,STEEL,STEELWORK,18)
+	if style!=17:
+		cap(Vector3(-.697,1.077,.047),.091,.17,accent,STEELWORK,18)
+		cap(Vector3(-.697,1.241,.047),.097,.016,STEEL,STEELWORK,18)
 	if style==3:coffee_bar()
 	elif style==2:laundry_counter()
 	elif office:reception()
@@ -392,11 +381,11 @@ func open_delis(city:Node3D)->Dictionary:
 		foyer.visibility_range_end_margin=12.
 		lot.add_child(foyer)
 		var leaf:=MeshInstance3D.new()
-		leaf.mesh=hinge
+		leaf.name="SwingDoor"
 		leaf.position=Vector3(-.81,.147,4.52)
 		leaf.visibility_range_end=175.
 		leaf.visibility_range_end_margin=12.
-		leaf.material_override=finish
+		entrances.mount(leaf,15.,true)
 		lot.add_child(leaf)
 		var tag:=Label3D.new()
 		tag.text="OPEN"
@@ -407,6 +396,7 @@ func open_delis(city:Node3D)->Dictionary:
 		tag.modulate=ICE
 		city.lettering.mount(tag,54.)
 		lot.add_child(tag)
+		dill.put(city,lot,step,out)
 		city.shops_open.append({"door":leaf,"step":step,"lot":lot,"normal":out,"kind":"deli","style":17,"title":directory.DELI})
 		used.append(cell)
 		city.island.doors[cell]=out

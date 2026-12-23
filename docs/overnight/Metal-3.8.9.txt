@@ -1,0 +1,17 @@
+GAS CITY   /   RENDER TEST   /   2026-12-22 02:51:54
+System     macOS 27.3.0    arm64
+Godot      4.7.2-stable (official)
+Renderer   Forward+    METAL    High + RT
+Ray tracing   GPU shader / island building proxies
+GPU        Apple M5 Max (Apple9)
+API        4.0
+Window     (2560, 1440)    3D scale 1.00    VSync On    FPS limit Off
+3D target  2560 × 1440    Output  2560 × 1440
+
+Daylight    461 frames    76.8 FPS    13.03 ms average    16.84 ms p95    55.3 FPS 1% low
+Sunset    400 frames    66.7 FPS    15.00 ms average    16.47 ms p95    49.5 FPS 1% low
+Rain at night    400 frames    66.7 FPS    15.00 ms average    25.98 ms p95    32.5 FPS 1% low
+
+The same camera traverses Gust Avenue with live traffic and walkers in each pass.
+Frame intervals include the active frame cap and VSync. Warm-up frames are excluded.
+p95 is the 95th percentile frame time. 1% low is 1000 divided by the mean of the slowest 1% of frame times in ms.

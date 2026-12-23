@@ -1,13 +1,20 @@
 shader_type spatial;
+#include "res://scripts/power_grid.gdshaderinc"
 #include "res://scripts/palette.gdshaderinc"
 #include "res://scripts/island_rays.gdshaderinc"
 #include "res://scripts/surface_grain.gdshaderinc"
 
-#include "res://scripts/interior.gdshaderinc"
+#include "res://scripts/room_hit.gdshaderinc"
+#include "res://scripts/window_sets.gdshaderinc"
+#include "res://scripts/glass_finish.gdshaderinc"
 #include "res://scripts/window_goods.gdshaderinc"
+#include "res://scripts/skyline_edges.gdshaderinc"
 
 uniform sampler2D stone:source_color,filter_linear_mipmap_anisotropic,repeat_enable;
+uniform sampler2D occupancy:hint_default_black,repeat_disable,filter_nearest;
+uniform sampler2DArray drapery:source_color,repeat_disable,filter_linear_mipmap_anisotropic;
 uniform bool stores=false;
+varying flat float tenancy;
 uniform bool wet=false;
 varying flat float pad;
 varying vec3 point;
@@ -23,6 +30,11 @@ void vertex(){
 	pad=round(COLOR.a*128.);
 	span=vec2(length(MODEL_MATRIX[0].xyz),length(MODEL_MATRIX[2].xyz));
 	center=MODEL_MATRIX[3].xz;
+	tenancy=0.;
+	if(stores){
+		vec2 grid=(floor(center/23.)+vec2(48.5))/96.;
+		tenancy=round(255.*textureLod(occupancy,grid,0.).r);
+	}
 	vertical=vec2(MODEL_MATRIX[3].y,length(MODEL_MATRIX[1].xyz));
 }
 
@@ -147,10 +159,9 @@ vec2 roof_shadow(vec2 delta,vec2 width,float stamp) {
 	float kind=floor(stamp/32.);
 	vec2 p=delta/max(.02,unit);
 	if(kind==0.){
-		vec2 mid=width-vec2(.58);
-		float screen=distance_box(delta-mid*vec2(.088,-.084),mid*vec2(.18,.205));
-		float flue=distance_box(delta-mid*vec2(-.19,.14),vec2(.64,.87));
-		return vec2(min(screen,flue),.0);
+		float screen=distance_box(p-vec2(.704,-.672),vec2(1.514,1.723));
+		float flue=distance_box(p-vec2(-1.52,1.12),vec2(.711,.947));
+		return vec2(min(screen,flue)*unit,.0);
 	}
 	if(kind==1.){
 		float azimuth=atan(p.x,p.y);
@@ -169,6 +180,10 @@ void fragment(){
 	float night=1.0-gas_sun.w;
 	ROUGHNESS=clamp(0.74+grains,0.4,0.97);
 	EMISSION=vec3(0.);
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+	float profile_height=.0;
+	vec2 plaster_dx=dFdx(uv),plaster_dy=dFdy(uv);
+#endif
 	if (!stores && paint.a<.6) {
 		if (paint.a<.18) {
 			// A red aircraft beacon on the antenna, with independent phases.
@@ -212,11 +227,30 @@ void fragment(){
 				low=.62*low+field.y+.22*(1.-smoothstep(.02,1.11,dist));
 				ash+=.34*low;
 			}
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+			// The tile path crosses the service side of the deck. Keep
+			// the real contact shadows from the equipment on top.
+			bool along_x=fract(dot(center,vec2(.324,.843)))>.5;
+			float walk=along_x?abs(pos.y+.5*span.y-1.146):abs(pos.x+.5*span.x-1.146);
+			float path=1.-smoothstep(.398,.431+aa,walk);
+			float mix_felt=nearby*(1.-outer)*(1.-path)*(1.-smoothstep(.061,.171,aa));
+			float depth_m=.0;
+			float surface_rough=.82;
+			float pond=.0;
+			vec3 sheet=mineral_roof(mix(vec3(.105,.099,.095),bitumen,.31),pos+fract(center*.331)*4.32,
+				plaster_dx,plaster_dy,runoff,wet?1.:.0,depth_m,surface_rough,pond);
+			c=mix(c,sheet,mix_felt);
+			profile_height=mix_felt*depth_m+.016*path*nearby;
+#endif
 			float fold=min(1.,.63*ash+.31*rim+.27*runoff);
 			c*=1.+nearby*(.29*debris+.12*curb-.62*fold-.66*low);
 			c=mix(c,art_color(vec3(.37,.347,.24)),.15*ash*nearby);
 			float dampness=(wet?1.:.0)*smoothstep(.27,.53,damp+grains*.72)*nearby;
 			ROUGHNESS=mix(.73+grains*.35,.24,dampness);
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+			ROUGHNESS=mix(ROUGHNESS,surface_rough,mix_felt);
+			dampness=mix(dampness,pond,mix_felt);
+#endif
 			if(wet) {
 				vec3 ray=reflect(normalize(point-CAMERA_POSITION_WORLD),face);
 				vec3 reflection=art_color(mix(gas_horizon,gas_sky,clamp(ray.y,.0,1.)));
@@ -288,6 +322,7 @@ void fragment(){
 		float side_bit=side?(face.x>.0?1.:2.):(face.z>.0?4.:8.);
 		bool labelled=mod(floor(deck/side_bit),2.)>.5;
 		float shop=room_lottery(floor(center*0.41)+face.xz*4.1);
+		bool dwelling=tenancy>.5 && !labelled;
 		if(labelled) {
 			bool food=brand==0. || brand==2. || brand==3. || brand==7. || brand==8. || brand==10. || brand==14. || brand==18. || brand==21.;
 			bool bottled=brand==1. || brand==11. || brand==16. || brand==23.;
@@ -320,7 +355,8 @@ void fragment(){
 		float reveal=1.0;
 		if (range_m<73.0) {
 			float dust=mineral_field(uv*vec2(15.7,2.3));
-			film=fine*dust*(1.0-smoothstep(0.01,0.28,edge));
+			vec3 coat=glass_condition(uv,vec2(seam,uv.y-kick),wet?1.:.0,distance(point,CAMERA_POSITION_WORLD));
+			film=fine*(dust*(1.0-smoothstep(0.01,0.28,edge))+.63*coat.y);
 			// The recessed frame, overhead fixtures and shop volume occupy
 			// separate depths. Only trace the display through visible glass.
 			vec2 slope=vec2(side?view_ray.z:view_ray.x,view_ray.y)/max(0.17,abs(dot(face,view_ray)));
@@ -330,28 +366,95 @@ void fragment(){
 			float sill=min(through.y-kick,2.68-through.y);
 			float wall=min(min(rail,sill),abs(through.y-2.19));
 			reveal=mix(1.0,0.42+0.58*smoothstep(0.008,0.069,wall),fine);
-			if (pane>0.01) {
+			bool studio=false;
+			if (pane>0.01 && dwelling) {
+				// Two to three furnished rooms behind a continuous run of
+				// glass. The fabric hangs just inside the reveal, in front
+				// of the cabinets, lamps and the far wall.
+				float facing=face.z-face.x;
+				vec2 direct=slope*vec2(facing,1.);
+				vec2 front=vec2(along*facing,uv.y);
+				vec2 sheet=vec2(width/3.,2.827);
+				float kind=tenancy-1.;
+				float base=floor(kind*.25)*4.;
+				vec2 rear=(front+direct*2.61)/sheet+vec2(.5,0.);
+				float wing=floor(rear.x);
+				float set_id=base+mod(kind+wing,4.);
+				float cover=smoothstep(.0,.047,min(rear.y,1.-rear.y))*(1.-smoothstep(1.422,1.5,abs(rear.x-.5)));
+				vec3 deep=window_layer(2.*set_id,vec2(fract(rear.x),rear.y),px*.31,mod(wing,2.)).rgb;
+				vec3 interior=mix(vec3(.261,.231,.202),deep,cover);
+				vec2 shelf=(front+direct*.98)/sheet+vec2(.5,0.);
+				float row=floor(shelf.x);
+				if(abs(row)>.5 && abs(row)<1.5){
+					float furniture=base+mod(kind+row,4.);
+					vec4 furniture_color=window_layer(2.*furniture+1.,vec2(fract(shelf.x),shelf.y),px*.31,mod(row,2.));
+					interior=mix(interior,furniture_color.rgb,furniture_color.a);
+				}
+				vec2 fabric=(front+direct*.276)/sheet+vec2(.5,0.);
+				float cell=floor(fabric.x);
+				if(abs(cell)>.5 && abs(cell)<1.5){
+					vec3 index=vec3(fract(fabric.x),1.-fabric.y,kind);
+					float level=clamp(log2(max(1.,px*204.)),.0,7.);
+					vec4 shade=textureLod(drapery,index,level);
+					vec3 bright=shade.rgb*(.73+.27*night);
+					room=mix(room,mix(art_color(interior),bright,shade.a),fine);
+				}else{
+					room=mix(room,art_color(interior),fine);
+				}
+			}else if (pane>0.01) {
 				vec3 display=retail_space(vec2(along,uv.y),slope,width,shop,px,tint);
 				float facing=face.z-face.x;
 				vec2 street=vec2(along*facing,uv.y);
+				// ShopDirectory.ISLAND determines the use of the rear bays.
+				// Keep the actual branded merchandise in front of the display.
+				float set_id=shop<.43?11.:(shop>.73?6.:9.);
+				if(labelled){
+					if(brand==0.||brand==7.)set_id=15.;
+					if(brand==4.||brand==5.||brand==19.)set_id=13.;
+					if(brand==8.||brand==10.)set_id=12.;
+					if(brand==9.)set_id=1.;
+					if(brand==6.)set_id=4.;
+					if(brand==22.)set_id=0.;
+				}
+				studio=set_id>=8.;
+				vec2 sheet=studio?vec2(4.,3.):vec2(4.24,2.82);
+				vec2 behind=street+slope*vec2(facing,1.)*2.61;
+				vec2 wall_uv=behind/sheet+vec2(.5,.0);
+				float flip=mod(floor(wall_uv.x),2.);
+				vec3 rear=window_layer(2.*set_id,vec2(fract(wall_uv.x),wall_uv.y),px*.34,flip).rgb;
+				float back=smoothstep(.0,.24,min(behind.y,2.82-behind.y))*(1.-smoothstep(width*.44,width*.51,abs(behind.x)));
+				display=mix(display,rear,(studio?.978:.82)*back);
+				if(abs(floor(bay)-floor(count*.5))>.5){
+					vec2 across=street+slope*vec2(facing,1.)*.98;
+					vec2 rack=across/sheet+vec2(.5,.0);
+					// A deeper shelf can transition to the next bay before
+					// the counter. Mirror each layer at its own edges.
+					float direction=mod(floor(rack.x),2.);
+					rack.x=fract(rack.x);
+					vec4 near_prop=window_layer(2.*set_id+1.,rack,px*.34,direction);
+					float cover=1.-smoothstep(width*.46,width*.5,abs(across.x));
+					display=mix(display,near_prop.rgb,near_prop.a*cover*(studio?.98:.86));
+				}
 				vec3 aisle=art_color(display);
 				if(labelled) {
 					aisle=show_goods(aisle*.73,brand,street,slope*vec2(facing,1.),width,pitch,px,night);
 				}
 				room=mix(room,aisle,fine);
 			}
-			vec2 pendant=uv+slope*0.59;
-			pendant.x=(fract((pendant.x-(side?center.y:center.x))/pitch+count*0.5)-0.5)*pitch;
-			pendant.y-=1.92+seed*0.21;
-			float glow=exp(-5.0*length(pendant*vec2(1.0,0.77)));
-			float shade=1.0-smoothstep(0.086,0.11,max(abs(pendant.x)+pendant.y*0.57,abs(pendant.y)));
-			float wire=(1.0-smoothstep(0.007,0.013,abs(pendant.x)))*step(0.0,pendant.y);
-			float fixture=1.0-smoothstep(0.018,0.03+px,length((pendant-vec2(0,-0.093))*vec2(0.25,1.0)));
-			float chain=1.0-smoothstep(0.005,0.012+px,abs(pendant.x));
-			float socket=interior_rect(pendant-vec2(0,0.11),vec2(0.036,0.023),px);
-			room*=1.0-0.79*fine*max(socket,max(wire,chain*step(0.13,pendant.y)));
-			room=mix(room,light*vec3(0.33,0.29,0.24),shade*fine);
-			room+=light*(0.53*glow+fixture*1.35)*fine;
+			if(!studio && !dwelling){
+				vec2 pendant=uv+slope*0.59;
+				pendant.x=(fract((pendant.x-(side?center.y:center.x))/pitch+count*0.5)-0.5)*pitch;
+				pendant.y-=1.92+seed*0.21;
+				float glow=exp(-5.0*length(pendant*vec2(1.0,0.77)));
+				float shade=1.0-smoothstep(0.086,0.11,max(abs(pendant.x)+pendant.y*0.57,abs(pendant.y)));
+				float wire=(1.0-smoothstep(0.007,0.013,abs(pendant.x)))*step(0.0,pendant.y);
+				float fixture=1.0-smoothstep(0.018,0.03+px,length((pendant-vec2(0,-0.093))*vec2(0.25,1.0)));
+				float chain=1.0-smoothstep(0.005,0.012+px,abs(pendant.x));
+				float socket=interior_rect(pendant-vec2(0,0.11),vec2(0.036,0.023),px);
+				room*=1.0-0.79*fine*max(socket,max(wire,chain*step(0.13,pendant.y)));
+				room=mix(room,light*vec3(0.33,0.29,0.24),shade*fine);
+				room+=light*(0.53*glow+fixture*1.35)*fine;
+			}
 			vec2 tile=uv*vec2(seed>0.45?5.0:1.66,seed>0.45?5.0:0.1);
 			vec2 grout=1.0-smoothstep(vec2(0.0),vec2(0.039+px*3.0),0.5-abs(fract(tile)-0.5));
 			float joint=max(grout.x,grout.y);
@@ -365,6 +468,7 @@ void fragment(){
 		float frost=step(2.19,uv.y)*0.21;
 		float lit=labelled?1.:step(0.165,seed);
 		float visible=mix(0.91,mix(0.24,1.19,lit),night);
+		if(dwelling)visible*=mix(.974,.761,night);
 		EMISSION=pane*mix(room*visible,reflection,0.31+glint*0.56)*(1.0-film*0.36+frost)*reveal;
 		float strip=1.0-smoothstep(0.011,0.018+px,abs(uv.y-2.80));
 		float soffit=smoothstep(2.72,2.91,uv.y)*(1.0-smoothstep(2.93,3.09,uv.y));
@@ -384,5 +488,30 @@ void fragment(){
 		vec3 slope=(u*dFdx(proud)+v*dFdy(proud))*sign(det)/max(0.000001,abs(det));
 		NORMAL=normalize(NORMAL-0.57*fine*slope);
 	}
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+	if(!stores){
+		if(abs(face.y)<.5 && vertical.x>3.1 && min(span.x,span.y)>.85 && paint.a>.59){
+			bool grille=vertical.y>.7 && vertical.x>4.;
+			if(grille || (vertical.y<.55 && min(span.x,span.y)>2.4)){
+				bool side=abs(face.x)>.5;
+				vec2 dim=vec2(side?span.y:span.x,vertical.y);
+				float choice=room_lottery(floor(center*.817)+vec2(.113,1.9));
+				clad_edge(vec2(uv.x-(side?center.y:center.x),point.y-vertical.x),
+					plaster_dx,plaster_dy,dim,choice,grille,art_color(paint.rgb),wet,
+					c,METALLIC,ROUGHNESS,profile_height);
+			}
+		}
+		vec3 xv=dFdx(VERTEX),yv=dFdy(VERTEX);
+		vec3 right_v=cross(yv,NORMAL),up_v=cross(NORMAL,xv);
+		float area_v=dot(right_v,xv);
+		vec3 gradient=(right_v*dFdx(profile_height)+up_v*dFdy(profile_height))*sign(area_v)/max(.0000001,abs(area_v));
+		NORMAL=normalize(NORMAL-.68*gradient*inversesqrt(1.+dot(gradient,gradient)));
+	}
+#endif
 	ALBEDO=c*(0.64+0.36*smoothstep(0.02,0.88,stores ? point.y-vertical.x+0.5*vertical.y : point.y));
+	if(gas_city_power.x>.5){
+		float current=city_supply(point);
+		EMISSION*=mix(.021,1.27,current);
+		ALBEDO*=mix(.411,1.,current);
+	}
 }

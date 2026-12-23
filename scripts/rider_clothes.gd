@@ -152,9 +152,9 @@ func short_sleeves(woman:bool)->ArrayMesh:
 	# The belt follows each fitted shirt over the chest and spans the hollow
 	# below it under tension. These knots are in the seated driver's frame.
 	_strap([Vector3(-.145,-.066,.073),Vector3(-.14,-.033,.013),Vector3(-.139,-.043,-.036),
-		Vector3(-.112,-.128,-.11 if woman else -.099),Vector3(-.069,-.184,-.17 if woman else -.123),
-		Vector3(-.052,-.201,-.181 if woman else -.127),Vector3(-.029,-.228,-.178 if woman else -.129),
-		Vector3(.027,-.292,-.142 if woman else -.131),Vector3(.081,-.356,-.106 if woman else -.129),
+		Vector3(-.112,-.128,-.117 if woman else -.099),Vector3(-.069,-.184,-.162 if woman else -.123),
+		Vector3(-.052,-.201,-.165 if woman else -.127),Vector3(-.029,-.228,-.162 if woman else -.129),
+		Vector3(.027,-.292,-.148 if woman else -.131),Vector3(.081,-.356,-.108 if woman else -.129),
 		Vector3(.121,-.416,-.078 if woman else -.12),Vector3(.166,-.471,-.051 if woman else -.089)],true)
 	return bake()
 

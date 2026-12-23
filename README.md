@@ -1,24 +1,83 @@
 # Fart Theft Auto 6 · Gas City
 
-## Play Gas City · Open City 3.4.0
+[**Next Blender plan**](docs/Blender-Plan.md) · Start at Port Puff, then compare six playable stages across the city. [First work session](docs/Blender-Plan.md#first-work-session)
+
+[Completed graphics plan](docs/Graphics-Plan.md) · City and rail stability, rain performance, dolphins, mission props, cast and the trailer
+
+## Play Gas City · After Hours 3.8.23
+
+**Looking for a mission refill?** Open the map with **M / D-pad Up**, choose **Nearest Slider Palace** and pull up to the curb. Press **Q / Square** to refill. Port Puff, Windward Heights and Belcher Bay each have [one new location](docs/graphics/index.html#portPuffRoad).
+
+Visit **Silent But Deli**, follow the ducklings across the plaza, or chase the crowned roach through the extermination house. The channel now has new buoys, boat wakes and a rebuilt climbing ladder. [See 75 in-game captures](docs/graphics/index.html).
+
+Swim alongside the new rigged bottlenose dolphins in **Critical Ass**. Look for the purple molded fuel jug in **Best Supporting Gas**, the floating chili tins and the oversized red cans on the pier. [Review the measurements and editable models](docs/graphics/Progress.md).
+
+Roof rooms and balconies now keep their outlines in long views. The train and track materials soften fine patterns as they shrink in the distance. During Critical Ass, the green plumes stop as soon as the plant shuts down and return when the last circuit comes online.
+
+[**Watch the two-minute action cut · The Final Cut**](dist/Gas%20City%20-%20The%20Final%20Cut.mp4) · [iPhone copy · 74.7 MB](dist/Gas%20City%20-%20The%20Final%20Cut%20-%20iPhone.mp4) · [English captions](dist/Gas%20City%20-%20The%20Final%20Cut.srt)
+
+Heartbreaker keeps her gold aviators on foot, in vehicles and in every photo pose. The Mac build adds eight Blender shop interiors, five styles of upper windows, balcony gardens, rounded curb edges, cast grates and covers, and finer road texture in dry and wet weather. The six downtown towers have new windows and rooflines. From above you can see rain collect on the roofing felt, fans turn and factory skylights light up after dark. Across 1,831 buildings on the outer island, new window frames and parapets pick up the light, with more subdued brick, stucco and glass. Look for 1,606 rooftop units with three working fans each in the [skyline comparisons](dist/Gas%20City%20-%20Street%20Details/index.html#site12cap).
+
+Look up from the park to see [new coconut palms](dist/Gas%20City%20-%20Street%20Details/index.html#palmfronds). Fronds flex in the wind and hold still in photo mode. At all 25 [signalized intersections](dist/Gas%20City%20-%20Street%20Details/index.html#visor), watch the LEDs and the new sidewalk indicators beside the posts.
+
+Walk under the [new streetlights](dist/Gas%20City%20-%20Street%20Details/index.html#nightpost), visit the [riverside trees](dist/Gas%20City%20-%20Street%20Details/index.html#shade) and find the [Appeal Poppies](dist/Gas%20City%20-%20Street%20Details/index.html#petals2). The new trees, hedges and flowers respond to rain and hold still when you pause for a photo.
+
+Follow [97.3 The Draft](dist/Gas%20City%20-%20Street%20Details/index.html#airad) over the elevated railway. Watch the bubbles turn in the [SPIN sign](dist/Gas%20City%20-%20Street%20Details/index.html#signdrum), then head to Slider Palace after dark for a look at the [giant slider](dist/Gas%20City%20-%20Street%20Details/index.html#dinerlight).
+
+Find the [walnut benches](dist/Gas%20City%20-%20Street%20Details/index.html#seat) and [stone tree planters](dist/Gas%20City%20-%20Street%20Details/index.html#streetbed) at Gust Avenue and Puff Street. Press **G** beside a red [Evening Draft box](dist/Gas%20City%20-%20Street%20Details/index.html#paperprint) to read the paper. Knock over a [street sign](dist/Gas%20City%20-%20Street%20Details/index.html#downsign) and the pole can land with one end on the curb.
+
+Follow the entrance arrows around a [shop window](dist/Gas%20City%20-%20Street%20Details/index.html#retailcase) or watch a [condenser fan](dist/Gas%20City%20-%20Street%20Details/index.html#airblade) spin behind the grille. All 29 downtown restaurants have new entrances, [glazed tile](dist/Gas%20City%20-%20Street%20Details/index.html#slidercorner) and neon trim. Try [Taco Hut after dark](dist/Gas%20City%20-%20Street%20Details/index.html#gatewet).
+
+Look up under the [elevated railway](dist/Gas%20City%20-%20Street%20Details/index.html#trestle) to see riveted columns, cross-bracing and amber markers. Both lines have [new rails and timber sleepers](dist/Gas%20City%20-%20Street%20Details/index.html#sleeper). Take the [Buns Square lift](dist/Gas%20City%20-%20Street%20Details/index.html#stationa) to the platform and ride to [Junction at night](dist/Gas%20City%20-%20Street%20Details/index.html#lasttrain). All ten platforms have new roofs, signs, tactile strips and seating.
+
+The [13 roadside ads](dist/Gas%20City%20-%20Street%20Details/index.html#roadad01) now feature products lit in Blender. On foot, stop at [Gust in Time](dist/Gas%20City%20-%20Street%20Details/index.html#strip14) for the window clocks or [Toot Suite](dist/Gas%20City%20-%20Street%20Details/index.html#shelf63) for vintage audio gear. Look for [strapped wooden crates](dist/Gas%20City%20-%20Street%20Details/index.html#stencilledcase) outside the warehouses.
+
+[Visit 6 Breezy Pines](dist/Gas%20City%20-%20Street%20Details/index.html#cottageverge) to see the new porch woodwork, painted shutters, curtains and wall lights. The other houses have brass [mailbox numbers](dist/Gas%20City%20-%20Street%20Details/index.html#townhouseletter) that match their addresses. Downtown, look up at the [roof windows](dist/Gas%20City%20-%20Street%20Details/index.html#rooflights) for slate, chimney pots and lit attic rooms.
+
+[Open a shop door](dist/Gas%20City%20-%20Street%20Details/index.html#swings47) and watch the brass pull and glazed panels swing into the room. The inside has a push bar. Houses and apartments have their own woodwork, letter slots and levers. On the street, look through the curtains and blinds to see which buildings are homes and which are offices.
+
+[Ride the Metro](dist/Gas%20City%20-%20Street%20Details/index.html#windwardhead) on Windward or Crosstown. Both trains have new Blender cabs, rounded window frames, contoured seats, overhead lights and articulated connections between cars. The platform doors lift out before sliding. Watch the wipers on the leading cab in the rain and the cooling fans from above.
+
+[Cross the river](dist/Gas%20City%20-%20Street%20Details/index.html#suspendapproach) on one of 17 bridges. The red suspension towers, ivory arches and blue girder spans use Blender steelwork, carved stone piers and bronze fittings. At night the guide lights follow the street lighting circuit. The two coastal roads now have paved walks over the water.
+
+[Walk the riverfront](dist/Gas%20City%20-%20Street%20Details/index.html#tenderhull) for a look at the 14 timber landings and moored boats. Each hull rises and rolls with the water. The ropes flex while their ends stay tied to the dock. Look for the brass lamps and arched railings in [night rain](dist/Gas%20City%20-%20Street%20Details/index.html#quaypostrainstreet).
+
+[Inspect the Vortex V12](dist/Gas%20City%20-%20Street%20Details/index.html#stormnose02) under the streetlights. The front light now curves around the bumper in a graphite housing. Both door poses carry the same optics. Pedestrians also carry their hands a little higher on the forward stroke when sprinting.
+
+[Compare the streets and cars](dist/Gas%20City%20-%20Street%20Details/index.html) in matched daylight, dusk and rain views. All 11 vehicle types use Blender fittings, including the wagon and both beaters. The gallery includes the editable Blender scenes. [See the Mac performance results](docs/overnight/RESULTS.md) or [rebuild the models and displays](docs/overnight/README.md).
+
+**Play Story** or **Continue**, then open **Tab → Jobs**. All three jobs below are available right away. Choose **Start now** to jump in, or **Switch job → Start now** during another assignment. You can also pick them up at Silent But Deli.
+
+- [**Pest in Peace**](dist/Gas%20City%20-%20Pest%20in%20Peace.mp4) pays $650 and unlocks the **I BRAKE FOR ROACHES** bumper sticker. Visit the host at **2875 Breezy Pines** or select the job on your phone. Clear 63 roaches from the laundry, kitchen and lounge in any order. Get them inside the green circle and press **F / RB** to fart. Gas refills automatically. Wait for a full meter for a wider blast. Walls and counters stop the gas. Hold **Space / A** for a floor plan. Follow the queen to three hiding spots and drive her out the front door. Cleared rooms and queen hits are saved.
+- **Breaking Wind & Entering** pays $815. Recover the deli’s tip jar, clean out a couple’s house and get the cuckoo clock out before it gives you away. Hold **Space** for the floor plan. Let one rip with **F** inside a blue circle or leave it somewhere you want the owners to search.
+- **Critical Ass** pays $1,200. Swim from North Pier, duck under the ferry, climb the yellow ladder and power Gas City Nuclear. Use **F** to boost, **Space** to dive and **E** to climb. On the emergency seat, tap **F** when the needle hits green.
+- **The morning after** · Try **F** inside Silent But Deli after the heist or power station job. Take a car and tune to **97.3 The Draft** to hear about your night. In a live call, answer with **H**, **F** or complete silence.
+- **Players on Mac** · [Compare faces, aviators and clothing](dist/Gas%20City%20-%20Expressions/index.html), [watch the expressions](dist/Gas%20City%20-%20Expressions/Expressions.mp4) or [check both walks](dist/Gas%20City%20-%20Expressions/Walk.mp4). The gallery includes the fitted heads, body rigs and cotton in Blender.
+- **The cast on Mac** · [Compare both leads and five pedestrians with 3.6](dist/Gas%20City%20-%20Cast/index.html), [watch the motion study](dist/Gas%20City%20-%20Cast/Stride.mp4) or [open the Blender heads](dist/Gas%20City%20-%20Cast/Leads.blend). The [production notes](docs/cast/README.md) cover the scan, motion, clothing and frame times.
+- **Street Light on Mac** · [Compare 51 views with 3.5.4](dist/Gas%20City%20-%20Street%20Light/index.html), [watch both leads walk](dist/Gas%20City%20-%20Street%20Light/Stride.mp4) or [open the production notes](docs/cinema/README.md). On a 4K display, **High + Auto** targets a 1440p scene and keeps the interface at display resolution. Use **High + Fixed** to render at the full display size.
+- **Photo Mode** · On foot with room on both sides, press **P** then **B** to pose both players. **Q / E** changes the pose and **Return** saves a clean shot. See the [controls and secrets](docs/afterhours/README.md), [50-second radio short](dist/Gas%20City%20-%20After%20Hours/On%20the%20Air.mp4), [playthroughs and comparison gallery](dist/Gas%20City%20-%20After%20Hours/index.html) and [27 editable Blender materials](docs/surfaces/README.md).
+
+### The story
 
 **Dead Air** starts when you win a record deal on 97.3 The Draft. Every listener gets the same $39.99 bill for one fart. Track down the original recording and decide who gets the rights to the single.
 
-- **Mac** · Expand [GasCity-OpenCity-Mac.zip](dist/GasCity-OpenCity-Mac.zip) and open Gas City. Apple silicon requests Forward+ with Metal on macOS 13 or later. Intel uses Compatibility on macOS 11 or later. The app is ad hoc signed for local testing and lacks Apple notarization. See [Godot’s Mac launch guide](https://docs.godotengine.org/en/stable/tutorials/export/running_on_macos.html) if macOS blocks launch. Press **I** to see which renderer started. Native Mac performance has not been measured for this release.
-- **Windows x64** · Expand [GasCity-OpenCity-Windows.zip](dist/GasCity-OpenCity-Windows.zip). Leave the .pck next to GasCity-OpenCity.exe and launch the executable.
+- **After Hours on Mac** · [Play the Mac app](dist/Gas%20City%20-%20Metal%20HD%208.2.app) from this project’s `dist` folder. The filename stays the same for existing shortcuts. Look for **After Hours 3.8.21** on the title screen. **F1** or **⌘⇧N** captures a screenshot and **Shift+F1** opens Controls. See [Developer notes](#developer-notes).
+- **Mac source launcher** · [Gas City - F1 Notes.command](Gas%20City%20-%20F1%20Notes.command) runs the working copy with the local Godot executable.
+- **Character tools** · [Edit the Blender rigs](dist/Gas%20City%20-%20HD5%20Motion.blend) · [Rebuild the faces and hair](docs/portraits/README.md) · [Motion sources and credits](docs/motion/README.md)
+- **Windows x64 · earlier Open City release** · Expand [GasCity-OpenCity-Windows.zip](dist/GasCity-OpenCity-Windows.zip). Leave the .pck next to GasCity-OpenCity.exe and launch the executable.
 - **Watch** · [Double Trouble, a 22-second city short](dist/GasCity-Double-Trouble-1080p.mp4) · [Heartbreaker’s aviators and boots](dist/GasCity-Heartbreaker-1080p.mp4) · [Overheard, three conversations](dist/GasCity-Overheard-1080p.mp4) · [Battle of the Buns, full first mission](dist/GasCity-OpenCity-Battle-of-the-Buns.mp4) · [Pedestrian animation study](dist/GasCity-Pedestrians-1080p.mp4)
 - **Preview** · [Playable models](dist/GasCity-OpenCity-Players.png) · [Heartbreaker](dist/GasCity-OpenCity-Hearts.png) · [Gallery with radio sample](dist/GasCity-OpenCity-Preview.html) · [Offline gallery and five videos](dist/GasCity-OpenCity-Videos.zip) · [3.3 car to skyscraper walkthrough](dist/GasCity-OpenCity-Walkthrough.mp4)
-- **Project** · Use [the Godot source archive](dist/GasCity-OpenCity-Source.zip) to edit the game. See [credits and sources](assets/ART-CREDITS.txt).
+- **Project** · Edit the current game in this working folder. The [Open City archive](dist/GasCity-OpenCity-Source.zip) predates After Hours. See [credits and sources](assets/ART-CREDITS.txt).
 - **Guide** · See [Open City quick start](docs/Afterdark.md) for every lead, counter prices, the tank mission and an Xbox / PlayStation button chart.
 
-The game opens fullscreen. Highlight **Play Story** or **Continue** and press **Enter / Cross**. Open **Settings** to adjust the display or check your controls. Use **Pause → Soundtrack** for music and voice levels. One save ties together 25 jobs, including eight new challenges in Afterdark.
+The game opens fullscreen. Highlight **Play Story** or **Continue** and press **Enter / Cross**. Open **Settings** to adjust the display or check your controls. Use **Pause → Soundtrack** for music and voice levels. One save ties together 28 jobs, including the eight Afterdark challenges and three After Hours stories.
 
 ### New in 3.4
 
 - **Meet the locals.** Both players appear on the title screen. The Finger has a new face, hairline and side part. The character you select keeps their appearance in a vehicle, including their shirt and glasses. Pedestrians have new hair, hands, clothes, idle gestures and running strides.
 - **Watch a report unfold.** When a witness spots trouble, look for a phone. Air Police dispatches cars from the nearest available station by road. The 14 stations have working garage doors. Officers can lose sight of you en route, search the reported area and head back toward a station when the search ends.
 - **Listen around town.** On the street, at a counter or in a chase, listen for locals and officers responding to the action. There are 482 distinct lines in the new library and 2,692 recorded takes across the synthetic cast. The game plays those takes locally. Voices and music have separate controls.
-- **Look north.** The two cooling towers of Gas City Nuclear vent green gas offshore beyond North Pier. For a closer look, find the ferry to the turbine hall. City road markings, signs and storefront displays now draw sooner as you approach.
+- **Look north.** The two cooling towers of Gas City Nuclear vent green gas offshore beyond North Pier when the plant is running. For a closer look, find the ferry to the turbine hall. City road markings, signs and storefront displays now draw sooner as you approach.
 
 In **Battle of the Buns**, follow Heartbreaker from the title screen through her first win. This continuous recording uses automated controls and the in-game audio mix. Nine chapters let you jump to the gates, the duet or the final performance. **Double Trouble** is a staged short made in Godot with the game models, dialogue and radio music. **Overheard** puts six of the residents in close-up. The two shorts include English caption tracks. The clips use fixed recording rates. See [play checks](docs/OpenCityChecks.md) for live frame times.
 
@@ -34,11 +93,11 @@ Pick **The Finger** or **Heartbreaker** when you start a story. Your choice carr
 
 Walk into any building lot in free roam, including homes and skyscrapers. Open **M / D-pad Up** and select **Stores** to pin a business or **City** for landmarks. Try Flatulent Records, The Wind Breaker or a free ferry from North Pier to the power plant. The ferry gates take you directly into the halls.
 
-There are 115 single-location businesses plus 14 Taco Bells and 15 White Castles. Try Whiff & Chips for battered cod, Blame the Dog for pet supplies, or Passed Tense for a grammar lesson. The 25 food carts also have distinct menus. The other doors lead to homes, offices and civic spaces. Some interiors share furnishings.
+There are 115 single-location businesses plus 14 Taco Huts and 18 Slider Palaces. Look for the rooftop slider in Port Puff, Windward Heights and Belcher Bay. Select **Nearest Slider Palace** on the map for directions to the curb. Try Whiff & Chips for battered cod, Blame the Dog for pet supplies, or Passed Tense for a grammar lesson. The 25 food carts also have distinct menus. The other doors lead to homes, offices and civic spaces. Some interiors share furnishings.
 
-The island has 2,160 entrances across 88 downtown buildings, 2,054 outlying lots and 18 landmark doors. Elevators serve 1,893 buildings, including all 542 towers. The 10,518 upper floors use 24 room types. Floor plans, furnishings, artwork and finishes vary by address. The game creates rooms as needed and reuses a limited pool of interior objects.
+The island has 2,160 entrances across 88 downtown buildings, 2,054 outlying lots and 18 landmark doors. Elevators serve 1,890 buildings, including all 542 towers. The 10,514 upper floors use 24 room types. Floor plans, furnishings, artwork and finishes vary by address. The game creates rooms as needed and reuses a limited pool of interior objects.
 
-See [the test route](docs/OpenCityChecks.md). Run **Test-GasCity.ps1 -Suite open_city,directory,lifts,boarding,thresholds,weather,rush** for coverage of street access, room layouts, elevators, car and building transitions, weather and player selection.
+See [the test route](docs/OpenCityChecks.md). Run **Test-GasCity.ps1 -Suite open_city,directory,roadside,lifts,boarding,thresholds,weather,rush** for coverage of street access, room layouts, elevators, car and building transitions, weather and player selection.
 
 ### Your first night on the island
 
@@ -60,7 +119,7 @@ Press **Tab / Back** or choose **Phone** from Pause. Use **Q and E / L1 and R1**
 
 From free roam, open **M / D-pad Up → Stores**. Walk through the front door as it swings open. Use **E / Triangle** at the counter. Select an order with the stick or arrow keys, then pay with **Enter / Cross**.
 
-- **White Castle**, **Taco Bell** and **The Dutch Oven** sell meals and packets. A full refill costs $12. Work a short takeout shift at the counter if you have no cash. For curb service, stop a car near a White Castle or Taco Bell and use **Q / Square**.
+- **Slider Palace**, **Taco Hut** and **The Dutch Oven** sell meals and packets. A full refill costs $12. Work a short takeout shift at the counter if you have no cash. For curb service, stop a car near a Slider Palace or Taco Hut and use **Q / Square**.
 - **De-Toot My Suit** and **Stink & Spin** sell hats, shirts and shades. **Pane in the Butt** sells gags. **Toot Class Air** registers racers. Visit **Fartisan Coffee**, **Stink & Spin**, **Silent But Deli** and **Rear Estate** for indoor jobs.
 
 ### The Dutch Oven · Lunch Rush
@@ -68,7 +127,7 @@ From free roam, open **M / D-pad Up → Stores**. Walk through the front door as
 After **Beat the Press**, start **Pass the Gas** from the phone or the counter at The Dutch Oven. A completed shift opens all three lunch orders. The restaurant slogan is “Hot meals · Served under the covers.”
 
 1. **Fondue or Die → Cut the Cheese.** Tap **F / R1** to fart under the pot. Each blast adds 38 points of heat. Aim for at least 50 at delivery. Over 100 and the lid blows off.
-2. **Hush Puppies → Silent But Deli.** The baby carrots are asleep. Get below 30 km/h **before** the last 42 metres. No horn or boost until the handoff. If you make a racket, wait for quiet.
+2. **Hush Puppies → Silent But Deli.** The baby carrots are asleep. Get below 19 mph **before** the last 46 yards. No horn or boost until the handoff. If you make a racket, wait for quiet.
 3. **The Comforter → The Windy Inn.** Honk with **H / L3** to call in a noise complaint on yourself. Lose the patrols, then launch the chili.
 
 Stop the Fart Cart in the gold circle. Aim for the gold on the moving meter and press **G / L1** to deliver. A clean run and a bullseye earn a star. Earn all three for **Fart à la Carte**. Try it on a car in **Garage → Stickers**.
@@ -124,7 +183,7 @@ The title cycles through nine 4K views from the game. The artwork fills the disp
 
 Open **Settings → Controls** at the title or during a pause. Use the arrow keys, shoulder buttons or tabs to switch among **On Foot**, **Driving**, **Phone & GPS**, **Around Town** and **Camera**. Each page shows keyboard, Xbox and PlayStation bindings. During regular play **F1** opens the controls and pauses the action. Use the same button to return.
 
-**Try the new cars.** Open the map in Free Roam, pin Riverside Parking and borrow a car. The yellow Vortex V12 and red Jet Stream R are short two-door coupes with fixed rear quarter windows. Look for the high wing on the Vortex or the twin stripes on the Jet Stream. The silver Breeze GT downtown shares the short Jet Stream body and keeps its original handling. The Rust Bucket and The Last Legs have four doors and a much slower start. All four are also around downtown and in the island traffic pool. Nominal top speeds without a boost are 256, 223, 56 and 65 km/h respectively. Watch for the new paint finishes and listen to the engines as the revs climb.
+**Try the new cars.** Open the map in Free Roam, pin Riverside Parking and borrow a car. The yellow Vortex V12 and red Jet Stream R are short two-door coupes with fixed rear quarter windows. Look for the high wing on the Vortex or the twin stripes on the Jet Stream. The silver Breeze GT downtown shares the short Jet Stream body and keeps its original handling. The Rust Bucket and The Last Legs have four doors and a much slower start. All four are also around downtown and in the island traffic pool. Nominal top speeds without a boost are 159, 139, 35 and 40 mph respectively. Watch for the new paint finishes and listen to the engines as the revs climb.
 
 **Take a winding route.** Pin Tailwind Drive, Gale Pass, Brass Bend or Crosswind Way on the map. Each links two streets in a different quarter of the island. Follow the paired amber lines. Look for the reflectors in the bends and tire wear across the junctions. Walk up to the shoulder to see individual stones and pitting. The thicker waist on the player's jacket has a matching belt and pockets. Fabric yarns fade at distance to avoid shimmer.
 
@@ -132,7 +191,7 @@ Open **Settings → Controls** at the title or during a pause. Use the arrow key
 
 For a rainy night, drive east to **Riverside Park** in Free Roam. From clear daylight press **N** for night, then **R** for rain. Stop alongside a puddle and press **P** for Photo Mode. Orbit close to the road to see window reflections break up in the ripples. On Apple silicon, High combines screen-space reflections with a simplified model of the surrounding buildings. **F6 during play** toggles the latter. Look for **+ RT** when enabled.
 
-Across the river, 16 palettes pair masonry, metal and glass. Blocks use two brick finishes, stone tile, precast concrete and stucco. Each has a matching normal map. Brick and stone use measured height, roughness and occlusion to pick out joints under angled light. Windows have recessed frames and differently tinted, subtly bowed panes. Large structural details fade between 265 and 670 metres. Close to buildings you can see the rooms, mineral variation, runoff and grime.
+Across the river, 16 palettes pair masonry, metal and glass. Blocks use two brick finishes, stone tile, precast concrete and stucco. Each has a matching normal map. Brick and stone use measured height, roughness and occlusion to pick out joints under angled light. Windows have recessed frames and differently tinted, subtly bowed panes. Large structural details fade between 290 and 733 yards. Close to buildings you can see the rooms, mineral variation, runoff and grime.
 
 ### A drive along the river
 
@@ -140,7 +199,7 @@ Put your current job on hold and open destinations with **M** or **D-pad Up**.
 
 1. Pin **Suspension Bridge** and drive east out of downtown. The river cuts across the island through 17 road crossings, including two on the coastal highway. Try **K** at sunset or **N** and **R** together for a rainy night. Follow the quays to find timber landings and moored boats.
 2. Choose **Riverside Parking** to follow the new turning lanes into the park district. Either entrance leads to a row of spaces on each side. Five cars are available to borrow. Walk west into **Riverside Park** for the bandstand, flower beds, fountain and river walk. The park waypoint takes you to the west gate.
-3. Select **Port Puff Summit** for the highest of five hills. The road climbs 37 metres. Try coasting back downhill. The suspension, camera, tire marks and even the player's footsteps follow the grade.
+3. Select **Port Puff Summit** for the highest of five hills. The road climbs 40 yards. Try coasting back downhill. The suspension, camera, tire marks and even the player's footsteps follow the grade.
 
 Use headphones to hear traffic pass, the two thumps as the axles cross a bridge joint, changing tire noise, birds near the park and the current under the bridge. Sedans and wagons mix separate idle, engine and intake sounds as you accelerate. The [motor and street sound generator](docs/motor-studio.cjs) produces 36 original clips for this build.
 
@@ -156,11 +215,17 @@ Pedestrians watch for cars approaching their path, including reversing cars. The
 
 ### A closer look
 
-Use the **right stick** or drag with the **right mouse button** to look around on foot or while driving. Walking follows the camera. Steering stays independent of it. Press **R3** to center the view behind you. The chase camera also swings back after you release the stick and keep driving.
+In Metal HD 2 the light moves across the skin when a character smiles, blinks or speaks. Look for the changing shadows at the corners of the mouth and under the lower lids. The leads have newly shaped jawlines, adjusted smiles and a closer fit around the eyes. The Finger also has a new swept hairline.
+
+On Metal, close brickwork shows shadow inside the joints and a raised edge around window frames. Small stones and pits in the asphalt continue through worn road markings. Street signs, shop names and speech captions use distance fields to keep their edges clear. Menu and HUD text render independently of 3D resolution.
+
+Move the **mouse** or use the **right stick** to look around. Walking follows the camera. Steering stays independent of it. **Middle-click** or tap **R3** to center the view behind you. The chase camera also swings back if you keep driving after you stop looking around.
+
+The game hides the pointer during free look, including inside buildings, on the metro and on the Ferris wheel. Press **Esc** on the street to pause and get the pointer back. The phone, map, menus and screenshot notes also release it. Hold the **right mouse button** to aim an equipped gag.
 
 The city uses 4K color and normal maps for two types of asphalt, two brick finishes, concrete tile, gravel concrete and sand. Their 2K height and packed ambient occlusion, roughness and metalness maps add surface detail. The other Poly Haven surface textures use 2K maps. Clothing mixes linen, wool herringbone, ribbed corduroy, denim and leather. Asphalt patches, sand, masonry and shop windows vary by location. Each vehicle has its own finish and road grime. Try **K** for sunset and **R** for rain to see the changing light from the 4K HDR skies.
 
-The 12 adult faces use separate color, skin relief and shine maps. Fine pores, freckles and lines vary across the face. Look for eyelids following the eyes during blinks, shifting brows and cheeks, the jaw opening when someone startles, and the change in sheen during rain. The player’s swept haircut follows the scalp and tapers into short hairs at the temples and neck. Nearby characters also have individual brow hairs, lashes and layered locks. Loose hair and ponytails respond to the wind, turning and walking through a damped spring. Hair inside a vehicle is sheltered. The [portrait build notes](docs/portraits/README.md) explain how the assets were prepared.
+The 13 adult head meshes include the original lead, The Finger, Heartbreaker and ten locals. Blender calculates where light reaches the skin and where it passes through thinner areas such as the ears. Metal combines this information with separate skin color, relief and shine maps. Look for eyelids following the eyes during blinks, shifting brows and cheeks, the jaw opening when someone startles, and the change in sheen during rain. The player’s swept haircut follows the scalp and tapers into short hairs at the temples and neck. Nearby characters also have individual brow hairs, lashes and layered locks. Loose hair and ponytails respond to the wind, turning and walking through a damped spring. Hair inside a vehicle is sheltered. The [portrait build notes](docs/portraits/README.md) explain how the assets were prepared.
 
 Press **P** for Photo Mode. On foot, use **C / Triangle** for a close portrait. Cycle five expressions with **Q / E** or **D-pad Left / Right**. A close, narrow camera places distant scenery slightly out of focus. The skyline mixes setbacks, service towers and roof terraces. Look through shop and office windows to see rooms that change with your viewing angle. Distant window scenes use simulated depth. Ride the elevator for a walkable room and a view from that floor. Look for playable interiors on the map. Palms, street trees, flowering shrubs and dune grass use new leaf textures. At street level, look for tire paths, road patches, ironwork and scuffs along curbs.
 
@@ -174,7 +239,7 @@ Beat **5:00** for bronze, **4:00** for silver or **3:10** for gold. After the fi
 
 In Free Roam, try a short honk near a passing boat. Watch the funnel and listen for the answer. Give the crew 18 seconds between requests. The boats follow offshore routes and are scenery.
 
-The island covers about 1.78 km². The 4.75 km coastal road links the lighthouse, beach, yacht anchorage and offshore wind farm. **M** opens the island chart and destination list. Click a street, choose a coastal stop or select **Gas City centre** to head back to the original neighbourhood. Clear a waypoint to see the lap route again. On the phone choose **Put on hold** to explore between jobs.
+The island covers about 0.69 square miles. The 5,195-yard coastal road links the lighthouse, beach, yacht anchorage and offshore wind farm. **M** opens the island chart and destination list. Click a street, choose a coastal stop or select **Gas City centre** to head back to the original neighbourhood. Clear a waypoint to see the lap route again. On the phone choose **Put on hold** to explore between jobs.
 
 The outskirts include 220 houses across Breezy Pines, Palm Court, Windbreak Park and Turtle Cove. The city has 381 commercial courtyards with loading docks, galleries and brick arcades. Upper floors feature awnings, fire escapes, ledges, window units and balconies. Most buildings are scenery. The map lists the player’s home and the businesses you can visit.
 
@@ -187,12 +252,15 @@ Press **I** anywhere or **F3** during play to see the renderer, driver, GPU and 
 | Setting | High | Balanced |
 |---|---|---|
 | 3D ceiling | Native resolution, 2× MSAA | 78% per axis with FSR upscaling and FXAA |
-| Sun shadows | 8192² atlas, four cascades to 144 m | 2048² atlas, two cascades to 46 m |
+| Anisotropic filtering | 16× | 4× |
+| Sun shadows | 8192² atlas, four cascades to 157 yd | 2048² atlas, two cascades to 50 yd |
 | Ambient occlusion | High at full resolution, with screen-space indirect light | Low at half resolution |
 | Atmosphere | Volumetric fog | Distance haze |
 | Rain | Screen-space and world-space reflections | Reflections in the road material |
 
-Open **Settings → Performance** to change the frame limit (Display, 60, 90, 120 or 30), toggle the live overlay, or **Find Slowest** in your local frame history. Match the same part of the drive and the same weather across sessions.
+For the most detail on buildings and roads, open **Settings → Performance**, set **Graphics** to **High** and **3D Quality** to **Fixed**. High keeps more of the texture visible when looking along a road or past a row of shops. At native resolution it also selects slightly finer mip levels. Check for **3D 100%** on the live overlay.
+
+The same menu lets you change the frame limit (Display, 60, 90, 120 or 30), toggle the live overlay, or **Find Slowest** in your local frame history. Match the same part of the drive and the same weather across sessions.
 
 On Forward+, **Auto** reduces 3D resolution in steps after sustained misses. If High reaches 60% resolution and the game is still severely behind, it temporarily lightens the lighting workload. It takes at least 20 steady seconds to step the resolution up, with a longer wait to restore full lighting. The target is 60 FPS unless the cap or display rate is lower. **Fixed** keeps the preset resolution and lighting. The statistics overlay shows p95, the frame time that 95% of samples came in under.
 
@@ -206,7 +274,9 @@ For longer sessions, the game keeps up to 120 local samples in `user://performan
 
 Ray traversal runs in ordinary GPU shaders. The game does not use Metal hardware ray queries or full-scene path tracing. Reflected architecture is simplified. Moving vehicles and people are absent from the world-space proxy grid. Water also uses a separate approximation of the player’s car. In rain the Forward+ High preset can also reflect visible geometry through screen-space reflections. See [Godot RenderingDevice feature support](https://docs.godotengine.org/en/stable/classes/class_renderingdevice.html#enum-renderingdevice-features).
 
-The interface stays at display resolution. **B** on the title screen runs a short trip down Gust Avenue in daylight, at sunset and in night rain. It leaves your campaign untouched. **O** reveals the saved report. **Enter** returns to the menu. Use **Esc** to cancel. Compare the presets at the same window size and watch the 95th percentile frame time as well as average FPS.
+The interface stays at display resolution. On the title screen, **B** switches to the [white bikini artwork](docs/cast/title-art.md) and holds it. Press **B** again to restart the slideshow. The change only applies to the title screen.
+
+**Shift+B** on the title screen runs a short trip down Gust Avenue in daylight, at sunset and in night rain. It leaves your campaign untouched. **O** reveals the saved report. **Enter** returns to the menu. Use **Esc** to cancel. Compare the presets at the same window size and watch the 95th percentile frame time as well as average FPS.
 
 ### Play Tour · Battle of the Buns
 
@@ -225,7 +295,7 @@ After the results screen, hop in a car and tune in to 97.3 FM with J to hear you
 
 ### Gas Dash
 
-Start the 100 m race with W or push the left stick forward. Steer with A and D or the left stick. Press Space or Cross on the turquoise launch strips to fart jump through seven golden toilet seats. Missing a seat adds two seconds. Retry on the results screen or from the pause menu.
+Start the 109-yard race with W or push the left stick forward. Steer with A and D or the left stick. Press Space or Cross on the turquoise launch strips to fart jump through seven golden toilet seats. Missing a seat adds two seconds. Retry on the results screen or from the pause menu.
 
 ### Exploring between jobs
 
@@ -248,8 +318,8 @@ Use the mouse wheel to adjust camera distance and V to toggle the wide view. The
 | Action | Keyboard | PlayStation controller |
 |---|---|---|
 | Move on foot / steer in a car | WASD / A and D | Left stick |
-| Look around on foot or in a car | Right mouse drag | Right stick |
-| Center the camera | — | Tap R3 |
+| Look around on foot or in a car | Move mouse | Right stick |
+| Center the camera | Middle click | Tap R3 |
 | Look behind the car | Hold T | Hold R3 |
 | Sprint | Shift | L3 |
 | Fart jump on foot (16% gas) / handbrake in a car | Space | Cross |
@@ -263,10 +333,11 @@ Use the mouse wheel to adjust camera distance and V to toggle the wide view. The
 | Fart / Hot Box / hold for nitrous | F | R1 |
 | Swing / guard on foot | X / Z | R2 / L2 |
 | Garage | U | Options → Garage |
-| Curb refill at Taco Bell or White Castle | Q | Square |
+| Curb refill at Taco Hut or Slider Palace | Q | Square |
 | Toggle car windows | C | Circle |
 | Phone | Tab | Back button as mapped by Godot |
-| Controls | F1 | Pause → Settings |
+| Controls | Shift+F1 with developer notes enabled, otherwise F1 | Pause → Settings |
+| Screenshot and development note | F1 or ⌘⇧N on the project Mac | |
 | Visit a store | Walk in, E at register | Walk in, Triangle at register |
 | Food cart or fair snack | Q | Square |
 | Metro lift, board or request stop | E | Triangle |
@@ -280,7 +351,10 @@ Use the mouse wheel to adjust camera distance and V to toggle the wide view. The
 | Portrait on foot / change expression | C / Q and E | Triangle / D-pad Left and Right |
 | Photo guides | H | R3 |
 | Photo rain / lighting | R / K and N | L1 / R1 |
-| Take photo | F12 | Cross |
+| Pose both players on foot | B | L3 |
+| Change pose | Q / E | D-pad Left / Right |
+| Toggle clouds in a paired portrait | F | Share |
+| Take photo | Return / F12 | Cross |
 | Pan / orbit in Photo Mode | WASD / arrow keys | Left / right stick |
 | Zoom / cycle lenses in Photo Mode | Page Up or Down / L | L2 or R2 / Square |
 | Toggle close chase / wide city camera | V | — |
@@ -294,19 +368,19 @@ Use the mouse wheel to adjust camera distance and V to toggle the wide view. The
 
 ## Classic Run
 
-Fart near three different people, then steal the occupied blue car near the start. Drive while the cabin meter is above 12% for three seconds, and use the streets to break the patrol's line of sight. Vent before the cabin reaches 100% if you need to keep your passenger. Refill at a White Castle to start the timed delivery route. Follow the on-screen arrow to each stop and drive through the marker. Completing it unlocks the Freight District Run, a pedestrian challenge around the downtown marker, and a five-stop crosstown route. Then survey the three gardens on foot, refill for the timed Night Shift, and lose the patrol before parking inside the garage marker. Timed routes can be retried by refilling after the timer expires.
+Fart near three different people, then steal the occupied blue car near the start. Drive while the cabin meter is above 12% for three seconds, and use the streets to break the patrol's line of sight. Vent before the cabin reaches 100% if you need to keep your passenger. Refill at a Slider Palace to start the timed delivery route. Follow the on-screen arrow to each stop and drive through the marker. Completing it unlocks the Freight District Run, a pedestrian challenge around the downtown marker, and a five-stop crosstown route. Then survey the three gardens on foot, refill for the timed Night Shift, and lose the patrol before parking inside the garage marker. Timed routes can be retried by refilling after the timer expires.
 
 ## Explore Gas City
 
 For activities such as Air Inspection and Photo Tour, open the map with **M** and the full directory with **F**.
 
-In Free Roam, open the map with **M / D-pad Up**. Open the directory with **F / Square**, select a delivery replay and refill at a White Castle to start the timer.
+In Free Roam, open the map with **M / D-pad Up**. Open the directory with **F / Square**, select a delivery replay and refill at a Slider Palace to start the timer.
 
-Three public gardens break up the grid. Find five city tokens for bonus points, and use the minimap to locate White Castles, mission checkpoints, and the patrol. Press N while playing to switch the lighting and use headlights at night. The streets have circulating traffic, and traffic sounds change with vehicle speed and distance.
+Three public gardens break up the grid. Find five city tokens for bonus points, and use the minimap to locate Slider Palaces, mission checkpoints, and the patrol. Press N while playing to switch the lighting and use headlights at night. The streets have circulating traffic, and traffic sounds change with vehicle speed and distance.
 
 Select **Last Breeze Overlook** in the M menu for a view from the southwest corner. Press G at the viewing-permit board or at the brass viewer. The viewer opens a telephoto view that you can capture with F12.
 
-In free roam, choose **Air inspection** in the map and refill by car at White Castle to start the repeatable Department of Air inspection. Visit each marked stop and toot on foot to file a sample.
+In free roam, choose **Air inspection** in the map and refill by car at Slider Palace to start the repeatable Department of Air inspection. Visit each marked stop and toot on foot to file a sample.
 
 At night, selected streetlights illuminate the road. Gas plumes drift and dissipate. Passing traffic pulls plumes along and disperses them faster, while buildings shelter plumes from vehicle airflow. Local headlines appear as you advance through the campaign.
 
@@ -372,7 +446,7 @@ Cycle stations with the bracket keys or D-pad left and right. **97.3 The Draft**
 
 Every ordinary car pickup starts the radio. Your first ride opens with **97.3 The Draft**. Two shuffled music stations follow before the next talk ride. Use **[ / ]** or **D-pad Left / Right** to change stations. Press **J** to toggle the radio for this ride. A track you choose on your phone takes priority on the next drive. Getting out advances the walking music, including after a short trip. Races, police searches and story performances keep their special cues.
 
-**The Butt Dial**, **Rear End Radio**, **Gas City Sports** and **Ask Doctor Wind** share 24 original sketches. Music stations shuffle independently. [Preview the broadcast and see the city](dist/GasCity-OpenCity-Preview.html).
+**The Butt Dial**, **Rear End Radio**, **Gas City Sports**, **Ask Doctor Wind**, **Buy Local** and **The Night Shift** rotate through 36 sketches and spots. Four call-ins have three endings each. Eight extra reports follow local events, the weather and your jobs. Use **Settings → Audio → FM Captions** for dialogue and sound cues. [Watch a call-in](dist/Gas%20City%20-%20After%20Hours/The%20Draft%2097.3.mp4).
 
 The record collection spans 242 tracks and over 12½ hours of music, with 20 music stations alongside The Draft. The phone's music browser lists tracks and artists. Recorded announcer cues play at the start of races and in Fart Club. The story cast uses offline Kokoro voices. The voice and music levels are independent. Switch FM off and listen as the score changes for walking, driving, night, racing and pursuit. Music settings are available from Pause. See [the music and art credits](assets/ART-CREDITS.txt) for each artist, recording and source.
 
@@ -398,9 +472,11 @@ Open **project.godot** in standard Godot **4.7.2** and press F5. In this workspa
 
 ### Developer notes
 
-While playing from the Godot editor or running the source project with its executable, press **F1**. The game captures the current frame and pauses. Type a short report, then press **Enter** or click **Send** to save and resume. **Esc** discards the draft. Use **Shift+F1** for Controls during development. Exported games keep **F1** for Controls. The overlay is excluded from all exports, including exported debug templates.
+Run the Metal app from this project’s `dist` folder or use the source launcher. Once the title menu appears, press **F1** (or **fn+F1** if your Mac controls brightness) or **⌘⇧N** to pause and attach the current frame. **Shift+F1** opens Controls in the street. Outside the project, distributed apps use **F1** for Controls.
 
-Each report creates a matching timestamped PNG and JSON in `.devnotes/`. The JSON records the scene, player coordinates, UTC time and up to 12 recent errors. Both files stay local and Git ignores them. **The original note text goes into the fix commit message**, so avoid secrets. Sending a note only queues it.
+Type the change you want. Press **Return** to save locally, or press **⌘Return** or select **Save & Copy Prompt** to also copy a request for Codex. Paste it into this project’s chat and send it to request processing. The button copies a short instruction. The screenshot and note remain on disk. **Esc** discards the draft.
+
+Each report creates a matching timestamped PNG and JSON in `.devnotes/`. The JSON records the scene, player coordinates, UTC time and up to 12 recent errors. Both files stay local and Git ignores them. **The original note text goes into the fix commit message**, so avoid secrets. Send queues the note locally. Chat receives no automatic notification.
 
 When ready, open this folder in Claude Code and run **`/process-notes`**, or ask Codex to **process new notes**. Both use the [same instructions](.claude/commands/process-notes.md) and need Git, Node.js and an agent that can view images. The agent inspects each frame, fixes and tests the issue, then makes one commit per note. The JSON records the summary and commit hash. To undo a fix, use `git revert <commit>`. The note stays processed.
 
@@ -445,7 +521,9 @@ Run `.\Test-GasCity.ps1 -CheckGraphics gl_compatibility` and `.\Test-GasCity.ps1
 
 The wall relief texture array ships with the project. To rebuild it after changing the material scans, use `godot --path . --windowed --rendering-method gl_compatibility --script res://docs/pack-terrain.gd -- walls`. Omit `-- walls` to rebuild the terrain array.
 
-To build the Mac apps, install the matching Godot export templates. Export **macOS Metal** for Apple silicon Forward+ or **macOS** for Compatibility. Use a ZIP file for each. The Metal preset supplies a custom `gas_metal` feature. The x86_64 override takes priority so Intel uses Compatibility. The default editor view stays on Compatibility. To preview the Forward+ path on an Apple silicon Mac from the project directory, run `godot --path . --rendering-method forward_plus --rendering-driver metal`.
+The native Apple silicon editor uses Forward+ with Metal when you press F5. Windows and Intel Macs keep Compatibility. To launch the game from this workspace with the local Mac editor, run `.build-tools/native/Godot.app/Contents/MacOS/Godot --path .`. To open the editor, append `--editor`.
+
+To build the Mac apps, install the matching Godot export templates. Export **macOS Metal** for Apple silicon Forward+ or **macOS** for Compatibility. Choose an app bundle for local play or a ZIP for packaging. The Metal preset supplies a custom `gas_metal` feature. The x86_64 override takes priority so Intel uses Compatibility.
 
 The renderer-specific shaders use Godot’s CURRENT_RENDERER macro. The Forward+ settings live in **scripts/forward_lighting.gd** and **scripts/gas_city.gd**. To run **scripts/render_report.gd** automatically, launch the game executable with `-- --benchmark --captures` from a graphical session. On macOS the executable is inside the app under **Contents/MacOS**. The benchmark writes **render-report.txt** and captures the day, sunset and rain passes in the game’s user data directory, then exits. Adding `--quick` runs a short functional check.
 

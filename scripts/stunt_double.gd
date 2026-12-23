@@ -217,7 +217,7 @@ func _record()->void:
 	notes=0
 	clocked=false
 	lot.carrying=false
-	lot.can.position=lot.MARK-lot.SITE+Vector3.UP*.488
+	lot.can.position=lot.MARK-lot.SITE+Vector3.UP*(Props.FLOOR-lot.can.get_aabb().position.y*lot.can.scale.y)
 	lot.can.rotation=Vector3.ZERO
 	cross.hide()
 	g.player.position=lot.MARK+STEP_OFF

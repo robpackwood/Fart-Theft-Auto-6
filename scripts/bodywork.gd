@@ -201,7 +201,7 @@ func _move_mount(part: Node3D, zones: Array, springs: Dictionary = {}) -> void:
 	var rest: Transform3D = part.get_meta("mount_rest",previous)
 	var pose := rest
 	if part is MeshInstance3D and part.material_override is ShaderMaterial:
-		if part.material_override.shader == preload("res://scripts/signal_lens.gdshader"):
+		if part.material_override.shader in [preload("res://scripts/signal_lens.gdshader"),preload("res://scripts/vehicle_wagon_lamp.gdshader")]:
 			part.set_instance_shader_parameter("lens_damage",_lens_damage(zones,rest.origin))
 	var bumper := absf(rest.origin.z)>2.03 and absf(rest.origin.y-0.49)<0.018 and absf(rest.origin.x)<0.04
 	for zone: Vector4 in zones:

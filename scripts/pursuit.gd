@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Units := preload("res://scripts/units.gd")
+
 # Three persistent vehicles. All use the same traffic collision, wheel,
 # impact, weather, river and rollover logic as the civilian fleet.
 const Effects:=preload("res://scripts/patrol_effects.gd")
@@ -716,7 +718,7 @@ func _status(g:Node3D,visible_count:int)->void:
 		forward.y = 0.0
 		forward = forward.normalized()
 		bearing.rotation = atan2(direction.dot(g.camera.basis.x),direction.dot(forward))
-		tag.text = "NEAREST   %d m     /     %d %s" % [roundi(sqrt(nearest)),count,"PATROL" if count == 1 else "PATROLS"]
+		tag.text = "NEAREST   %s     /     %d %s" % [Units.distance(sqrt(nearest)),count,"PATROL" if count == 1 else "PATROLS"]
 	else:
 		tag.text = "AIR POLICE     /     DISPATCH"
 	var amount:=clampf(g.heat/6.,0.,1.)

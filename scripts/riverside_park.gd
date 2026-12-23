@@ -254,8 +254,7 @@ func _palm(root: Node3D, at: Vector3, size: float) -> void:
 
 func _tree(root: Node3D, at: Vector3, spread: float) -> void:
 	_city.obstacle(root,at,Vector2.ONE*0.21*spread)
-	_city._tree_trunk(root,at,spread)
-	_city._canopy(root,at,spread)
+	_city._plant_tree(root,at,spread)
 	_city._prop_shadow(root,at,Vector2.ONE*spread)
 
 func _groves(root: Node3D) -> void:
@@ -346,11 +345,10 @@ func _curbs(root: Node3D) -> void:
 func _finish(root: Node3D) -> void:
 	_curbs(root)
 	_city._batch_lot(root,false)
-	# Batch the branch cylinders and flowering plants, too. They share a
-	# mesh and material across the entire block, with independent transforms.
+	# Batch the flowers across the block. Each full tree keeps its own LOD.
 	var groups := {}
 	for part in root.get_children():
-		if part is MeshInstance3D and (part.mesh == _city.branch_mesh or part.material_override == _city.seaside._foliage):
+		if part is MeshInstance3D and part.material_override == _city.seaside._foliage:
 			var pieces: Array = groups.get_or_add(part.mesh,[])
 			pieces.append(part)
 	for mesh: Mesh in groups:
@@ -362,7 +360,7 @@ func _finish(root: Node3D) -> void:
 		var draw := MultiMeshInstance3D.new()
 		draw.material_override = parts[0].material_override
 		draw.cast_shadow = parts[0].cast_shadow
-		draw.visibility_range_end = 180.0 if mesh == _city.branch_mesh else 92.0
+		draw.visibility_range_end = 92.0
 		for i in parts.size():
 			batch.set_instance_transform(i,parts[i].transform)
 			parts[i].free()

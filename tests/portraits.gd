@@ -42,7 +42,48 @@ func measurements(anchor: Node3D) -> void:
 	check(shapes.size()==120 and tones.size()>40 and meshes.size()==11,"Individual faces reuse the eleven pedestrian base meshes")
 	check(repeatable and matching,"A given person keeps the same complexion and proportions on foot or in a cabin")
 
+func check_transport(shell:ArrayMesh, actor:String) -> void:
+	var data:=shell.surface_get_arrays(0)
+	var part:PackedVector2Array=data[Mesh.ARRAY_TEX_UV2]
+	var shade:PackedFloat32Array=data[Mesh.ARRAY_CUSTOM1]
+	var thin:PackedFloat32Array=data[Mesh.ARRAY_CUSTOM2]
+	var poses:PackedFloat32Array=data[Mesh.ARRAY_CUSTOM3]
+	if poses.size()!=4*part.size():
+		check(false,actor+" missing expression normals")
+		return
+	var changes:=[0,0,0]
+	var recessed:=0
+	var raised:=0
+	var count:=0
+	var shadowed:=0
+	var translucent:=0
+	var clear:=0
+	for i in part.size():
+		if roundi(part[i].x)!=0:continue
+		for channel in 3:
+			var code:=poses[4*i+channel]
+			if code<1. or code>16777215. or floorf(code)!=code:
+				check(false,actor+" invalid expression normal")
+				return
+			if int(code)!=0x808080:changes[channel]+=1
+		if poses[4*i+3]>.05:recessed+=1
+		if poses[4*i+3]<-.05:raised+=1
+		var a:=shade[4*i+3]
+		var t:=thin[4*i+3]
+		if not (a>=0. and a<=1. and t>=0. and t<=1.):
+			check(false,actor+" invalid skin bake")
+			return
+		count+=1
+		if a>.24:shadowed+=1
+		if a<.01:clear+=1
+		if t>.25:translucent+=1
+	check(count>25000 and shadowed>500 and translucent>500 and clear>500,
+		actor+" preserves the baked contact shadows and tissue thickness")
+	check(changes.min()>100 and recessed>100 and raised>100,
+		actor+" preserves blink, smile and jaw normals and signed skin curvature")
+
 func _initialize() -> void:
+	check_transport(preload("res://assets/portraits/finger.res"),"finger")
 	var actors := {}
 	var styles := {}
 	var anchor := Node3D.new()
@@ -54,6 +95,7 @@ func _initialize() -> void:
 		var face := Portrait.new()
 		face.attach(anchor,null,id,-1)
 		var shell := face.mesh as ArrayMesh
+		check_transport(shell,actor)
 		var fine := face.get_node("Groom") as MeshInstance3D
 		styles[shell.get_meta("hair")]=true
 		check(shell.resource_path.ends_with("/"+actor+".res") and shell.get_aabb().size.y<.5

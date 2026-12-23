@@ -42,6 +42,7 @@ func build(city: Node3D) -> void:
 		var poles := MultiMeshInstance3D.new()
 		poles.name = "EastWestSignals" if axis == 0 else "NorthSouthSignals"
 		fixtures.append(_batch(hardware.build(axis), housing, 222.0, poles))
+		poles.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		previous_state.append(PackedInt32Array())
 	var reflection_plane := PlaneMesh.new()
 	reflection_plane.size = Vector2.ONE
@@ -82,6 +83,7 @@ func build(city: Node3D) -> void:
 				post.position = Vector3(x * 23.0 + 4.72, 0, z * 23.0 + (-4.72 if axis == 0 else 4.72))
 				post.rotation.y = axis * PI / 2.0
 				add_child(post)
+				hardware.attach(post,axis,housing)
 				poses.append(post.transform)
 				var puddle := post.position + Vector3.UP * 0.017
 				reflected_poses.append(Transform3D(Basis(Vector3.UP, (1-axis)*PI*0.5), puddle))
@@ -98,12 +100,12 @@ func build(city: Node3D) -> void:
 				timer.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 				city.lettering.mount(timer, 48.0)
 				timers.append(timer)
-				var symbol: Label3D = city._sign(post, "×", Vector3(0, 0.190, 0), 48, Color("242827"))
+				var symbol: Label3D = city._sign(post, "×", hardware.indicator(axis), 48, Color("242827"))
 				symbol.rotation.x = -PI / 2.0
 				# East-west crosses toward -X here. The other post's local +X points toward -Z.
 				if axis == 0:
 					symbol.rotate_object_local(Vector3.BACK, PI)
-				symbol.pixel_size = 0.0048
+				symbol.pixel_size = 0.0039
 				symbol.outline_size = 0
 				city.lettering.mount(symbol, 54.0)
 				symbols.append(symbol)
@@ -114,11 +116,21 @@ func build(city: Node3D) -> void:
 	reflections.instance_count = poses.size()
 	for axis in 2:
 		fixtures[axis].instance_count = junctions.size()
+		var shadow:=MultiMeshInstance3D.new()
+		shadow.name="PostShadows%d"%axis
+		var batch:=MultiMesh.new()
+		batch.mesh=hardware.silhouette(axis)
+		batch.transform_format=MultiMesh.TRANSFORM_3D
+		batch.instance_count=junctions.size()
+		shadow.multimesh=batch
+		shadow.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		add_child(shadow)
 		previous_state[axis].resize(junctions.size())
 		previous_state[axis].fill(-1)
 		for slot in junctions.size():
 			var i := slot * 2 + axis
 			fixtures[axis].set_instance_transform(slot, poses[i])
+			batch.set_instance_transform(slot,poses[i])
 			fixtures[axis].set_instance_color(slot, Color.WHITE)
 			reflections.set_instance_transform(i, reflected_poses[i])
 	update(city, 0.0)

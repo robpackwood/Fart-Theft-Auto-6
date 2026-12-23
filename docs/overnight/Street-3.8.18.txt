@@ -1,0 +1,45 @@
+Gust Avenue at 2560 × 1440 on Metal, 24 matched views
+Run order 3.8.0 (costOldA) / 3.8.18 (costNewA) / 3.8.18 (costNewB) / 3.8.0 (costOldB)
+Eight views in daylight, sunset and night rain. The player and traffic are present.
+Each view uses 32 warm-up draws and 63 timed offscreen draws with no swap.
+Times include engine and scheduling overhead. These are not hardware GPU timings.
+The live driving benchmark measures actual frame delivery separately.
+
+For each pair the first number is the original and the second is the update.
+Repeated passes are averaged. Primitives include all visible geometry in the pass.
+Camera                 Median ms       P95 ms          Draws     Visible primitives   Shadow primitives
+avenuewalk             14.77  13.96   18.69  17.36   1615  1589    2227210   1734802    2446281   1933491
+avenuecorner           19.98  17.70   22.43  21.96   1465  1468    2159189   1586539    2143214   1483020
+avenuesedan            19.26  18.85   19.98  20.75   1395  1366    1972073   1609333    2153811   1752549
+avenueshop             16.57  16.56   17.16  17.00   1344  1314    1612874   1354078    1478316   1331184
+avenuedrive            15.51  16.44   16.29  16.80   1256  1286    1852417   1515415    1375952   1172124
+avenuetrain            14.85  11.49   24.76  11.83   1218  1252    1447753   1202325    1003017    951515
+avenuehigh             23.33  13.58   27.37  14.17   1551  1493    1856465   1309661    1411844    928118
+avenuecity             22.03  11.76   27.67  12.27   1460  1373    1486295   1167707     678847    505337
+avenuegoldwalk         24.05  17.25   32.52  19.13   1603  1574    2248916   1744086    2723663   2090317
+avenuegoldcorner       24.04  19.98   28.56  21.88   1505  1498    2301197   1737871    2404035   1712347
+avenuegoldsedan        23.39  20.12   26.96  22.60   1412  1375    2061483   1721541    2468695   2034257
+avenuegoldshop         14.61  19.06   25.53  21.78   1383  1349    1724666   1495388    1599314   1482820
+avenuegolddrive        21.23  18.75   25.42  21.24   1237  1262    1853581   1510713    1483882   1202424
+avenuegoldtrain        20.29  21.89   24.90  25.93   1223  1245    1441463   1193487    1111417   1004475
+avenuegoldhigh         24.06  22.74   28.91  28.62   1523  1471    1851249   1304187    1570800   1038644
+avenuegoldcity         21.04  21.78   28.44  25.46   1466  1375    1492813   1174225     743707    509433
+avenuerainwalk         22.73  21.63   26.65  25.24   1631  1596    2262354   1754694          0         0
+avenueraincorner       20.78  21.49   25.04  26.36   1535  1533    2252367   1678769          0         0
+avenuerainsedan        20.61  20.39   22.58  22.85   1433  1397    2039847   1717621          0         0
+avenuerainshop         17.65  19.89   18.88  22.41   1380  1349    1602118   1357312          0         0
+avenueraindrive        15.61  19.42   16.30  21.59   1260  1287    1846533   1506365          0         0
+avenueraintrain        11.05  16.71   16.88  23.65   1239  1265    1444987   1197503          0         0
+avenuerainhigh         19.33  17.08   23.23  25.29   1549  1495    1854713   1307669          0         0
+avenueraincity         20.70  16.20   24.34  24.19   1491  1402    1491455   1172867          0         0
+
+Day       18.29 / 15.04 ms (-17.8%)   1413.06 / 1392.75 draws (-1.4%)   1826784.50 / 1434982.50 visible primitives (-21.4%)
+Sunset    21.59 / 20.20 ms (-6.5%)   1419.00 / 1393.62 draws (-1.8%)   1871921.00 / 1485187.25 visible primitives (-20.7%)
+Rain      18.56 / 19.10 ms (+2.9%)   1439.75 / 1415.50 draws (-1.7%)   1849296.75 / 1461600.00 visible primitives (-21.0%)
+All       19.48 / 18.11 ms (-7.0%)   1423.94 / 1400.62 draws (-1.6%)   1849334.08 / 1460589.92 visible primitives (-21.0%)
+
+Per-run mean of view medians and maximum reported texture and buffer allocations
+costOldA         19.181 ms   3698.0 MiB textures   485.6 MiB buffers
+costNewA         16.590 ms   3901.1 MiB textures   544.6 MiB buffers
+costNewB         19.634 ms   3901.1 MiB textures   544.6 MiB buffers
+costOldB         19.776 ms   3698.0 MiB textures   485.6 MiB buffers

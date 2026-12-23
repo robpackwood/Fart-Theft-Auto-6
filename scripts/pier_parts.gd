@@ -3,6 +3,8 @@ enum { DECK=11, BRICK, CASTING, SHELL, BEACON, BREAKWATER }
 static func industrial()->ShaderMaterial:
 	var mat:=ShaderMaterial.new()
 	mat.shader=preload("res://scripts/pier_surface.gdshader")
+	mat.set_shader_parameter("tideline",preload("res://assets/materials/tideline.res"))
+	mat.set_shader_parameter("enamel",preload("res://assets/materials/enamel.res"))
 	mat.set_shader_parameter("deck",preload("res://assets/materials/gravel_concrete_03_diff.jpg"))
 	mat.set_shader_parameter("grain",preload("res://assets/materials/gravel_concrete_03_nor_gl.jpg"))
 	mat.set_shader_parameter("factory",preload("res://assets/materials/factory_brick_diff.jpg"))
@@ -208,16 +210,7 @@ func tractor()->void:
 func hub(p:Vector3,r:float,c:Color)->void:
 	shape([[0,.001,.001,0],[.0,r,r,0],[.045,r,r,0],[.06,.811*r,.811*r,0],[.061,.001,.001,0]],c,STEELWORK,0.,20,Transform3D(Basis(Vector3.BACK,-signf(p.x)*PI*.5),p))
 
-func can()->void:
-	cap(Vector3.ZERO,.918,2.32,RED,MAT,36)
-	for y in [.01,2.26]:
-		cap(Vector3.UP*y,.967,.104,STEEL,STEELWORK,36)
-		cap(Vector3.UP*2.363,.81,.024,GILT,STEELWORK,36)
-	for y in [.36,1.916]:cap(Vector3.UP*y,.924,.15,WHITE,MAT,36)
-	cap(Vector3(0,1.213,.86),.699,.109,GOLD,MAT,36,PI*.5)
-	oval(Vector3(0,1.24,.971),Vector3(.338,.517,.11),COCOA,.0,.619,MAT,18)
-	for j in [-1.,1.]:oval(Vector3(j*.143,1.331,1.073),Vector3(.051,.084,.021),WHITE,.0,.0,MAT)
-	_bar(Vector3(-.15,1.083,1.066),Vector3(.151,1.117,1.066),.024,GOLD)
+func pickup_ring()->void:
 	for i in range(18):
 		var a:=i*TAU/18.
 		var b:=(i+.82)*TAU/18.

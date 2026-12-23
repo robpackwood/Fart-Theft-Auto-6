@@ -15,6 +15,8 @@ const SLATE := Color("53616d40")
 const QUAD := [0, 1, 2, 2, 3, 0]
 
 var _finish := ShaderMaterial.new()
+var _attic := preload("res://scripts/roof_windows.gd").new()
+var _windows := preload("res://scripts/casement_set.gd").new()
 var _plans: Dictionary = {}
 var _blades: Dictionary = {}
 var _mesh: SurfaceTool
@@ -23,13 +25,24 @@ var _count := 0
 
 func _init() -> void:
 	_finish.shader = preload("res://scripts/frontage.gdshader")
+	preload("res://scripts/surface_library.gd").roofs(_finish)
+	preload("res://scripts/surface_library.gd").metal(_finish)
+	preload("res://scripts/surface_library.gd").timber(_finish)
+	preload("res://scripts/surface_library.gd").stone(_finish)
 	_finish.set_shader_parameter("aggregate", preload("res://assets/materials/precast_concrete_wall_diff.jpg"))
 
 func lighting(night: bool, wet: bool) -> void:
 	_finish.set_shader_parameter("night", night)
 	_finish.set_shader_parameter("wet", wet)
+	_windows.material.set_shader_parameter("wet",wet)
+	_attic.material.set_shader_parameter("wet",wet)
 
 func skin_skyline(material: ShaderMaterial) -> void:
+	if RenderingServer.get_current_rendering_method()=="forward_plus":
+		material.set_shader_parameter("bay_profiles",preload("res://assets/detail/skyline_profiles.res"))
+	preload("res://scripts/surface_library.gd").stone(material)
+	preload("res://scripts/surface_library.gd").rooms(material)
+	preload("res://scripts/surface_library.gd").glass(material)
 	preload("res://scripts/tower_finishes.gd").bind(material)
 	material.set_shader_parameter("brick_photo", preload("res://assets/materials/factory_brick_diff.jpg"))
 	material.set_shader_parameter("cement_photo", preload("res://assets/materials/precast_concrete_wall_diff.jpg"))
@@ -76,20 +89,14 @@ func build(lot: Node3D, style_id: int, floors: int, height: float) -> void:
 		for side in 4:
 			_turn = Basis(Vector3.UP, side * PI * 0.5)
 			if side != 0:_shop(style_id)
-			if side == 2 or side == 1 and style_id == MILL:
-				_service_wall(style_id)
-			for row in range(1, floors):
-				var y := 1.21 + 1.55 * row
-				for x: float in [-2.95, 0, 2.95]:
-					if side == 0 and row == 1 and x == 0:
-						continue
-					_upper_window(style_id, x, y, row)
 			if style_id in [BRICK, MANSARD, MILL]:
 				_rain_pipe(height, style_id == MILL)
 			if style_id == BRICK and side in [1, 3]:
 				_fire_escape(floors)
-		_plans[key] = [crown, _mesh.commit()]
+		_plans[key] = [crown, _mesh.commit(), _windows.plan(style_id, floors)]
 		_mesh = null
+	_windows.mount(lot, _plans[key][2])
+	if style_id==MANSARD:_attic.mount(lot,height)
 	for part in 2:
 		var model: ArrayMesh = _plans[key][part]
 		if not model:
@@ -251,21 +258,14 @@ func _shop(style_id: int) -> void:
 		_box(Vector3(x, 1.875, 4.619), Vector3(w + 0.18, 0.028, 0.122), BRASS)
 		for bar: float in [-0.25, 0.25]:
 			_box(Vector3(x + w * bar, 1.703, 4.615), Vector3(0.024, 0.15, 0.04), paint)
-		# Articulated pilaster, brass kick plate and a pair of globe sconces.
-		var column := side * 0.707
-		_box(Vector3(column, 1.053, 4.598), Vector3(0.143, 1.75, 0.22), paint)
-		_box(Vector3(column, 1.078, 4.717), Vector3(0.061, 1.28, 0.024), TRAVERTINE)
-		_box(Vector3(column, 0.315, 4.613), Vector3(0.18, 0.21, 0.236), BRASS)
-		_box(Vector3(column, 1.885, 4.596), Vector3(0.26, 0.145, 0.27), TRAVERTINE)
-		_box(Vector3(column, 1.562, 4.781), Vector3(0.083, 0.227, 0.102), LAMP)
-		for dy: float in [-0.123, 0.123]:
-			_box(Vector3(column, 1.562 + dy, 4.759), Vector3(0.147, 0.036, 0.192), IRON)
-		_box(Vector3(side * 0.078, 1.08, 4.791), Vector3(0.032, 0.39, 0.046), BRASS)
-		if not mill:
+		# The middle display, lamps and direction panel belong to the
+		# Blender case. Keep these two picture windows on either side.
+		if not mill and style_id!=DINER:
 			_box(Vector3(x, 0.389, 4.538), Vector3(w + 0.14, 0.405, 0.123), paint)
 			for offset: float in [-0.5, 0.5]:
 				_box(Vector3(x + offset, 0.399, 4.61), Vector3(0.88, 0.291, 0.069), paint.lightened(0.13))
 				_box(Vector3(x + offset, 0.397, 4.649), Vector3(0.77, 0.19, 0.02), paint)
+	if style_id==DINER:return
 	_box(Vector3(0, 1.989, 4.63), Vector3(8.21, 0.11, 0.26), paint)
 	_box(Vector3(0, 2.177, 5.142), Vector3(8.71, 0.032, 0.044), BRASS)
 
@@ -319,57 +319,31 @@ func _entrance(style_id: int) -> void:
 func address_position(style_id: int) -> Vector3:
 	return Vector3(-1.27,1.56,5.042) if style_id == OFFICE else Vector3(-1.317,1.56,4.703)
 
-func _service_wall(style_id: int) -> void:
-	# Return air, service disconnect and galvanized conduit on the rear.
-	var housing := Color("a6aca2") if style_id != MILL else Color("b5824b")
-	var at := Vector3(1.342, 1.43, 4.696)
-	_box(at, Vector3(0.934, 0.611, 0.409), housing)
-	_box(at + Vector3(-0.092,0,0.209), Vector3(0.647, 0.488, 0.029), IRON)
-	for i in 9:
-		_box(at + Vector3(-0.091,(i-4)*0.051,0.239), Vector3(0.626, 0.019, 0.064), housing)
-	for s: float in [-1.0, 1.0]:
-		_box(at + Vector3(s*0.311,-0.336,0), Vector3(0.071, 0.062, 0.467), FRAME)
-		_box(at + Vector3(s*0.311,-0.415,-0.15), Vector3(0.078, 0.186, 0.113), IRON)
-		_box(Vector3(1.338+s*0.077, 0.608, 4.602), Vector3(0.036, 1.01, 0.051), housing)
-	_box(at+Vector3(0.308,0.107,0.216), Vector3(0.092, 0.049, 0.04), BRASS)
-	_box(Vector3(1.34, 0.755, 4.61), Vector3(0.476, 0.456, 0.201), FRAME)
-	_box(Vector3(1.34, 0.755, 4.723), Vector3(0.401, 0.377, 0.038), housing)
-	_box(Vector3(1.34, 0.811, 4.749), Vector3(0.204, 0.072, 0.026), IRON)
-	for i in 4:
-		_box(Vector3(1.34,0.60+i*0.027,4.752), Vector3(0.227, 0.016, 0.031), FRAME)
-
-func _upper_window(style_id: int, x: float, y: float, row: int) -> void:
-	var width := 2.17 if style_id == OFFICE else 1.76
-	var sash := TRAVERTINE if style_id in [BRICK, MANSARD] else FRAME
-	var mill := style_id == MILL
-	for s: float in [-1.0, 1.0]:
-		_box(Vector3(x + s * (width * 0.5 - 0.043), y, 4.558), Vector3(0.083, 1.19, 0.164), sash)
-		if mill or style_id == OFFICE:
-			_box(Vector3(x + s * width * 0.25, y, 4.611), Vector3(0.035, 1.083, 0.046), FRAME)
-		elif style_id == MANSARD:
-			_box(Vector3(x + s * 1.047, y, 4.58), Vector3(0.279, 1.16, 0.113), PATINA)
-			for panel: float in [-0.25, 0.25]:
-				_box(Vector3(x + s * 1.047, y + panel, 4.645), Vector3(0.207, 0.433, 0.029), Color("2b4948"))
-	_box(Vector3(x, y + (0.202 if mill else 0.095), 4.617), Vector3(width - 0.092, 0.04, 0.047), sash)
-	if mill:
-		_box(Vector3(x, y - 0.18, 4.617), Vector3(width - 0.092, 0.04, 0.047), sash)
-	if style_id in [BRICK, MANSARD]:
-		_box(Vector3(x, y - 0.577, 4.631), Vector3(1.942, 0.084, 0.31), TRAVERTINE)
-		_box(Vector3(x, y + 0.572, 4.593), Vector3(1.89, 0.088, 0.192), TRAVERTINE)
-		if style_id == BRICK or row == 1:
-			# A shallow segmental lintel of individual wedge-shaped stones.
-			for i in 9:
-				var dx := (i - 4.0) * 0.214
-				var key := i == 4
-				_box(Vector3(x + dx, y + 0.708 - 0.127 * dx * dx, 4.59), Vector3(0.204, 0.194 if key else 0.133, 0.253 if key else 0.177), CREAM if key else TRAVERTINE, -0.254 * dx)
-
 func _rain_pipe(height: float, mill: bool) -> void:
 	var x := 3.889 if mill else 4.23
 	var paint := IRON if mill else PATINA
-	_box(Vector3(x, height * 0.5 + 0.1, 4.681), Vector3(0.091, height - 0.211, 0.102), paint)
-	_box(Vector3(x, height - 0.145, 4.668), Vector3(0.26, 0.191, 0.239), IRON)
-	for i in range(ceili(height / 1.55)):
-		_box(Vector3(x, 0.411 + i * 1.55, 4.611), Vector3(0.139, 0.042, 0.28), BRASS)
+	# Rolled collector lip, tapered hopper, straight run and kick-out shoe.
+	# All sections stay in the existing shared joinery draw.
+	var run:=[Vector3(.183,4.825,.063),Vector3(.215,4.792,.062),
+		Vector3(.264,4.711,.055),Vector3(.327,4.681,.054),Vector3(height-.35,4.681,.054),
+		Vector3(height-.185,4.681,.137),Vector3(height-.082,4.681,.137),
+		Vector3(height-.069,4.681,.151),Vector3(height-.043,4.681,.151)]
+	for j in 10:
+		var a:=TAU*j/10.
+		var b:=TAU*(j+1)/10.
+		var radial:=Vector3(sin(a),0.,cos(a))
+		var edge:=Vector3(sin(b),0.,cos(b))
+		for i in range(1,run.size()):
+			var bottom:Vector3=run[i-1]
+			var top:Vector3=run[i]
+			var p:=Vector3(x,bottom.x,bottom.y)
+			var q:=Vector3(x,top.x,top.y)
+			_face(p+radial*bottom.z,q+radial*top.z,q+edge*top.z,p+edge*bottom.z,BRASS if i==1 or i>=7 else paint)
+	for i in range(ceili((height-.79)/1.55)):
+		var y:=.411+i*1.55
+		_box(Vector3(x,y,4.575),Vector3(.09,.047,.174),IRON)
+		_box(Vector3(x,y,4.681),Vector3(.128,.037,.124),BRASS)
+		_box(Vector3(x,y,4.749),Vector3(.038,.026,.016),IRON)
 
 func _cornice(height: float) -> void:
 	for s: float in [-1.0, 1.0]:
@@ -389,21 +363,6 @@ func _mansard(height: float, side: int) -> void:
 	_box(Vector3(0, y + 1.495, 3.998), Vector3(8.196, 0.094, 0.215), IRON)
 	if side == 0:
 		_box(Vector3(0, y + 1.436, 0), Vector3(8.01, 0.11, 8.01), IRON)
-	if side % 2 == 0:
-		_box(Vector3(2.7, y + 1.62, 3.39), Vector3(0.713, 1.41, 0.59), Color("9d6350"))
-		_box(Vector3(2.7, y + 2.34, 3.39), Vector3(0.85, 0.109, 0.74), TRAVERTINE)
-		for dx: float in [-0.137, 0.137]:
-			_box(Vector3(2.7 + dx, y + 2.51, 3.39), Vector3(0.181, 0.318, 0.181), IRON)
-	for x: float in [-2.95, 0.0, 2.95]:
-		_box(Vector3(x, y + 0.657, 4.469), Vector3(1.06, 0.92, 0.69), TRAVERTINE)
-		_box(Vector3(x, y + 0.676, 4.839), Vector3(0.869, 0.771, 0.054), GLASS)
-		_box(Vector3(x, y + 0.676, 4.878), Vector3(0.057, 0.791, 0.053), CREAM)
-		_box(Vector3(x, y + 0.754, 4.878), Vector3(0.884, 0.053, 0.053), CREAM)
-		_box(Vector3(x, y + 0.272, 4.838), Vector3(1.171, 0.087, 0.28), CREAM)
-		_face(Vector3(x-0.53, y+1.11, 4.811), Vector3(x, y+1.422, 4.811),
-			Vector3(x+0.53, y+1.11, 4.811), Vector3(x, y+1.11, 4.811), TRAVERTINE)
-		for s: float in [-1.0, 1.0]:
-			_box(Vector3(x + s * 0.302, y + 1.26, 4.419), Vector3(0.756, 0.115, 1.063), IRON, -s * 0.54)
 
 func _fire_escape(floors: int) -> void:
 	for row in range(1, floors):

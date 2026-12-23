@@ -109,7 +109,13 @@ float cover(vec3 world, float mip, float separation) {
 #endif
 
 vec3 lens_color(vec2 uv, float z, vec3 sharp, mat4 inv) {
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+	// Leave the next few blocks in focus. Volumetric scattering already
+	// softens the skyline, and the portrait lens has its own focus below.
+	float far_field = smoothstep(60.0,180.0,z)*(1.0 - smoothstep(215.0,410.0,z));
+#else
 	float far_field = smoothstep(19.0,92.0,z)*(1.0 - smoothstep(215.0,410.0,z));
+#endif
 	float coc = min(1.0,abs(focus_distance-z)/max(z,0.3)*1.25)*aperture;
 	// A close, narrow lens keeps the portrait sharp while the street falls
 	// gently out of focus. Wide gameplay cameras and manual focus are unchanged.
@@ -121,7 +127,7 @@ vec3 lens_color(vec2 uv, float z, vec3 sharp, mat4 inv) {
 		portrait=(1.0-smoothstep(1.10,2.04,target))*(1.0-smoothstep(.32,.42,inv[1].y));
 		portrait*=smoothstep(1.08,5.9,z-target);
 	}
-	coc=max(coc,portrait*.53);
+	coc=max(coc,portrait*.775);
 	float radius = max(0.72*far_field, 3.2*coc);
 	vec3 blurred = textureLod(frame,uv,radius).rgb;
 	vec3 pixel=mix(sharp, blurred, max(0.65*far_field,coc));
@@ -130,7 +136,7 @@ vec3 lens_color(vec2 uv, float z, vec3 sharp, mat4 inv) {
 	vec3 luma_weights = vec3(0.2126,0.7152,0.0722);
 	float contrast = dot(sharp-textureLod(frame,uv,1.52).rgb,luma_weights);
 	float resolve = (1.0-portrait)*(1.0-smoothstep(0.07,0.22,abs(contrast)))*(1.0-far_field)*(1.0-coc);
-	pixel += contrast*resolve*(0.27-0.15*rain)*(1.0-rush*0.64);
+	pixel += contrast*resolve*(0.235-0.104*rain)*(1.0-rush*0.64);
 	// Sample a highlights-weighted disk while the long lens is in use.
 	// Drop foreground taps to avoid a dark silhouette around the actor.
 	if (coc>0.06) {
@@ -170,14 +176,18 @@ void fragment() {
 	vec3 positive = max(image,vec3(0.0));
 	vec3 weights = vec3(0.2126,0.7152,0.0722);
 	float value = dot(positive,weights);
-	vec3 shade_tint = mix(vec3(0.968,0.995,1.046),vec3(0.953,1.015,1.061),after_dark);
-	vec3 light_tint = mix(vec3(1.038,1.01,0.985),vec3(1.081,1.014,0.947),evening);
+	vec3 shade_tint = mix(vec3(0.936,0.994,1.085),vec3(0.776,0.934,1.254),after_dark);
+	vec3 light_tint = mix(vec3(1.066,1.018,0.968),vec3(1.121,1.027,0.921),evening);
 	positive *= mix(shade_tint,light_tint,smoothstep(0.045,0.67,value)*(1.0-rain*0.76));
-	positive = mix(vec3(dot(positive,weights)),positive,1.038);
+	positive = mix(vec3(dot(positive,weights)),positive,1.022+after_dark*.086);
+	// Apply the toe in luminance to keep the hue of shaded skin intact.
+	positive *= mix(.758,1.095,smoothstep(.003,.209,value));
 	// Roll off just the upper end of each channel, retaining scene brightness
 	// above white for highlight bloom. Avoid clipping vivid primary colors.
-	vec3 peak = max(vec3(0.0),positive-0.67);
-	positive = min(positive,vec3(0.67)) + peak/(1.0+peak*1.38);
+	// The brightest signs and headlamps retain an HDR core for glow.
+	float hot = after_dark*smoothstep(.43,1.04,max(positive.r,max(positive.g,positive.b)));
+	vec3 peak = max(vec3(0.0),positive-0.54);
+	positive = min(positive,vec3(0.54)) + peak/(1.0+peak*(1.71-.96*hot));
 	vec2 edge = (uv-vec2(0.5,0.50))*vec2(1.06,0.92);
 	ALBEDO = max(vec3(0.0),positive)*(1.0-smoothstep(0.058,0.55,dot(edge,edge))*0.31);
 #else

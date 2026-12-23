@@ -49,6 +49,37 @@ func upper_facades(city:Node3D)->void:
 	check(valid and total>8000 and tiers>city.island.lots.size(),"Facade directions, stepped floors and roof kits agree across sectors")
 	check(kit.REACH[&"BriseSoleil"]>=300. and kit.REACH[&"ClockTowers"]==0.,"Landmarks remain visible beyond shop detail")
 
+func gardens(city:Node3D)->void:
+	var street:={}
+	var crowns:={}
+	for part:MeshInstance3D in city.find_children("*","MeshInstance3D",true,false):
+		if not part.mesh is ArrayMesh:continue
+		var trunk:int=city.leaves.trunks.find(part.mesh)
+		var crown:int=city.leaves.crowns.find(part.mesh)
+		if trunk>=0 and part.material_override==city.bark:
+			street[part.global_transform]=trunk
+		if crown>=0 and crown<3 and part.material_override==city.leaves.finishes[crown]:
+			crowns[part.global_transform]=crown
+	check(street==crowns and street.size()>=75,"Tree trunks and crowns have matching roots, scale and rotation")
+	var gardens_ok:=true
+	var outside:=0
+	for bark:MultiMeshInstance3D in city.get_node("GulfOfGas").find_children("Trunks","MultiMeshInstance3D",true,false):
+		var leaves:=bark.get_parent().get_node_or_null("GardenTree") as MultiMeshInstance3D
+		gardens_ok=gardens_ok and leaves!=null and leaves.multimesh.mesh==city.leaves.crowns[3]
+		gardens_ok=gardens_ok and bark.multimesh.mesh==city.leaves.trunks[3] and bark.material_override==city.bark
+		gardens_ok=gardens_ok and leaves.multimesh.instance_count==bark.multimesh.instance_count
+		outside+=bark.multimesh.instance_count
+	check(gardens_ok and outside>=150,"Each backyard sector has a crown for every planted trunk")
+	var flowers:={}
+	var stems:=0
+	for bed:MultiMeshInstance3D in city.garden_flower_beds:
+		var kind:int=city.seaside.wildflowers.find(bed.multimesh.mesh)
+		if kind>=0 and bed.multimesh.use_custom_data and bed.material_override==city.seaside._foliage:
+			flowers[kind]=true
+			stems+=bed.multimesh.instance_count
+	print("DATA gardens ",street.size()," street, ",outside," backyards, ",stems," flowers")
+	check(flowers.size()==3 and stems==288,"Marigolds, lavender and poppies keep all 16 beds of 18 plants")
+
 func back_streets(city:Node3D)->void:
 	var land:RefCounted=city.island
 	var kinds:=PackedInt32Array([0,0,0])
@@ -97,6 +128,29 @@ func landform(city:Node3D)->void:
 	check(sections==24 and triangles<200000,"Terrain sections simplify flat patches")
 	check(valid and hill_samples.size()==71171 and absf(area-5800.*5800.)<.1,"Keep every hill sample and cover the continuous coastal plane")
 
+func apartments(world:RefCounted,book:RefCounted)->void:
+	var usage:Image=world.floor_map(book)
+	var active:Texture2D=world._elements.get_shader_parameter("occupancy")
+	var cloth:Texture2DArray=world._elements.get_shader_parameter("drapery")
+	var ok:=active.get_size()==Vector2(96,96) and cloth==preload("res://assets/detail/drapery.res")
+	var counts:=PackedInt32Array()
+	counts.resize(8)
+	var occupied:={}
+	for item:Dictionary in book.fronts:
+		if item.trade!="Apartment" and item.zone!="office":continue
+		var key:Vector2i=book.grid(item.step)
+		var index:=posmod(item.id,4)+(4 if item.zone=="office" else 0)
+		counts[index]+=1
+		occupied[key]=index+1
+		ok=ok and world.plates.has(key) and book.grid(world.plates[key].base)==key
+	for y in 96:
+		for x in 96:
+			var tile:=Vector2i(x-48,y-48)
+			ok=ok and roundi(usage.get_pixel(x,y).r*255.)==occupied.get(tile,0)
+	print("DATA occupancy ",counts)
+	check(ok and counts==PackedInt32Array([242,251,290,288,186,191,174,153]) and occupied.size()==1775,
+		"Ground-floor rooms match the directory at 1,071 apartments and 704 offices")
+
 func test() -> void:
 	if not Driver.isolated_profile():
 		quit(2)
@@ -111,7 +165,10 @@ func test() -> void:
 	var lawn := city.get_node_or_null("GulfOfGas/ParkLawns/Lawn_-3_0") as MultiMeshInstance3D
 	check(lawn != null and lawn.multimesh.instance_count == 200 and lawn.visibility_range_end <= 60.,
 		"Gasworks grass covers both strips and skips the central road")
+	apartments(world,g.stores.registry)
 	upper_facades(city)
+	check(preload("res://tests/house_fronts.gd").verify(city,g.stores.registry),"House batches have matching shadow meshes, fans and directory numbers")
+	gardens(city)
 	back_streets(city)
 	landform(city)
 	check(world.lots.size()>2000 and world.palms.size()>1000,"New districts have buildings and trees")
@@ -187,6 +244,8 @@ func test() -> void:
 func waterfront(g:Node3D) -> void:
 	var world:RefCounted=g.city.island
 	var good:bool=world.river.decks.size()==17
+	check(preload("res://tests/shoreline.gd").verify(g.city),"River walls, railings, shadows and mooring lines at all 14 berths")
+	check(preload("res://tests/river_spans.gd").verify(g.city),"Bridge assemblies, lamps, trusses and shadows on all 17 decks")
 	var empty:Array[Node3D]=[]
 	for z:float in world.river.decks:
 		var prior:=Vector3(118,0,z)

@@ -9,6 +9,7 @@ const METER_REPORTS := [
 	"Meter 02 charged a coin for making change. It has classified the missing change as a tip.",
 ]
 enum Alignment { ROLLING, ANGLED, OFF_CENTER, ALIGNED }
+var concrete := ShaderMaterial.new()
 var passed := false
 var reverse_passed := false
 var reverse_car: Node3D
@@ -19,11 +20,22 @@ var lamp_finishes: Array[Material] = []
 var meter_prompts: Array[Label3D] = []
 var meter_checks := 0
 
+func _cast_piece(at: Vector3, key: String) -> void:
+	var part := MeshInstance3D.new()
+	part.name = key
+	part.mesh = preload("res://assets/detail/curbs.res").get_meta(key)
+	part.material_override = concrete
+	part.position = at
+	add_child(part, true)
+
 func build(city: Node3D) -> void:
+	concrete.shader = preload("res://scripts/parking_concrete.gdshader")
+	preload("res://scripts/surface_library.gd").pavers(concrete)
+	concrete.set_shader_parameter("aggregate", preload("res://assets/materials/gravel_concrete_03_diff.jpg"))
+	concrete.set_shader_parameter("wet", city.wet)
 	city.block(self, Vector3(0, 0.17, 0), Vector3(13.8, 0.06, 13.8), Color("464748")).material_override = city.lot_asphalt
 	var curb := Vector3(4.6, 0.31, 0)
-	var concrete := Color("a39781")
-	city.block(self, curb, Vector3(0.48, 0.34, 10.7), concrete).material_override = city.masonry_material(concrete, true)
+	_cast_piece(curb, "divider")
 	city.obstacle(self, curb, Vector2(0.48, 10.7))
 	city.register_camera_prop(self, curb, Vector3(0.48, 0.34, 10.7))
 	for index in 4:
@@ -64,17 +76,13 @@ func build(city: Node3D) -> void:
 
 func _build_practice_bays(city: Node3D) -> void:
 	const METER_NOTES := ["TIME COUNTS\nWHILE ARGUING", "NO CHANGE\nOF HEART"]
-	var concrete := Color("a99b82")
-	var stone: Material = city.masonry_material(concrete, true)
 	var green := Color("4d6662")
 	var enamel: Material = city._street_enamel(green, 0.51, 0.56)
 	for index in PRACTICE_STOPS.size():
 		var stop: Vector3 = PRACTICE_STOPS[index]
 		var body := stop + Vector3.UP * 0.295
 		city.obstacle(self, stop, Vector2(1.78, 0.30))
-		city.block(self, body, Vector3(1.78, 0.19, 0.30), concrete).material_override = stone
-		for side: float in [-1.0, 1.0]:
-			city.block(self, body + Vector3(side * 0.65, 0.015, -0.153), Vector3(0.14, 0.064, 0.014), COLOR, false).material_override = city._street_enamel(COLOR)
+		_cast_piece(body, "wheel_stop")
 		city._prop_shadow(self, stop + Vector3.UP * 0.202, Vector2(1.93, 0.44))
 		var meter := stop + Vector3.BACK * 0.62
 		city.obstacle(self, meter, Vector2(0.21, 0.21))

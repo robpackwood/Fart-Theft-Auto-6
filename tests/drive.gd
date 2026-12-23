@@ -1,6 +1,7 @@
 extends SceneTree
 
 const Driver := preload("res://tests/test_driver.gd")
+const Units := preload("res://scripts/units.gd")
 const TICK := 1.0 / 30
 var game: Node3D
 var failures := 0
@@ -29,14 +30,34 @@ func test() -> void:
 	root.add_child(game)
 	game.set_process(false)
 	game._start_run(false)
+	var ui = game.game_interface
+	ui.update_dashboard("Downtown","Puff St","Test",26.8224,"")
+	check(ui.speed_unit.text=="mph" and ui.velocity_label.text=="060" and ui.direction_label.text=="D",
+		"60 mph appears on the dashboard at 26.8224 m/s")
+	ui.update_dashboard("Downtown","Puff St","Test",-4.4704,"")
+	check(ui.velocity_label.text=="010" and ui.direction_label.text=="R",
+		"Reverse displays a positive speed with the R indicator")
+	check(Units.distance(91.44)=="100 yd" and Units.distance(1609.344)=="1760 yd" and Units.distance(INF)=="",
+		"Short and long routes use yards and empty destinations stay blank")
+	check(Units.remaining(.1)=="1 yd" and Units.remaining(-.1)=="0 yd",
+		"Race countdowns reach zero only after the line")
+	ui.update_dashboard("","","",0.,"")
 	var mouse:=InputEventMouseMotion.new()
 	mouse.relative=Vector2(121,-56)
-	mouse.button_mask=MOUSE_BUTTON_MASK_RIGHT
 	game._center_view()
 	var initial:float=game.view_yaw
-	game._unhandled_input(mouse)
-	check(absf(game.view_yaw-initial)>.5 and game.view_tilt<-.1 and game.look_hold>1.,"Right mouse drag orbits the street camera")
-	game._center_view()
+	game._input(mouse)
+	check(absf(game.view_yaw-initial)>.5 and game.view_tilt<-.1 and game.look_hold>1.,"Mouse movement alone orbits the street camera")
+	var orbit:float=game.view_yaw
+	game._toggle_pause()
+	game._input(mouse)
+	check(is_equal_approx(game.view_yaw,orbit) and not game._mouse_look_active(),"Pause releases the pointer without moving the camera")
+	game._toggle_pause()
+	var center:=InputEventMouseButton.new()
+	center.pressed=true
+	center.button_index=MOUSE_BUTTON_MIDDLE
+	game._unhandled_input(center)
+	check(is_equal_approx(game.view_yaw,initial) and game.view_tilt==0. and game.look_hold==0.,"Middle click centers the camera")
 	var jump := InputEventKey.new()
 	jump.keycode = KEY_SPACE
 	jump.pressed = true
@@ -59,6 +80,14 @@ func test() -> void:
 	check(not game.boarding.active, "Settle into the driver seat before accelerating")
 	sim([], 0.2)
 	check(game.current_car == game.cars[0] and game.mission == 2, "Walk to the mic, turn back and enter the wedding car")
+	mouse.screen_relative=Vector2(-100,50)
+	game._input(mouse)
+	check(is_equal_approx(game.view_yaw,.5) and is_equal_approx(game.view_tilt,.15),"Driving uses unscaled mouse movement")
+	game.rear_view=true
+	game._input(mouse)
+	check(is_equal_approx(game.view_yaw,.5),"Rear view holds the driving camera")
+	game.rear_view=false
+	game._unhandled_input(center)
 	sim([KEY_W], 1.25)
 	game.toot()
 	game.honk()

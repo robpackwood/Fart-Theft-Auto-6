@@ -8,8 +8,7 @@ const RUBBER:=Color("20232e")
 const NAVY:=Color("172b40")
 const HONEY:=Color("ffbb35")
 const LINER:=Color("bbc9cc")
-const GAUGE:=1.418
-const EDGE:=5.17
+const STOCK:=preload("res://assets/detail/carriages.res")
 
 # Extrude a rounded rectangle along the travel axis. The face, rolled
 # edge, and side wall share one surface and the same material atlas.
@@ -50,23 +49,6 @@ func coach(paint:Color)->void:
 	for j in 2:
 		for side:float in [-1.,1.]:
 			_box(Vector3((.97-.122*j)*side,2.663,.0),Vector3(.076,.047,10.28),DRAB,TRACK)
-	for k:float in [-1.,1.]:
-		var vent:=Vector3(0,2.695,k*2.433)
-		_box(vent,Vector3(1.51,.192,2.719),DRAB,GRILLE)
-		_box(vent+Vector3.UP*.104,Vector3(1.384,.062,2.593),CHROME,STEELWORK)
-		for n in 13:
-			_box(vent+Vector3(.0,.142,(n-6)*.178),Vector3(1.046,.024,.097),IRON,GRILLE)
-		var gear:=Vector3(0,-.521,3.358*k)
-		_box(gear,Vector3(2.149,.45,2.16),BLACK,TRACK)
-		_box(gear+Vector3.UP*.12,Vector3(2.487,.242,1.998),IRON,STEELWORK)
-		for side:float in [-1.,1.]:
-			for n in 2:
-				var hub:=gear+Vector3(.726*side,-.119,.722*(1-2*n))
-				var axis:=Vector3.RIGHT*side
-				_bar(hub-axis*.107,hub+axis*.107,.315,IRON,STEELWORK)
-				_bar(hub,hub+axis*.13,.273,DRAB,STEELWORK)
-				_bar(hub,hub+axis*.435,.124,RUBBER,TRACK)
-			_box(gear+Vector3(side*1.122,-.08,0),Vector3(.148,.309,2.084),DRAB,GROOVED)
 	# Full width passenger doors sit in the central bay of each side.
 	for s:float in [-1.,1.]:
 		var x:=s*1.37
@@ -82,12 +64,6 @@ func coach(paint:Color)->void:
 			_box(center+Vector3(.096*s,-.184,0),Vector3(.048,.068,4.344),paint,ENAMEL)
 			_box(center+Vector3(.109*s,-.28,0),Vector3(.047,.032,4.351),NAVY,TRACK)
 			_box(center+Vector3(.114*s,.34,0),Vector3(.024,.023,4.348),IVORY,STEELWORK)
-			for t in [1.18,3.02,4.86]:
-				var panel:=Vector3(1.47*s,.184,t*k)
-				_box(panel,Vector3(.03,.47,.031),DRAB,STEELWORK)
-				_box(panel+Vector3(0,.877,0),Vector3(.042,1.077,.062),DRAB,STEELWORK)
-				for n in [.023,.41]:
-					_bar(Vector3(1.485*s,n,t*k),Vector3(1.498*s,n,t*k),.014,ALUMINUM)
 			if k*s<0.:
 				var screen:=Vector3(1.481*s,2.085,k*2.173)
 				_box(screen,Vector3(.024,.296,1.873),ALUMINUM,STEELWORK)
@@ -100,9 +76,6 @@ func coach(paint:Color)->void:
 				for d:float in [-1.,1.]:
 					_box(bay+Vector3(0,d*.526,0),Vector3(.184,.143,1.886),NAVY,MAT)
 					_box(bay+Vector3(0,0,d*.799),Vector3(.184,.942,.074),RUBBER,MAT)
-				_box(bay+Vector3(.065*s,.303,0),Vector3(.081,.044,1.604),ALUMINUM,STEELWORK)
-				for d:float in [-1.,1.]:
-					_box(bay+Vector3(s*.052,d*.459,.0),Vector3(.117,.028,1.571),DRAB,STEELWORK)
 			_box(Vector3(s*1.424,1.006,.887*k),Vector3(.106,2.004,.105),HONEY,MAT)
 		_box(Vector3(1.298*s,.038,0),Vector3(.324,.022,1.633),HONEY,WAY)
 		_box(Vector3(1.211*s,-.139,0),Vector3(.587,.209,1.729),CHROME,STEELWORK)
@@ -112,101 +85,13 @@ func windows()->void:
 		for s:float in [-1.,1.]:
 			_box(Vector3(1.377*s,1.379,3.02*k),Vector3(.027,1.105,3.649),Color.WHITE,MAT)
 
-func nose(paint:Color)->void:
-	# Wrapped metal cowl, bowed panes and recessed destination panel.
-	_pressed(Vector3(0,1.142,.031),Vector3(2.944,3.012,.285),.244,IVORY)
-	_pressed(Vector3(0,1.577,.143),Vector3(2.824,1.956,.19),.271,NAVY)
-	_pressed(Vector3(0,1.664,.199),Vector3(2.709,1.677,.132),.19,BLACK,MAT)
-	_pressed(Vector3(0,2.225,.253),Vector3(2.326,.374,.067),.079,DRAB,STEELWORK)
-	_pressed(Vector3(0,2.225,.285),Vector3(2.25,.316,.032),.055,BLACK,MATRIX)
-	_pressed(Vector3(0,.532,.185),Vector3(2.929,.776,.285),.187,paint)
-	_pressed(Vector3(0,.137,.247),Vector3(2.903,.412,.17),.152,NAVY)
-	_pressed(Vector3(0,.143,.32),Vector3(2.576,.284,.084),.094,DRAB,SHUTTERS)
-	_box(Vector3(0,.352,.327),Vector3(2.668,.058,.048),IVORY,ENAMEL)
-	_pressed(Vector3(0,-.161,.191),Vector3(2.776,.367,.298),.118,RUBBER,GRILLE)
-	_pressed(Vector3(0,-.291,.29),Vector3(2.17,.212,.196),.091,DRAB,TRACK)
-	_box(Vector3(0,-.406,.257),Vector3(.582,.322,.532),BLACK,TRACK)
-	_pressed(Vector3(0,-.386,.55),Vector3(.44,.283,.124),.063,DRAB,GROOVED)
-	for side:float in [-1.,1.]:
-		var glass:=Vector3(.651*side,1.487,.274)
-		_pressed(glass,Vector3(1.21,1.038,.069),.128,Color("172f42"),WINDSCREEN)
-		var front:=Vector3(1.009*side,.614,.337)
-		_pressed(front,Vector3(.736,.327,.119),.14,ALUMINUM,STEELWORK)
-		_pressed(front+Vector3.BACK*.064,Vector3(.687,.292,.05),.121,BLACK,MAT)
-		_pressed(front+Vector3(.279*side,.0,.095),Vector3(.059,.145,.023),.029,AMBER,SIGNAL)
-		_box(front+Vector3(-.021*side,.083,.094),Vector3(.46,.025,.016),LIGHT,LENS_GRID)
-		for i in 2:
-			var lens:=front+Vector3((-.155+.226*i)*side,-.026,.089)
-			_pressed(lens,Vector3(.211,.137,.029),.052,CHROME,STEELWORK)
-			_pressed(lens+Vector3.BACK*.017,Vector3(.173,.105,.027),.041,LIGHT,LENS_GRID)
-		_bar(Vector3(.814*side,.961,.359),Vector3(.426*side,1.381,.36),.019,BLACK,STEELWORK)
-		_bar(Vector3(.76*side,1.481,.366),Vector3(.23*side,1.299,.373),.021,BLACK,STEELWORK)
-		_bar(Vector3(.814*side,.961,.291),Vector3(.814*side,.961,.376),.046,DRAB)
-		for j in 3:
-			_box(Vector3((.652+.204*j)*side,.134,.372),Vector3(.039,.307,.03),IRON,TRACK)
-		_box(Vector3(1.136*side,-.179,.339),Vector3(.258,.084,.024),CAUTION,HAZARD)
-		_bar(Vector3(side*.389,-.217,.281),Vector3(side*.311,-.61,.34),.032,RUBBER)
-		_bar(Vector3(side*.311,-.61,.34),Vector3(side*.134,-.553,.443),.031,RUBBER)
-		_bar(Vector3(side*.074,-.395,.591),Vector3(side*.074,-.395,.623),.046,BLACK)
-	_box(Vector3(0,1.158,-.172),Vector3(1.363,2.284,.083),ALUMINUM,STEELWORK)
-	_box(Vector3(0,1.32,-.249),Vector3(.893,.844,.087),NAVY,MAT)
-	_box(Vector3(0,2.118,-.249),Vector3(1.301,.252,.106),BLACK,MAT)
-
-func bellows()->void:
-	for i in 9:
-		var z:=(i-4)*.068
-		var x:=.701 if i%2 else .664
-		_box(Vector3(.0,2.206,z),Vector3(x*2+.204,.218,.071),RUBBER if i%2 else IRON,MAT)
-		for s in [-1.,1.]:
-			_box(Vector3(s*x,1.111,z),Vector3(.191,2.226,.071),RUBBER if i%2 else IRON,MAT)
-	_box(Vector3(.0,-.026,.0),Vector3(1.369,.107,.757),DRAB,GROOVED)
-	for s in [-1.,1.]:
-		_box(Vector3(s*1.039,1.146,0),Vector3(.844,2.343,.287),IRON,GROOVED)
-		for k in [-1.,1.]:
-			_box(Vector3(s*1.042,1.166,.228*k),Vector3(.789,2.312,.129),LINER,STEELWORK)
-			_box(Vector3(s*.644,1.109,.304*k),Vector3(.052,2.219,.064),HONEY,MAT)
-
-func door(paint:Color)->void:
-	_box(Vector3(0,.41,0),Vector3(.074,.821,.834),ALUMINUM,FLUTES)
-	_box(Vector3(0,.649,0),Vector3(.078,.306,.833),paint,ENAMEL)
-	_box(Vector3(0,1.897,0),Vector3(.074,.171,.834),ALUMINUM,STEELWORK)
-	for k in [-1.,1.]:
-		_box(Vector3(.0,1.307,.359*k),Vector3(.075,1.047,.116),ALUMINUM,STEELWORK)
-		_box(Vector3(.0,1.036,.394*k),Vector3(.091,1.991,.039),RUBBER,MAT)
-		_box(Vector3(.0,1.306,.304*k),Vector3(.078,1.011,.035),BLACK,MAT)
-	_box(Vector3(0,.11,0),Vector3(.082,.077,.734),CAUTION,HAZARD)
-	_box(Vector3(0,1.919,0),Vector3(.079,.041,.39),AMBER,SIGNAL)
-	for n in [.814,1.807]:_box(Vector3(0,n,.0),Vector3(.079,.067,.616),RUBBER,MAT)
-
-func seating(paint:Color)->void:
+# Stations and their interchange positions are route-specific. The
+# printed labels are live children of the same car as these diagrams.
+func diagrams(paint:Color)->void:
 	for s:float in [-1.,1.]:
-		_box(Vector3(.729*s,2.288,0),Vector3(.273,.108,10.239),CHROME,STEELWORK)
-		_box(Vector3(.726*s,2.229,0),Vector3(.182,.033,10.155),WHITE,LAMP)
-		_box(Vector3(.489*s,.026,0),Vector3(.039,.009,10.345),TILE,WAY)
-		_bar(Vector3(.691*s,1.998,-4.671),Vector3(.691*s,1.998,4.671),.023,CHROME)
 		for k:float in [-1.,1.]:
-			var bench:=Vector3(1.089*s,.466,2.969*k)
-			_box(bench-Vector3.UP*.113,Vector3(.447,.206,3.477),IRON,MAT)
-			_box(bench+Vector3(.022*s,-.334,0),Vector3(.377,.306,3.391),DRAB,GRILLE)
-			for j in 6:
-				var seat:=bench+Vector3(0,0,(j-2.5)*.571)
-				var cloth:=paint if j not in [0,5] else Color("396490")
-				_box(seat,Vector3(.502,.127,.542),cloth,SEAT)
-				_box(seat+Vector3(.185*s,.202,0),Vector3(.116,.36,.542),cloth,SEAT)
-				_box(seat+Vector3(-.215*s,.024,0),Vector3(.091,.13,.541),cloth.lightened(.152),SEAT)
-				if j%2:continue
-				var loop:=seat+Vector3(-.402*s,1.427,0)
-				_bar(loop+Vector3.UP*.108,loop,.019,IRON,MAT)
-				for end in [-1.,1.]:
-					_bar(loop,loop+Vector3(0,-.137,.069*end),.015,HONEY,MAT)
-				_bar(loop+Vector3(0,-.137,.069),loop+Vector3(0,-.137,-.069),.016,HONEY,MAT)
-			for z in [1.034,4.855]:
-				var bar:=Vector3(.744*s,0,z*k)
-				_bar(bar,bar+Vector3.UP*2.334,.027,HONEY,MAT)
-				_bar(bar+Vector3.UP*.859,bar+Vector3(.533*s,.859,0),.02,CHROME)
-				_box(bar+Vector3(.284*s,.422,0),Vector3(.524,.738,.067),LINER,STEELWORK)
-			var p:=Vector3(1.274*s,2.117,k*2.94)
-			_box(p,Vector3(.056,.324,3.252),LINER,MAT)
+			var p:=Vector3(1.274*s,2.036,k*2.94)
+			_box(p,Vector3(.056,.26,3.252),LINER,MAT)
 			var stations:=6 if paint==Line.PAINT[0] else 4
 			_box(p+Vector3(-.034*s,.031,0.),Vector3(.028,.042,2.671),paint,MAT)
 			for j in stations:
@@ -216,7 +101,7 @@ func seating(paint:Color)->void:
 				_box(p+Vector3(-.056*s,.031,z),Vector3(.033,.102,.102),INK_DOT,MAT)
 				_box(p+Vector3(-.078*s,.031,z),Vector3(.02,.062,.061),WHITE,LAMP)
 			for sign_z:float in [-1.552,1.552]:
-				for dy in [-.121,.121]:
+				for dy in [-.103,.103]:
 					var bolt:=p+Vector3(-s*.028,dy,sign_z)
 					_bar(bolt,bolt-Vector3.RIGHT*s*.012,.018,DRAB)
 		_box(Vector3(1.288*s,2.114,0),Vector3(.133,.201,1.626),BLACK,MAT)
@@ -233,32 +118,31 @@ func _part(parent:Node3D,mesh:Mesh,finish:Material,at:=Vector3.ZERO,reach:=.0)->
 	parent.add_child(part)
 	return part
 
+func _assembly(parent:Node3D,key:String,paint:Color,finish:Material,at:=Vector3.ZERO,reach:=.0)->MeshInstance3D:
+	var mesh:ArrayMesh=STOCK.get_meta(key)
+	var part:=_part(parent,mesh,finish,at,reach)
+	part.name=key
+	part.set_instance_shader_parameter("line_color",Vector3(paint.r,paint.g,paint.b))
+	if reach==.0:shadow(part,mesh)
+	return part
+
 func _destination(parent:Node3D,line:Line,height:float,width:float)->void:
 	_sign(parent,"A   BREEZY PINES",Vector3.ZERO,height,width,Line.TRIM[line.id])
 	line.displays.append(parent.get_child(-1))
 
 func install(host:Node3D,line:Line)->void:
 	var shell=get_script().new()
-	var seats=get_script().new()
+	var maps=get_script().new()
 	var glass=get_script().new()
-	var end=get_script().new()
-	var portal=get_script().new()
-	var link=get_script().new()
 	var tint:Color=Line.PAINT[line.id]
 	shell.coach(tint)
-	seats.seating(tint)
+	maps.diagrams(tint)
 	glass.windows()
-	end.nose(tint)
-	portal.door(tint)
-	link.bellows()
 	var car_body:ArrayMesh=shell.bake()
-	var trim:ArrayMesh=seats.bake()
+	var trim:ArrayMesh=maps.bake()
 	var screen:ArrayMesh=glass.bake()
-	var cab:ArrayMesh=end.bake()
-	var gate:ArrayMesh=portal.bake()
-	var join:ArrayMesh=link.bake()
 	var window:=BoxMesh.new()
-	window.size=Vector3(.027,.992,.644)
+	window.size=Vector3(.017,.97,.598)
 	line.car=Node3D.new()
 	line.car.name="Line"+str(line.id)
 	host.add_child(line.car)
@@ -268,17 +152,26 @@ func install(host:Node3D,line:Line)->void:
 		coach_body.name="Car"+str(i+1)
 		_part(coach_body,trim,host.cabin,Vector3.ZERO,121.)
 		_part(coach_body,screen,host.glazing,Vector3.ZERO,377.)
-		if i<2:_part(line.car,join,host.cabin,anchor+Vector3.BACK*Line.LENGTH*.5)
+		_assembly(coach_body,"Ceiling",tint,host.cabin,Vector3.ZERO,121.)
+		for k:float in [-1.,1.]:
+			_assembly(coach_body,"Cooler",tint,host.finish,Vector3.BACK*2.433*k)
+			_assembly(coach_body,"Bogie",tint,host.finish,Vector3.BACK*3.358*k)
+		if i<2:_assembly(line.car,"Gangway",tint,host.cabin,anchor+Vector3.BACK*Line.LENGTH*.5)
 		for s:float in [-1.,1.]:
 			for k:float in [-1.,1.]:
-				var leaf:=_part(coach_body,gate,host.finish,Vector3(1.504*s,.0,.416*k))
+				var bench:=_assembly(coach_body,"Bench",tint,host.cabin,Vector3.BACK*2.969*k,121.)
+				var bay:=_assembly(coach_body,"Bay",tint,host.finish,Vector3.BACK*3.032*k,112.)
+				if s<.0:
+					bench.rotation.y=PI
+					bay.rotation.y=PI
+				var leaf:=_assembly(coach_body,"Leaf",tint,host.finish,Vector3(Line.LEAF_X*s,.0,.416*k))
 				leaf.set_meta("closed",leaf.position.z)
 				line.doors.append(leaf)
 				_part(leaf,window,host.glazing,Vector3.UP*1.317,377.)
 			for k in [-1.,1.]:
 				var diagram:=Node3D.new()
 				coach_body.add_child(diagram)
-				diagram.position=Vector3(1.211*s,2.035,k*2.94)
+				diagram.position=Vector3(1.211*s,1.96,k*2.94)
 				diagram.rotation.y=-s*PI*.5
 				var count:int=Line.PLACES[line.id].size()
 				for j in count:
@@ -313,7 +206,7 @@ func install(host:Node3D,line:Line)->void:
 	line.head=host.finish
 	line.tail=host.tail
 	for side:float in [-1.,1.]:
-		var face:=_part(line.car,cab,host.finish,Vector3.BACK*side*(Line.LENGTH+5.103))
+		var face:=_assembly(line.car,"Cab",tint,host.finish,Vector3.BACK*side*(Line.LENGTH+5.103))
 		face.rotation.y=.0 if side>0. else PI
 		line.ends.append(face)
 		var light:=SpotLight3D.new()

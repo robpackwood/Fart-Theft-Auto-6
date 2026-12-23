@@ -24,10 +24,8 @@ var glass_wetness := 0.0
 var applied_clothing_wetness := 0.0
 var wagon_rubber := ShaderMaterial.new()
 var sedan_rubber := ShaderMaterial.new()
-var wagon_alloy := ShaderMaterial.new()
 var vehicle_paints: Dictionary = {}
 var vehicle_shadow := ShaderMaterial.new()
-var alloy := ShaderMaterial.new()
 var shadow_plane := PlaneMesh.new()
 var ground_materials: Array[ShaderMaterial] = []
 var residents := preload("res://scripts/citizen_rig.gd").new()
@@ -62,13 +60,11 @@ var street_cast: StreetCast
 func _init(world: Node3D) -> void:
 	city = world
 	car_glass.shader = preload("res://scripts/car_glass.gdshader")
+	preload("res://scripts/block_light.gd").apply(car_glass)
 	vehicle_shadow.shader = preload("res://scripts/vehicle_shadow.gdshader")
-	alloy.shader = preload("res://scripts/wheel_machined.gdshader")
-	wagon_alloy.shader = preload("res://scripts/wheel_alloy.gdshader")
-	for surface: ShaderMaterial in [car_glass, alloy, wagon_alloy]:
-		surface.set_shader_parameter("finish_map",preload("res://scripts/material_grain.gd").grain())
-	wagon_alloy.set_shader_parameter("wet", city.wet)
-	city.rain_changed.connect(_update_wagon_alloy)
+	car_glass.set_shader_parameter("finish_map",preload("res://scripts/material_grain.gd").grain())
+	rims.casting.set_shader_parameter("wet", city.wet)
+	city.rain_changed.connect(_update_wheel_weather)
 	for kind in 3:
 		var patch := ShaderMaterial.new()
 		patch.shader = preload("res://scripts/actor_ground.gdshader")
@@ -85,8 +81,8 @@ func _init(world: Node3D) -> void:
 	seats = null
 	sedan_distance.build(sedan_mesh)
 
-func _update_wagon_alloy() -> void:
-	wagon_alloy.set_shader_parameter("wet", city.wet)
+func _update_wheel_weather() -> void:
+	rims.casting.set_shader_parameter("wet", city.wet)
 
 func person(root: Node3D, jacket: Color, variant: int, district := "", groom := false) -> void:
 	var model: Node3D = PEDESTRIAN.instantiate()
@@ -99,7 +95,7 @@ func person(root: Node3D, jacket: Color, variant: int, district := "", groom := 
 	var mesh: MeshInstance3D = model.find_children("*", "MeshInstance3D", true, false)[0]
 	var clothing := ShaderMaterial.new()
 	clothing.shader = preload("res://scripts/clothing.gdshader")
-	clothing.set_shader_parameter("weave",preload("res://scripts/material_grain.gd").grain())
+	clothing.set_shader_parameter("complexion_field",preload("res://assets/portraits/complexion_field.res"))
 	clothing.set_shader_parameter("skin_grain",preload("res://assets/portraits/epidermis.res"))
 	clothing.set_shader_parameter("hands_map",preload("res://assets/portraits/palm_color.res"))
 	clothing.set_shader_parameter("body_hair",preload("res://assets/portraits/beard.res"))
@@ -255,7 +251,7 @@ var coach_trim:=ShaderMaterial.new()
 func sedan(parent:Node3D,color:Color,finish:int=0)->void:
 	var id:int=parent.get_meta("series",0)
 	if id in [3,4]:
-		_beater(parent,color,finish)
+		_beater(parent,id,color,finish)
 	else:
 		_modern(parent,id,color,finish)
 	_wheels(parent,id)
@@ -298,7 +294,7 @@ func _modern(parent:Node3D,id:int,color:Color,finish:int)->void:
 			Vector2(1.05,1.64),Vector2(1.21,1.9),Vector2(1.16,1.79),Vector2(1.01,1.53),Vector2(1.24,1.87)][id]
 		panel.set_instance_shader_parameter("side_limits",limits)
 
-func _beater(parent: Node3D, color: Color, finish:int) -> void:
+func _beater(parent: Node3D, id:int, color: Color, finish:int) -> void:
 	var car := MeshInstance3D.new()
 	car.set_meta("deformable", true)
 	car.mesh = sedan_mesh
@@ -325,12 +321,14 @@ func _beater(parent: Node3D, color: Color, finish:int) -> void:
 			var tail: bool = source.resource_name == "redlens"
 			lens.shader = preload("res://scripts/vehicle_lens.gdshader")
 			lens.set_shader_parameter("imported_tail", tail)
+			lens.set_shader_parameter("sagging_nose",id == 4)
 			lens.set_shader_parameter("lens_texture", source.albedo_texture)
 			car.set_surface_override_material(i, lens)
 			parent.set_meta("rear_lens" if tail else "front_lens", lens)
-		elif source.resource_name.begins_with("rubber"):
+		if source.resource_name.begins_with("rubber"):
 			if sedan_rubber.shader == null:
 				sedan_rubber.shader = preload("res://scripts/tire_rubber.gdshader")
+				sedan_rubber.set_shader_parameter("touring",preload("res://assets/detail/touring.res"))
 				sedan_rubber.set_shader_parameter("finish_map",preload("res://scripts/material_grain.gd").grain())
 				sedan_rubber.set_shader_parameter("imported", true)
 				sedan_rubber.set_shader_parameter("wet", city.wet)
@@ -355,14 +353,15 @@ func _wheels(parent:Node3D,id:int)->void:
 		parent.add_child(pivot)
 		var wheel := MeshInstance3D.new()
 		wheel.mesh = rims.build(sedan_wheels[center],id,center.x)
+		if id in [3,4]:
+			wheel.set_instance_shader_parameter("steel_age",.94 if id == 3 else .58)
 		wheel.scale = Vector3(1.32 if id in [1,2,6,9] else 1.23,1.065*scale_factor,1.065*scale_factor)
 		for i in wheel.mesh.get_surface_count():
 			var source := wheel.mesh.surface_get_material(i)
-			if source.resource_name == "chrome":
-				wheel.set_surface_override_material(i, alloy)
-			elif source.resource_name.begins_with("rubber"):
+			if source.resource_name.begins_with("rubber"):
 				if sedan_rubber.shader == null:
 					sedan_rubber.shader = preload("res://scripts/tire_rubber.gdshader")
+					sedan_rubber.set_shader_parameter("touring",preload("res://assets/detail/touring.res"))
 					sedan_rubber.set_shader_parameter("finish_map",preload("res://scripts/material_grain.gd").grain())
 					sedan_rubber.set_shader_parameter("imported", true)
 					sedan_rubber.set_shader_parameter("wet", city.wet)
@@ -371,9 +370,9 @@ func _wheels(parent:Node3D,id:int)->void:
 		wheel.set_meta("roll_axis", Vector3.LEFT)
 		wheel.set_meta("roll_radius", radius)
 		pivot.add_child(wheel)
-		sedan_distance.wheel(wheel, pivot)
+		sedan_distance.wheel(wheel, pivot, id)
 		pivot.get_node("StreetWheel").scale=Vector3(scale_factor,1.,scale_factor)
-		sedan_trim.fit_caliper(pivot)
+		sedan_trim.fit_caliper(pivot,wheel.scale)
 		axles.append(pivot)
 	parent.set_meta("axles", axles)
 
@@ -402,9 +401,9 @@ func _collect_sedan(node: Node3D, parent: Transform3D, surfaces: Dictionary) -> 
 		var parts := surfaces
 		var mesh_transform := transform
 		var part := String(node.name)
-		if part.begins_with("Brake caliper"):
+		if part.begins_with("Brake caliper") or part.begins_with("Ventilated brake rotor") or part.begins_with("Brake rotor hat") or part.begins_with("Rotor drill recess"):
 			return
-		if part.begins_with("107 reused") or part.begins_with("Siped tread blocks") or part.begins_with("Ventilated brake rotor") or part.begins_with("Brake rotor hat") or part.begins_with("Rotor drill recess"):
+		if part.begins_with("107 reused") or part.begins_with("Siped tread blocks"):
 			var to_car := Transform3D(Basis(Vector3.UP, -PI / 2.0).scaled(Vector3.ONE * 0.94), Vector3.ZERO)
 			var bounds: AABB = node.mesh.get_aabb()
 			var at := to_car * transform * bounds.get_center()
@@ -422,7 +421,7 @@ func _collect_sedan(node: Node3D, parent: Transform3D, surfaces: Dictionary) -> 
 				var to_car := Transform3D(Basis(Vector3.UP, -PI / 2.0).scaled(Vector3(1.065,0.94,0.94)),Vector3.ZERO)
 				seats.append_from(node.mesh,i,to_car*transform)
 				continue
-			if part.begins_with("Rear registration plate"):
+			if part.begins_with("Rear registration plate") or part.begins_with("Front license plate"):
 				continue
 			if not parts.has(material):
 				var surface := SurfaceTool.new()
@@ -483,7 +482,7 @@ func contact_shadow(parent: Node3D, size: Vector2) -> void:
 		sedan_trim.fit_wagon(parent)
 		for hub: Node3D in parent.get_meta("axles"):
 			var close := hub.get_child(0) as MeshInstance3D
-			sedan_distance.wheel(close,hub)
+			sedan_distance.wheel(close,hub,rims.WAGON)
 			var middle := hub.get_node("StreetWheel") as MeshInstance3D
 			middle.position = close.position
 			middle.scale = Vector3(0.38/0.33,1.32,0.38/0.33)
@@ -501,6 +500,17 @@ func contact_shadow(parent: Node3D, size: Vector2) -> void:
 	shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	shadow.material_override = vehicle_shadow if kind == 2 else ground_materials[kind]
 	parent.add_child(shadow)
+	if kind == 2 and parent.has_meta("axles"):
+		# Wheel hubs include the stretch of each chassis. The wagon's rubber
+		# sits inboard of its steering pivot, so include the child offset.
+		var footprint:=Vector4.ZERO
+		for hub:Node3D in parent.get_meta("axles"):
+			var center:Vector3=hub.transform*(hub.get_child(0) as Node3D).position
+			var offset:=0 if center.z<0. else 2
+			footprint[offset]=absf(center.x)
+			footprint[offset+1]=center.z
+		shadow.set_instance_shader_parameter(&"axle_centers",footprint)
+		shadow.set_instance_shader_parameter(&"body_half",Vector2(size.x*.71,size.y*.854))
 	parent.set_meta("actor_shadow", shadow)
 	if kind == 1:
 		parent.get_meta("cartoon_hero")._update_shadow()
@@ -513,6 +523,7 @@ func vehicle_paint(color: Color, finish: int = 0) -> ShaderMaterial:
 	if not vehicle_paints.has(key):
 		var surface := ShaderMaterial.new()
 		surface.shader = preload("res://scripts/vehicle_paint.gdshader")
+		preload("res://scripts/block_light.gd").apply(surface)
 		surface.set_shader_parameter("paint_color", color)
 		surface.set_shader_parameter("department",preload("res://assets/department.res"))
 		surface.set_shader_parameter("finish", finish)
@@ -552,7 +563,6 @@ func update_glass_sky() -> void:
 	for paint: ShaderMaterial in vehicle_paints.values():
 		_reflection_sky(paint)
 	vehicle_shadow.set_shader_parameter("night", city.night)
-	alloy.set_shader_parameter("night", city.night)
 	rims.casting.set_shader_parameter("night",city.night)
 
 func update_surface_weather(delta: float) -> void:
@@ -573,6 +583,7 @@ func update_surface_weather(delta: float) -> void:
 func tire_material() -> ShaderMaterial:
 	if wagon_rubber.shader == null:
 		wagon_rubber.shader = preload("res://scripts/tire_rubber.gdshader")
+		wagon_rubber.set_shader_parameter("touring",preload("res://assets/detail/touring.res"))
 		wagon_rubber.set_shader_parameter("finish_map",preload("res://scripts/material_grain.gd").grain())
 		wagon_rubber.set_shader_parameter("wet", city.wet)
 	return wagon_rubber

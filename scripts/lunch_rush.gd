@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Units := preload("res://scripts/units.gd")
+
 # Reuse the same car, parcel and restaurant staff across retries.
 const Oven := preload("res://scripts/dutch_oven.gd")
 const Book := preload("res://scripts/shop_directory.gd")
@@ -96,7 +98,7 @@ func next_order() -> int:
 func brief(i:int) -> String:
 	match i:
 		CHEESE:return "Keep the fondue over 50%% heat. Tap %s to fart under the pot.\n\nToo many farts blow the lid off."%("R1" if g.using_pad else "F")
-		DELI:return "The baby carrots are asleep.\n\nStay under 30 km/h for the last 42 m. No horns. No farts."
+		DELI:return "The baby carrots are asleep.\n\nStay under 19 mph for the last 46 yd. No horns. No farts."
 		_:return "The chili set off a noise alarm.\n\nHonk [%s] to take the blame. Lose the police and deliver dinner for two."%("L3" if g.using_pad else "H")
 
 func review() -> String:
@@ -384,9 +386,9 @@ func instruction() -> String:
 		return "Keep above 50%%    •    Fart [%s] for heat"%fart
 	if order==DELI:
 		if distance()<=QUIET:
-			if racket>0.:return "Stay under 30 km/h until it’s quiet"
-			return "Under 30 km/h    •    No honks or farts"
-		return "Quiet zone in %d m    •    Below 30 km/h"%ceili(distance()-QUIET)
+			if racket>0.:return "Stay under 19 mph until it’s quiet"
+			return "Under 19 mph    •    No honks or farts"
+		return "Quiet zone in %s    •    Below 19 mph"%Units.remaining(distance()-QUIET)
 	return "Take the chili to the Windy Inn"
 
 func guide() -> void:

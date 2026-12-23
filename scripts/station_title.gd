@@ -1,6 +1,8 @@
 extends "res://scripts/title_backdrop.gd"
 
 const Episodes := preload("res://scripts/episodes.gd")
+const BEACH_ART := "res://assets/title-beach.png"
+var beach:=false
 var pending:=""
 var wanted:=""
 var foil:=ShaderMaterial.new()
@@ -79,6 +81,7 @@ func setup(g:Node3D)->void:
 	visibility_changed.connect(func()->void:
 		if is_instance_valid(g.camera):g.camera.cull_mask=0 if visible else world
 		if not visible and scene:
+			beach=false
 			scene.texture=null
 			next.texture=null
 			wanted=""
@@ -114,7 +117,7 @@ func setup(g:Node3D)->void:
 	# The captions occupy a single lower line under both shirts.
 	rotating=Press.card(page,Rect2(445,548,766,87))
 	tag=T.label(rotating,"",Rect2(0,0,292,22),16,T.MINT,T.BOLD,HORIZONTAL_ALIGNMENT_RIGHT)
-	Press.outline(tag,4,Color("061225b9"))
+	Press.outline(tag,4,Color("061225eb"))
 	cue=Press.strip(rotating,Rect2(0,10,28,3),T.MINT,2.)
 	title=T.label(rotating,"",Rect2(0,13,292,70),62,T.PAPER,T.HEAD,HORIZONTAL_ALIGNMENT_RIGHT)
 	Press.outline(title,3,Color("09092644"))
@@ -132,6 +135,9 @@ func setup(g:Node3D)->void:
 	issue.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	instructions=T.label(page,"",Rect2(64,655,435,38),17,T.PAPER,T.BODY)
 	station=T.label(page,"97.3    THE DRAFT",Rect2(512,655,256,38),18,T.MINT,T.NARROW,HORIZONTAL_ALIGNMENT_CENTER)
+	var version:String=ProjectSettings.get_setting("application/config/version","")
+	var edition:=T.label(page,"AFTER HOURS    "+version,Rect2(808,655,247,38),17,T.SUN,T.NARROW,HORIZONTAL_ALIGNMENT_RIGHT)
+	Press.outline(edition,2,Color("061225b9"))
 	T.label(page,"Built by Asstra",Rect2(937,655,276,38),18,T.PAPER,T.BOLD,HORIZONTAL_ALIGNMENT_RIGHT)
 	loading=Press.card(self,Rect2(66,422,450,64))
 	Press.strip(loading,Rect2(0,0,415,58),T.SUN,14)
@@ -249,18 +255,37 @@ func wait_for_scene()->void:
 	show()
 	advance(.0)
 
+# The alternate cover is opt-in and stays out of the automatic rotation.
+func toggle_beach()->void:
+	if not visible or not page.visible or loading.visible:return
+	beach=not beach
+	time=.0
+	tuned_at=.0
+	wanted=""
+	next.texture=null
+	if beach:scene.texture=load(BEACH_ART)
+	advance(.0)
+
 func advance(dt:float)->void:
 	if not visible:return
-	var cut:=(floorf(time/BLEND)+1.)*BLEND-DISSOLVE
-	if time<cut and not next.texture:time=minf(time+dt,cut)
-	elif next.texture:time+=dt
-	var now:=floori(time/BLEND)%VIEWS.size()
-	var t:=fposmod(time,BLEND)
+	var now:=0
+	var t:=.0
+	if beach:
+		time+=dt
+	else:
+		var cut:=(floorf(time/BLEND)+1.)*BLEND-DISSOLVE
+		if time<cut and not next.texture:time=minf(time+dt,cut)
+		elif next.texture:time+=dt
+		now=floori(time/BLEND)%VIEWS.size()
+		t=fposmod(time,BLEND)
+		_frame(now,t)
 	reel=t/BLEND
 	for i in track_markers.size():
 		track_markers[i].color=T.SUN if i==now else Color("fff3dac0" if i<now else "fff3da68")
 		track_markers[i].scale.x=.24+.76*reel if i==now else 1.
-	_frame(now,t)
+	# On a 16:10 Mac the full-bleed crop carries the left plume lower.
+	# Keep the small caption clear and leave space for saved progress.
+	rotating.position.y=548.+clampf((get_viewport_rect().size.y-FRAME.y)*.16,.0,10.)
 	expose(scene,now,t,time,1.)
 	expose(next,(now+1)%VIEWS.size(),t-BLEND,time,smoothstep(BLEND-DISSOLVE,BLEND,t) if next.texture else .0)
 	shine.set_shader_parameter("sweep",fposmod(time+.1,7.7)*1.24-.57)

@@ -19,9 +19,23 @@ void fragment() {
 	float inset = smoothstep(0.7,0.72,pos.y)*(1.0-smoothstep(1.036,1.05,pos.y))*central;
 	vec2 diamonds = vec2(seat.x*1.6+seat.y,seat.x*1.6-seat.y)*10.0;
 	float stitch = min(abs(fract(diamonds.x)-0.5),abs(fract(diamonds.y)-0.5));
-	float seam = 1.0-smoothstep(0.019,0.073,stitch);
+	float resolved=1.-smoothstep(.087,.57,max(fwidth(diamonds.x),fwidth(diamonds.y)));
+	float seam = mix(.164,1.0-smoothstep(0.019,0.073,stitch),resolved);
 	float seats = smoothstep(-0.889,-0.67,pos.z);
 	ALBEDO = mix(art_color(vec3(0.10,0.12,0.14)),leather*vec3(0.85,0.88,0.95),seats);
 	ALBEDO *= 0.90+(grain.x-0.50)*0.45+inset*(0.30-seam*0.63);
+	float thread = seam*inset*seats;
+	float nap = 1.-smoothstep(.0006,.0036,fwidth(pos.y));
+	float dash = .5+.5*cos(793.*(pos.y+.07*seat.x));
+	ALBEDO += vec3(.23,.121,.048)*thread*dash*nap;
+	// Padded leather rises between the stitch lines.
+	float bolster=1.-smoothstep(.002,.008+min(.02,fwidth(seat.x)),abs(abs(seat.x)-.147));
+	bolster*=seats*smoothstep(.65,.74,pos.y)*(1.-smoothstep(1.01,1.07,pos.y))*resolved;
+	float h=.0034*smoothstep(.0,.41,stitch)*inset*seats*resolved+.0018*bolster;
+	ALBEDO*=.75+.25*smoothstep(.43,.88,pos.y);
+	ALBEDO+=vec3(.061,.036,.017)*bolster;
+	vec3 u=cross(dFdy(VERTEX),NORMAL),v=cross(NORMAL,dFdx(VERTEX));
+	float det=dot(dFdx(VERTEX),u);
+	NORMAL=normalize(NORMAL-(dFdx(h)*u+dFdy(h)*v)*sign(det)/max(1.e-9,abs(det)));
 	ROUGHNESS = clamp(0.43+grain.y*0.3+seam*0.16*inset,0.24,0.96);
 }

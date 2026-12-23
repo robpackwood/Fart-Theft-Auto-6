@@ -16,7 +16,7 @@ compatibility/default_parent_skeleton_in_mesh_instance_3d=true
 
 config/name="Fart Theft Auto 6: Gas City"
 config/name.macos="Gas City"
-config/version="3.4.0"
+config/version="3.8.23"
 config/name.gas_metal="Gas City Metal"
 config/use_custom_user_dir.gas_metal=true
 config/custom_user_dir_name.gas_metal="Godot/app_userdata/Gas City"
@@ -43,10 +43,12 @@ anti_aliasing/quality/msaa_3d=2
 occlusion_culling/use_occlusion_culling=true
 
 renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.macos.arm64.editor="forward_plus"
 renderer/rendering_method.mobile="gl_compatibility"
 renderer/rendering_method.x86_64="gl_compatibility"
 renderer/rendering_method.gas_metal="forward_plus"
 rendering_device/driver.macos="metal"
+rendering_device/fallback_to_opengl3.macos.arm64.editor=true
 rendering_device/fallback_to_opengl3.gas_metal=true
 anti_aliasing/quality/msaa_3d.gas_metal=1
 lights_and_shadows/directional_shadow/size.gas_metal=4096
@@ -56,6 +58,15 @@ environment/volumetric_fog/volume_depth.gas_metal=64
 environment/defaults/default_clear_color=Color(0.64, 0.82, 0.94, 1)
 
 [shader_globals]
+
+gas_tide_time={
+"type": "float",
+"value": -1.0
+}
+gas_city_power={
+"type": "vec4",
+"value": Vector4(0, 1, 1, 1)
+}
 
 gas_strike={
 "type": "vec4",

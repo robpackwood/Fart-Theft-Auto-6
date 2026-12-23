@@ -1,6 +1,6 @@
 Gas City art and sound sources
 
-The third-party models, textures, skies and sound samples listed below are CC0 1.0.
+The third-party models, textures, skies and sound samples listed below are CC0 1.0 unless otherwise indicated. See the separate motion capture license below.
 https://creativecommons.org/publicdomain/zero/1.0/
 
 Poly Haven photographic materials and HDR skies
@@ -39,6 +39,11 @@ https://www.innerscene.com/tools/library/3d-parts/white-four-door-sedan-1f271353
 Animated human by Quaternius, distributed by UMRAM-Bilkent and shaded in-game
 https://github.com/UMRAM-Bilkent/supine-human-model
 https://quaternius.com/
+
+Blender Studio and Blender community, Human Base Meshes v1.4.1, CC0 1.0
+Realistic male and female body sculpts. The dressed bodies use four custom 41-bone Blender armatures with skin weights, retargeted locomotion and wardrobe layers. The head surfaces were fitted to the 13 animated face rigs, with custom expressions, skin, hair and accessories.
+https://www.blender.org/download/demo-files/
+https://download.blender.org/demo/asset-bundles/human-base-meshes/human-base-meshes-bundle-v1.4.1.zip
 
 MakeHuman and MPFB base mesh and adult morph targets, adapted into 12 adult head presets and fitted hands
 © 2020 Data Collection AB, Joel Palmius, Jonas Hauquier. CC0 1.0.
@@ -258,7 +263,7 @@ The original MP3 and Ogg recordings are retained. WAV and FLAC sources were enco
 The Dead Air finale and both listener edits use an original 125 BPM backing track and original synthesized instruments. See docs/studio-session.py. The desk graphics were drawn for the game with docs/studio-print.gd. No player microphone or external audio service is used.
 
 Dead Air dialogue and AirMail
-The Draft includes 24 original Gas City comedy sketches across four programs. The host and caller voices in speech/draft, story conversations and recorded phone messages in speech/cast use synthetic English voices made offline with hexgrad's Kokoro-82M v1.0 via kokoro-onnx. Original Gas City scripts. No voice model or runtime synthesis is distributed.
+The Draft includes 60 original Gas City cuts across six programs, including calls, replies and local updates. The hosts and callers in speech/draft, story conversations and recorded phone messages in speech/cast and the new cast in odd_jobs use synthetic English voices made offline with hexgrad's Kokoro-82M v1.0 via kokoro-onnx. The game plays the finished recordings. Original Gas City scripts.
 https://huggingface.co/hexgrad/Kokoro-82M
 https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0
 Kokoro-82M model license — Apache License 2.0, https://www.apache.org/licenses/LICENSE-2.0
@@ -448,5 +453,53 @@ The fitted shirts, screen prints, tattoo, glasses, door assemblies and upper-flo
 Open City 3.4 • Voices around town
 The new lines use offline synthetic voices from Kokoro-82M. The performers, timing and sound processing are credited in assets/speech/locals/CREDITS.txt. The game includes finished recordings and animation cues.
 The fitted hairstyles, facial hair, player sculpt, mouth interiors, hand poses, clothing details, animations and cooling tower effects were created for Gas City using the base assets credited above.
-OpenAI ImageGen created the high five illustration using a staged Godot capture and user-supplied likeness references. The backlot escape uses the two live player models rendered in Godot. Double Trouble is an edited short with game assets, synthetic dialogue, sound effects and Fupi’s Funky Disco Beats to Boogie/Woogie to (CC0). The Heartbreaker model turn uses Sideways City by Zane Little (CC0).
+OpenAI ImageGen created the original illustration from a staged Godot capture and user-supplied likeness references. The HD 7 opening illustration uses an ImageGen edit of that artwork, with the two players standing back to back. The backlot escape uses the two live player models rendered in Godot. Double Trouble is an edited short with game assets, synthetic dialogue, sound effects and Fupi’s Funky Disco Beats to Boogie/Woogie to (CC0). The Heartbreaker model turn uses Sideways City by Zane Little (CC0).
 Overheard in Gas City stages three conversations with six synthetic voices from assets/speech/locals. The Battle of the Buns video uses the in-game mix, including dialogue, radio and effects. The pedestrian movement study is silent.
+
+HD 8 • Players
+The built-in OpenAI ImageGen tool produced the frontal skin reference from Gas City's HD 7 cover illustration. The two player meshes use fitted UV coordinates, new Blender shape keys and layered hair guides. Godot renders the animated faces and the radio portraits. See docs/Studio-art.md and docs/portraits/README.md in the source project.
+
+HD 5 • Motion capture
+The 100STYLE Dataset - Ian Mason
+https://www.ianxmason.com/100style/
+Creative Commons Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+
+Gas City uses excerpts of Neutral_FW, Neutral_FR, Neutral_ID, Proud_FW,
+Rushed_FR, Waving_ID, Waving_FW and OnPhoneRight_ID. The recordings were
+converted into local motion channels, filtered, resampled, looped and retargeted
+for the player and resident rigs. Playback blends with procedural controls for
+foot contact, body proportions, turning, and interactions. The Blender walk and
+run actions and the HD 5 motion preview include these adaptations.
+
+Gas City • Facial surface relief
+Infinite, 3D Head Scan by Lee Perry-Smith, Infinite-Realities
+Based on work at www.triplegangers.com
+https://github.com/mrdoob/three.js/tree/dev/examples/models/gltf/LeePerrySmith
+Creative Commons Attribution 3.0 Unported (CC BY 3.0)
+https://creativecommons.org/licenses/by/3.0/
+
+The facial displacement was projected through the scan's UVs, filtered into
+fine and medium relief bands and a local variance map, then registered to
+Gas City's own animated heads. The scan's likeness and colour are not used.
+
+Gas City • Metal lighting and surfaces
+The additional skin, jersey, masonry, stone, slate, glass, lawn, wood,
+upholstery, terrazzo, asphalt, crack, concrete and enamel control maps
+were created for Gas City in Blender Cycles. New window sets, chairs,
+quilt, pillows and potted palms were modeled in Blender. The bungalow
+garden backgrounds are in-engine views of the same neighborhood.
+The cast retains the source meshes and performance credits above.
+
+After Hours 3.5 • Gas City
+The two jobs, their dialogue and 97.3 The Draft were written for Gas City.
+Kokoro voices are credited under Dead Air. The production files in
+docs/afterhours list each speaker, voice and recording cue. The radio mixes
+combine new sound effects, the city sound library and the cast above.
+
+Blender Cycles produced the brass, linoleum, foam, salt, seabed, fabric
+fold, toasted bread, awning, brick, pressed metal, road paint, feather
+and vapor maps. The deli mascot, sandwiches, counter props, fountain
+and birds were modeled in Blender. The new player sculpt and expression
+work use the existing cast and credits above. The day and night reflections
+are twelve views captured on Puff Street with the Gas City renderer.

@@ -38,6 +38,8 @@ func build(root:Node3D,island:RefCounted)->void:
 	sea_root.name="OpenOcean"
 	root.add_child(sea_root)
 	material.shader=preload("res://scripts/open_ocean.gdshader")
+	material.set_shader_parameter("shoal",preload("res://assets/materials/shoal.res"))
+	material.set_shader_parameter("spindrift",preload("res://assets/materials/spindrift.res"))
 	material.set_shader_parameter("water_detail",preload("res://assets/materials/sea_field.png"))
 	shipping.prepare(root,island,material)
 	var stride:=RINGS+1

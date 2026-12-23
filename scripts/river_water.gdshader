@@ -6,6 +6,7 @@ render_mode unshaded,cull_disabled;
 #include "res://scripts/surface_wake.gdshaderinc"
 
 uniform bool storm = false;
+uniform sampler2D shoal : repeat_enable,filter_linear_mipmap_anisotropic;
 uniform sampler2D ripples : repeat_enable,filter_linear_mipmap_anisotropic;
 varying vec3 world;
 varying vec2 swell;
@@ -81,6 +82,10 @@ void fragment(){
 	float glitter=pow(max(0.0,dot(ray,gas_sun.xyz)),396.);
 	glitter+=.15*pow(max(0.0,dot(ray,gas_sun.xyz)),45.);
 	float caustic=pow(clamp(.38+field.x-chops.y+.53*capillary.y,.0,1.),5.);
+	if(near>.0 && depth<.925){
+		vec3 glint=texture(shoal,p*.197+swell*.46+field.xy*.062).rgb;
+		caustic+=near*(glint.r*.574+glint.g*.231);
+	}
 	vec3 surface=mix(under,reflection,clamp(fresnel+.23,.0,.89));
 	surface+=art_color(vec3(.18,.75,.65))*.18*caustic*day*(1.0-depth);
 	surface*=shade*(.74+.26*smoothstep(.06,1.7,bank));
