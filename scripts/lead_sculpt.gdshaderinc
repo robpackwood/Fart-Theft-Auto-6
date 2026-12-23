@@ -48,10 +48,6 @@ void facial_planes(vec3 p, int region, float grin, inout vec3 v, inout vec3 n) {
 		n=normalize(n+vec3(side*(.19*cheek*(f.x-.043)/.021-.16*hollow*(f.x-.052)/.017
 			-slope*(f.x-fold_x)/.004+.22*bridge*f.x/.008),
 			.19*cheek*(f.y-.081)/.016-.16*hollow*(f.y-.052)/.018-.12*chin,0.));
-		// Carry the change of direction from the mastoid to the clavicle.
-		float tendon=oval(f,vec2(.044+.47*p.y,-.024),vec2(.009,.039))*(1.-smoothstep(.035,.07,p.z));
-		v.z+=.0027*tendon;
-		n=normalize(n+vec3(side*.21,-.09,.0)*tendon);
 	}
 	// Keep lashes attached and the eyes deep in their sockets. The brow,
 	// lid, sclera and iris have to move together to avoid exposed seams.

@@ -167,7 +167,9 @@ void dermis(vec2 f,float face,float cheek,float nose,float ear,float lip,
 		vec3 spoken=1.-texture(voice_light,skin_uv,.42).rgb;
 		vec3 posed=mix(mix(light,smiles,smile_weight),spoken,voice);
 		light=mix(light,posed,face*(1.-smoothstep(.087,.111,f.y)));
-		float influence=near_skin*(1.-.73*closure*socket)*(1.-.72*throat);
+		// The high-resolution facial atlas stops at the old neck seam.
+		// Use the new per-vertex Blender rays throughout the repair.
+		float influence=near_skin*(1.-.73*closure*socket)*(1.-smoothstep(.04,.76,throat));
 		float cavity_light=clamp(.32*light.r+.68*light.g,.0,.76);
 		occluded=mix(occluded,cavity_light,.64*influence);
 		transmission=mix(transmission,light.b,.71*influence);
@@ -187,7 +189,9 @@ void dermis(vec2 f,float face,float cheek,float nose,float ear,float lip,
 	}
 	float concave=max(.0,skin_curve);
 	pigment*=1.-vec3(.48,.63,.69)*occluded;
-	pigment*=1.-(.088*concave+.022*skin_curve)*near_skin;
+	// The collar has a gentle continuous bend, unlike the tight
+	// creases of the lip. Preserve broad occlusion under the jaw.
+	pigment*=1.-(.088*concave+.022*skin_curve)*near_skin*(1.-.94*throat);
 	float line=f.y-.099-7.8*(f.x-iris_center)*(f.x-iris_center);
 	float bag=oval(f,vec2(iris_center+.007,.099),vec2(.018,.006))*face;
 	if(lead_id==2)bag*=.19;

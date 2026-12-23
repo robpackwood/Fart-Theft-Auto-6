@@ -109,15 +109,17 @@ vec3 lead_hair_tone(vec3 p, float strand) {
 		float crest=smoothstep(.137,.195,p.y)*smoothstep(-.027,.047,p.z);
 		float u=p.x+.48*p.z-.33*p.y;
 		float locks=.5+.5*sin(321.*u+1.1*sin(113.*u)+.74*cos(182.*u));
-		float arc=atan(p.x,p.z+.00001)*26.-41.*p.y;
-		locks=mix(.46+.44*sin(arc+.76*sin(.46*arc)),locks,crest);
+		// Follow the actual fibres in the short cut. Irregular silver
+		// tips at the temples warm into brown near the crown.
+		float fine=part==0?smoothstep(.29,.77,strand):strand;
+		locks=mix(.18+.54*fine,locks,crest);
 		float temples=smoothstep(.053,.076,abs(p.x))*(1.-smoothstep(.139,.202,p.y));
 		float seam=1.-smoothstep(.0,.004,abs(divide(p)));
 		// The crest has its own comb coordinates. Keep the lowlights
 		// continuous from root to tip as the locks turn over the forehead.
 		if(part==3 || part==9)locks=mix(locks,strand,.81*crest);
 		vec3 tone=mix(deep*.73,art_color(vec3(.405,.283,.216)),.029+.241*locks*locks);
-		tone=mix(tone,art_color(vec3(.64,.619,.593)),silver*temples*(.24+.76*locks));
+		tone=mix(tone,art_color(vec3(.64,.619,.593)),silver*temples*(.075+.69*locks*locks));
 		return tone*(1.-.32*seam*smoothstep(.171,.208,p.y));
 	}
 	float back=smoothstep(.036,.126,-p.z);

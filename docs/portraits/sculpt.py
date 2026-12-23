@@ -113,9 +113,12 @@ def pose_normals(p, faces, deltas):
     return result
 
 
-def transport(p, n, faces):
+def transport(p, n, faces, samples=None):
     """Cosine-weighted sky visibility and short inward path lengths."""
     tree = BVHTree.FromPolygons(p.tolist(), faces.tolist(), all_triangles=True)
+    # A partial rebake still needs the full mesh as the occluder.
+    if samples is not None:
+        p, n = p[samples], n[samples]
     axis = np.zeros_like(n)
     axis[:, 0] = 1
     axis[np.abs(n[:, 0]) > .9] = [0, 0, 1]

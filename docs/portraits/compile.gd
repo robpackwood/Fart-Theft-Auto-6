@@ -123,7 +123,7 @@ func build(label:String,preset:Dictionary,lods:bool, fitted_dir:=""):
 	arrays[Mesh.ARRAY_NORMAL]=normals
 	arrays[Mesh.ARRAY_TEX_UV]=uv
 	arrays[Mesh.ARRAY_TEX_UV2]=layout
-	if lods and ("likeness" in OS.get_cmdline_user_args() or not fitted_dir.is_empty()):
+	if lods and ("likeness" in OS.get_cmdline_user_args() or (not fitted_dir.is_empty() and FileAccess.file_exists(source+label+".projection"))):
 		# The four custom channels already carry the animated normals,
 		# expression offsets and skin transport. Store two UVs in RGBA8.
 		var coords:=FileAccess.get_file_as_bytes(source+label+".projection").to_float32_array()

@@ -593,16 +593,6 @@ void vertex() {
 	if(lead_id>0){
 		VERTEX.x*=1.-.093*collar;
 		VERTEX.y-=.005*collar;
-		if(lead_id==1 && part==0){
-			// Discard occlusion baked into the hidden creases of the neck
-			// scan. Preserve the folds and stubble above the jaw.
-			float wall=(1.-smoothstep(.004,.028,rest.y))*smoothstep(.022,.045,abs(rest.x))*(1.-smoothstep(.021,.045,rest.z));
-			cavity=mix(cavity,.961,wall);
-#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
-			skin_transport=mix(skin_transport,vec2(.031,.065),wall);
-			skin_curve*=1.-wall;
-#endif
-		}
 	}
 	vec3 growth = vec3(0.13,-1.0,-0.46);
 	growth = mix(growth, vec3(0.65,0.09,-1.0),smoothstep(0.14,0.215,rest.y));
@@ -674,8 +664,10 @@ vec3 hair_tone(float strand){
 	float lightness=clamp(dot(pigment,vec3(.65,.33,.02)),.0,1.0);
 	vec3 brown=art_color(vec3(.125,.087,.062))*(1.0-lightness) + pigment*(.82-.18*lightness);
 	float temple=smoothstep(.031,.078,abs(rest.x))*(1.-smoothstep(.149,.223,rest.y));
-	float streaks=.5+.5*sin(594.*rest.x+238.*rest.z+37.*rest.y+1.3*sin(257.*rest.x));
-	return mix(brown,art_color(vec3(.628,.61,.578)),silver*(.14+.86*temple)*(.38+.62*streaks));
+	// Keep the grey on individual shafts instead of evenly spaced
+	// columns. Comb supplies the filtered strand value on the scalp.
+	float fleck=part==0?smoothstep(.38,.81,strand):smoothstep(.11,.91,strand);
+	return mix(brown,art_color(vec3(.628,.61,.578)),silver*(.13+.69*temple)*(.32+.26*fleck));
 }
 
 // Keep pigmentation and the small relief cues from the fitted studio
@@ -754,8 +746,6 @@ void fragment() {
 	float close=1.0-smoothstep(.0008,.0033,footprint);
 	if(part==0) {
 		float rose=0.;
-		// The scan folds over itself at both sides of the collar.
-		if(lead_id==1 && !FRONT_FACING && rest.y<.0 && rest.z<.029)discard;
 		vec3 base = texture(skin_map,UV).rgb;
 		vec3 variation=lead_id==1?base:texture(complexion_detail,UV).rgb;
 		// Use the secondary complexion on the forehead and cheeks only.
@@ -778,14 +768,28 @@ void fragment() {
 		}
 		vec2 detail_normal = texture(skin_normal,UV).rg*2.0-1.0;
 		float sheen = texture(skin_specular,UV).r;
-		float throat = (1.0-smoothstep(-0.023,0.044,rest.y))*(1.0-smoothstep(.029,.075,rest.z));
-		if(lead_id==1)throat=max(throat,(1.-smoothstep(.006,.034,rest.y))*(1.-smoothstep(.02,.052,rest.z)));
+		float throat=(1.-smoothstep(-.018,.057,rest.y))*(1.-smoothstep(.026,.068,rest.z));
 		vec2 collar = vec2(atan(rest.x,rest.z+.024)*.052,rest.y);
-		vec3 neck_color=textureLod(skin_map,vec2(.793,.338),5.0).rgb;
-		neck_color=mix(neck_color,textureLod(skin_map,vec2(.759,.435),5.0).rgb,.61);
-		if(lead_id>0)neck_color=mix(neck_color,performer_skin.rgb,.87);
-		base=mix(base,neck_color,throat);
+		// Match the diffuse colour to the exposed arms before adding beard,
+		// grain and baked shadows. The old scan turns pale *above* the
+		// neck island, especially at the jaw hinge and behind the ear.
+		float side_wall=1.-smoothstep(.004,.078,rest.z);
+		float contour=1.-smoothstep(.022,.126,rest.y);
+		float pinna_keep=smoothstep(.062,.073,f.x)*smoothstep(.043,.068,f.y);
+		float mantle=max(throat,side_wall*contour*(1.-.84*pinna_keep));
+		mantle=max(mantle,smoothstep(.039,.061,f.x)*(1.-smoothstep(.039,.096,f.y))*(1.-pinna_keep));
+		vec3 body=lead_id>0?performer_skin.rgb:resident_tone.rgb;
+		if(lead_id==0 && resident_tone.a<.5)body=textureLod(skin_map,vec2(.759,.435),5.).rgb;
 		base*=1.0+vec3(.28,.245,.19)*skin_depth;
+		if(mantle>.001){
+			// Retain the high frequencies of the scan above the UV split.
+			// Use continuous grain coordinates around both sides of the cut.
+			vec3 field=textureLod(skin_map,UV,4.3).rgb*(1.+vec3(.28,.245,.19)*skin_depth);
+			vec3 detail=clamp((base+.018)/(field+.018),vec3(.69),vec3(1.31));
+			float sample_mix=(1.-smoothstep(.29,.94,throat))*(.21+.57*close);
+			vec3 tone=body/max(skin_gain,vec3(.05));
+			base=mix(base,tone*(1.+sample_mix*(detail-1.)),mantle*(lead_id==1?.986:.92));
+		}
 		float face = smoothstep(0.035,0.086,rest.z);
 		float mouth=lead_id==2?.048:mouth_height;
 		float lip = oval(f,vec2(0.0,mouth),vec2(0.0225,0.0085))*face;
@@ -913,11 +917,9 @@ void fragment() {
 		skin*=1.-furrow*(.041+.12*age+.047*expression)*close-.16*mouth_edge;
 		float ao = mix(0.19,1.0,cavity)*(1.0-0.083*socket)*shadow;
 		ao *= .675+.325*smoothstep(-.082,-.013,rest.y);
-		// The soft hollow between the sternum and the side of the neck.
-		float tendon=abs(collar.x)-.049+.47*rest.y;
-		ao*=1.+throat*(.047*exp(-tendon*tendon*5130.)-.079*exp(-pow(abs(tendon+.017)*61.,2.)));
-		ao *= 1.0-(lead_id>0?.077:.145)*throat*smoothstep(-.007,.031,rest.z);
-		ao *= 1.0-.065*oval(vec2(abs(collar.x),rest.y),vec2(.063+rest.y*.38,-.016),vec2(.009,.054))*throat;
+		// Neck muscles and the hollow under the jaw are now part of
+		// the surface. Their light transport moves with the jaw.
+		ao *= 1.0-(lead_id>0?.061:.11)*throat*smoothstep(-.007,.031,rest.z);
 		if(lead_id>0){
 			skin*=1.-.029*throat;
 			float ear=smoothstep(.072,.083,abs(rest.x));
@@ -1138,16 +1140,7 @@ void fragment() {
 		float arch_tone=oval(f,vec2(.031,brow_arc),vec2(.021,.0037))*face;
 		skin*=1.-arch_tone*(lead_id==1?.168:(lead_id==2?.217:.18));
 		color=skin*ao;
-		if(lead_id==1){
-			// Bridge the two UV islands along the neck muscle. Fade out
-			// the scan tangent and sample the grain in collar coordinates.
-			float band=throat*smoothstep(.021,.042,abs(rest.x));
-			vec3 axis=normalize(vec3(rest.x,-.004,.72*(rest.z+.022)));
-			vec3 surface=mat3(VIEW_MATRIX)*mat3(MODEL_MATRIX)*axis;
-			n=normalize(mix(n,normalize(surface+vec3(grain.rg-.5,0.)*.096),band*.89));
-			color=mix(color,neck_color*vec3(1.017,1.004,.976)*(.958+.086*pore+.062*soft_noise),band);
-		}
-		float mouth_inside=step(.85,UV.y)*(1.0-smoothstep(.019,.031,f.x))*(1.0-smoothstep(.026,.038,abs(rest.y-.035)));
+		float mouth_inside=face*step(.85,UV.y)*(1.0-smoothstep(.019,.031,f.x))*(1.0-smoothstep(.026,.038,abs(rest.y-.035)));
 		color=mix(color,art_color(vec3(.139,.036,.045))+.084*color,
 			.98*smoothstep(.02,.32,jaw_open)*mouth_inside);
 		float brow_y=(lead_id==1?.125:.1245)+(lead_id==1?.0025:.0026)*exp(-pow(abs(f.x-.039)*69.0,2.0));
@@ -1217,7 +1210,11 @@ void fragment() {
 		color*=1.0-0.06*smoothstep(0.159,0.191,f.y);
 		rough=clamp(0.62+0.10*pore-0.081*nose-0.039*forehead-0.068*sheen-0.091*lip+0.06*beard-0.16*wet-.043*effort.x,0.25,0.79);
 		rough=clamp(rough-close*(.096*lower+.125*lid)+.017*channels+.086*dust-.038*soft_noise,.224,.81);
-		shine=0.25+0.11*(nose+forehead+lip);
+		// Skin below the chin receives diffuse light from the shirt.
+		// The underside should not mirror sky at a grazing camera angle.
+		float underside=1.-smoothstep(-.012,.056,rest.y);
+		shine=(0.25+0.11*(nose+forehead+lip))*(1.-.77*underside);
+		oil*=1.-.59*underside;
 		if(lead_id==0)rough+=.068*lip+.047*forehead+.022*nose;
 		if(lead_id==1)rough+=.049*lip+.034*forehead;
 		if(lead_id==2){
@@ -1349,7 +1346,18 @@ void fragment() {
 				float gap=oval(f,vec2(.023,.183),vec2(.0021,.018));
 				ink=mix(ink,.99-.094*gap,interior);
 			}
-			vec3 shaft=hair_tone(UV2.y)*clamp(.28+1.31*locks.r+.51*(locks.b-.50),.32,1.85);
+			// Grey fibres follow the same direction as the undercoat. Let
+			// individual pale tips break through the dark pigment.
+			float grey=.34*locks.r+.66*locks.b;
+			if(crop){
+				float u=atan(rest.x,rest.z+.0001);
+				float bend=.91*sin(rest.y*20.7-.23)+.38*sin(u*3.+rest.y*9.);
+				vec4 brushed=texture(fibers,vec2(u*4.615+bend,rest.y*8.9));
+				float blend=(1.-smoothstep(.152,.214,rest.y))*.58;
+				locks=mix(locks,brushed,blend);
+				grey=mix(grey,.61*brushed.r+.39*brushed.b,blend);
+			}
+			vec3 shaft=hair_tone(grey)*clamp(.41+1.12*locks.r+.34*(locks.b-.50),.39,1.65);
 			color=mix(color,shaft*mix(.77,1.16,smoothstep(.11,.22,rest.y)),ink);
 			n=normalize(n+cross(n,normalize(strand_axis))*(locks.g-.5)*.83*ink);
 			glint=.64*locks.b+.59*locks.r-.12;
@@ -1751,7 +1759,8 @@ void light() {
 		spec*=max(nl,0.0)*oil*cavity*(lead_id==1?.87:(lead_id==0?.734:.91));
 		// Fine cheek hair picks up side and back light at grazing angles.
 		float fuzz=pow(1.-clamp(dot(n,VIEW),.0,1.),3.);
-		spec+=.084*fuzz*smoothstep(-.56,.08,nl)*cavity;
+		float exposed=smoothstep(-.012,.061,rest.y);
+		spec+=.084*fuzz*smoothstep(-.56,.08,nl)*cavity*(.13+.87*exposed);
 		if(filament>.001){
 			vec3 tangent=normalize(strand_axis-n*dot(n,strand_axis)+vec3(.00001));
 			float band=dot(tangent,h)+.045+.38*(glint-.50);

@@ -82,6 +82,37 @@ func check_transport(shell:ArrayMesh, actor:String) -> void:
 	check(changes.min()>100 and recessed>100 and raised>100,
 		actor+" preserves blink, smile and jaw normals and signed skin curvature")
 
+	check_neck(data,actor)
+
+func check_neck(data:Array,actor:String)->void:
+	# Both sides of the neck should curve outwards between the shirt
+	# and the jaw. Test the triangles in the actual packed surface.
+	var points:PackedVector3Array=data[Mesh.ARRAY_VERTEX]
+	var tags:PackedVector2Array=data[Mesh.ARRAY_TEX_UV2]
+	var indices:PackedInt32Array=data[Mesh.ARRAY_INDEX]
+	var speech:PackedFloat32Array=data[Mesh.ARRAY_CUSTOM2]
+	var checked:=Vector2i.ZERO
+	var folds:=0
+	for i in range(0,indices.size(),3):
+		var a:=indices[i]
+		if tags[a].x>.5 or points[a].y>.035 or points[a].y<-.071:continue
+		var b:=indices[i+1]
+		var c:=indices[i+2]
+		var va:=points[a]
+		var vb:=points[b]
+		var vc:=points[c]
+		for pose in 2:
+			if pose:
+				va+=Vector3(speech[a*4],speech[a*4+1],speech[a*4+2])
+				vb+=Vector3(speech[b*4],speech[b*4+1],speech[b*4+2])
+				vc+=Vector3(speech[c*4],speech[c*4+1],speech[c*4+2])
+			var centre:=(va+vb+vc)/3.
+			if absf(centre.x)<=.031 or absf(centre.z)>=.037 or centre.y<=-.043 or centre.y>=.012:continue
+			checked[int(centre.x>.0)]+=1
+			if (vc-va).cross(vb-va).x*signf(centre.x)<-1.e-8:folds+=1
+	check(checked.x>200 and checked.y>200 and folds==0,
+		actor+" continuous left and right neck surfaces at rest and in speech (%d folds)"%folds)
+
 func _initialize() -> void:
 	check_transport(preload("res://assets/portraits/finger.res"),"finger")
 	var actors := {}
