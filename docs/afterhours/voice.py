@@ -114,7 +114,7 @@ def run():
         x = take(model, DIRECTION.get(tag, text), role, speed, space)
         sf.write(OUT/(tag+'.ogg'), x, 24000, subtype='VORBIS')
         print(tag, actor, round(len(x)/24000, 2), text, flush=True)
-    for job in ('heist','watt','pest'):
+    for job in ('heist','watt','pest','copies'):
         if job not in mail or (sys.argv[1:] and job not in sys.argv[1:]):
             continue
         actor, _, _, text = mail[job]

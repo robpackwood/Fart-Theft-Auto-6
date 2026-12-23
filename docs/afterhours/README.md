@@ -86,7 +86,7 @@ python docs/afterhours/voice.py
 python docs/afterhours/transmission.py
 ```
 
-- Change mission subtitles and casting in `scripts/job_lines.gd` and delivery in `voice.py`. Pass a tag such as `bird` to rebuild one take. For Flo’s extermination voicemail in `scripts/station_mail.gd`, run `python docs/afterhours/voice.py pest` and reimport the WAV.
+- Change mission subtitles and casting in `scripts/job_lines.gd` and delivery in `voice.py`. Pass a tag such as `bird` to rebuild one take. For Flo’s extermination voicemail in `scripts/station_mail.gd`, run `python docs/afterhours/voice.py pest` and reimport the WAV. Use `python docs/afterhours/voice.py copies` for Len’s message about parking the player’s car. Voice filenames depend on the exact subtitle.
 - Edit [programs.txt](programs.txt) for the station. Cuts 00–35 rotate through six shows. Cuts 36–39 open the line, 40–51 are replies and 52–59 respond to city events. A star advances time by the effect length, a plus plays a sound under the words and a tilde sets a pause in seconds.
 - `transmission.py` uses dry takes under `.build-tools/afterhours/booth`. A complete mix builds the 60 Ogg files and `scripts/draft_reel.gd` together. Once the complete set exists, pass one or more cut numbers to revise specific mixes. Run Godot’s import step after changing any recordings.
 - Check the wheel and all three endings with `tests/draft_program.gd`. Also run `tests/burglary.gd`, `tests/critical_ass.gd`, `tests/walk_in.gd`, `tests/pond_flock.gd` and `tests/photo.gd` in isolated test profiles. Use a real renderer for the material and portrait checks.

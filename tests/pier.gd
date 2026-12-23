@@ -276,6 +276,9 @@ func run()->void:
 	phone._use(phone.buttons.size()-1)
 	check(voices.mail.playing and voices.mail.stream.get_length()>6.,"Listener playback independent")
 	for key in Mail.NOTES:check(ResourceLoader.exists(voices.source(Mail.NOTES[key][3])),"Speech for "+key)
+	var parked:String=Mail.NOTES.copies[3]
+	voices.say(parked,true)
+	check(voices.mail.playing and voices.mail.stream.resource_path==voices.source(parked) and voices.mail.stream.get_length()>6.,"Len's message about parking the player's car has its own recording")
 	voices.say(Mail.NOTES.pest[3],true)
 	check(voices.mail.playing and voices.mail.stream.resource_path==voices.source(Mail.NOTES.pest[3]) and voices.mail.stream.get_length()>4.,"Flo's extermination voicemail plays on the phone")
 	story.close_phone()
