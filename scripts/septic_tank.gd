@@ -156,6 +156,7 @@ func _build()->void:
 	add_child(preload("res://scripts/freight_cases.gd").new(true))
 	hull=Crawler.new()
 	truck.add_child(hull)
+	add_child(hull.trail)
 	g.art.contact_shadow(truck,Vector2(4.56,5.62))
 	hull.build(truck.get_meta("actor_shadow"))
 	var print_finish:=Prop.coating()

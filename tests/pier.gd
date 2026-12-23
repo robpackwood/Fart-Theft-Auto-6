@@ -65,7 +65,7 @@ func running_gear(tank:Node3D)->void:
 	game.keys=[KEY_S]
 	for i in 14:game._process(.02)
 	game.keys.clear()
-	check(tank.truck.position.z>.2 and absf(rig.travel.x-Rig.LENGTH+tank.truck.position.z)<.001 and
+	check(rig.trail.written>0 and tank.truck.position.z>.2 and absf(rig.travel.x-Rig.LENGTH+tank.truck.position.z)<.001 and
 		is_equal_approx(rig.travel.x,rig.travel.y),"Reverse advances both belts by the signed displacement")
 	var button:=InputEventKey.new()
 	button.keycode=KEY_H
@@ -76,6 +76,44 @@ func running_gear(tank:Node3D)->void:
 	tank.reset(0)
 	check(rig.travel==Vector2.ZERO and rig.body.transform==Transform3D.IDENTITY and rig.honk==.0,
 		"Ferry restart restores the suspension and running gear")
+
+func impressions(tank:Node3D)->void:
+	var rig:Rig=tank.hull
+	var trail=rig.trail
+	var marks:MultiMesh=trail.multimesh
+	check(trail.get_parent()==tank and marks.visible_instance_count==0 and marks.instance_count==trail.CAPACITY
+		and trail.ink.get_shader_parameter("imprint").get_size()==Vector2(256,256),
+		"Imprints use the baked shoe contact in one reusable batch outside the suspension")
+	var coarse:=0
+	for ticks:int in [45,180]:
+		tank.reset(0)
+		var increment:=Rig.PITCH*45.37/ticks
+		for i in ticks:
+			tank.truck.position.z-=increment
+			rig.advance(tank.truck,1./ticks,(i+1.)/ticks,9.,.0,.0,false)
+		if ticks==45:coarse=trail.written
+	check(coarse==90 and trail.written==90 and marks.visible_instance_count==90,
+		"Each belt stamps 45 contacts in the same distance at two tick rates")
+	for i in 160:
+		tank.truck.position.z-=.531
+		rig.advance(tank.truck,1./30.,1.+(i+1.)/30.,15.,.0,.0,false)
+	check(trail.written>trail.CAPACITY and marks.visible_instance_count==trail.CAPACITY and trail.next==trail.written%trail.CAPACITY,
+		"Long runs recycle a bounded batch")
+	rig.advance(tank.truck,.02,12.,.0,.0,.0,false)
+	check(marks.visible_instance_count==0,"No worn patches are drawn after the last tread dries")
+	tank.reset(1)
+	game.keys=[KEY_W]
+	for i in 31:game._process(.02)
+	tank.leap()
+	var count:int=trail.written
+	for i in 51:game._process(.02)
+	check(count>0 and trail.written==count and tank.air>.0,"No trail across an airborne jump")
+	for i in 14:game._process(.02)
+	game.keys.clear()
+	check(trail.written>count and tank.air==.0,"Tread marks resume on contact")
+	tank.reset(0)
+	check(marks==trail.multimesh and marks.visible_instance_count==0 and trail.written==0,
+		"Retry clears both sets of marks without reallocating")
 
 func freight(tank:Node3D)->void:
 	var yard=game.city.freight_yard
@@ -178,6 +216,7 @@ func run()->void:
 	story.join("tank")
 	check(tank.active and not game.player.visible and tank.counter==0,"Board the ferry")
 	running_gear(tank)
+	impressions(tank)
 	freight(tank)
 	apron(tank)
 	mill(tank)

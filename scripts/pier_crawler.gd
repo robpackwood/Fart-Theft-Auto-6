@@ -20,6 +20,7 @@ var body:MeshInstance3D
 var horn:MeshInstance3D
 var shoes:MultiMesh
 var wheels:Array[MultiMesh]=[]
+var trail:=preload("res://scripts/pier_imprints.gd").new(PITCH,GAUGE,STRAIGHT)
 var travel:=Vector2.ZERO
 var turns:Array[Vector2]=[Vector2.ZERO,Vector2.ZERO,Vector2.ZERO,Vector2.ZERO]
 var previous:=Transform3D.IDENTITY
@@ -100,6 +101,7 @@ func reset(truck:Node3D,charge:float)->void:
 	body.transform=Transform3D.IDENTITY
 	horn.rotation=Vector3.ZERO
 	previous=truck.transform
+	trail.reset()
 	travel=Vector2.ZERO
 	turns.fill(Vector2.ZERO)
 	velocity=.0
@@ -116,9 +118,11 @@ func advance(truck:Node3D,dt:float,clock:float,speed:float,spin:float,charge:flo
 	# pivot, and making a U-turn never resets either belt to the same phase.
 	var run:float=(previous.origin-truck.position).dot(truck.basis.z)
 	var yaw:float=previous.basis.z.signed_angle_to(truck.basis.z,Vector3.UP)
+	var delta:=Vector2(run-yaw*GAUGE,run+yaw*GAUGE)
+	trail.roll(previous,truck.transform,travel,delta,clock,airborne)
 	previous=truck.transform
 	if absf(run)+absf(yaw)>.000001:
-		_rotate_tracks(Vector2(run-yaw*GAUGE,run+yaw*GAUGE))
+		_rotate_tracks(delta)
 	var accel:=clampf((speed-velocity)/maxf(.001,dt),-15.,15.)
 	if absf(velocity)>absf(speed)+.044:brake=1.
 	velocity=speed

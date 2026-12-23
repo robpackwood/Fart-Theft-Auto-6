@@ -206,3 +206,16 @@ The tank projects light onto the deck from its current pose, including the jump 
 python3 docs/graphics/salt.py wharf
 godot --headless --path . --script res://docs/surfaces/compile.gd -- --detail wharf
 ```
+
+## Tread marks
+
+[Measured tread](imprint.jpg) · [Turning on the apron](steer.jpg) · [Reversing through rain](wet-reverse.jpg)
+
+The [impression tool](../impression.py) opens the actual [Blender link](../sources/TrackShoe.blend) and casts 65,536 rays from below. Three contact maps capture the steel cleat, compression of the rubber and smear across damp concrete. The same 201 mm pitch drives the belt and the spacing of its impressions. A single reusable batch holds up to 768 marks. They fade after 4.62 seconds of mission time.
+
+```sh
+python3 docs/graphics/impression.py
+godot --headless --path . --script res://docs/surfaces/compile.gd -- --detail impression
+```
+
+The `pier` suite compares a 45-tick run and a 180-tick run over the same distance. Both leave 45 prints per side. It also checks reversing, recycling, drying, skipping the airborne section, resuming on landing and clearing the marks on replay.
