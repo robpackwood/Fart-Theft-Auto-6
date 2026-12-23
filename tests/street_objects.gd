@@ -161,7 +161,9 @@ func ground_contacts() -> void:
 				error = maxf(error,absf(height-measured))
 			prop.orient = initial
 	print("DATA cast counts ",counts," maximum contact error ",error)
-	check(fits and counts.get("Names")==81 and counts.get("Seat")==99 and counts.get("Litter")==77 and counts.get("EveningDraft")==city.DRAFT_EDITIONS.size(),
+	# Each outlying diner has one bench and bin in addition to the core city.
+	var diners:int=city.island.DINERS.size()
+	check(fits and counts.get("Names")==81 and counts.get("Seat")==96+diners and counts.get("Litter")==74+diners and counts.get("EveningDraft")==city.DRAFT_EDITIONS.size(),
 		"All street fittings use the fitted model and settle on supporting faces")
 	check(error<.0001,"Rotation and contact stay within 0.1 mm of the visible geometry")
 
