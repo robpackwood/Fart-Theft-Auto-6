@@ -693,6 +693,9 @@ func _features()->void:
 				prev=next
 			var h:=_lid(s,start-.035,.64)
 			_strut(_lid(s,start-.041,.05)+Vector3.UP*.016,h+Vector3.UP*.013,.015,.019,GRILLE)
+	_stop_light()
+
+func _stop_light()->void:
 	if id in [5,6,7,8]:
 		var point:=_crown(1.,tail,.0)
 		_box(point+Vector3(.0,.004,.088),Vector3(space*1.63,.055,.25),CARBON)

@@ -42,6 +42,7 @@ engine="$root/.build-tools/native/Godot.app/Contents/MacOS/Godot"
 "$engine" --headless --path . --script res://docs/overnight/pack_wheels.gd
 "$engine" --headless --path . --script res://docs/overnight/coach_patterns.gd
 "$bpy" -B docs/overnight/coach.py
+"$bpy" -B docs/overnight/coach_cavity.py
 "$engine" --headless --path . --script res://docs/overnight/pack_coach.gd
 "$bpy" -B docs/overnight/heritage.py
 "$engine" --headless --path . --script res://docs/overnight/pack_heritage.gd

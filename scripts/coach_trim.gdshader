@@ -50,4 +50,9 @@ void fragment(){
 	// Cool silver glass, separate from the brushed metal surrounds.
 	float mirror=step(.995,abs(chassis.x))*step(.79,chassis.y)*smoothstep(.63,.68,dye.g)*smoothstep(.04,.08,dye.b-dye.r);
 	EMISSION+=mirror*mix(vec3(.022,.027,.035),vec3(.27,.42,.68),smoothstep(-.24,.08,ray.y))*(.18+.82*day);
+	float access=clamp(COLOR.a,.15,1.);
+	ALBEDO*=.52+.48*access;
+	EMISSION*=.24+.76*access;
+	AO=access;
+	ROUGHNESS=clamp(ROUGHNESS+.12*(1.-access),.096,.89);
 }

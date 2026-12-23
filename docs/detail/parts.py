@@ -73,9 +73,16 @@ def lathe(profile,segments,center=(0.,0.,0.),axis='x'):
         last=ring
 
 
-def export(name,offset=(0,0,0)):
+def export(name,offset=(0,0,0),axes=None):
     bmesh.ops.recalc_face_normals(mesh,faces=list(mesh.faces))
     mesh.normal_update()
+    # Open pressings need a known outside. Closed fittings continue
+    # to use the volume orientation computed by Blender.
+    if axes:
+        for face,direction in axes.items():
+            if face.is_valid and face.normal.dot(direction)<0:
+                face.normal_flip()
+        mesh.normal_update()
     data=bpy.data.meshes.new(name)
     for mat in colors.values(): data.materials.append(mat)
     mesh.to_mesh(data)

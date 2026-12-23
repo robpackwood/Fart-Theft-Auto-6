@@ -81,9 +81,9 @@ class Lights:
         bevel = min(.002 if kind else .0044, .28*min(a,b))
         # Sample across the middle too. A face across only the outline
         # cuts through the bumper on a square truck or long curved guide.
-        steps = max(2, ceil(height/.044))
+        steps = max(2, ceil(height/.061))
         yy = [-b, -b+radius*.27]+[-b+radius+(height-2*radius)*i/steps for i in range(steps+1)]+[b-radius*.27,b]
-        across = max(2, ceil(width/.044))
+        across = max(2, ceil(width/.054))
         def grid(sign):
             last, left, right = [], [], []
             for dy in yy:
@@ -102,7 +102,7 @@ class Lights:
                         p = depth - (.006 if kind else .021)
                     row.append((kit.v3(self.xyz(x0,y0,p)),u,v))
                 if last:
-                    connect(last, row, TINT[kind] if kind else shade, kind)
+                    if sign>0:connect(last, row, TINT[kind] if kind else shade, kind)
                 else:
                     bottom = row
                 left.append(row[0])
@@ -111,6 +111,9 @@ class Lights:
             return bottom[:-1]+right[:-1]+last[:0:-1]+left[:0:-1]
         edge = grid(1)
         rear = grid(-1)
+        # The return faces the painted shell. Close at the perimeter
+        # without keeping a second copy of the optical surface.
+        quad(rear,TINT.get(kind,BLACK),kind)
         chamfer = []
         for _,u,v in edge:
             x0 = x+u*(a+bevel)+b*v*angle

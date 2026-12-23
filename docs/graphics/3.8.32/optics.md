@@ -15,11 +15,12 @@
 
 The eight modern civilian series keep five material slots and a simpler street model. Blender forms the chambers on the car's curved bumper, including convex glass, metal retaining rings and the return around the fender. Dedicated amber indicators sit beside the white lamps, stop lights and reverse lights. Both mirrors have repeaters. An extra high stop light sits on the rear glass above the spoiler or on the cab of the pickup. The V12 keeps a thinner lining inside its recessed side intake.
 
-The [editable scene](../sources/Coachwork.blend) has reference panels and fittings for the eight chassis. From the project root, run the following in order with Godot 4.7.2 and Blender 4.5's Python module.
+The [stamped body panels](pressings.md) share the same hard points as the light units. The [editable scene](../sources/Coachwork.blend) has reference panels and fittings for the eight chassis. From the project root, run the following in order with Godot 4.7.2 and Blender 4.5's Python module.
 
 ```sh
 godot --headless --path . --script res://docs/overnight/coach_patterns.gd
 python -B docs/overnight/coach.py
+python -B docs/overnight/coach_cavity.py
 godot --headless --path . --script res://docs/overnight/pack_coach.gd
 cp .build-tools/overnight/coach/Coachwork.blend docs/graphics/sources/
 ```

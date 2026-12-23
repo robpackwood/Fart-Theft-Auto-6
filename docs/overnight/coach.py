@@ -68,8 +68,8 @@ def band(d,x,x2,y,y2,h,h2,color,push,role):
     width=abs(x2-x)
     height=max(h,h2)
     horizontal=width>=height
-    n=max(1,ceil((width if horizontal else height)*16))
-    across=max(1,ceil((height if horizontal else width)*10))
+    n=max(1,ceil((width if horizontal else height)*11))
+    across=max(1,ceil((height if horizontal else width)*6))
     led=role in (HEAD,TAIL)
     slat=height<=.018 and color in ('363d48','687184','b6c2ca')
     plated=color in ('b6c2ca','687184')
@@ -83,12 +83,12 @@ def band(d,x,x2,y,y2,h,h2,color,push,role):
     if d<0 and color=='080b11':front=max(.011,push+.0015)
     stations=[]
     steps=[0.]+[k/n for k in range(1,n)]+[1.]
-    if small>.024:
+    if small>.041:
         t=min(.18,arc/(width if horizontal else height))
         steps=sorted(set([0.,t*.26,t,1-t,1-t*.26,1.]+[q for q in steps if t<q<1-t]))
     for t in steps:
         length=width if horizontal else height
-        offset=arc*(1-ease(0,arc,min(t,1-t)*length)) if small>.024 else 0.
+        offset=arc*(1-ease(0,arc,min(t,1-t)*length)) if small>.041 else 0.
         # Central split bands have a straight butt joint at x=0.
         if horizontal and (x==0 and t<.5 or x2==0 and t>.5):offset=0.
         size=mix(h,h2,t) if horizontal else width
@@ -239,14 +239,14 @@ def grille():
         loft(sections,shade)
     if truck:
         # Vertical waterfall bars and a recessed emblem on the off-roader.
-        n=12 if car==9 else 8
+        n=10 if car==9 else 8
         for j in range(-n,n+1):
             u=j*(.927/n)
             half_w=.011 if car==9 else .016
             start=.49
             strips=[]
-            for k in range(8):
-                v=mix(start,.94,k/7)
+            for k in range(4):
+                v=mix(start,.94,k/3)
                 strips.append([point(u+dx*half_w,v,z) for dx,z in
                    ((-1,.012),(-.85,.030),(-.41,.034),(.35,.034),(.96,.025),(1,.012))])
             loft(strips,EDGE if car==9 else '495363')
@@ -373,16 +373,6 @@ def mouldings(side,runs,posts,slot):
                 seal.append([inboard+dy,inboard+dy*1.4-flank*.82,inboard-flank*.9-dy,inboard-dy])
         if section:loft(section,BASE)
         if seal:loft(seal,GASKET)
-    if slot!=TRIM:return
-    chrome=ALLOY if car in (0,5,7) else SILK
-    for run in runs:
-        points=[Vector(v[-1])+Vector((side*.017,.004,0)) for v in run]
-        for p,q in zip(points,points[1:]):beam(p,q,.0035,.004,chrome)
-    for post in posts:
-        v=Vector((0,0,.038))
-        n=Vector((side*.011,0,0))
-        loft([[Vector(p)+v-n,Vector(p)+v+n,Vector(p)+n*1.45,
-               Vector(p)-v+n,Vector(p)-v-n] for p in post],GASKET)
 
 def preview(path,slot,offset):
     # Include the original panels as a fit reference in the editable file.
@@ -404,29 +394,34 @@ def preview(path,slot,offset):
     obj['reference']=True
 
 def build():
-    import optics
+    import optics, pressings
     for i,(idx,name) in enumerate(MODELS.items()):
         global car,model
         car=idx
         model=json.loads((out/f'{car:02d}.json').read_text())
         offset=((i%4)*2.87,-(i//4)*6.32,0.)
+        press=pressings.Shop(sys.modules[__name__])
         for slot in range(5):
             path=out/f'{car:02d}_{slot}'
             preview(path,slot,offset)
             if slot==1:continue
             kit.begin()
             if slot in (HEAD,TAIL):kit.mesh.loops.layers.uv.new('Optical cell')
+            axes=None
             if slot in (0,TRIM):
+                axes=press.build(slot)
                 for args in model['mirrors']:mirror(*args,slot)
                 for args in model['windows']:mouldings(*args,slot)
             if slot!=0:lamps(slot)
             m=kit.mesh
+            if slot in (0,TRIM):
+                bmesh.ops.dissolve_degenerate(m,dist=1e-7,edges=list(m.edges))
             bmesh.ops.recalc_face_normals(m,faces=list(m.faces))
             m.normal_update()
             for f in m.faces:f.smooth=True
             for e in m.edges:
                 if e.is_manifold and e.calc_face_angle()>.63:e.smooth=False
-            obj=kit.export(path.stem,offset)
+            obj=kit.export(path.stem,offset,axes)
             if slot in (HEAD,TAIL):optics.write_uv(obj,path)
             obj.name=f'{car:02d}  {name}  '+['Enamel','Glass','Fittings','Optics','Brake lights'][slot]
             obj['series']=car

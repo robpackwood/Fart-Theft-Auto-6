@@ -30,6 +30,12 @@ func panel(id:int) -> ArrayMesh:
 			if data.size()%27!=0 or (data.size()==0 and ext=="tri"):
 				push_error("Bad triangle data "+path)
 				return null
+			var exposure := PackedFloat32Array()
+			if slot in [0,2] and not data.is_empty():
+				exposure=FileAccess.get_file_as_bytes(path+".ao").to_float32_array()
+				if exposure.size()*9!=data.size():
+					push_error("Contact field does not match "+path)
+					return null
 			var uv := PackedFloat32Array()
 			if slot>=3 and ext=="tri":
 				uv=FileAccess.get_file_as_bytes(DATA+"%02d_%d.uv"%[id,slot]).to_float32_array()
@@ -42,7 +48,8 @@ func panel(id:int) -> ArrayMesh:
 					tool.set_uv(Vector2(uv[offset],uv[offset+1]))
 				var normal := Vector3(data[i+5]*.94,data[i+4]*.94,-data[i+3]*1.065)
 				tool.set_normal(normal.normalized())
-				tool.set_color(Color(data[i+6],data[i+7],data[i+8]))
+				var light:=1. if exposure.is_empty() else exposure[i/9]
+				tool.set_color(Color(data[i+6],data[i+7],data[i+8],light))
 				tool.add_vertex(Coach._local(Vector3(data[i],data[i+1],data[i+2])))
 				cut+=1
 		total+=cut

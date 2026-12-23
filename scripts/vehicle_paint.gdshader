@@ -377,6 +377,15 @@ void fragment() {
 	ROUGHNESS = mix(ROUGHNESS,0.78-0.36*scrape,scuff);
 	METALLIC = mix(METALLIC,0.09+0.73*scrape,scuff);
 	CLEARCOAT = clamp(CLEARCOAT+0.19*(mica-0.4),0.0,1.0)*(1.0-scuff)*(1.0-0.37*grit);
+	// Baked against the closed metal parts in the Blender workshop.
+	// The alpha channel on these opaque panels stores light access,
+	// including the lips around the glazing and recessed hardware.
+	float shield=1.-clamp(COLOR.a,.17,1.);
+	AO=1.-.83*shield;
+	ALBEDO*=1.-.365*shield;
+	EMISSION*=1.-.81*shield;
+	ROUGHNESS=clamp(ROUGHNESS+.087*shield,.08,.96);
+	CLEARCOAT*=1.-.54*shield;
 	// Light falls off under the sill. The belt above it still reflects
 	// the street, with a broader lobe on panels coated in spray.
 	float return_lip=1.-smoothstep(.16,.53,panel.y);

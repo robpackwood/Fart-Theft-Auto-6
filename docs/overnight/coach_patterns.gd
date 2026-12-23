@@ -10,6 +10,8 @@ class Draft extends "res://scripts/coachwork.gd":
 	var discs := []
 	var intake := false
 	var rear := false
+	var stamping := false
+	var wrap := false
 	var returns := []
 	var mirrors := []
 	var windows := []
@@ -19,8 +21,28 @@ class Draft extends "res://scripts/coachwork.gd":
 		return [v.x,v.y,v.z]
 
 	func _quad(mat:int,a:Vector3,b:Vector3,c:Vector3,d:Vector3,face:Vector3,tint:=Color.WHITE)->void:
+		if wrap or rear or (stamping and mat==PAINT):return
 		count[mat]+=1
 		super._quad(mat,a,b,c,d,face,tint)
+
+	# The close-range stampings take over from the street body at the
+	# window base. Leave the glass, brake lights and registration in place.
+	func _skin()->void:
+		pass
+
+	func _doors(_s:float,_post:float)->void:
+		pass
+
+	func _ends()->void:
+		stamping=true
+		super._ends()
+		stamping=false
+
+	func _features()->void:
+		wrap=true
+		_wraparound()
+		wrap=false
+		_stop_light()
 
 	func _nose()->void:
 		intake = true
@@ -48,23 +70,24 @@ class Draft extends "res://scripts/coachwork.gd":
 		returns.append([dir,rim])
 
 	func _strut(a:Vector3,b:Vector3,w:float,h:float,tint:Color,mat:=INLAY)->void:
+		# The Blender surrounds carry their own continuous seal.
+		if not stamping and not wrap:return
 		# The new grille has a complete rolled edge.
 		if maxf(absf(a.x),absf(b.x))<.55 and maxf(a.z,b.z)<-length_front+.08:
 			return
 		super._strut(a,b,w,h,tint,mat)
 
 	func _band(dir:float,x:float,x2:float,y:float,y2:float,h:float,h2:float,tint:Color,push:=.008,mat:=INLAY)->void:
-		if not rear and dir>0. and id==9 and absf(x)<.05 and y>1.:return
+		if not wrap and (rear or dir>0. or absf(x)>.55):return
+		if intake and id==2 and absf(x)>=.439:return
 		if intake and absf(x)<.552 and absf(x2)<.552:
 			var lip_light := lip-(.136 if square else .084)
 			if id in [6,9] or y<lip_light-.062 or absf(x2)>.425:
 				return
-		if rear and y>sill+.33 and h>.01:return
 		bands.append([dir,x,x2,y,y2,h,h2,tint.to_html(false),push,mat])
 
 	func _disc(dir:float,x:float,y:float,outer:float,inner:float,tint:Color,push:float,mat:=INLAY)->void:
-		if rear and y>sill+.33:return
-		if not rear and (id==9 or (id==6 and dir>0.)):return
+		if dir>0. or id in [6,9]:return
 		discs.append([dir,x,y,outer,inner,tint.to_html(false),push,mat])
 
 	func _mirror(s:float)->void:
@@ -90,7 +113,14 @@ class Draft extends "res://scripts/coachwork.gd":
 			windows.append([s,trim,posts])
 
 	func profile()->Dictionary:
-		return {"id":id,"returns":returns,"bands":bands,"discs":discs,"mirrors":mirrors,"windows":windows,
+		var lines:=[]
+		for z in _intervals():
+			lines.append([z,_arch(z),_shoulder(z),_belt(z),_width(z),_span(z)])
+		var rails:=[]
+		for j in 19:
+			var z:=lerpf(header,tail,j/18.)
+			rails.append(xyz(_crown(1.,z,.846)))
+		return {"stations":lines,"space":space,"slope":[start,header,tail,end],"belt":base_y,"rails":rails,"id":id,"returns":returns,"bands":bands,"discs":discs,"mirrors":mirrors,"windows":windows,
 			"sill":sill,"lip":lip,"pitch":ratio,"width":width,"tall":tall,"square":square,
 			"ends":[[-length_front,_width(-length_front),lip],[length_back,_width(length_back),_belt(length_back)]],
 			"envelope":[width,roof_y,radius,maxf(absf(header),absf(tail))*ratio]}
