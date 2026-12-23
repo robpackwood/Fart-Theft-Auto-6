@@ -3,7 +3,6 @@ extends Control
 # The city panorama stays on the air while a new or returning player tunes in.
 const T := preload("res://scripts/air_type.gd")
 const Press := preload("res://scripts/press.gd")
-const PLAYER_ART:="res://assets/who-dealt-it.png"
 const PORTRAIT_LOOK:=7
 const VIEWS:=[
 	"res://assets/east-bank.png",
@@ -13,10 +12,9 @@ const VIEWS:=[
 	"res://assets/riverfront-fair.png",
 	"res://assets/slider-crossing.png",
 	"res://assets/west-end.png",
-	"res://assets/riverside-night.png",
-	PLAYER_ART
+	"res://assets/riverside-night.png"
 ]
-const LOOKS:=[3,2,1,8,4,5,6,0,PORTRAIT_LOOK]
+const LOOKS:=[3,2,1,8,4,5,6,0]
 const BLEND := 10.0
 const DISSOLVE := 1.24
 const INK_SHADER:=preload("res://scripts/marquee_ink.gdshader")

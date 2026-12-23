@@ -10,9 +10,9 @@ The [Blender surface studio](surfaces/README.md) covers the editable room sets, 
 
 ## Startup and title
 
-Open City uses nine 3840 × 2160 title textures. The back-to-back illustration doubles as the boot splash. OpenAI ImageGen adapted a staged Godot shot and supplied likeness references into the original artwork. The [HD 7 edit](#hd-7-opening-artwork) repositions both characters with their arms down. Godot resampled the 1672 × 941 image to the title texture size with Lanczos filtering. **Pick Your Player** frames each character separately from that same illustration. The other eight backgrounds are Godot captures using the game’s characters, buildings, lighting and weather.
+The title cycles through eight 3840 × 2160 in-game views. East Bank is also the boot splash. **Pick Your Player** shows the current in-game models in [The Finger](../assets/portraits/choice_1.png) and [Heartbreaker](../assets/portraits/choice_2.png) portraits. Keep the [back-to-back illustration](../assets/who-dealt-it.png) as a modeling reference for likeness, hair and clothing. It is excluded from exports. Use current in-game captures for publication because the reference predates the restaurant renames.
 
-1. [Who dealt it?](../assets/who-dealt-it.png) shows both players standing back to back on a wet city street.
+1. [East Bank](../assets/east-bank.png) looks up at the illuminated brickwork and fire escapes over Air Biscuits.
 2. [Midnight pursuit](../assets/midnight-pursuit.png) brings a blue coupe and a police cruiser onto Puff Street.
 3. [Golden quay](../assets/golden-quay.png) catches the Crosstown train above the canal at sunset.
 4. [Flatulent Records](../assets/flatulent-records.png) visits the recording studio.
@@ -20,9 +20,8 @@ Open City uses nine 3840 × 2160 title textures. The back-to-back illustration d
 6. [Slider crossing](../assets/slider-crossing.png) follows a coupe through the rain by Slider Palace.
 7. [West End](../assets/west-end.png) follows the westbound train past the Ferris wheel.
 8. [Riverside at night](../assets/riverside-night.png) frames a red coupe on the suspension bridge.
-9. [East bank](../assets/east-bank.png) looks up at the illuminated brickwork and fire escapes over Air Biscuits.
 
-A 90-second loop adds rain, headlamp glow, reflections, running lights around the wheel and a glow under the coupe’s tail lamps. The menu prefetches one image at a time and releases its pictures during gameplay. The logo, credits, headlines, controls and story progress are separate interface elements.
+An 80-second loop adds rain, headlamp glow, reflections, running lights around the wheel and a glow under the coupe’s tail lamps. The menu prefetches one image at a time and releases its pictures during gameplay. The logo, credits, headlines, controls and story progress are separate interface elements.
 
 ### Current opening artwork
 

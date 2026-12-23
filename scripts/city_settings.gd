@@ -5,8 +5,7 @@ const SAVES := ["dead-air.cfg","dead-air.cfg.previous","dead-air.cfg.writing","b
 const T:=preload("res://scripts/air_type.gd")
 const Index:=preload("res://scripts/settings_dial.gd")
 const Guide:=preload("res://scripts/control_book.gd")
-# Frame each face and shirt in the 4K character illustration, in player order.
-const PLAYER_PORTRAITS := [Rect2(1568,174,950,1135), Rect2(2574,266,950,1135)]
+const PLAYER_PORTRAITS := ["res://assets/portraits/choice_1.png","res://assets/portraits/choice_2.png"]
 var guide:Guide
 var shortcuts := {"controls": "F1"}
 var dial_page:Index
@@ -225,7 +224,6 @@ func play_story()->void:
 func choose_player(restart:bool)->void:
 	direct=false
 	_page("PICK YOUR PLAYER","players",976,664)
-	var cover:Texture2D=load(ui.title_screen.PLAYER_ART)
 	var info:="Your saves will be backed up when you pick a player." if restart else "Your choice stays with this story."
 	message_label=T.label(panel,info,Rect2(430,24,504,46),17,T.PAPER,T.BODY,HORIZONTAL_ALIGNMENT_RIGHT)
 	message_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
@@ -238,11 +236,7 @@ func choose_player(restart:bool)->void:
 		var poster:=TextureRect.new()
 		poster.mouse_filter=Control.MOUSE_FILTER_IGNORE
 		poster.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
-		var portrait:=AtlasTexture.new()
-		portrait.atlas=cover
-		portrait.region=PLAYER_PORTRAITS[index]
-		portrait.filter_clip=true
-		poster.texture=portrait
+		poster.texture=load(PLAYER_PORTRAITS[index])
 		poster.position=Vector2(px,80)
 		poster.size=Vector2(380,454)
 		panel.add_child(poster)

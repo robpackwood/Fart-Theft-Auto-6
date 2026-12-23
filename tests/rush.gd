@@ -79,14 +79,12 @@ func test()->void:
 	panel.buttons[1].pressed.emit()
 	check(panel.page=="players" and panel.buttons.size()==2,"Pick a player before committing the reset")
 	var posters:Array=panel.panel.find_children("*","TextureRect",false,false)
-	var faces:=[Vector2(1630,630),Vector2(2910,660)]
-	var framed:=posters.size()==faces.size()
+	var framed:=posters.size()==2
 	for i in posters.size():
-		var photo:=posters[i].texture as AtlasTexture
-		framed=framed and photo!=null and photo.atlas!=null and photo.atlas.resource_path==ui.title_screen.PLAYER_ART
-		framed=framed and photo.region.has_point(faces[i]) and not photo.region.has_point(faces[1-i])
-		framed=framed and is_equal_approx(photo.region.size.aspect(),posters[i].size.aspect())
-	check(framed,"Each player card frames the correct face independently of the city splash")
+		var photo:Texture2D=posters[i].texture
+		framed=framed and photo!=null and photo.resource_path=="res://assets/portraits/choice_%d.png"%(i+1)
+		framed=framed and is_equal_approx(photo.get_size().aspect(),posters[i].size.aspect())
+	check(framed,"Each card fits its own in-game portrait independently of the city splash")
 	panel.buttons[1].pressed.emit()
 	await scene_changed
 	await process_frame

@@ -1,8 +1,8 @@
 # Gas City · Alternate cover
 
-On the title menu, press **B** to hold the white swimsuit cover. Press **B** again to return to the opening illustration and restart the slideshow. Starting a game clears the selection. This shortcut leaves the playable outfit and Photo Mode controls alone. The graphics benchmark now uses **Shift+B**.
+On the title menu, press **B** to hold the white swimsuit cover. Press **B** again to return to East Bank and restart the slideshow. Starting a game clears the selection. This shortcut leaves the playable outfit and Photo Mode controls alone. The graphics benchmark now uses **Shift+B**.
 
-The built-in image generation tool edited [the original 3840 × 2160 illustration](../../assets/who-dealt-it.png) to produce [the alternate 1672 × 941 cover](../../assets/title-beach.png). The alternate has a fitted white triangle top with slim straps and a fuller silhouette. The original stays in the rotation and the alternate only loads on demand.
+The built-in image generation tool edited [the original 3840 × 2160 illustration](../../assets/who-dealt-it.png) to produce [the alternate 1672 × 941 cover](../../assets/title-beach.png). The alternate has a fitted white triangle top with slim straps and a fuller silhouette. The original is kept for character modeling. The alternate only loads on demand.
 
 ## White swimsuit prompt
 
