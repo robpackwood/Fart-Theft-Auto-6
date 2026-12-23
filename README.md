@@ -185,6 +185,7 @@ You can also click the pot. Vent in the green to keep your streak or wait for th
 - **Start a chase.** Try taking a slow or stopped traffic car with **E / Triangle**. Already in a car in free roam? Hold **H / L3** to call in a complaint on yourself.
 - **Steal a cruiser.** The City map shows four Air Police bays. Use **E / Triangle** beside a car and **H / L3** for its siren. At close range on foot, **F / R1** can leave one officer gasping while you make a break for it.
 - **Survive a major crash.** Watch for slow motion, smoke and flames. If the car catches fire, use **E / Triangle** before the countdown runs out. A failed escape can send you back to a checkpoint.
+- **Patrol driving.** Cruisers slow down for corners and leave braking room behind you. Wet streets reduce their turning grip and extend their stopping distance.
 - **Escape.** The rating goes up to five burritos. Hold **T / R3** to look back. Break sight around corners and drive outside the search radius. Stay clear as the burritos drop off. If arrested, you lose your cash.
 
 Use the PlayStation columns below for DualSense or DualShock. On Xbox, Cross is A, Circle is B, Square is X, Triangle is Y, R1/L1 are RB/LB and R2/L2 are RT/LT. R3 and L3 mean pressing the sticks in.

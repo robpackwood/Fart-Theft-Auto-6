@@ -37,6 +37,7 @@ class Unit:
 	var waiting:=0.
 	var delay:=0.
 	var back:=0.
+	var steering:=0.
 	var stagger:=0.
 	var showing:=false
 	var lost:=0.
@@ -300,6 +301,7 @@ func _park(g:Node3D,unit:Unit)->void:
 	unit.quiet=false
 	unit.target=Vector3.ZERO
 	unit.back=0.
+	unit.steering=0.
 	unit.waiting=0.
 	unit.delay=.0
 	unit.stagger=0.
@@ -333,6 +335,7 @@ func _respond(g:Node3D,id:int)->bool:
 	g.bodywork.restore(car)
 	car.rotation=Vector3(0.,atan2(-post.out.x,-post.out.z),0.)
 	car.position=post.threshold-post.out*2.83
+	car.reset_physics_interpolation()
 	car.set_meta("road_speed",.0)
 	car.set_meta("leaving_garage",true)
 	car.show()
@@ -412,11 +415,11 @@ func _follow_road(g:Node3D,u:Unit,goal:Vector3,top:float,dt:float)->bool:
 		var dir:=(route[end]-route[end-1]).normalized()
 		while end+1<route.size() and end<u.leg+5 and dir.dot((route[end+1]-route[end]).normalized())>.93:
 			end+=1
-		# Enter sharp turns at 8 m/s. Start braking earlier on wet roads
-		# so a full-speed response still makes the turn onto a bridge.
+		# Reserve a little of the turn-in distance to wind on steering.
+		# Wet pavement limits cornering speed as well as braking.
 		if end+1<route.size() and dir.dot((route[end+1]-route[end]).normalized())<.8:
 			var room:=maxf(.0,here.distance_to(route[end])-TURN_IN)
-			top=minf(top,sqrt(8.*8.+2.*16.*g.city.road_grip()*room))
+			top=minf(top,sqrt(g.city.road_grip()*(15.*(TURN_IN-.94)+2.*15.*room)))
 	var aim:=Vector3(route[end].x,.0,route[end].y)
 	_drive(g,u,aim,top,dt)
 	return true
@@ -477,33 +480,43 @@ func _drive(g:Node3D,u:Unit,to:Vector3,top:float,dt:float)->void:
 	var car:=u.car
 	var before:=car.position
 	g._carry_impulse(car,g.people,dt)
-	var vec:=to-car.position
+	# The impact is already integrated and decayed in _carry_impulse.
+	# Measuring engine speed from 'before' would add the shove every frame.
+	var powered_start:=car.position
+	var vec:=to-powered_start
 	vec.y=0.
-	var desired:=vec.normalized()
-	var heading:=atan2(-vec.x,-vec.z)
-	var slip:=angle_difference(car.rotation.y,heading)
+	var slip:=angle_difference(car.rotation.y,atan2(-vec.x,-vec.z)) if vec.length_squared()>.001 else .0
+	# Commit to one side of a U-turn across the +/- PI wrap.
+	if absf(slip)>2.91 and absf(u.steering)>.12:
+		slip=signf(u.steering)*absf(slip)
 	var grip:float=g.city.road_grip()
 	var previous:=float(car.get_meta("road_speed",0.))
-	var pace:=top*lerpf(1.,.19,smoothstep(.23,1.61,absf(slip)))
+	# Keep braking through the apex. The next waypoint can be on a
+	# long straight even while the cruiser is still turning onto it.
+	var tight:=sqrt(15.*grip*3.84)
+	var pace:=lerpf(top,minf(top,tight),smoothstep(.14,.78,absf(slip)))
 	pace=minf(pace,vec.length()*1.95)
 	var reversing:=u.back>0.
 	if reversing:
 		pace=-4.6
 		u.back=maxf(0.,u.back-dt)
-	var rate:=dt*grip*lerpf(2.7,1.24,smoothstep(3.,25.,absf(previous)))
-	var steering:=clampf(slip,-rate,rate)
-	g.city.turn_car(car,steering,g.vehicle_obstacles)
-	var front:=-car.basis.z
 	var speed:=move_toward(previous,pace,dt*grip*(11.5 if pace>previous else 21.))
+	# Limit yaw by the wheelbase at parking speed and lateral grip on
+	# faster roads. Slew the steering rack, including when backing out.
+	var rate:=minf(absf(speed)/3.55,15.*grip/maxf(absf(speed),.1))
+	var lock:=clampf(slip*5./maxf(rate,.1),-1.,1.)*signf(speed)
+	u.steering=move_toward(u.steering,lock,dt*5.6)
+	var yaw:=u.steering*signf(speed)*rate*dt
+	g.city.turn_car(car,clampf(yaw,-absf(slip),absf(slip)),g.vehicle_obstacles,g.people)
+	var front:=-car.basis.z
 	var travel:=front*speed*dt
 	car.position=g.city.slide_car(car,travel,g.vehicle_obstacles,g.people)
 	var moved:=car.position-before
-	var actual:=moved.dot(front)
-	var signed_speed:=actual/maxf(dt,.001)
+	var signed_speed:=(car.position-powered_start).dot(front)/maxf(dt,.001)
 	car.set_meta("road_speed",signed_speed)
 	car.set_meta("wake_velocity",moved/maxf(dt,.001))
-	var turn:=clampf(-slip*1.4,-1.,1.)
-	g._animate_wheels(car,actual,turn,dt)
+	var turn:=-u.steering
+	g._animate_wheels(car,moved.dot(front),turn,dt)
 	if car.position.distance_squared_to(g.camera.position)<24.*24.:
 		u.cockpit.patrol_pose(turn,u.cough,dt)
 	g.vehicle_effects.brake_lamps(car,speed<previous-.04 or (absf(signed_speed)<.8 and not reversing))
@@ -643,7 +656,13 @@ func _chase(g:Node3D,u:Unit,id:int,target:Node3D,dt:float)->bool:
 		# missions where officers remain in the car.
 		top=minf(top,sqrt(2.*12.5*g.city.road_grip()*maxf(.0,distance-3.1)))
 	if not g.current_car and distance<9.:top=minf(top,5.2)
-	if u.seen and distance<(5.45 if g.current_car else 3.04):
+	if u.seen and g.current_car:
+		# Match a fleeing car's pace. Leave room to stop inside the
+		# arrest radius when the driver brakes or turns across our path.
+		var opening:=maxf(.0,lead.dot(gap.normalized()))
+		var room:=maxf(.0,distance-5.17)
+		top=minf(top,sqrt(opening*opening+2.*12.*g.city.road_grip()*room))
+	elif u.seen and distance<3.04:
 		top=minf(top,lead.length()*.86)
 	_drive(g,u,aim,top,dt)
 	if id==0:

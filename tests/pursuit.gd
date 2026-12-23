@@ -15,6 +15,57 @@ func advance(t:float)->void:
 		g.game_time+=dt
 		g.update_police(dt)
 
+func check_cruiser(gang:RefCounted)->void:
+	var unit=gang.team[0]
+	var car:Node3D=unit.car
+	var old:=car.transform
+	car.show()
+	for hz in [20,60,120]:
+		var tick:=1./float(hz)
+		car.transform=Transform3D.IDENTITY
+		car.set_meta("road_speed",0.)
+		g.pushes.reset(car)
+		g.pushes.strike(g,car,Vector3.FORWARD*11.,car.position)
+		var peak:=.0
+		for i in hz:
+			var before:=car.position
+			gang._drive(g,unit,Vector3.FORWARD*70.,0.,tick)
+			peak=maxf(peak,before.distance_to(car.position)/tick)
+		print("Bumper test ",hz," Hz, peak ",peak," m/s, travel ",car.position.length()," m")
+		check(peak<=11.01 and car.position.length()<=11. and is_zero_approx(float(car.get_meta("road_speed"))),"A shove decays independently of the cruiser engine at %d Hz"%hz)
+		g.pushes.reset(car)
+		car.transform=Transform3D.IDENTITY
+		car.set_meta("road_speed",0.)
+		for i in hz:gang._drive(g,unit,Vector3.RIGHT*16.,0.,tick)
+		check(absf(car.rotation.y)<.001,"A stopped patrol cannot spin in place at %d Hz"%hz)
+		car.transform=Transform3D.IDENTITY
+		car.set_meta("road_speed",28.)
+		gang._drive(g,unit,Vector3.RIGHT*35.,35.,tick)
+		check(absf(car.rotation.y)/tick*28.<16.,"High-speed steering stays within cornering grip at %d Hz"%hz)
+	# Approach a stopped driver at 90 km/h with room to brake.
+	g.pushes.reset(car)
+	unit.steering=0.
+	car.transform=Transform3D.IDENTITY
+	car.position.z=33.
+	car.set_meta("road_speed",25.)
+	var target:Node3D=g.player_car
+	var parked:=target.transform
+	target.transform=Transform3D.IDENTITY
+	target.show()
+	g.current_car=target
+	g.heat=2.
+	var closest:=INF
+	for i in 150:
+		gang._chase(g,unit,0,target,dt)
+		closest=minf(closest,car.position.distance_to(target.position))
+	check(closest>4.85 and closest<5.65 and absf(float(car.get_meta("road_speed")))<.1,"Brake within arrest range without ramming a stopped driver")
+	target.transform=parked
+	target.hide()
+	g.current_car=null
+	g.heat=.0
+	car.transform=old
+	gang._park(g,unit)
+
 func run()->void:
 	if not Driver.isolated_profile():
 		quit(1)
@@ -32,6 +83,7 @@ func run()->void:
 	g.player.rotation.y=0.
 	g.camera.position=Vector3(0.,3.,6.)
 	g.camera.look_at(g.player.position)
+	check_cruiser(chase)
 	chase.report(g,.43)
 	advance(2.)
 	check(not chase.active and is_zero_approx(g.heat),"A minor complaint clears without a full pursuit")
