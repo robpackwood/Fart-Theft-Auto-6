@@ -187,20 +187,67 @@ def lockers(w):
                             w.rivet((x+.315*sign,y+height*.5+.041,at),.016,Y,RIM)
 
 
+def rain_cap(w,x):
+    """Clamped over the exhaust pipe. The moving leaf rotates around the pin."""
+    y,z=2.363,1.688
+    n=w.count(10,18,32)
+    # Fixed ring, clevis and through pin.
+    w.flange('Band',(x,2.258,1.919),.051,.18,'764833',DARK,Y,n=n)
+    for sign in (-1,1):
+        a=x+.089*sign
+        w.plate('Pivot cheek',(a,2.302,1.734),(.04,.164,.16),STEEL,BARE,.012,-.411,X)
+        if w.lod:
+            w.flange('Hinge bush',(a,y,z),.057,.052,GILT,BRASS,X,n=10)
+            w.rivet((x+sign*.122,y,z),.033,(sign,0,0),IRON,BARE,True)
+    w.flange('Pin',(x,y,z),.247,.028,STEEL,BARE,X,n=w.count(6,10,14))
+    # Keep the cap and counterweight rigid by giving them a shared offset
+    # from the normal material codes. Motor_pool uses the same hinge axis.
+    w.flange('Knuckle',(x,y,z),.11,.046,IRON,20+BARE,X,n=w.count(6,10,14))
+    w.plate('Counterweight arm',(x,y+.012,z-.009),(.094,.04,.253),STEEL,20+BARE,.009)
+    w.plate('Heel weight',(x,y+.01,z-.101),(.155,.084,.096),GILT,20+BRASS,.017)
+    profile=[(-.014,.192),(.011,.194),(.034,.121),(.037,.034)] if w.lod else [(-.014,.192),(.031,.14)]
+    w.lathe('Rain hat',profile,IRON,20+BARE,(x,y,1.919),Y,sides=n,flat=True)
+    if w.lod:
+        w.flange('Heat shield',(x,y-.016,1.919),.005,.146,SOOT,20+DARK,Y,n=n)
+        w.bead('Folded lip',(x,y+.002,1.919),.193,.011,'ca9b4a',20+BRASS,Y,n=n,m=w.count(3,4,6))
+        w.rivet((x,y+.038,1.919),.027,Y,STEEL,20+BARE)
+        for side in (-1,1):
+            w.plate('Stamped rib',(x+side*.063,y+.034,1.901),(.019,.022,.173),STEEL,20+BARE,.008)
+        if w.lod==2:
+            w.plate('Heat warning',(x,2.018,2.136),(.148,.104,.013),STRIPE,COAT,.006)
+            w.stencil('HOT',(x,2.018,2.145),.115,.062,SOOT,slot=PAPER)
+
+
+def cooler(w,x):
+    """Guard slats leave a view of the pump-driven fan underneath."""
+    z=1.681
+    w.plate('Plenum',(x,1.797,z),(.785,.057,1.068),BLACK,DARK,.013)
+    w.plate('Radiator well',(x,1.829,z),(.731,.013,1.009),SOOT,RUBBER)
+    if w.lod:
+        w.flange('Boss',(x,1.853,z),.027,.087,STEEL,40+BARE,Y,n=w.count(8,14,24))
+        for angle in w.loop(6):
+            first=len(w.parts)
+            w.plate('Fan blade',(x,1.848,z+.196),(.103,.012,.251),STEEL,40+BARE,.005,-.101,Z)
+            w.move(first,axis=Y,angle=angle,pivot=(x,1.848,z))
+        w.bead('Fan shroud',(x,1.845,z),.343,.022,IRON,BARE,Y,n=w.count(10,21,36),m=w.count(3,4,5))
+        for side in (-1,1):
+            w.plate('Grille foot',(x+side*.347,1.854,z),(.041,.069,1.063),IRON,DARK,.012)
+    for j in range(w.count(6,9,9)):
+        at=1.205+.948*j/(w.count(6,9,9)-1)
+        w.plate('Radiator fin',(x,1.898,at),(.722,.035,.061),IRON,BARE,.006,-.411,X)
+    if w.lod:
+        for dx in (-.267,.267):
+            w.plate('Grille clamp',(x+dx,1.931,z),(.024,.031,1.109),STEEL,BARE,.006)
+            for dz in (-.531,.531):
+                w.rivet((x+dx,1.946,z+dz),.021,Y,IRON)
+
+
 def deck(w):
     # Open louvres and the heat shields are most visible from the chase camera.
     w.plate('Engine hatch',(0,1.756,1.646),(1.894,.122,1.297),SHADE,COAT,.048,segments=2)
     for s in (-1,1):
-        x=s*.437
-        w.plate('Plenum',(x,1.825,1.681),(.785,.067,1.068),BLACK,DARK,.031)
-        for j in range(w.count(6,10,13)):
-            z=1.205+.948*j/(w.count(6,10,13)-1)
-            w.plate('Radiator fin',(x,1.861,z),(.722,.043,.057),IRON,BARE,.004,-.411,X)
-        if w.lod:
-            for dx in (-.267,.267):
-                w.plate('Grille clamp',(x+dx,1.902,1.681),(.024,.031,1.109),STEEL,BARE,.006)
-                for dz in (-.531,.531):
-                    w.rivet((x+dx,1.918,1.681+dz),.021,Y,IRON)
+        cooler(w,s*.437)
+        rain_cap(w,s*1.348)
         x=s*1.348
         p=(x,1.681,1.919)
         w.lathe('Insulated exhaust',[(.0,.247),(.069,.274),(.136,.222),(.151,.19),

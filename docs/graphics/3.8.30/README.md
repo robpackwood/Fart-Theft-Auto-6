@@ -279,3 +279,15 @@ godot --headless --path . --script res://docs/graphics/import.gd -- ControlGate 
 ```
 
 The `pier` and `critical_ass` suites check the station and its power state. The images above use the Metal game cameras and a Windows GL inspection of the same station assemblies.
+
+## Tank engine deck
+
+| Idling | Accelerating | From behind |
+| --- | --- | --- |
+| ![Caps at idle](idle.jpg) | ![Exhausts open](rev.jpg) | ![Twin stacks and radiator guards](chassis.jpg) |
+
+The [chase view](turbine-view.jpg) looks across the two radiator fans and the counterweighted caps. The [Blender hull](../service_hull.py) includes both moving assemblies. The shader rotates their geometry about the pins and spindles inside the same draw. The motion responds to speed, acceleration and turning. Stopping for the phone freezes the mechanism. Restarting the mission resets it.
+
+[Windows GL check](exhaust-gl.jpg) · [Mechanical tests](../../../tests/pier.gd)
+
+Rebuild with the North Pier commands above. The `NorthPier` hull includes the louvres, fans, hinge pins and flaps at the game's operating scale.

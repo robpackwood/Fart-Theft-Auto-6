@@ -74,6 +74,8 @@ func running_gear(tank:Node3D)->void:
 	var forward:Vector3=-tank.truck.basis.z
 	check(absf(beams.z)>.01 and Vector2(beams.z,beams.w).is_equal_approx(Vector2(forward.x,forward.z)),
 		"The projected headlamps follow the hull through a pivot")
+	var revs:Vector3=rig.paint.get_shader_parameter("engine")
+	check(revs.x+revs.y>.35 and revs.z>0.,"Pivoting puts load on the engine without forward travel")
 	tank.reset(0)
 	game.keys=[KEY_S]
 	for i in 14:game._process(.02)
@@ -89,6 +91,19 @@ func running_gear(tank:Node3D)->void:
 	tank.reset(0)
 	check(rig.travel==Vector2.ZERO and rig.body.transform==Transform3D.IDENTITY and rig.honk==.0,
 		"Ferry restart restores the suspension and running gear")
+	check(rig.crank==.0 and rig.load_factor==.0 and rig.paint.get_shader_parameter("engine")==Vector3.ZERO,
+		"Ferry restart closes both rain caps and resets the cooling fans")
+	var prior:=.0
+	var free:=true
+	for i in 120:
+		var v:=14.2 if i<60 else -8.
+		rig._engine(1./60.,v,0.,0.)
+		var pose:Vector3=rig.paint.get_shader_parameter("engine")
+		var turn:=fposmod(pose.z-prior,TAU)
+		free=free and turn>.088 and turn<.25 and minf(pose.x,pose.y)>.0 and maxf(pose.x,pose.y)<1.23
+		prior=pose.z
+	check(free,"Fans retain rotation through reverse and the rain caps stay within their stops")
+	tank.reset(0)
 
 func impressions(tank:Node3D)->void:
 	var rig:Rig=tank.hull
@@ -266,6 +281,8 @@ func run()->void:
 	for i in 80:game._process(.02)
 	game.keys.clear()
 	check(tank.counter==1 and tank.speed>10.,"Roll over first can")
+	var valves:Vector3=tank.hull.paint.get_shader_parameter("engine")
+	check(minf(valves.x,valves.y)>.81,"Both exhausts open at speed")
 	var pickups:PackedVector2Array=tank.finish.get_shader_parameter("supply")
 	check(pickups.size()==3 and pickups[0].x>50. and pickups[1]==Vector2(-5,-38),
 		"Only collected supplies lose their contact shadow and glow")
@@ -276,7 +293,9 @@ func run()->void:
 	story.open_phone()
 	var pos:Vector3=tank.truck.position
 	var belt:Vector2=tank.hull.travel
+	valves=tank.hull.paint.get_shader_parameter("engine")
 	game._process(.1)
+	check(valves==tank.hull.paint.get_shader_parameter("engine"),"Opening the phone freezes the fans and caps")
 	check(pos==tank.truck.position and belt==tank.hull.travel and tank.bed.stream_paused,"Freeze the tank")
 	story.hold()
 	check(not tank.active and game.player.visible and not tank.bed.playing,"Ferry back")

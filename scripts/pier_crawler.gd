@@ -29,6 +29,8 @@ var brake:=.0
 var velocity:=.0
 var landing:=.0
 var pitch:=.0
+var load_factor:=.0
+var crank:=.0
 
 func _batch(key:String,count:int)->MultiMesh:
 	var data:=MultiMesh.new()
@@ -109,9 +111,26 @@ func reset(truck:Node3D,charge:float)->void:
 	landing=.0
 	pitch=.0
 	brake=.0
+	load_factor=.0
+	crank=.0
+	paint.set_shader_parameter("engine",Vector3.ZERO)
 	_rotate_tracks(Vector2.ZERO)
 	paint.set_shader_parameter("motion",Vector4.ZERO)
 	paint.set_shader_parameter("air_line",Vector3(charge,0,0))
+
+# Integrate phase rather than multiplying elapsed time by current RPM.
+# Acceleration, reversing, or pivoting under load cannot rewind the fans.
+func _engine(dt:float,speed:float,spin:float,accel:float)->void:
+	if dt<=.0:return
+	var torque:=absf(speed)*.061+absf(spin)*.285+maxf(.0,signf(speed)*accel)*.027
+	var demand:=clampf(torque,.0,1.)
+	load_factor=lerpf(load_factor,demand,1.-exp(-dt*(8.31 if demand>load_factor else 4.94)))
+	crank=fposmod(crank+dt*TAU*(3.7+5.4*load_factor),TAU*4.)
+	# Exhaust pulses alternate between banks. Counterweights close the
+	# flaps as the engine returns to idle. Angle is limited by the stop.
+	var lift:=.161+.979*load_factor
+	var flutter:=(.129-.054*load_factor)*sin(crank)
+	paint.set_shader_parameter("engine",Vector3(lift+flutter,lift-flutter,crank*.25))
 
 func advance(truck:Node3D,dt:float,clock:float,speed:float,spin:float,charge:float,airborne:bool)->void:
 	# Read displacement after collision clamping. A stopped vehicle can still
@@ -125,6 +144,7 @@ func advance(truck:Node3D,dt:float,clock:float,speed:float,spin:float,charge:flo
 		_rotate_tracks(delta)
 	var accel:=clampf((speed-velocity)/maxf(.001,dt),-15.,15.)
 	if absf(velocity)>absf(speed)+.044:brake=1.
+	_engine(dt,speed,spin,accel)
 	velocity=speed
 	brake=move_toward(brake,.0,dt*3.1)
 	honk=move_toward(honk,.0,dt*3.75)

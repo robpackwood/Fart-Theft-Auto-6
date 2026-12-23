@@ -8,6 +8,7 @@ uniform sampler2D casting:repeat_enable,filter_linear_mipmap_anisotropic;
 uniform sampler2D bright:repeat_enable,filter_linear_mipmap_anisotropic;
 // The mission clock stops in pause. All rigid batches share the same material.
 uniform vec4 motion=vec4(.0); // time, speed, turn velocity, brake
+uniform vec3 engine=vec3(.0); // left and right exhaust opening, cooling fan angle
 uniform vec3 air_line=vec3(.0); // charge, horn stroke, land
 varying vec3 local;
 varying vec3 frame_normal;
@@ -16,7 +17,22 @@ void vertex(){
 	local=VERTEX;
 	frame_normal=NORMAL;
 	int part=int(UV2.x+.5);
-	if(part==11){
+	if(part>=40){
+		float side=sign(local.x);
+		vec2 center=vec2(side*.437,1.681);
+		float a=side*engine.z;
+		mat2 spin=mat2(vec2(cos(a),sin(a)),vec2(-sin(a),cos(a)));
+		VERTEX.xz=spin*(VERTEX.xz-center)+center;
+		NORMAL.xz=spin*NORMAL.xz;
+	}else if(part>=20){
+		// The entire rain cap including its counterweight swings about
+		// the through-pin, leaving the pipe and the clevis fixed.
+		float a=local.x<.0?engine.x:engine.y;
+		vec2 pivot=vec2(2.363,1.688);
+		mat2 rise=mat2(vec2(cos(a),-sin(a)),vec2(sin(a),cos(a)));
+		VERTEX.yz=rise*(VERTEX.yz-pivot)+pivot;
+		NORMAL.yz=rise*NORMAL.yz;
+	}else if(part==11){
 		// Fabric, eyelets and the screen-printed frequency share the mast.
 		float l=clamp(-local.x*1.445,.0,1.);
 		float pull=motion.y*.036;
@@ -34,7 +50,7 @@ void vertex(){
 }
 
 void fragment(){
-	int part=int(UV2.x+.5);
+	int part=int(UV2.x+.5)%20;
 	vec3 face=abs(frame_normal);
 	vec2 q=face.x>max(face.y,face.z)?local.zy:(face.y>face.z?local.xz:local.xy);
 	vec3 surf=texture(enamel,q*.79).rgb;
