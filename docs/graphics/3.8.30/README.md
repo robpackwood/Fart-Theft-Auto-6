@@ -6,6 +6,31 @@ Open the gallery from a local checkout. Drag across the image or press a version
 
 These are in-engine views of the game on Mac, captured at 2560 × 1440 with the Metal renderer. The comparison views use the same cameras in the old and new scenes. The game loads compressed Godot meshes on both platforms. Blender is only needed for editing.
 
+## Directional shadows at the waterfront
+
+Nine rigid assemblies have dedicated [Blender shadow geometry](../dock_shadows.py). The concrete barriers, cargo and light heads keep their outer profiles. There is open space between steam pipes and under lamps. The [importer](../import.gd) checks the bounds and packs positions and normals separately from the three camera meshes. The [railway shadow helper](../../../scripts/rail_civil.gd) gives both sets of instances the same transforms. The rotating fans, selectable hall numbers, animated tank and breakaway mill keep their original materials in the shadow pass.
+
+Run the shadow generator before reimporting any of these nine models. The visible models still come from the freight, quay and powerhouse scripts below.
+
+```sh
+python3 docs/graphics/dock_shadows.py
+godot --headless --path . --script res://docs/graphics/import.gd -- CargoLong PierKerb PierFender PierLight ControlGate FlueRail StackCage SteamRack JettyBeacon
+```
+
+For this check the Mac camera held still. The test switched all nine batches between the dedicated meshes and their normal artwork, then switched back. The seven comparisons below use the 3.8.30 release pack on Metal. Visible geometry counts stayed identical across the three draws. The original and repeat counts using the new meshes matched in every shot.
+
+| Camera | Visible triangles | Shadows using artwork | Dedicated shadows | Reduction |
+| --- | ---: | ---: | ---: | ---: |
+| Start | 232,353 | 344,100 | 304,047 | 11.6% |
+| Front quarter | 358,405 | 422,196 | 337,932 | 20.0% |
+| Chase | 251,517 | 406,592 | 366,539 | 9.9% |
+| Cans | 367,561 | 527,379 | 442,331 | 16.1% |
+| Exhaust | 204,808 | 446,583 | 362,403 | 18.8% |
+| Side | 215,623 | 243,296 | 158,248 | 35.0% |
+| Jump | 270,007 | 311,539 | 226,491 | 27.3% |
+
+These percentages measure changes in submitted shadow triangles. Timing depends on the camera, renderer and other workloads. The OpenGL compatibility renderer reports zero for this shadow counter. The [pier test](../../../tests/pier.gd) checks the station and the pier. The [apron](../../../tests/pier_apron.gd) and [container](../../../tests/freight_render.gd) tests also check instance placement and colour on both renderers.
+
 ## Hot Drop and Pizza Butt
 
 | Original counter | New counter |

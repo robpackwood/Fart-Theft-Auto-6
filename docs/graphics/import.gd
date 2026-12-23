@@ -6,6 +6,10 @@ const DEST:="res://assets/missions/"
 const FIELDS:=20
 const ROOFS:=["Summit","FoldedGlass","Belvedere","Stacks","Terrace","TheDraft","SilverCrest"]
 const FRAMES:=["FlutedPier","SteelWing","Spandrel","Diagrid","LiftSpine"]
+# Only rigid models. Their silhouettes stay fixed as the camera crosses
+# the detailed mesh thresholds. Animated parts need their vertex shader.
+const CASTERS:=["CargoLong","PierKerb","PierFender","PierLight",
+	"ControlGate","FlueRail","StackCage","SteamRack","JettyBeacon"]
 var errors:=0
 
 func _initialize()->void:
@@ -75,6 +79,27 @@ func pack_mesh(key:String)->bool:
 			parents.append(int(b[1]))
 		mesh.set_meta("armature",skin)
 		mesh.set_meta("parents",parents)
+	if key in CASTERS:
+		var silhouette:=FileAccess.get_file_as_bytes(DIR+key+"Shade0.tri").to_float32_array()
+		if silhouette.is_empty() or silhouette.size()%(3*FIELDS)!=0 or silhouette.size()>=sizes[2]*FIELDS:
+			push_error("Run docs/graphics/dock_shadows.py before importing "+key)
+			return false
+		var shadow:=SurfaceTool.new()
+		shadow.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var bounds:=mesh.get_aabb().grow(.025)
+		for k in range(0,silhouette.size(),FIELDS):
+			var p:=Vector3(silhouette[k],silhouette[k+1],silhouette[k+2])
+			var n:=Vector3(silhouette[k+3],silhouette[k+4],silhouette[k+5])
+			if not bounds.has_point(p) or not n.is_normalized():
+				push_error("Misaligned shadow in "+key+" at "+str(p))
+				return false
+			shadow.set_normal(n)
+			shadow.add_vertex(p)
+		shadow.index()
+		var caster:=shadow.commit()
+		if caster.get_surface_count()!=1:return false
+		caster.resource_name=key+"Shadow"
+		mesh.set_meta("caster",caster)
 	mesh.set_meta("indices",sizes)
 	print("DATA ",key," ",sizes," ",mesh.get_aabb()," bones ",bones.size())
 	var folder:="res://assets/detail/" if key=="Solar" or key in ROOFS or key in FRAMES else DEST

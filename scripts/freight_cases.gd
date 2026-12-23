@@ -28,11 +28,14 @@ func _init(pier:bool)->void:
 	group.instance_count=10 if pier else 3
 	multimesh=group
 	if pier:
+		var poses:Array[Transform3D]=[]
 		for row in 2:
 			for k in 5:
 				var ink:Color=COLORS[(k+row*3)%COLORS.size()]
 				var at:=Vector3(BERTH*(row*2-1),1.7295,-21.*k)
 				install(5*row+k,at,ink)
+				poses.append(Transform3D(Basis.IDENTITY,at))
+		preload("res://scripts/rail_civil.gd").shadow(self,LONG,poses)
 	else:
 		visibility_range_end=292.
 		visibility_range_end_margin=24.

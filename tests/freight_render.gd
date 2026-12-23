@@ -45,7 +45,7 @@ func run()->void:
 			if panel.get_pixel(x,y).get_luminance()>.478:bright+=1
 	panel.resize(1,1,Image.INTERPOLATE_LANCZOS)
 	var color:=panel.get_pixel(0,0)
-	var ok:=cargo.multimesh.use_colors and bright>1600 and color.get_luminance()>.19
+	var ok:=preload("res://tests/pier_apron.gd").casts(cargo) and cargo.multimesh.use_colors and bright>1600 and color.get_luminance()>.19
 	for i in cargo.multimesh.instance_count:
 		ok=ok and cargo.multimesh.get_instance_color(i)==Color.WHITE
 	if ok:print("PASS freight_render ",RenderingServer.get_current_rendering_method()," ",color," bright pixels ",bright)

@@ -25,6 +25,10 @@ func station()->void:
 		var group:=part.multimesh
 		complete=complete and group.use_custom_data and group.use_colors and group.mesh.get_meta("indices").size()==3
 		complete=complete and counts.get(group.mesh.resource_name,0)==group.instance_count and part.material_override==station.finish
+		if group.mesh in [Power.HALL,Power.COOLER]:
+			complete=complete and part.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		else:
+			complete=complete and preload("res://tests/pier_apron.gd").casts(part)
 	var gate:Vector3=Power.GATE_ORIGIN+Power.GATE.get_aabb().end
 	check(complete and gate.z<Stage.CONSOLE.z-1.5 and gate.z<Stage.LIP.z-7.,
 		"All seven station assemblies clear the ladder and console")
@@ -177,6 +181,7 @@ func freight(tank:Node3D)->void:
 		var finish:=batch.material_override as ShaderMaterial
 		fitted=fitted and group.instance_count==(10 if long else 3) and group.use_custom_data
 		fitted=fitted and model==(Cases.LONG if long else Cases.SHORT)
+		if long:fitted=fitted and preload("res://tests/pier_apron.gd").casts(batch)
 		var tiers:PackedInt32Array=model.get_meta("indices")
 		fitted=fitted and tiers.size()==3 and tiers[0]>tiers[1] and tiers[1]>tiers[2] and tiers[2]<(5700 if long else 3600)
 		fitted=fitted and finish.shader==preload("res://scripts/container_steel.gdshader")

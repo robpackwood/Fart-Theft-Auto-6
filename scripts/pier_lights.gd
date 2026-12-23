@@ -31,12 +31,15 @@ func _place(mesh:ArrayMesh,stride:int,finish:Material)->void:
 	group.use_colors=true
 	group.mesh=mesh
 	group.instance_count=2*ceili(40./stride)
+	var poses:Array[Transform3D]=[]
 	var id:=0
 	for side in [-1,1]:
 		var basis:=Basis(Vector3.UP,PI if side<0 else .0)
 		for n in range(0,40,stride):
 			var pos:=Vector3(side*EDGE,0.,FIRST-n*STEP)
-			group.set_instance_transform(id,Transform3D(basis,pos))
+			var pose:=Transform3D(basis,pos)
+			poses.append(pose)
+			group.set_instance_transform(id,pose)
 			group.set_instance_color(id,Color.WHITE)
 			group.set_instance_custom_data(id,Color(fposmod(float(id)*.619,1.),float(n%3),float(n%6),1.))
 			id+=1
@@ -45,3 +48,4 @@ func _place(mesh:ArrayMesh,stride:int,finish:Material)->void:
 	draw.multimesh=group
 	draw.material_override=finish
 	add_child(draw)
+	preload("res://scripts/rail_civil.gd").shadow(draw,mesh,poses)

@@ -67,3 +67,5 @@ func _batch(mesh:ArrayMesh,poses:Array[Transform3D])->void:
 	draw.multimesh=group
 	draw.material_override=finish
 	add_child(draw)
+	# Keep the rotating fans and instance-selected bay numbers on the live material.
+	if mesh.has_meta("caster"):preload("res://scripts/rail_civil.gd").shadow(draw,mesh,poses)
