@@ -7,50 +7,143 @@ uniform bool braking=false;
 uniform bool reversing=false;
 uniform float signal_side=0.;
 varying vec3 chassis;
+varying vec3 direction;
+
 void vertex(){
 	chassis=chassis_point(VERTEX,true);
 	VERTEX=crush(VERTEX,true);
+	// Local optical axes in the same space as the chassis, including
+	// bank, pitch and open mirror repeaters.
+	vec3 sight=transpose(mat3(MODELVIEW_MATRIX))*(-(MODELVIEW_MATRIX*vec4(VERTEX,1.)).xyz);
+	direction=normalize(vec3(-sight.z,sight.y,sight.x));
 }
+
 void fragment(){
 	float x=abs(chassis.x);
 	vec2 p=vec2(x,chassis.y);
-	float cells=1.-smoothstep(.31,.52,length(fract(p*68.)-.5));
-	float near_detail=1.-smoothstep(.003,.014,length(fwidth(p)));
-	float flute=.5+.5*cos(p.x*1170.+p.y*91.);
-	float ridges=mix(.87,.62+.32*cells+.24*flute,near_detail);
+	float pixel=max(length(dFdx(chassis)),length(dFdy(chassis)));
+	float near_detail=1.-smoothstep(.002,.011,pixel);
 	vec3 ray=mat3(INV_VIEW_MATRIX)*reflect(-VIEW,normalize(NORMAL));
-	float film=1.-smoothstep(.006,.126,abs(ray.y-.147));
+	float film=1.-smoothstep(.005,.145,abs(ray.y-.147));
 	float top=smoothstep(.08,.79,ray.y);
 	float zenith=pow(max(0.,dot(ray,gas_sun.xyz)),96.);
 	float sky=.06+.94*clamp(gas_sun.w,0.,1.);
-	bool signal=signal_side*chassis.x>.68;
-	bool reverse_light=COLOR.b>.5;
-	bool lamp=COLOR.g>.5;
-	vec3 ruby=vec3(1.,.012,.025);
-	vec3 white=vec3(.81,.936,1.);
-	vec3 tint=imported_tail?ruby:white;
-	float power=lit?1.9:.67;
-	if(imported_tail){
-		bool center=x<.186 && chassis.y>1.05;
-		power=braking?3.55:(center?.045:(lit?1.42:.44));
-	}else if(reverse_light){
-		power=reversing?2.3:0.;
-	}else if(lamp){
-		power=lit?3.5:.034;
+	vec3 sky_tint=vec3(.65,.79,.985);
+	vec3 ruby=vec3(1.,.014,.018);
+	vec3 white=vec3(.84,.935,1.);
+	vec3 amber=vec3(1.,.212,.012);
+	// The Blender exporter preserves the local coordinates of each
+	// optical component. The lower detail models share island zero.
+	int part=int(floor(UV.x*.25+.5));
+	vec2 uv=UV-vec2(float(part)*4.,0.);
+	float uv_pixel=max(length(dFdx(uv)),length(dFdy(uv)));
+	float close=1.-smoothstep(.055,.48,uv_pixel);
+	float radial=length(uv);
+	float rim=1.-clamp(abs(dot(VIEW,NORMAL)),0.,1.);
+	float glint=(.147*film+.088*top+.62*zenith)*sky;
+	// Refraction shifts the image of the reflector, while the bright
+	// spots on the outside stay on the surface of the cover.
+	vec2 view=direction.xy;
+	vec2 xy=p+view*.004;
+	vec2 cell=fract(xy*vec2(99.,141.))-.5;
+	float prism=1.-smoothstep(.18,.6,abs(cell.x)+abs(cell.y)*.66);
+	float fillet=.5+.5*cos((xy.x+.063*xy.y)*3184.)*cos(xy.y*627.);
+	float flute=.5+.5*cos(xy.x*1480.+xy.y*92.);
+	float guide=mix(.79,.51+.15*prism+.24*flute+.16*fillet,near_detail);
+	vec3 coat=sky_tint*glint*(.55+rim*.55);
+	vec3 base;
+	vec3 light;
+	float gloss=.185;
+	bool flash=signal_side*chassis.x>0.;
+	if(part==2){
+		// Convex dipped-beam lens with concave internal reflector,
+		// lower light shield and a directional caustic behind the glass.
+		vec2 inner=uv-view*.29*(1.-min(1.,radial)*.63);
+		float r=length(inner);
+		float focus=1.-smoothstep(.12,.72,r);
+		float ring=1.-smoothstep(.014,.099,abs(r-.70));
+		float cutoff=smoothstep(-.091,.014,inner.y+.09+.113*inner.x);
+		float flare=.5+.5*cos(23.*r-4.*inner.y);
+		float facets=.5+.5*cos(atan(inner.y,inner.x+.0001)*20.);
+		float metal=mix(.26,ring*(.14+.29*facets)+.55*cutoff*flare*(1.-focus),close);
+		vec3 bowl=mix(vec3(.019,.03,.052),vec3(.27,.347,.48),metal);
+		bowl*=.65+.35*smoothstep(-.27,.02,inner.y);
+		base=bowl*(.31+.5*top);
+		light=bowl*(.182+.27*top)*sky+white*(.006+.049*metal)*sky;
+		float edge=1.-smoothstep(.73,1.02,radial);
+		float direct=smoothstep(.60,.995,-direction.z);
+		float flux=mix(.082,.076+1.18*focus+.224*metal+.42*cutoff,edge);
+		if(lit)light+=white*(1.68+5.05*direct)*mix(.74,flux,close);
+		coat*=1.62;
+		gloss=.126;
+	}else if(part==3||part==6){
+		// Separate amber and reverse chambers, including the repeater
+		// in each mirror. The other elements keep their assigned colour.
+		float facets=mix(.76,.45+.33*prism+.31*flute,near_detail);
+		float edge=1.-.67*smoothstep(.65,1.05,max(abs(uv.x),abs(uv.y)));
+		bool turn=part==3;
+		bool live=turn?flash:reversing;
+		base=(turn?vec3(.168,.089,.035):vec3(.21,.26,.31))*edge*facets;
+		light=sky*vec3(.13,.147,.17)*facets*edge;
+		if(live)light+=(turn?amber:white)*guide*edge*(turn?4.65:3.08);
+		coat+=sky*.086*sky_tint*near_detail*(flute*.66+.19*prism);
+	}else if(part==4||part==5||part==8||part==10){
+		float edge=part==8?abs((radial-.818)*5.6):max(abs(uv.x),abs(uv.y));
+		float depth=1.-.72*smoothstep(.59,1.04,edge);
+		float led=mix(.71,.42+.41*prism+.31*flute,near_detail);
+		float band=.5+.5*cos(xy.y*2019.);
+		if(part==5){
+			float row=1.-smoothstep(.0,.3,abs(abs(uv.y)-.425));
+			float vee=smoothstep(.61,.96,abs(uv.x));
+			led*=mix(1.,.41+.99*row+.61*vee+.15*band,close);
+		}
+		float crystal=guide*(.54+.49*led)*mix(.83,depth,close);
+		float power=part==5?(braking?4.48:(lit?.42:.024)):(braking?2.52:(lit?1.42:.059));
+		if(part==10)power=braking?3.87:.0;
+		base=vec3(.355,.006,.017)*crystal;
+		light=ruby*power*crystal;
+		light+=vec3(.154,.003,.006)*sky*crystal;
+		coat*=.595;
+	}else if(part==1||part==7||part==9){
+		float edge=part==9?abs(radial-.887)*8.:max(abs(uv.y),abs(uv.x));
+		float diffuser=1.-.56*smoothstep(.48,1.+uv_pixel*.66,edge);
+		if(part==7){
+			float tile=max(abs(uv.x),abs(uv.y));
+			float bevel=1.-smoothstep(.0,.29,abs(tile-.69));
+			diffuser*=mix(.8,.25+.87*bevel,close);
+		}
+		base=vec3(.31,.372,.458)*guide*diffuser;
+		light=white*guide*mix(.79,diffuser,close)*(lit?1.64:.61);
+	}else{
+		// Original two-distance colour tags on the player's car, patrol,
+		// unwrapped high stop lights and the simplified street bodies.
+		bool reverse_light=COLOR.b>.5;
+		bool lamp=COLOR.g>.5;
+		bool signal=flash&&x>.68;
+		vec3 tint=imported_tail?ruby:white;
+		float power=lit?1.84:.51;
+		if(imported_tail){
+			bool center=x<.186 && chassis.y>1.05;
+			power=braking?3.55:(center?.008:(lit?1.31:.107));
+		}else if(reverse_light){
+			power=reversing?2.3:0.;
+		}else if(lamp){
+			power=lit?3.5:.034;
+		}
+		if(signal&&!reverse_light){tint=amber;power=2.9;}
+		base=tint*(imported_tail?.37:.23)*guide;
+		light=tint*power*guide;
+		if(lamp&&!imported_tail&&!signal){
+			float glass=.3+.7*smoothstep(-.24,.35,ray.y);
+			base=vec3(.032,.053,.093)*glass;
+			light+=vec3(.11,.19,.32)*glass*sky;
+			coat*=2.;
+		}
 	}
-	if(signal&&!reverse_light){ tint=vec3(1.,.245,.008);power=2.6; }
-	ALBEDO=tint*(imported_tail?.43:.23)*ridges;
-	EMISSION=tint*power*ridges;
-	if (lamp && !imported_tail && !signal) {
-		float glass=.3+.7*smoothstep(-.24,.35,ray.y);
-		ALBEDO=vec3(.032,.053,.093)*glass;
-		EMISSION+=vec3(.11,.19,.32)*glass*sky;
-		EMISSION+=vec3(.63,.84,1.)*(.56*film+.23*top+.87*zenith)*sky;
-	}
-	// The clear outer lens remains reflective when the bulb is off.
-	EMISSION+=vec3(.71,.81,.93)*(.12*film+.052*top+.32*zenith)*sky;
-	METALLIC=.21;
-	CLEARCOAT=.87;
-	CLEARCOAT_ROUGHNESS=.125;
-	ROUGHNESS=.146;
+	ALBEDO=base;
+	EMISSION=light+coat;
+	METALLIC=.22;
+	CLEARCOAT=.74;
+	CLEARCOAT_ROUGHNESS=.131;
+	ROUGHNESS=gloss;
 }

@@ -339,9 +339,16 @@ func _canopy()->void:
 		_mirror(s)
 		_doors(s,post)
 
+# Put the entire housing aft of the sloping edge of the opening.
+# A mirror crossing that edge gets sliced when the front door moves.
+func mirror_center(s:float)->Vector3:
+	var hinge:=-(axle-radius-.11)
+	var rake:=lerpf(hinge,header+.049,.163/(roof_y-.108-base_y))
+	return Vector3(s*(width+.055),base_y+.088,maxf(start+.366,rake+.105))
+
 func _mirror(s:float)->void:
-	var at:=Vector3(s*(width+.055),base_y+.139,start+.366)
-	var root:=_pane(s,at.z-.046,.22)
+	var at:=mirror_center(s)
+	var root:=_pane(s,at.z-.041,.116)
 	_strut(root,at-Vector3.UP*.045,.055,.037,BLACK)
 	var n:=14 if detailed else 6
 	for i in n:
@@ -690,8 +697,12 @@ func _features()->void:
 		var point:=_crown(1.,tail,.0)
 		_box(point+Vector3(.0,.004,.088),Vector3(space*1.63,.055,.25),CARBON)
 		_box(point+Vector3(.0,-.005,.216),Vector3(.35,.023,.016),LED,TAIL)
-	elif id!=9:
-		_box(Vector3(0.,_belt(end)+.031,end+.027),Vector3(.327,.021,.026),LED,TAIL)
+	else:
+		# Above the spoiler or the pickup bed. The old lamp in the
+		# parcel shelf sat below the spoiler and the painted deck.
+		var position:=_crown(1.,lerpf(tail,end,.245 if id!=9 else .334),.0)
+		_box(position+Vector3.BACK*.004,Vector3(.32,.036,.039),BLACK)
+		_box(position+Vector3.BACK*.024,Vector3(.294,.018,.009),LED,TAIL)
 
 func _spare()->void:
 	var y:=1.034

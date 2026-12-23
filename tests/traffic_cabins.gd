@@ -29,6 +29,25 @@ func check_rim(cab: Cabin, actor: MeshInstance3D) -> void:
 		var local := Vector3(.15*side*cos(.44),.138*sin(.44),.0)
 		check(touched.distance_to(rim.transform*local)<.00001,"Both hand grips turn with the rim")
 
+func inspect_intake(car: Node3D, side: float, liner: MeshInstance3D) -> void:
+	# Compare the back half of the door insert to the actual V12
+	# intake, where the body narrows behind the front seats.
+	var paint: MeshInstance3D=car.get_meta("cabin_glass")
+	var data:=paint.mesh.surface_get_arrays(0)
+	var points:PackedVector3Array=Door.rest(car,paint)*data[Mesh.ARRAY_VERTEX]
+	var faces:PackedInt32Array=data[Mesh.ARRAY_INDEX]
+	var inner:=.0
+	for at:Vector3 in liner.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+		if at.y<.72 and at.z>-.18:inner=maxf(inner,at.x*side)
+	var clearance:=9.
+	for i in range(0,faces.size(),3):
+		for z:float in [.08,.233,.359]:
+			var start:=Vector3(.69*side,.437,z)
+			var hit:Variant=Geometry3D.segment_intersects_triangle(start,start+Vector3(side*.42,0,0),
+				points[faces[i]],points[faces[i+1]],points[faces[i+2]])
+			if hit!=null:clearance=minf(clearance,absf(hit.x)-inner)
+	check(clearance>.005 and clearance<.063,"Door insert stays behind the intake on both sides")
+
 func inspect_wagon(car: Node3D) -> void:
 	var sources := Door.sources(car)
 	check(sources.size()==3,"Body, window and garnish")
@@ -75,6 +94,7 @@ func run() -> void:
 		check(cab.liners.size()==2 and cab.steering_rim!=null,"Driver and passenger door trim")
 		for s: float in [-1.,1.]:
 			var liner: MeshInstance3D = cab.liners[s]
+			if id==2:inspect_intake(car,s,liner)
 			check(liner.mesh==g.boarding.door.trim_for(Door.model(car),s)[0]
 				and (cab.transform * liner.transform).is_equal_approx(Transform3D.IDENTITY),
 				"Closed lining stays in its own chassis")

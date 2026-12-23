@@ -9,6 +9,8 @@ class Draft extends "res://scripts/coachwork.gd":
 	var bands := []
 	var discs := []
 	var intake := false
+	var rear := false
+	var returns := []
 	var mirrors := []
 	var windows := []
 	var count := [0,0,0,0,0]
@@ -25,10 +27,25 @@ class Draft extends "res://scripts/coachwork.gd":
 		super._nose()
 		intake = false
 
-	func _signature(s:float,x:float,y:float)->void:
-		intake = false
-		super._signature(s,x,y)
-		intake = true
+	# The workshop supplies complete light units. Pass it the shoulder
+	# curve where a wraparound lens meets the opening on the front or back.
+	func _signature(_s:float,_x:float,_y:float)->void:
+		pass
+
+	func _rear()->void:
+		rear = true
+		super._rear()
+		rear = false
+
+	func _corner_lamp(s:float,dir:float,y:float,span:float)->void:
+		if s<0.:return
+		var rim:=[]
+		for j in 12:
+			var t:=j/11.
+			var z:=(length_back if dir>0. else -length_front)-dir*t*span
+			var u:=clampf((y+.043*t-_arch(z))/(_shoulder(z)-_arch(z)),.15,.96)
+			rim.append(xyz(_side(1.,z,u)))
+		returns.append([dir,rim])
 
 	func _strut(a:Vector3,b:Vector3,w:float,h:float,tint:Color,mat:=INLAY)->void:
 		# The new grille has a complete rolled edge.
@@ -37,18 +54,22 @@ class Draft extends "res://scripts/coachwork.gd":
 		super._strut(a,b,w,h,tint,mat)
 
 	func _band(dir:float,x:float,x2:float,y:float,y2:float,h:float,h2:float,tint:Color,push:=.008,mat:=INLAY)->void:
+		if not rear and dir>0. and id==9 and absf(x)<.05 and y>1.:return
 		if intake and absf(x)<.552 and absf(x2)<.552:
 			var lip_light := lip-(.136 if square else .084)
 			if id in [6,9] or y<lip_light-.062 or absf(x2)>.425:
 				return
+		if rear and y>sill+.33 and h>.01:return
 		bands.append([dir,x,x2,y,y2,h,h2,tint.to_html(false),push,mat])
 
 	func _disc(dir:float,x:float,y:float,outer:float,inner:float,tint:Color,push:float,mat:=INLAY)->void:
+		if rear and y>sill+.33:return
+		if not rear and (id==9 or (id==6 and dir>0.)):return
 		discs.append([dir,x,y,outer,inner,tint.to_html(false),push,mat])
 
 	func _mirror(s:float)->void:
-		var at:=Vector3(s*(width+.055),base_y+.139,start+.366)
-		mirrors.append([s,xyz(at),xyz(_pane(s,at.z-.046,.22))])
+		var at:=mirror_center(s)
+		mirrors.append([s,xyz(at),xyz(_pane(s,at.z-.041,.116))])
 
 	func _canopy()->void:
 		super._canopy()
@@ -69,7 +90,7 @@ class Draft extends "res://scripts/coachwork.gd":
 			windows.append([s,trim,posts])
 
 	func profile()->Dictionary:
-		return {"id":id,"bands":bands,"discs":discs,"mirrors":mirrors,"windows":windows,
+		return {"id":id,"returns":returns,"bands":bands,"discs":discs,"mirrors":mirrors,"windows":windows,
 			"sill":sill,"lip":lip,"pitch":ratio,"width":width,"tall":tall,"square":square,
 			"ends":[[-length_front,_width(-length_front),lip],[length_back,_width(length_back),_belt(length_back)]],
 			"envelope":[width,roof_y,radius,maxf(absf(header),absf(tail))*ratio]}

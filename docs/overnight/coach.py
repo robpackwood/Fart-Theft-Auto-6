@@ -251,11 +251,10 @@ def grille():
                    ((-1,.012),(-.85,.030),(-.41,.034),(.35,.034),(.96,.025),(1,.012))])
             loft(strips,EDGE if car==9 else '495363')
         band(-1,-.505,.505,bottom+height*.488,bottom+height*.488,.016,.016,ALLOY,.033,TRIM)
-        if car==6:
-            h=bottom+.73*height
-            lens(-1,0,h,.056,0,GASKET,.040,TRIM)
-            lens(-1,0,h,.055,.048,CHROME,.049,TRIM)
-            for d in (-1,1):band(-1,0,.036*d,h+.021,h-.012,.011,.011,ALLOY,.055,TRIM)
+        h=bottom+.73*height
+        lens(-1,0,h,.056,0,GASKET,.040,TRIM)
+        lens(-1,0,h,.055,.048,CHROME,.049,TRIM)
+        for d in (-1,1):band(-1,0,.036*d,h+.021,h-.012,.011,.011,ALLOY,.055,TRIM)
 
 def v12_guide(side, slot):
     # The V12 light follows the compound return of the bumper. Its long
@@ -295,13 +294,10 @@ def v12_guide(side, slot):
 
 def lamps(slot):
     if slot==TRIM:grille()
-    if car==2 and slot in (HEAD,TRIM):
-        for side in (-1,1):v12_guide(side,slot)
+    import optics
+    optics.Lights(sys.modules[__name__],slot).build()
     for a in model['bands']:
         if a[-1]!=slot:continue
-        # Keep the horizontal running light, replace the two diagonal
-        # segments in its detailed mesh. The street LOD keeps its outline.
-        if car==2 and slot==HEAD and a[0]<0 and abs(a[1])>.75:continue
         band(*a)
     for a in model['discs']:
         d,x,y,outer,inner,color,push,role=a
@@ -347,11 +343,6 @@ def mirror(side,center,socket,slot):
             (.060,-.003,.133,.063)]],GASKET)
         loft([section(*r) for r in [(.059,-.003,.123,.055),(.064,-.003,.12,.053),
                                     (.065,-.003,.117,.051)]],'98aec0')
-        guide=[(-.077,.00),(-.064,.056),(-.051,.11),(-.021,.139),(.011,.141)]
-        for a,b in zip(guide,guide[1:]):
-            p=(x+side*a[1],y-.014,z+a[0]+.018*a[1]/.14)
-            q=(x+side*b[1],y-.014,z+b[0]+.018*b[1]/.14)
-            beam(p,q,.006,.005,ALLOY)
 
 def beam(p,q,w,h,color):
     p,q=Vector(p),Vector(q)
@@ -413,6 +404,7 @@ def preview(path,slot,offset):
     obj['reference']=True
 
 def build():
+    import optics
     for i,(idx,name) in enumerate(MODELS.items()):
         global car,model
         car=idx
@@ -423,6 +415,7 @@ def build():
             preview(path,slot,offset)
             if slot==1:continue
             kit.begin()
+            if slot in (HEAD,TAIL):kit.mesh.loops.layers.uv.new('Optical cell')
             if slot in (0,TRIM):
                 for args in model['mirrors']:mirror(*args,slot)
                 for args in model['windows']:mouldings(*args,slot)
@@ -434,6 +427,7 @@ def build():
             for e in m.edges:
                 if e.is_manifold and e.calc_face_angle()>.63:e.smooth=False
             obj=kit.export(path.stem,offset)
+            if slot in (HEAD,TAIL):optics.write_uv(obj,path)
             obj.name=f'{car:02d}  {name}  '+['Enamel','Glass','Fittings','Optics','Brake lights'][slot]
             obj['series']=car
             obj['surface']=slot

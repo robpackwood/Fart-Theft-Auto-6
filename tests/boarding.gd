@@ -22,6 +22,39 @@ func check_lights(door:Door,source:MeshInstance3D,side:float,model:int)->void:
 	if lamp<0:return
 	var parked:=source.mesh.surface_get_arrays(3)
 	var opened:=body.surface_get_arrays(lamp)
+	if model in [0,1,2,5,6,7,8,9]:
+		var moving:PackedInt32Array=body.get_meta("moving_slots")
+		var repeater:=moving.find(3)
+		var label:="Model %d side %d "%[model,side]
+		expect(repeater>=0,label+"mirror lamp is on the moving door")
+		if repeater<0:return
+		var leaf:ArrayMesh=body.get_meta("panel")
+		var wing:=leaf.surface_get_arrays(repeater)
+		var section:=[opened,wing]
+		var seen:=[0,0]
+		var complete:=true
+		for index:int in parked[Mesh.ARRAY_INDEX]:
+			var at:Vector3=parked[Mesh.ARRAY_VERTEX][index]
+			# Lamp surfaces follow the original X-long coach coordinates.
+			var part:=int(absf(at.x)<1.18 and -at.z*side>.70)
+			var mesh:Array=section[part]
+			if seen[part]>=mesh[Mesh.ARRAY_INDEX].size():
+				complete=false
+				break
+			var k:int=mesh[Mesh.ARRAY_INDEX][seen[part]]
+			for key in [Mesh.ARRAY_VERTEX,Mesh.ARRAY_COLOR,Mesh.ARRAY_TEX_UV]:
+				complete=complete and parked[key][index]==mesh[key][k]
+			seen[part]+=1
+		expect(complete and seen[0]==opened[Mesh.ARRAY_INDEX].size() and seen[1]==wing[Mesh.ARRAY_INDEX].size(),
+			label+"all lens triangles, positions, colours and optics on the right side of the hinge")
+		var stop:=fixed.find(4)
+		expect(stop>=0,label+"brake lights on fixed chassis")
+		if stop>=0:
+			var tail:=source.mesh.surface_get_arrays(4)
+			var brakes:=body.surface_get_arrays(stop)
+			for key in [Mesh.ARRAY_VERTEX,Mesh.ARRAY_COLOR,Mesh.ARRAY_INDEX,Mesh.ARRAY_TEX_UV]:
+				expect(tail[key]==brakes[key],label+"brake lights retain the same optics")
+		return
 	for key in [Mesh.ARRAY_VERTEX,Mesh.ARRAY_COLOR,Mesh.ARRAY_INDEX]:
 		expect(parked[key]==opened[key],"Same lamp shape and colour on both sides of the hinge")
 
@@ -97,7 +130,7 @@ func run():
 						var match_ankle:=Quaternion(turn.x,turn.y,turn.z,turn.w)
 						expect(absf(match_ankle.dot(joint.quaternion))>.99999,"Shaft follows the ankle pivot")
 					steps+=1
-				if model in [2,11] and enter:check_lights(b.door,mesh,s,model)
+				if model in [0,1,2,5,6,7,8,9,11] and enter:check_lights(b.door,mesh,s,model)
 				expect(car.get_node("Cockpit").liners[s].visible,"Restore the closed door's interior")
 				expect(not b.active and opened>.973 and moved and b.closed and b.clicked,"Incomplete "+str(model))
 				expect(mesh.visible and not g.player.get_meta("cartoon_hero").guided and g.player.visible!=enter and original.is_equal_approx(g.camera.transform),"Visibility or camera after "+str(model))

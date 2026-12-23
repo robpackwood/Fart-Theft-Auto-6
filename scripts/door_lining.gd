@@ -11,9 +11,13 @@ func lining(p:Dictionary,s:float)->void:
 	var span:float=p.end-p.front
 	var center:=Vector3(x*s,p.low+height*.49,(p.front+p.end)*.5)
 	var inner:=Vector3.LEFT*s
-	pad_mesh(center,Vector3(.156,height*.991,span-.017),BOOT,VINYL,.024)
+	# The V12 intake presses the painted door inward by up to 115 mm.
+	# Reduce only the outboard thickness, leaving the interior fixtures
+	# and hand contact on the same plane as on the other coupés.
+	var recess:=.078 if p.id==2 else .0
+	pad_mesh(center+inner*recess*.5,Vector3(.156-recess,height*.991,span-.017),BOOT,VINYL,.024)
 	pad_mesh(center+inner*.078,Vector3(.026,height*.515,span*.911),INSERT,VINYL,.012)
-	pad_mesh(center+Vector3.UP*(height*.482),Vector3(.189,.055,span-.011),CHARCOAL,VINYL,.018)
+	pad_mesh(center+Vector3.UP*(height*.482)+inner*recess*.5,Vector3(.189-recess,.055,span-.011),CHARCOAL,VINYL,.018)
 	_box(center+inner*.103+Vector3.UP*(height*.263),Vector3(.016,.019,span*.919),TRIM,11)
 	var latch:=Vector3(s*(x-.108),p.belt-.137,p.front+span*.363)
 	pad_mesh(latch,Vector3(.027,.081,.191),DARK,MAT,.012)
@@ -42,7 +46,7 @@ func lining(p:Dictionary,s:float)->void:
 		var roof:=Vector3(s*(p.glass-inset),p.top-.021,top_z)
 		_bar(at,roof,.027,BOOT)
 		if not j:_bar(roof,Vector3(roof.x,roof.y,p.end-.029),.021,BOOT)
-	_box(Vector3((x-.013)*s,p.low+.073,p.end-.005),Vector3(.073,.044,.018),RED,LAMP)
+	_box(Vector3((x-.013-recess*.5)*s,p.low+.073,p.end-.005),Vector3(.073,.044,.018),RED,LAMP)
 
 func frame_kit(p:Dictionary,s:float)->void:
 	var span:float=p.end-p.front

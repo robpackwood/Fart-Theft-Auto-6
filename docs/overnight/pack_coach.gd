@@ -5,6 +5,7 @@ const DATA := "res://.build-tools/overnight/coach/"
 const TARGET := "res://assets/detail/coachwork.res"
 const Coach := preload("res://scripts/coachwork.gd")
 const Fleet := preload("res://scripts/fleet.gd")
+const Door := preload("res://scripts/coach_door.gd")
 const MODELS := [0,1,2,5,6,7,8,9]
 
 func panel(id:int) -> ArrayMesh:
@@ -19,6 +20,7 @@ func panel(id:int) -> ArrayMesh:
 		var tool := SurfaceTool.new()
 		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 		var cut := 0
+		if slot>=3:tool.set_uv(Vector2(40.,0.) if slot==4 else Vector2.ZERO)
 		for ext: String in (["body"] if slot==1 else ["body","tri"]):
 			var path := DATA+"%02d_%d."%[id,slot]+ext
 			if not FileAccess.file_exists(path):
@@ -28,13 +30,23 @@ func panel(id:int) -> ArrayMesh:
 			if data.size()%27!=0 or (data.size()==0 and ext=="tri"):
 				push_error("Bad triangle data "+path)
 				return null
+			var uv := PackedFloat32Array()
+			if slot>=3 and ext=="tri":
+				uv=FileAccess.get_file_as_bytes(DATA+"%02d_%d.uv"%[id,slot]).to_float32_array()
+				if uv.size()*9!=data.size()*2:
+					push_error("Optics map does not match "+path)
+					return null
 			for i in range(0,data.size(),9):
+				if not uv.is_empty():
+					var offset:=2*(i/9)
+					tool.set_uv(Vector2(uv[offset],uv[offset+1]))
 				var normal := Vector3(data[i+5]*.94,data[i+4]*.94,-data[i+3]*1.065)
 				tool.set_normal(normal.normalized())
 				tool.set_color(Color(data[i+6],data[i+7],data[i+8]))
 				tool.add_vertex(Coach._local(Vector3(data[i],data[i+1],data[i+2])))
 				cut+=1
 		total+=cut
+		if slot>=3:tool.set_uv(Vector2.ZERO)
 		var lower := remote.surface_get_arrays(slot)
 		var p:PackedVector3Array = lower[Mesh.ARRAY_VERTEX]
 		var n:PackedVector3Array = lower[Mesh.ARRAY_NORMAL]
@@ -74,5 +86,14 @@ func _initialize() -> void:
 		if not mesh.has_meta("roll_envelope") or mesh.get_surface_count()!=5:
 			quit(1)
 			return
+		# Opening the door replaces the entire chassis. The lamp in the
+		# mirror must be cut at the same time as the door and its housing.
+		var pose:=Transform3D(Basis(Vector3.UP,-PI*.5).scaled_local(Vector3(.94,.94,1.065)),Vector3.ZERO)
+		for side:float in [-1.,1.]:
+			var fixed:=Door.generate(mesh,pose,id,side)
+			if not fixed.get_meta("count") or ResourceSaver.save(fixed,Door.path_for(id,side,0),ResourceSaver.FLAG_COMPRESS)!=OK:
+				push_error("Door cut failed %d/%d"%[id,side])
+				quit(1)
+				return
 	print("PASS coach pack")
 	quit()
