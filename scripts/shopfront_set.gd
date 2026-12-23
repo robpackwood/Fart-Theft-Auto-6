@@ -5,18 +5,18 @@ extends "res://scripts/counter_fittings.gd"
 const PAINT:=[Color("173e50"),Color("0b5890"),Color("0b666b"),Color("32442f"),Color("b43457"),Color("353252"),
 	Color("671c2d"),Color("132d39"),Color("195653"),Color("341755"),
 	Color("9e3324"),Color("225268"),Color("493232"),Color("182028"),
-	Color("1046a0"),Color("63288e"),Color("832630"),Color("0b5a47")]
+	Color("1046a0"),Color("63288e"),Color("832630"),Color("0b5a47"),Color("902623")]
 const TRIM:=[GILT,ICE,Color("ffb748"),GILT,Color("70f9e0"),Color("ff726e"),
-	AMBER,ICE,ALLOY,Color("fa3ccd"),AMBER,ALLOY,GILT,RED,Color("77ceff"),Color("fc58c5"),RED,Color("d69d43")]
+	AMBER,ICE,ALLOY,Color("fa3ccd"),AMBER,ALLOY,GILT,RED,Color("77ceff"),Color("fc58c5"),RED,Color("d69d43"),Color("ffb24f")]
 const IVORY:=Color("fff1d6")
-const JOBS:={0:"tailor",2:"laundry",3:"coffee",8:"tower",5:"pranks",14:"castle",15:"bell",16:"oven",1:"tickets"}
+const JOBS:={0:"tailor",2:"laundry",3:"coffee",8:"tower",5:"pranks",14:"castle",15:"bell",16:"oven",18:"pizza",1:"tickets"}
 const POLES:=[0,6,8,11,12]
 const Storefront := preload("res://scripts/storefront_assembly.gd")
 var shells:={}
 var exterior:ShaderMaterial
 # Window set indices match docs/surfaces/window_sets.py. A shop uses
 # the same display on its front, side and rear elevations.
-const STOCK:=[13,14,10,12,11,8,1,4,5,7,8,4,6,8,11,11,11,15]
+const STOCK:=[13,14,10,12,11,8,1,4,5,7,8,4,6,8,11,11,11,15,11]
 const MAX_CASHIERS:=8
 var dill:=preload("res://scripts/deli_mascot.gd").new()
 var rooms:={}
@@ -47,6 +47,9 @@ func put(city:Node3D,lot:Node3D,style:int,title:String)->void:
 		var plate=city._sign(lot,title,Vector3(off,2.61 if not high else 2.77,5.06),72,IVORY)
 		plate.font=city.boulevard.display_font()
 		plate.pixel_size=minf((.51 if style in [1,4,7,9,13,15] else .395)/72.,(4.11 if off==0 else 3.75)/plate.font.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,72).x)
+		if style==18:
+			plate.position=Vector3(0,3.25,5.745)
+			plate.pixel_size=minf(.76/72.,3.93/plate.font.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,72).x)
 		plate.name="ShopNameplate"
 		plate.outline_size=1
 		city.lettering.mount(plate,174.)
@@ -74,7 +77,7 @@ func front(id:int)->void:
 	var trim:Color=TRIM[id]
 	# Brand-specific blades above the shared Blender shop joinery.
 	# The diner gates are batched with their matching stone and enamel.
-	if id in [14,15,16]:return
+	if id in [14,15,16,18]:return
 	if id in [5,7,9,13]:
 		for j in [-1.,1.]:
 			for n in 4:
@@ -123,7 +126,7 @@ func suite(style:int,door:Vector3)->ArrayMesh:
 	return rooms[door]
 
 func interior(style:int,place:=0)->void:
-	var chain:=style in [14,15]
+	var chain:=style in [14,15,18]
 	var layout:=posmod(place>>7,6)
 	var signature:=posmod(place,12)
 	# Keep upholstery, table arrangements, lighting and the art rotation
@@ -136,12 +139,16 @@ func interior(style:int,place:=0)->void:
 	var theme:Color=[Color("946039"),Color("36445a"),Color("c58252"),Color("395650"),Color("80505c"),Color("693d2b")][signature%6]
 	var pigment:Color=PAINT[style]
 	var accent:Color=TRIM[style]
+	if style==18:
+		fabric=Color("932a26")
+		theme=Color("6f3325")
+		floor_tag=15
 	var food:=style>=14 or style==3
 	var office:=style in [7,8]
 	if chain:
 		pigment=pigment.lerp(theme,.22)
 		_ceiling(canopy,theme,place)
-	var wood:=Color("623d2f") if style==3 else Color("292e38") if office else Color("ad7554") if food else Color("463c39")
+	var wood:=Color("623d2f") if style in [3,18] else Color("292e38") if office else Color("ad7554") if food else Color("463c39")
 	_box(Vector3(0,1.24,-2.55),Vector3(8.68,2.25,.19),pigment)
 	_box(Vector3(0,2.328,.8),Vector3(8.6,.02,7.16),IVORY if layout!=4 else GRAY,19)
 	_box(Vector3(0,.143,.82),Vector3(8.6,.006,7.19),GRAY)
@@ -315,7 +322,10 @@ func interior(style:int,place:=0)->void:
 			cap(p+Vector3.UP*.334,.143,.034,pigment,MAT,14)
 			_bar(p+Vector3.UP*.364,p+Vector3(.048,.536,.025),.012,accent)
 			cap(p+Vector3(0,.185,.117),.063,.01,pigment,MAT,16,PI*.5)
-		for i in 4:
+		for i in (2 if style==18 else 4):
+			if style==18:
+				_pan_pizza(Vector3(1.48+.48*i,1.08,.086-.09*i),i==1)
+				continue
 			var p:=Vector3(1.32+.237*i,1.083,.036)
 			cap(p,.112,.017,accent,MAT,16)
 			if style==15:
@@ -457,3 +467,18 @@ func _ceiling(kind:int,tint:Color,place:int)->void:
 				cap(p-Vector3.UP*.006,.069,.009,IVORY,LAMP,16)
 
 const MILK_PAPER:=Color("efdbc7")
+
+# Cast iron pans, browned edges and two different topping patterns. Keep
+# the placement deterministic when the interior is evicted and rebuilt.
+func _pan_pizza(p:Vector3,veggie:bool)->void:
+	lathe(p,[0,.194,.007,.203,.047,.212,.05,.202,.012,.192,.012,0],CHARCOAL,STEELWORK,32)
+	lathe(p,[.014,.184,.039,.195,.058,.191,.065,.18,.063,.169,.054,.163,.054,0],Color("cc7837"),MAT,32)
+	cap(p+Vector3.UP*.054,.17,.005,Color("ad321c"),MAT,32)
+	cap(p+Vector3.UP*.057,.161,.004,Color("ffce75"),MAT,32)
+	for j in 16:
+		var a:=j*2.4+(.61 if veggie else .0)
+		var at:=p+Vector3(sin(a),0.,cos(a))*(.133*sqrt(j/15.))
+		var dye:Color=[Color("688438"),Color("bb4822"),Color("433631")][j%3] if veggie else Color("ae3222")
+		cap(at+Vector3.UP*.061,.018 if veggie else .024,.005,dye,MAT,10)
+		if veggie and j%3==2:cap(at+Vector3.UP*.064,.008,.002,Color("edb85d"),MAT,8)
+		oval(at+Vector3(.022,.06,-.014),Vector3(.014,.002,.007),Color("e69538"),.0,.0,MAT,6)

@@ -148,8 +148,8 @@ func apartments(world:RefCounted,book:RefCounted)->void:
 			var tile:=Vector2i(x-48,y-48)
 			ok=ok and roundi(usage.get_pixel(x,y).r*255.)==occupied.get(tile,0)
 	print("DATA occupancy ",counts)
-	check(ok and counts==PackedInt32Array([242,251,290,288,186,191,174,153]) and occupied.size()==1775,
-		"Ground-floor rooms match the directory at 1,071 apartments and 704 offices")
+	check(ok and counts==PackedInt32Array([241,251,290,288,186,189,174,153]) and occupied.size()==1772,
+		"Ground-floor rooms match the directory at 1,070 apartments and 702 offices")
 
 func test() -> void:
 	if not Driver.isolated_profile():

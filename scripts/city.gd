@@ -203,7 +203,7 @@ const ANCHORS:=[
 var independent_count:=0
 var lighthouse_entry:=Vector3.INF
 var castle_stops:Array[Vector3]=[]
-var restaurants: Array[Vector3] = []
+var restaurants: Dictionary[Vector3,String] = {}
 var _materials: Dictionary = {}
 const FacadeBatches := preload("res://scripts/facade_batches.gd")
 var facade_batches := FacadeBatches.new()
@@ -338,7 +338,7 @@ func build() -> void:
 	for x in range(-HALF_CITY, HALF_CITY):
 		for z in range(-HALF_CITY, HALF_CITY):
 			_build_lot(x, z)
-	for tile:Vector2i in island.PALACES:
+	for tile:Vector2i in island.DINERS:
 		_build_lot(tile.x,tile.y)
 	facade_batches.finish(self)
 	_build_north_terrace()
@@ -667,7 +667,7 @@ func _build_lot(x: int, z: int) -> void:
 		_build_plaza(lot)
 		_batch_lot(lot)
 		return
-	var satellite:=Vector2i(x,z) in island.PALACES
+	var satellite:=Vector2i(x,z) in island.DINERS
 	var restaurant := satellite or (x + z) % 3 == 0
 	pavement.material_override = facade_sidewalk
 	pavement.remove_meta("dynamic_material")
@@ -712,12 +712,17 @@ func _build_lot(x: int, z: int) -> void:
 		wall = design[0]
 		finish = "factory" if design[5] == 1 else "precast"
 	var taco:=restaurant and not satellite and posmod(x-z,2)==1
-	var trade:=(15 if taco else 14) if restaurant else 16 if kitchen else 10+posmod(x+5*z,4) if industrial else 6+posmod(x+5*z,4) if downtown else posmod(x+5*z,6)
+	var pizza:=tile in island.PIZZERIAS
+	var brand:="PIZZA BUTT" if pizza else "TACO HUT" if taco else "SLIDER PALACE"
+	var trade:=(18 if pizza else 15 if taco else 14) if restaurant else 16 if kitchen else 10+posmod(x+5*z,4) if industrial else 6+posmod(x+5*z,4) if downtown else posmod(x+5*z,6)
 	var independent:bool=trade<14 and tile!=ANCHORS[trade]
 	var open_plan:bool=not independent and shopfronts.JOBS.has(trade)
 	var stock_id:int=shopfronts.STOCK[trade]
 	if independent:stock_id=4+posmod(hash(tile),4) if downtown else 8+posmod(hash(tile),2)
 	if taco:wall=Color("cf9d72")
+	if pizza:
+		wall=Color("ad5137")
+		finish="brick"
 	var trim := Color("592781") if taco else Color("2c5381") if restaurant else Color("353c42")
 	var lift:=2.19 if open_plan else .0
 	var building := block(lot, Vector3(0, (height+lift)*.5+.14, 0), Vector3(9, height-lift, 9), wall)
@@ -740,7 +745,7 @@ func _build_lot(x: int, z: int) -> void:
 	_frontage.build(lot, plan, floor_count, height)
 	var number := (x + HALF_CITY + 1) * 100 + (z + HALF_CITY) * 8 + 11
 	# The downtown numbering grid would give the western branch a negative address.
-	if satellite:number=1101+2*island.PALACES.find(tile)
+	if satellite:number=1101+2*island.DINERS.find(tile)
 	var address := _sign(lot, str(number), _frontage.address_position(plan), 32, CREAM)
 	address.font = boulevard.display_font()
 	address.pixel_size = 0.004
@@ -751,7 +756,12 @@ func _build_lot(x: int, z: int) -> void:
 		camera_roofs[tile] = top
 		street_shadows.box(lot.position + Vector3.UP * (top * 0.5), Vector3(8.95, top, 8.95))
 	street_shadows.box(lot.position + Vector3.UP * (height * 0.5), Vector3(9.44, height + 0.75, 9.44))
-	_roof(lot, height, trim, downtown and not restaurant and not tower, restaurant, tower, industrial and not restaurant)
+	if pizza:
+		camera_roofs[tile]=island.PIZZA_HEIGHT
+		street_shadows.box(lot.position+Vector3.UP*3.52,Vector3(10.75,1.04,10.75))
+		street_shadows.box(lot.position+Vector3.UP*4.77,Vector3(6.32,1.51,5.04))
+	else:
+		_roof(lot, height, trim, downtown and not restaurant and not tower, restaurant, tower, industrial and not restaurant)
 	if tower:
 		var levels := 3 + posmod(x + z, 4)
 		tower_tops[tile] = _stepped_tower(lot, tile, height, levels, building.material_override)
@@ -798,7 +808,8 @@ func _build_lot(x: int, z: int) -> void:
 		if not restaurant:
 			block(facade, Vector3(0, 2.11, 4.77), Vector3(8.7, 0.16, 0.73), trim)
 		else:
-			var diner := _sign(facade, "TACO HUT" if taco else "SLIDER PALACE", Vector3(0.20, 2.54, 4.664), 48, Color("fff0d6"))
+			var anchor:=Vector3(0,2.54,4.734) if pizza else Vector3(.20,2.54,4.664)
+			var diner := _sign(facade, brand, anchor, 48, Color("fff0d6"))
 			diner.font = boulevard.display_font()
 			diner.pixel_size = minf(0.0071, 2.88 / diner.font.get_string_size(diner.text, HORIZONTAL_ALIGNMENT_LEFT, -1, diner.font_size).x)
 			diner.outline_size = 1
@@ -809,18 +820,18 @@ func _build_lot(x: int, z: int) -> void:
 	if restaurant:
 		var light := OmniLight3D.new()
 		light.position = Vector3(0, 2.21, 5.21)
-		light.light_color = Color("ee79ff" if taco else "89d8cf")
+		light.light_color = Color("ffba71" if pizza else "ee79ff" if taco else "89d8cf")
 		light.light_energy = 0.56
 		light.omni_range = 4.7
 		light.visible = night
 		lot.add_child(light)
 		restaurant_lights.append(light)
-		var brand:="TACO HUT" if taco else "SLIDER PALACE"
 		shopfronts.put(self,lot,trade,brand)
 		var place:=lot.position + Vector3(0,0,6.1)
-		restaurants.append(place)
-		directory.register(brand,"BEAN BURRITOS  •  GAS + PASTE" if taco else "SLIDERS  •  GAS + PASTE",Vector2(place.x,place.z),Vector2.DOWN)
-		if not taco:
+		restaurants[place]=brand
+		var menu:="PIZZA" if pizza else "BEAN BURRITOS" if taco else "SLIDERS"
+		directory.register(brand,menu+"  •  GAS + PASTE",Vector2(place.x,place.z),Vector2.DOWN)
+		if not taco and not pizza:
 			castle_stops.append(place)
 			_frontage.blade(lot, "diner", Color("213b70"))
 			if not satellite and posmod(x - z, 4) == 0:
@@ -862,7 +873,9 @@ func _build_lot(x: int, z: int) -> void:
 			_shop_sign(lot, shops[shop_index], shop_index, downtown, industrial)
 		boulevard.architecture(lot, tile, height, wall, downtown, industrial, false, shop_index, historic)
 	_street_furniture(lot)
-	if restaurant:
+	if pizza:
+		diner_trim.mount_pizza(lot)
+	elif restaurant:
 		diner_trim.mount(lot, facade_batches, taco)
 	elif not industrial and not historic:
 		var pavilion := seaside.architecture(lot, height, wall, downtown, posmod(x * 7 + z * 3, 4), stock_id)
@@ -2569,7 +2582,8 @@ func _apply_time() -> void:
 	signals.update(self, 0.0)
 	breeze_market.stall_lamps.visible = night
 	for sign in restaurant_signs:
-		sign.modulate = Color(Color("afffdf") if night else Color("e7e9d5"), sign.modulate.a)
+		var glow:=Color("ffe6a7" if sign.text=="PIZZA BUTT" else "afffdf")
+		sign.modulate = Color(glow if night else Color("e7e9d5"), sign.modulate.a)
 		sign.shaded = not night
 	for sign in shop_nameplates:
 		sign.modulate = Color(Color("ffdda0") if night else CREAM, sign.modulate.a)

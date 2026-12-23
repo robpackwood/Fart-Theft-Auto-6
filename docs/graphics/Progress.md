@@ -3,6 +3,18 @@
 
 [Plan](../Graphics-Plan.md) · [In-game captures](index.html) · [Editable models](sources/)
 
+### Pizza Butt and the city opening · 3.8.24 build 47
+
+[South Breeze](views/pizzaRoad0.jpg) · [Port Puff at night](views/pizzaNight.jpg) · [Inside](views/pizzaBooths.jpg) · [Blender source](sources/Pizza%20Butt.blend)
+
+Three two-storey properties became single-storey restaurants. That keeps 2,160 entrances and all 542 towers. There are now 1,887 buildings with elevators and 10,511 upper floors. The two roof tiers form one shared mesh with three distance levels of 5,052, 3,812 and 468 triangles. The sign faces sit beyond the eaves. The front door, curb service, map pin, stop lights and weather use the same systems as the other roadside restaurants.
+
+Run [pizzeria.py](../overnight/pizzeria.py) with the Blender Python environment, then run Godot with `--headless --path . --script res://docs/overnight/pack_pizzeria.gd`. The packer checks normals, bounds and index counts and writes `assets/detail/pizza-butt.res`. Copy the editable file from `.build-tools/overnight/pizza/Pizza Butt.blend` to the sources folder. To check a signed game on Mac, run `bash docs/graphics/pack.sh pizzaFinal pizza_fit` in the workspace with the local Godot tools installed.
+
+The universal Metal build passed strict signature verification and the 132-file release manifest. The Stores map test routed all 35 restaurants to clear curbs. The three new stops passed the driving and payment checks, and the player can also order at the counter.
+
+The normal opening now shows eight city and car views. East Bank leads the rotation. The Settings performance tile shows Slider Palace on a rainy night. The player cards use real-time captures, with the original illustration retained separately for the next modeling pass.
+
 ### Playable checkpoint · After Hours 3.8.20
 
 The signed universal Mac app is at the original [Metal HD 8.2 path](../../dist/Gas%20City%20-%20Metal%20HD%208.2.app). The signed 3.8.19 bundle is retained locally. The 132-entry distribution manifest verified after installation. This checkpoint covers the four mission models, water interaction and the first shadow savings. Both trailer files are unchanged.

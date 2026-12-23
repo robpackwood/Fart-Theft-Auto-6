@@ -64,6 +64,13 @@ func run()->void:
 	check(a.waypoint==map.mission_stop() and a.waypoint.is_finite(),"Live objective is accurate")
 	press(KEY_RIGHT)
 	check(a.tab==1 and a.pages[1].size()>=6,"Stores are on the map")
+	var service:={"PIZZA BUTT":0,"SLIDER PALACE":0,"TACO HUT":0}
+	for entry:Dictionary in a.pages[1]:
+		if not entry.title in service:continue
+		var curb:Vector3=g.city.directory.curb(g.city,entry.title,entry.spot)
+		if curb.is_finite() and g.city.clear_at(curb,1.27) and curb.distance_to(entry.spot)<10.:
+			service[entry.title]+=1
+	check(service=={"PIZZA BUTT":3,"SLIDER PALACE":18,"TACO HUT":14},"All 35 restaurant pins in Stores resolve to a usable curb "+str(service))
 	press(KEY_DOWN)
 	a._process(.2)
 	check(a.index==1 and a.route.size()>0 and map.destination==old,"Preview route leaves navigation untouched")

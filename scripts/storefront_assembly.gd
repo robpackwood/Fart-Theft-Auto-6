@@ -37,7 +37,7 @@ static func assemble(form:RefCounted, style:int) -> ArrayMesh:
 	var palette := [Color.WHITE,form.PAINT[style],form.TRIM[style]]
 	attach(form,"shop",palette)
 	attach(form,"crossbars4" if posts else "crossbars2",palette)
-	if style!=16:
+	if style not in [16,18]:
 		attach(form,"marquee" if long_sign else "signboard",palette)
 		if not awning:
 			attach(form,"canopy",palette)
@@ -49,7 +49,7 @@ static func assemble(form:RefCounted, style:int) -> ArrayMesh:
 	form.triangles = common
 	if posts:attach(form,"colonnade",palette)
 	if awning:attach(form,"cloth",palette)
-	if not awning and style!=16:attach(form,"canopy_lamps",palette)
+	if not awning and style not in [16,18]:attach(form,"canopy_lamps",palette)
 	attach(form,"moulding",palette)
 	var data:=[]
 	data.resize(Mesh.ARRAY_MAX)

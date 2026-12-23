@@ -4,7 +4,11 @@
 
 [Completed graphics plan](docs/Graphics-Plan.md) · City and rail stability, rain performance, dolphins, mission props, cast and the trailer
 
-## Play Gas City · After Hours 3.8.23
+## Play Gas City · After Hours 3.8.24
+
+**Pizza Butt is open.** Find the red brick restaurants in South Breeze, Palm Springs and Port Puff. Choose **M / D-pad Up → Stores → Pizza Butt** or use the shop directory to find the nearest one. Stop at the curb and press **Q / Square** for a $12 refill. Inside, walk up to the counter and press **E / Triangle** to order a $5 slice, a $12 Deep Dish Charge or the $18 Big Rear Deal with a packet of bean paste.
+
+[![Pizza Butt next to the elevated tracks in South Breeze](docs/graphics/views/pizzaRoad0.jpg)](docs/graphics/views/pizzaNight.jpg)
 
 **Looking for a mission refill?** Open the map with **M / D-pad Up**, choose **Nearest Slider Palace** and pull up to the curb. Press **Q / Square** to refill. Port Puff, Windward Heights and Belcher Bay each have [one new location](docs/graphics/index.html#portPuffRoad).
 
@@ -61,7 +65,7 @@ The [13 roadside ads](dist/Gas%20City%20-%20Street%20Details/index.html#roadad01
 
 **Dead Air** starts when you win a record deal on 97.3 The Draft. Every listener gets the same $39.99 bill for one fart. Track down the original recording and decide who gets the rights to the single.
 
-- **After Hours on Mac** · [Play the Mac app](dist/Gas%20City%20-%20Metal%20HD%208.2.app) from this project’s `dist` folder. The filename stays the same for existing shortcuts. Look for **After Hours 3.8.21** on the title screen. **F1** or **⌘⇧N** captures a screenshot and **Shift+F1** opens Controls. See [Developer notes](#developer-notes).
+- **After Hours on Mac** · [Play the Mac app](dist/Gas%20City%20-%20Metal%20HD%208.2.app) from this project’s `dist` folder. The filename stays the same for existing shortcuts. Look for **After Hours 3.8.24** on the title screen. **F1** or **⌘⇧N** captures a screenshot and **Shift+F1** opens Controls. See [Developer notes](#developer-notes).
 - **Mac source launcher** · [Gas City - F1 Notes.command](Gas%20City%20-%20F1%20Notes.command) runs the working copy with the local Godot executable.
 - **Character tools** · [Edit the Blender rigs](dist/Gas%20City%20-%20HD5%20Motion.blend) · [Rebuild the faces and hair](docs/portraits/README.md) · [Motion sources and credits](docs/motion/README.md)
 - **Windows x64 · earlier Open City release** · Expand [GasCity-OpenCity-Windows.zip](dist/GasCity-OpenCity-Windows.zip). Leave the .pck next to GasCity-OpenCity.exe and launch the executable.
@@ -74,7 +78,7 @@ The game opens fullscreen. Highlight **Play Story** or **Continue** and press **
 
 ### New in 3.4
 
-- **Meet the locals.** Both players appear on the title screen. The Finger has a new face, hairline and side part. The character you select keeps their appearance in a vehicle, including their shirt and glasses. Pedestrians have new hair, hands, clothes, idle gestures and running strides.
+- **Meet the locals.** The character picker shows both in-game models. The Finger has a new face, hairline and side part. The character you select keeps their appearance in a vehicle, including their shirt and glasses. Pedestrians have new hair, hands, clothes, idle gestures and running strides.
 - **Watch a report unfold.** When a witness spots trouble, look for a phone. Air Police dispatches cars from the nearest available station by road. The 14 stations have working garage doors. Officers can lose sight of you en route, search the reported area and head back toward a station when the search ends.
 - **Listen around town.** On the street, at a counter or in a chase, listen for locals and officers responding to the action. There are 482 distinct lines in the new library and 2,692 recorded takes across the synthetic cast. The game plays those takes locally. Voices and music have separate controls.
 - **Look north.** The two cooling towers of Gas City Nuclear vent green gas offshore beyond North Pier when the plant is running. For a closer look, find the ferry to the turbine hall. City road markings, signs and storefront displays now draw sooner as you approach.
@@ -93,9 +97,9 @@ Pick **The Finger** or **Heartbreaker** when you start a story. Your choice carr
 
 Walk into any building lot in free roam, including homes and skyscrapers. Open **M / D-pad Up** and select **Stores** to pin a business or **City** for landmarks. Try Flatulent Records, The Wind Breaker or a free ferry from North Pier to the power plant. The ferry gates take you directly into the halls.
 
-There are 115 single-location businesses plus 14 Taco Huts and 18 Slider Palaces. Look for the rooftop slider in Port Puff, Windward Heights and Belcher Bay. Select **Nearest Slider Palace** on the map for directions to the curb. Try Whiff & Chips for battered cod, Blame the Dog for pet supplies, or Passed Tense for a grammar lesson. The 25 food carts also have distinct menus. The other doors lead to homes, offices and civic spaces. Some interiors share furnishings.
+There are 115 single-location businesses plus 14 Taco Huts, 18 Slider Palaces and three Pizza Butts. Look for the rooftop slider in Port Puff, Windward Heights and Belcher Bay. Select **Nearest Slider Palace** on the map for directions to the curb. Try Whiff & Chips for battered cod, Blame the Dog for pet supplies, or Passed Tense for a grammar lesson. The 25 food carts also have distinct menus. The other doors lead to homes, offices and civic spaces. Some interiors share furnishings.
 
-The island has 2,160 entrances across 88 downtown buildings, 2,054 outlying lots and 18 landmark doors. Elevators serve 1,890 buildings, including all 542 towers. The 10,514 upper floors use 24 room types. Floor plans, furnishings, artwork and finishes vary by address. The game creates rooms as needed and reuses a limited pool of interior objects.
+The island has 2,160 entrances across 88 downtown buildings, 2,054 outlying lots and 18 landmark doors. Elevators serve 1,887 buildings, including all 542 towers. The 10,511 upper floors use 24 room types. Floor plans, furnishings, artwork and finishes vary by address. The game creates rooms as needed and reuses a limited pool of interior objects.
 
 See [the test route](docs/OpenCityChecks.md). Run **Test-GasCity.ps1 -Suite open_city,directory,roadside,lifts,boarding,thresholds,weather,rush** for coverage of street access, room layouts, elevators, car and building transitions, weather and player selection.
 
@@ -119,7 +123,7 @@ Press **Tab / Back** or choose **Phone** from Pause. Use **Q and E / L1 and R1**
 
 From free roam, open **M / D-pad Up → Stores**. Walk through the front door as it swings open. Use **E / Triangle** at the counter. Select an order with the stick or arrow keys, then pay with **Enter / Cross**.
 
-- **Slider Palace**, **Taco Hut** and **The Dutch Oven** sell meals and packets. A full refill costs $12. Work a short takeout shift at the counter if you have no cash. For curb service, stop a car near a Slider Palace or Taco Hut and use **Q / Square**.
+- **Pizza Butt**, **Slider Palace**, **Taco Hut** and **The Dutch Oven** sell meals and packets. A full refill costs $12. Work a short takeout shift at the counter if you have no cash. For curb service, stop a car near Pizza Butt, Slider Palace or Taco Hut and use **Q / Square**.
 - **De-Toot My Suit** and **Stink & Spin** sell hats, shirts and shades. **Pane in the Butt** sells gags. **Toot Class Air** registers racers. Visit **Fartisan Coffee**, **Stink & Spin**, **Silent But Deli** and **Rear Estate** for indoor jobs.
 
 ### The Dutch Oven · Lunch Rush
@@ -179,7 +183,7 @@ The six first-time payouts total **$2,300**. Replaying a checkpoint preserves th
 
 ### More ways to play
 
-The title cycles through nine 4K views from the game. The artwork fills the display, including 16:10 and ultrawide screens. Gameplay and settings use a 16:9 frame. Pick **Continue** to resume your story. **New Game** asks for confirmation, moves existing campaign checkpoints, garage upgrades, cash, city progress, Lunch Rush stars and Island Drive records into a dated `backup-…` folder in the game's user data directory, then starts Battle of the Buns from the first mic. Music, graphics and photos stay in place. Cancel is the first choice.
+The title cycles through eight 4K city and car views, starting at East Bank. The artwork fills the display, including 16:10 and ultrawide screens. Gameplay and settings use a 16:9 frame. Pick **Continue** to resume your story. **New Game** asks for confirmation, moves existing campaign checkpoints, garage upgrades, cash, city progress, Lunch Rush stars and Island Drive records into a dated `backup-…` folder in the game's user data directory, then starts Battle of the Buns from the first mic. Music, graphics and photos stay in place. Cancel is the first choice.
 
 Open **Settings → Controls** at the title or during a pause. Use the arrow keys, shoulder buttons or tabs to switch among **On Foot**, **Driving**, **Phone & GPS**, **Around Town** and **Camera**. Each page shows keyboard, Xbox and PlayStation bindings. During regular play **F1** opens the controls and pauses the action. Use the same button to return.
 
@@ -333,7 +337,7 @@ Use the mouse wheel to adjust camera distance and V to toggle the wide view. The
 | Fart / Hot Box / hold for nitrous | F | R1 |
 | Swing / guard on foot | X / Z | R2 / L2 |
 | Garage | U | Options → Garage |
-| Curb refill at Taco Hut or Slider Palace | Q | Square |
+| Curb refill at Pizza Butt, Taco Hut or Slider Palace | Q | Square |
 | Toggle car windows | C | Circle |
 | Phone | Tab | Back button as mapped by Godot |
 | Controls | Shift+F1 with developer notes enabled, otherwise F1 | Pause → Settings |

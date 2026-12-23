@@ -21,6 +21,15 @@ func _add(lot: Node3D, batches: Batches, model: String, pose: Transform3D) -> vo
 	lot.add_child(item)
 	batches.decal(item,Batches.Kind.FIXED)
 
+func mount_pizza(lot: Node3D) -> void:
+	# The roof is part of the skyline. Keep its coarsest mesh beyond the
+	# distance at which the smaller fixed shop fittings are culled.
+	var item:=MeshInstance3D.new()
+	item.name="PizzaRoof"
+	item.mesh=preload("res://assets/detail/pizza-butt.res")
+	item.material_override=finish
+	lot.add_child(item)
+
 func mount(lot: Node3D, batches: Batches, taco: bool) -> void:
 	var restaurant := "Bell" if taco else "Castle"
 	for side in 4:

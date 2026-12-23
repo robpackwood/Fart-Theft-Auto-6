@@ -81,7 +81,9 @@ func nearest(city:Node3D, title:String, from:Vector3) -> Vector3:
 func curb(city:Node3D, title:String, door:Vector3) -> Vector3:
 	if not signs.has(title):return Vector3.INF
 	for entry:Vector4 in signs[title]:
-		if not position(entry).is_equal_approx(door) and not door.is_equal_approx(approaches.get(entry,Vector3.INF)):continue
+		# Stores pins the walking threshold. A curb-service sign sits
+		# 14 cm farther out on the same landing. Accept either pin.
+		if position(entry).distance_squared_to(door)>.2*.2 and not door.is_equal_approx(approaches.get(entry,Vector3.INF)):continue
 		var facing := normal(entry)
 		var block := 23.
 		var along := door.dot(facing)

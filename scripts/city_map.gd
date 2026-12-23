@@ -296,7 +296,9 @@ func _draw_sites() -> void:
 				dots.draw_line(drain + Vector2(offset, -2), drain + Vector2(offset, 2), ink, 0.8)
 		_spot(game.fragile_air.destination(),game.fragile_air.TINT)
 		for restaurant in game.city.restaurants:
-			if game.city.castle_stops.has(restaurant):
+			if game.city.restaurants[restaurant]=="PIZZA BUTT":
+				_spot(restaurant,Color("ff835b"),2.55,true)
+			elif game.city.castle_stops.has(restaurant):
 				_spot(restaurant,Color("8fd9ff"),2.55,true)
 			else:
 				_spot(restaurant,Color("5bd4c6"),1.8,true)

@@ -390,7 +390,7 @@ func _open_directory() -> void:
 	back.focus_entered.connect(_directory_hint.bind("",Vector3.INF))
 	destinations.add_child(back)
 	var here:Vector3 = game.current_car.position if game.current_car else game.player.position
-	var featured := [book.OVEN,book.DELI,book.CHEESE,"TACO HUT","SLIDER PALACE","DE-TOOT MY SUIT","FARTCADE","TOOT CLASS AIR"]
+	var featured := [book.OVEN,book.DELI,book.CHEESE,"TACO HUT","SLIDER PALACE","PIZZA BUTT","DE-TOOT MY SUIT","FARTCADE","TOOT CLASS AIR"]
 	var brands: Array = book.signs.keys()
 	brands.sort()
 	for item in featured:brands.erase(item)

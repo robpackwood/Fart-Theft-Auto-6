@@ -158,8 +158,8 @@ func run()->void:
 			print("Checked ",count,"   windows ",s.windows.get_child_count(),"   cached rooms ",s.visit.sets.size())
 			await process_frame
 	print("Door types ",door_counts)
-	# Each roadside palace replaces one flat facade with a working leaf.
-	var branches:int=c.island.PALACES.size()
+	# The palaces and one pizzeria replace apartments. The other two replace offices with working leaves.
+	var branches:int=c.island.PALACES.size()+1
 	verify(door_counts=={"Flat":1074-branches,"Porch":220,"Leaf":866+branches},"Entrance coverage "+str(door_counts))
 	verify(independents.size()==cabinets.Indies.SHOPS.size() and themes.size()==24,
 		"Independent shop coverage "+str(independents.size())+" / "+str(themes.size()))

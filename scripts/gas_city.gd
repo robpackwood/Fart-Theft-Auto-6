@@ -2066,7 +2066,7 @@ func refill() -> void:
 	for restaurant in city.restaurants:
 		if restaurant.distance_to(pos) < 10.0:
 			var castle:=city.castle_stops.has(restaurant)
-			var brand:="SLIDER PALACE" if castle else "TACO HUT"
+			var brand:String=city.restaurants[restaurant]
 			if campaign.live and not ROUTES.has(mission) and replay_delivery<0:
 				if not current_car:
 					message("Walk through the front door and order at the counter.",2.)
@@ -2104,9 +2104,10 @@ func refill() -> void:
 						"Drive-through only. We’re still airing out the dining room."
 					]
 					var index := posmod(roundi(restaurant.x / city.BLOCK) + roundi(restaurant.z / city.BLOCK) * 2, REFILL_RECEIPTS.size())
-					message(brand+" · GAS TANK FULL\n" + REFILL_RECEIPTS[index], 4.0)
+					var receipt:String="We cut the pizza. You cut the cheese." if brand=="PIZZA BUTT" else REFILL_RECEIPTS[index]
+					message(brand+" · GAS TANK FULL\n" + receipt, 4.0)
 			return
-	message("Find a Slider Palace or Taco Hut on the shop map.", 2.0)
+	message("Find Pizza Butt, Slider Palace or Taco Hut on the shop map.", 2.0)
 
 func interact() -> void:
 	boarding.finish()

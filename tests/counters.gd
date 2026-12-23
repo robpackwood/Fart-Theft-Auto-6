@@ -37,7 +37,7 @@ func run()->void:
 		var k:String=door.kind
 		if not first.has(k) and g.city.clear_at(door.step,.4):first[k]=door
 	expect(first.size()>=9 and first.has_all(["coffee","laundry","tower"]),"More types of accessible businesses")
-	for kind in ["castle","bell","tailor","pranks","oven","tickets"]:
+	for kind in ["castle","bell","tailor","pranks","oven","tickets","pizza"]:
 		var door:Dictionary=first[kind]
 		g.player.position=door.step
 		var prior:=g.camera.transform
@@ -80,6 +80,11 @@ func run()->void:
 		elif kind=="pranks":
 			pad(JOY_BUTTON_A)
 			expect(g.wallet.balance==224 and g.pranks.selected()==1,"Prank rack transaction")
+		elif kind=="pizza":
+			g.gas=0.
+			s.scroll(1)
+			pad(JOY_BUTTON_A)
+			expect(s.active.title=="PIZZA BUTT" and g.gas==100. and g.wallet.balance==212,"Deep dish fills the tank for $12")
 		elif kind=="oven":
 			s.scroll(4)
 			pad(JOY_BUTTON_A)
@@ -90,7 +95,7 @@ func run()->void:
 	var save:=Wallet.new()
 	save.load_career()
 	expect(save.owns("shades",1) and save.get_item("shades")==0,"Keep purchased shades in the closet on load")
-	expect(save.packets==2 and save.balance==224 and save.get_item("hat")==1 and save.get_item("blaster")==1,"Purchases saved together")
+	expect(save.packets==2 and save.balance==212 and save.get_item("hat")==1 and save.get_item("blaster")==1,"Purchases saved together")
 	g.mission=10
 	var van:Node3D=g.cars[0]
 	var prior_position:=van.position
@@ -98,10 +103,10 @@ func run()->void:
 	van.position=g.city.castle_stops[0]
 	g.gas=30.
 	g.refill()
-	expect(g.inspection_time==0. and g.wallet.balance==212 and g.gas==100.,"Curb service stays in free roam")
+	expect(g.inspection_time==0. and g.wallet.balance==200 and g.gas==100.,"Curb service stays in free roam")
 	g.destination_map._set_pin(g.destination_map.AIR_INSPECTION,van.position)
 	g.refill()
-	expect(g.inspection_time>0. and g.wallet.balance==200,"Map opts into timed inspection")
+	expect(g.inspection_time>0. and g.wallet.balance==188,"Map opts into timed inspection")
 	g.abandon_inspection()
 	g.destination_map._set_pin("",Vector3.INF)
 	g.current_car=null

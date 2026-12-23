@@ -65,7 +65,7 @@ func build(city: Node3D) -> Dictionary:
 		labels[tile] = name_id*16
 		var color := Color(PAINT[name_id % PAINT.size()], float(name_id)/23.0)
 		var main:=rng.randi_range(0,1)
-		if tile in island.PALACES:
+		if tile in island.DINERS:
 			# Preserve the two per-side draws without placing the generic
 			# shop and awning over the working restaurant.
 			rng.randf()

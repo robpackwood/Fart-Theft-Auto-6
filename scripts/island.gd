@@ -16,6 +16,10 @@ const CELL := 23.0
 # Three level commercial plots with their doors facing a through road.
 # Port Puff, Windward Heights and Belcher Bay each get one curb stop.
 const PALACES:=[Vector2i(-30,-8),Vector2i(4,-22),Vector2i(21,16)]
+# South Breeze, Palm Springs and Port Puff. Even rows face the through road.
+const PIZZERIAS:=[Vector2i(-1,14),Vector2i(29,-6),Vector2i(-24,-16)]
+const DINERS:=PALACES+PIZZERIAS
+const PIZZA_HEIGHT:=5.6
 const BLOCK := 46.0
 const REACH := 21
 const BEACH_ROAD := 39.0
@@ -282,15 +286,16 @@ func _parcel(tile: Vector2i, center: Vector2, zone: int, beach: float) -> void:
 		_rng.randi_range(0,4)
 		return
 	var bounds := Rect2(center-half,half*2)
-	if tile in PALACES:
+	if tile in DINERS:
 		# Use the same 9 m footprint as the downtown walk-in shop. Keep
 		# the parcel in the collision, road and atlas indexes while the
 		# full city lot supplies its own glass, pavement, door and signs.
 		var midpoint:=(Vector2(tile)+Vector2.ONE*.5)*CELL
 		bounds=Rect2(midpoint-Vector2.ONE*4.5,Vector2.ONE*9.)
 		lots[tile]=bounds
-		heights[tile]=3.97
-		_record(tile,bounds,3.97,Color("eddfc5"))
+		var pizza:=tile in PIZZERIAS
+		heights[tile]=PIZZA_HEIGHT if pizza else 3.97
+		_record(tile,bounds,heights[tile],Color("ba3827" if pizza else "eddfc5"))
 		for i in 3:_rng.randf()
 		_rng.randi_range(0,4)
 		return

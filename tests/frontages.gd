@@ -50,7 +50,7 @@ static func exercise(game: Node3D, check: Callable) -> void:
 	_fade(game, check)
 
 static func _repeated_fronts(city: Node3D, check: Callable) -> void:
-	var counts := {"bell": 0, "castle": 0}
+	var counts := {"bell": 0, "castle": 0, "pizza": 0}
 	var shells := {}
 	var blades := {}
 	var shared := true
@@ -71,7 +71,7 @@ static func _repeated_fronts(city: Node3D, check: Callable) -> void:
 				blades[blade.mesh] = true
 			else:
 				shared = false
-	check.call(shared and counts.bell > 1 and counts.castle > 1 and shells.size() == 2 and blades.size() == 1,
+	check.call(shared and counts.bell > 1 and counts.castle > 1 and counts.pizza == city.island.PIZZERIAS.size() and shells.size() == 3 and blades.size() == 1,
 		"Each chain reuses its own mounted facade mesh and all Slider Palaces share one projecting sign")
 
 static func _roadside(city: Node3D, check: Callable) -> void:

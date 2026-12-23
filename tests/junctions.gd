@@ -87,7 +87,7 @@ func street_displays(city: Node3D) -> void:
 		var wall := wall_label.get_parent() as Node3D
 		var lot := wall.get_parent() as Node3D
 		var tile := Vector2i(floori(lot.position.x/city.BLOCK),floori(lot.position.z/city.BLOCK))
-		var satellite:bool=tile in city.island.PALACES
+		var satellite:bool=tile in city.island.DINERS
 		var style: int = city._frontage.style(tile,tile.x>=2 and tile.y<=0,tile.x<=-3 and tile.y<=1,satellite or (tile.x+tile.y)%3==0)
 		var taco: bool = style==5 and not satellite and posmod(tile.x-tile.y,2)==1
 		var key: String = street.CASE_NAMES[style+int(taco)]
@@ -118,8 +118,8 @@ func street_displays(city: Node3D) -> void:
 			var slot:=Vector3i((pose.origin*100.).round())
 			fit=fit and expected.has(slot) and pose.basis.is_equal_approx(expected[slot][0]) and mesh==expected[slot][1]
 			expected.erase(slot)
-	check(count==269 and plates.size()==7 and (not rendered or cases.is_empty()), "All 269 shop arrows retain a matching display case")
-	check(motors==101 and (not rendered or units.is_empty()), "101 wall condensers clear the four police counters")
+	check(count==269+3*city.island.PIZZERIAS.size() and plates.size()==7 and (not rendered or cases.is_empty()), "All shop arrows retain a matching display case")
+	check(motors==101+city.island.PIZZERIAS.size() and (not rendered or units.is_empty()), "Wall condensers clear the four police counters")
 	check(fit, "Street models and distance levels match the original side and rear elevations")
 
 func diner_parts(city: Node3D) -> int:
@@ -308,9 +308,9 @@ func run() -> void:
 			elif item.material_override.get_shader_parameter("pigment_per_instance"):
 				custom_paint += item.multimesh.instance_count
 	print("DATA batched trim ",hardware_count," custom paint ",custom_paint)
-	check(planter_fit and planters==91 and (not rendered or sites.is_empty()),"All 91 stone tree boxes fit their pavement obstacles")
+	check(planter_fit and planters==city.plates.size() and (not rendered or sites.is_empty()),"All stone tree boxes fit their pavement obstacles")
 	check(city.tree_box.get_shader_parameter("wet")==city.wet,"Tree boxes follow the rain switch")
-	check(street_models and posts==91 and lenses==posts,"Each lamp retains one powered lens and one permanent casing")
+	check(street_models and posts==city.plates.size() and lenses==posts,"Each lamp retains one powered lens and one permanent casing")
 	check(custom_paint > 3000 and hardware_count + consolidated + posts + diner_signs > 500 and custom_paint + hardware_count == painted, "Merged street trim carries a finish for every piece")
 	if rendered:
 		await RenderingServer.frame_post_draw

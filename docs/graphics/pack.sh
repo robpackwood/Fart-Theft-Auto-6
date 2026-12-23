@@ -7,7 +7,7 @@ tag=${1:?profile}
 scene=${2:?camera path}
 app=${3:-"dist/Gas City - Metal HD 8.2.app"}
 [[ $tag =~ ^[a-zA-Z0-9_]+$ ]] || exit 2
-case "$scene" in continuity|rail_review|pod_fit|palace_fit) ;; *) exit 2;; esac
+case "$scene" in continuity|rail_review|pod_fit|palace_fit|pizza_fit) ;; *) exit 2;; esac
 profile="$PWD/.build-tools/overnight/current/.build-tools/test-runs/$tag"
 mkdir -p "$profile/Library/Application Support"
 export HOME="$profile" CFFIXED_USER_HOME="$profile"
@@ -15,7 +15,7 @@ export HOME="$profile" CFFIXED_USER_HOME="$profile"
 # setup and check user:// against this profile before loading main.tscn.
 driver="$profile/camera.gd"
 sed -e '/^func run()/,$d' -e 's|var base:=ProjectSettings.*|var base:=OS.get_environment("CFFIXED_USER_HOME").simplify_path()\n	if not "/.build-tools/test-runs/" in base:\n		quit(2)\n		return false|' docs/overnight/fleet.gd >"$driver"
-if [[ "$scene" == palace_fit ]];then
+if [[ "$scene" == palace_fit || "$scene" == pizza_fit ]];then
     sed -n '/^func shot(/,/^func run()/{ /^func run()/!p; }
         /^func finish()/,$p' docs/overnight/pod_fit.gd >>"$driver"
 fi

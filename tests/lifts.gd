@@ -125,6 +125,11 @@ func run()->void:
 	var potential:={}
 	var n:=0
 	for cell:Vector2i in land.lots:
+		# A raised restaurant roof is not an occupied floor. The city
+		# records these lots explicitly alongside its downtown plates.
+		if cell in land.DINERS:
+			verify(city.plates[cell].floors==1 and not book.buildings.has(cell),"Single-storey diner "+str(cell))
+			continue
 		if land.suburbs.houses.has(cell):continue
 		var roof:float=land.heights[cell]-Relief.altitude(land.lots[cell].get_center())
 		var levels:=roundi(roof/3.08)

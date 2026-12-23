@@ -31,6 +31,34 @@ func run()->void:
 	g.campaign.live=true
 	g.campaign.logbook.start()
 	g.wallet.balance=100
+	check(book.signs["PIZZA BUTT"].size()==3,"Three new Pizza Butt locations")
+	var roofs:=world.find_children("PizzaRoof","MeshInstance3D",true,false)
+	check(roofs.size()==world.island.PIZZERIAS.size(),"Every Pizza Butt has a roof")
+	for roof:MeshInstance3D in roofs:
+		var facade:Node3D=roof.get_parent()
+		var letters:Label3D=facade.get_node("ShopNameplate")
+		var shape:=roof.mesh.get_aabb()
+		check(letters.text=="PIZZA BUTT" and letters.position.z>shape.size.x*.5,"Front lettering clears the eaves")
+		check(roof.mesh==preload("res://assets/detail/pizza-butt.res") and roof.mesh.get_meta("indices").size()==3 and absf(shape.end.y-world.island.PIZZA_HEIGHT)<.02,"Shared three-level roof matches the camera and skyline")
+	for tile:Vector2i in world.island.PIZZERIAS:
+		var center:=Vector3(tile.x+.5,0.,tile.y+.5)*23.
+		var door:=center+Vector3.BACK*6.1
+		var label:="Pizza Butt "+str(tile)+" "
+		car.position=center+Vector3(-46.,0.,11.5)
+		var pin:Vector3=book.nearest(world,"PIZZA BUTT",car.position)
+		check(pin.is_equal_approx(door) and world.restaurants[door]=="PIZZA BUTT" and not world.castle_stops.has(door),label+"own brand and nearest door")
+		map._set_pin("PIZZA BUTT",pin)
+		map.refresh_route(car.position)
+		check(map.shop_curb.is_finite() and world.clear_at(map.shop_curb,1.27) and map.shop_curb.distance_to(door)<10. and map.route.size()>1 and not map.route_is_partial(),label+"drivable curb route")
+		car.position=map.shop_curb
+		var before:int=g.wallet.balance
+		g.gas=11.
+		car.set_meta("speed",5.)
+		g.refill()
+		check(g.gas==11. and g.wallet.balance==before,label+"stop before ordering")
+		car.set_meta("speed",0.)
+		g.refill()
+		check(g.gas==100. and g.wallet.balance==before-12 and g.inspection_time==.0 and g.delivery_time==.0,label+"paid refill without starting a job")
 	for tile:Vector2i in world.island.PALACES:
 		var center:=Vector3(tile.x+.5,0.,tile.y+.5)*23.
 		var door:=center+Vector3.BACK*6.1
@@ -59,9 +87,6 @@ func run()->void:
 		check(g.delivery_time>0. and g.replay_cargo!=null,label+"starts Crave Crate Express")
 		g.abandon_delivery_replay()
 	g.current_car=null
-	g.sound.suspend()
-	g.queue_free()
-	await process_frame
-	await create_timer(.3).timeout
+	await preload("res://tests/audio_shutdown.gd").finish(self,g)
 	if not failed:print("PASS roadside")
 	quit(int(failed))

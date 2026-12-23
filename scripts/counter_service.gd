@@ -7,6 +7,7 @@ const Jobs:=preload("res://scripts/story_change.gd")
 const Oven:=preload("res://scripts/dutch_oven.gd")
 const PRICES:=[5,12,18,7]
 const PLATES:={
+	"pizza":["Pepperoni slice","Deep Dish Charge","The Big Rear Deal","Bean paste"],
 	"coffee":["Short & windy","Bean macchiato","Double shot in the dark","Bean paste"],
 	"deli":["The silent six-inch","Pastrami on wry","The Subwoofer","Bean paste"],
 	"bell":["Bean burrito","Crunchwrap","The Bell Tolls for Thee","Bean paste"],
@@ -29,6 +30,7 @@ const SHOP_LINES:={
 	"blaster":"It has a safety catch. How about you?"
 }
 const COPY:={
+	"pizza":["SLICES","PANS","COMBOS","SIDES","DRINKS"],
 	"coffee":["COFFEE","ICED","MILK","CAKES","EXTRAS"],
 	"deli":["BREAD","CHEESE","MEATS","PICKLES","SIDES"],
 	"laundry":["WASH","DRY","PRESS","TAILOR","CARE"],
@@ -62,6 +64,7 @@ var clerk:Node3D
 var team:={}
 var boards:Array[Label3D]=[]
 const LISTS:={
+	"pizza":["Pepperoni  5|Cheese  5|Sausage  5|Veggie  5|Chili  5","Deep dish|Charge  12|Red sauce|Extra cheese|Hot peppers","Big Rear|Deal  18|Large pie|Extra gas|Free paste","Breadsticks|Garlic knots|Bean paste  7|Marinara|Ranch","Cola  2|Orange  2|Lemon  2|Root beer|Iced tea"],
 	"coffee":["Short  5|Tall  7|Dark  8|Double  9|Triple  10","Cold brew|Iced mocha|Flat white|Latte|Frosty","Oat|Almond|Soy|Whole|Bean","Air biscuit|Windmill|Muffin|Eclair|Toot tart","Cream|Foam|Bean dust|Syrup|Paste  7"],
 	"deli":["White|Wheat|Wry|Hoagie|Hero","Gouda|Swiss|Provolone|Brie|Cheddar","Salami|Mortadella|Ham|Pastrami|Roast beef","Dill|Sour|Pickled egg|Relish|Sauce","Slaw|Potatoes|Olives|Beans|Paste  7"],
 	"laundry":["Cold|Warm|Hot|Extra hot|Run","Silk|Wool|Socks|Trousers|Underwear","Shirts|Pants|Pleats|Kilts|Curtains","Patch|Resize|Button|Hem|Zip","Fold|Fluff|Steam|Seal|Apologize"],
@@ -245,8 +248,8 @@ func _stock(shop:Dictionary)->void:
 	_mark(till,"ORDER HERE" if shop.kind in PLATES else "WELCOME")
 	_mark(crest,shop.title)
 	if clerk:clerk.hide()
-	var avatar:int={"laundry":7,"coffee":9,"tower":2,"deli":5,"bell":4,"castle":3,"tailor":1,"pranks":6,"oven":10,"tickets":8}[shop.kind]
-	if shop.kind in ["bell","castle"]:avatar=posmod(hash(shop.step),12)
+	var avatar:int={"laundry":7,"coffee":9,"tower":2,"deli":5,"bell":4,"castle":3,"pizza":5,"tailor":1,"pranks":6,"oven":10,"tickets":8}[shop.kind]
+	if shop.kind in ["bell","castle","pizza"]:avatar=posmod(hash(shop.step),12)
 	if not team.has(avatar):
 		clerk=Node3D.new()
 		room.add_child(clerk)
@@ -301,7 +304,7 @@ func caption()->String:
 	if nearby.kind=="visit":
 		var offer:String=Book.title("pest") if nearby.title==Book.INFO.pest.place else nearby.trade
 		return "%s    /    Walk in    •    %s"%[nearby.title,offer]
-	var desc:String={"home":"Your house","laundry":"Laundromat","coffee":"Coffee bar","tower":"Tower lobby","deli":"Menu + jobs","bell":"Order food","castle":"Order food","tailor":"Wardrobe","pranks":"Prank shop","oven":"Menu + jobs","tickets":"Enter races"}[nearby.kind]
+	var desc:String={"home":"Your house","laundry":"Laundromat","coffee":"Coffee bar","tower":"Tower lobby","deli":"Menu + jobs","pizza":"Order food","bell":"Order food","castle":"Order food","tailor":"Wardrobe","pranks":"Prank shop","oven":"Menu + jobs","tickets":"Enter races"}[nearby.kind]
 	return "%s    /    Walk in    •    %s"%[nearby.title,desc]
 
 func outside(dt:float)->void:
@@ -729,7 +732,7 @@ func buy()->void:
 			g.gas=minf(100.,g.gas+[40.,100.,100.,.0][item[1]])
 			g.sound.refill()
 			if active.kind!="visit":_mark(till,"$%d PAID"%priced)
-			var order:String=PASTE_LINE if item[1]==3 else ORDER_LINES[active.kind][item[1]]
+			var order:String=PASTE_LINE if item[1]==3 else ORDER_LINES.get(active.kind,ORDER_LINES.visit)[item[1]]
 			_refresh(order)
 			g.sound.voices.nearby(g,"CLERK",order,visit.visitor if active.kind=="visit" else clerk)
 		_:

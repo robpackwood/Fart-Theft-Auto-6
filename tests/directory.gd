@@ -64,11 +64,11 @@ func run() -> void:
 	var lot := world.get_node_or_null("TheDutchOven")
 	check(lot!=null and lot.has_node("DutchOven") and lot.has_node("TradeSign") and
 		lot.get_node("ShopNameplate").text==Book.OVEN,"Restaurant has its own enamel pot, hanging sign and lettering")
-	check(book.signs.size()==41 and book.signs[Book.OVEN].size()==1 and
+	check(book.signs.size()==42 and book.signs[Book.OVEN].size()==1 and
 		world.shop_notice_locations.size()==14,"All window collectibles and island businesses are still available")
 	var unique:={}
 	var trades:={}
-	var chains:={"TACO HUT":0,"SLIDER PALACE":0}
+	var chains:={"PIZZA BUTT":0,"TACO HUT":0,"SLIDER PALACE":0}
 	for d:Dictionary in g.stores.registry.doors:
 		if d.get("zone","") in ["house","landmark","office"] or d.kind=="home":continue
 		if chains.has(d.title):
@@ -79,7 +79,7 @@ func run() -> void:
 		unique[d.title]=true
 		trades[category]=true
 	print(unique.size()," singles and ",chains)
-	check(unique.size()==14+1+24+12+preload("res://scripts/independents.gd").SHOPS.size() and chains.values().min()>1,"Unique storefronts with both refueling chains")
+	check(unique.size()==14+1+24+12+preload("res://scripts/independents.gd").SHOPS.size() and chains.values().min()>1,"Unique storefronts with three refueling chains")
 	for brand in book.signs:
 		if not chains.has(brand) and book.signs[brand].size()!=1:check(false,"Extra sign "+brand)
 	var addresses := 0
@@ -93,7 +93,10 @@ func run() -> void:
 	button(JOY_BUTTON_DPAD_UP)
 	check(map.visible and map.destinations.has_node("Directory"),"D-pad up opens shop navigation")
 	map.destinations.get_node("Directory").pressed.emit()
-	check(map.in_directory and map.destinations.get_child_count()==42 and map.chart.preview==Oven.DOOR,"Highlight previews the restaurant without setting a pin")
+	check(map.in_directory and map.destinations.get_child_count()==book.signs.size()+1 and map.chart.preview==Oven.DOOR,"Highlight previews the restaurant without setting a pin")
+	var pizzeria:Button=map.destinations.get_child(6)
+	pizzeria.grab_focus()
+	check(pizzeria.text=="PIZZA BUTT" and map.hint.text.contains("GAS + PASTE") and map.chart.preview.is_finite(),"Preview the nearest pizza refill")
 	var deli:Button = map.destinations.get_child(2)
 	deli.grab_focus()
 	check(map.hint.text.contains("QUIET SANDWICHES") and deli.text==Book.DELI and not map.destination.is_finite(),"Browse Silent But Deli by slogan")
@@ -140,7 +143,7 @@ func floors()->void:
 		if seen.has(id):
 			check(false,"Matching interiors at %s and %s"%[seen[id],f.step])
 		seen[id]=f.step
-		if f.kind in ["bell","castle"]:
+		if f.kind in ["bell","castle","pizza"]:
 			chains+=1
 			if sample.is_empty():
 				sample=f

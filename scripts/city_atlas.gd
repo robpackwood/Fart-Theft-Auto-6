@@ -20,7 +20,7 @@ const IN:=Rect2(25,435,44,44)
 const CENTER:=Rect2(25,535,44,44)
 const OVERVIEW:=Rect2(25,585,44,44)
 const MAX_ROWS:=6
-const SHOP_KIND:={"coffee":"Coffee bar","laundry":"Laundromat","tower":"Office tower","deli":"Sandwiches","tailor":"Wardrobe","pranks":"Prank shop","bell":"Burritos","castle":"Sliders","oven":"Lunch Rush","tickets":"Race tickets"}
+const SHOP_KIND:={"coffee":"Coffee bar","laundry":"Laundromat","tower":"Office tower","deli":"Sandwiches","tailor":"Wardrobe","pranks":"Prank shop","pizza":"Pizza • Refuel","bell":"Burritos","castle":"Sliders","oven":"Lunch Rush","tickets":"Race tickets"}
 var menu:Control
 var story:Node
 var logbook:RefCounted
