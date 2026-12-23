@@ -1,18 +1,23 @@
 # After Hours 3.8.30 graphics
 
-[Compare the tank](../index.html#pier-hero) · [See the jump](../index.html#pier-leap) · [Explore the skyline](../index.html#night-raked) · [Visit the studio](../index.html#night-studio)
+[Compare the tank](../index.html#pier-hero) · [See the jump](../index.html#pier-leap) · [Explore the skyline](../index.html#night-raked) · [Visit the studio](../index.html#night-studio) · [Performance and verification](performance.md)
 
 Open the gallery from a local checkout. Drag across the image or press a version button to see a full frame. The twelve comparisons use the same camera paths and game clocks in the 3.8.29 and 3.8.30 Mac exports. The gallery copies are 1600 × 900. The views of the tank include the chase camera and the two angles used in the trailer.
 
-These are in-engine views of the game on Mac, captured at 2560 × 1440 with the Metal renderer. The comparison views use the same cameras in the old and new scenes. The game loads compressed Godot meshes on both platforms. Blender is only needed for editing.
+The Mac views use Metal at 2560 × 1440. The labelled Windows checks use OpenGL. The game loads compressed Godot meshes on both platforms. Blender is only needed for editing.
+
+Blender 4.5.18 LTS read back all 47 new [.blend sources](../sources/). The [tank hull](../sources/NorthPier.blend) contains 642 separate mesh objects, the [tread link](../sources/TrackShoe.blend) contains 14 and the [office sets](../sources/night_floors.blend) contain 2,540. The importer combines the artwork into game assets before export.
 
 ## Directional shadows at the waterfront
 
 Nine rigid assemblies have dedicated [Blender shadow geometry](../dock_shadows.py). The concrete barriers, cargo and light heads keep their outer profiles. There is open space between steam pipes and under lamps. The [importer](../import.gd) checks the bounds and packs positions and normals separately from the three camera meshes. The [railway shadow helper](../../../scripts/rail_civil.gd) gives both sets of instances the same transforms. The rotating fans, selectable hall numbers, animated tank and breakaway mill keep their original materials in the shadow pass.
 
-Run the shadow generator before reimporting any of these nine models. The visible models still come from the freight, quay and powerhouse scripts below.
+For a clean rebuild, generate the visible models and the shadow shapes before importing the nine static pieces. The individual sections below include the other parts and materials.
 
 ```sh
+python3 docs/graphics/freight.py
+python3 docs/graphics/quay.py
+python3 docs/graphics/powerhouse.py
 python3 docs/graphics/dock_shadows.py
 godot --headless --path . --script res://docs/graphics/import.gd -- CargoLong PierKerb PierFender PierLight ControlGate FlueRail StackCage SteamRack JettyBeacon
 ```
@@ -53,6 +58,8 @@ godot --headless --path . --script res://docs/graphics/import.gd -- Pepperoni Ga
 The isolated `tootorial` and `counters` suites check pickup, delivery, replay, changing businesses and the deep dish purchase.
 
 ## North Pier
+
+Finish **Carbon Copies** to unlock Len’s **Tanks for Nothing** at North Pier. See [the mission list](../../../scripts/episodes.gd) for the unlock rules.
 
 ![TOOT 01 in daylight](toot-01.jpg)
 
@@ -192,6 +199,7 @@ The [Cycles corrosion material](../salt.py) packs galvanised relief, rust and ra
 ```sh
 python3 docs/graphics/salt.py quay_rust
 python3 docs/graphics/freight.py
+python3 docs/graphics/dock_shadows.py
 godot --headless --path . --script res://docs/surfaces/compile.gd -- --detail quay_rust
 godot --headless --path . --script res://docs/graphics/import.gd -- CargoShort CargoLong
 ```
@@ -228,6 +236,7 @@ The [harbour fittings](../quay.py) form three batches. Each side has forty slope
 
 ```sh
 python3 docs/graphics/quay.py
+python3 docs/graphics/dock_shadows.py
 godot --headless --path . --script res://docs/graphics/import.gd -- PierKerb PierFender PierLight
 godot --path . --script res://tests/pier_apron.gd
 ```
@@ -304,6 +313,7 @@ The station now has eight numbered service bays, a central control entrance, [st
 
 ```sh
 python3 docs/graphics/powerhouse.py
+python3 docs/graphics/dock_shadows.py
 godot --headless --path . --script res://docs/graphics/import.gd -- ControlGate GeneratingHall AirCooler FlueRail StackCage SteamRack JettyBeacon
 ```
 

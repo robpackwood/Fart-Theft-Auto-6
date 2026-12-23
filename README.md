@@ -13,7 +13,17 @@ The game runs with the included models and textures. Blender is optional for edi
 
 [Completed graphics plan](docs/Graphics-Plan.md) · City and rail stability, rain performance, dolphins, mission props, cast and the trailer
 
-## Play Gas City · After Hours 3.8.29
+## Play Gas City · After Hours 3.8.30
+
+**Drive Len’s tank at North Pier.** Finish **Carbon Copies** to unlock **Tanks for Nothing**. The two tracks turn independently, and the suspension settles after a jump. Watch the pressure gauge, the exhaust caps and the tread marks as you accelerate. Floodlights line the lane to the breakaway invoice mill.
+
+| North Pier | Downtown at night |
+| --- | --- |
+| [![TOOT 01 at North Pier](docs/graphics/3.8.30/pier-hero-30.jpg)](docs/graphics/3.8.30/README.md#north-pier) | [![Offices behind the glass](docs/graphics/3.8.30/night-raked-30.jpg)](docs/graphics/3.8.30/README.md#office-windows-after-dark) |
+
+After sunset, look for the 97.3 FM mast and the four glass sails on Silver Crest. Warm and cool light now spills across whole suites. The office windows, roof lights and power station respond to outages.
+
+Open [the local gallery](docs/graphics/index.html#pier-hero) in a browser to drag between 3.8.29 and 3.8.30. [See the matched views and editable Blender sources](docs/graphics/3.8.30/README.md).
 
 **New to Gas City?** Pick [Toot-orial](docs/graphics/Progress.md#toot-orial) just below **Play Story** or **Continue**. Deliver two pizzas on an untimed practice run. Follow the prompts to jump, pick up orders, get in the car, check your phone, set the GPS and park. Your story, cash and records stay untouched.
 
@@ -31,7 +41,7 @@ Heartbreaker’s smile now spreads across her cheeks as her lips part at the cen
 
 **Looking for a mission refill?** Open the map with **M / D-pad Up**, choose **Nearest Slider Palace** and pull up to the curb. Press **Q / Square** to refill. Port Puff, Windward Heights and Belcher Bay each have [one new location](docs/graphics/index.html#portPuffRoad).
 
-Visit **Silent But Deli**, follow the ducklings across the plaza, or chase the crowned roach through the extermination house. The channel now has new buoys, boat wakes and a rebuilt climbing ladder. [See 75 in-game captures](docs/graphics/index.html).
+Visit **Silent But Deli**, follow the ducklings across the plaza, or chase the crowned roach through the extermination house. The channel now has new buoys, boat wakes and a rebuilt climbing ladder. [Browse the in-game gallery](docs/graphics/index.html).
 
 Swim alongside the new rigged bottlenose dolphins in **Critical Ass**. Look for the purple molded fuel jug in **Best Supporting Gas**, the floating chili tins and the oversized red cans on the pier. [Review the measurements and editable models](docs/graphics/Progress.md).
 
@@ -84,10 +94,10 @@ The [13 roadside ads](dist/Gas%20City%20-%20Street%20Details/index.html#roadad01
 
 **Dead Air** starts when you win a record deal on 97.3 The Draft. Every listener gets the same $39.99 bill for one fart. Track down the original recording and decide who gets the rights to the single.
 
-- **After Hours on Mac** · [Play the Mac app](dist/Gas%20City%20-%20Metal%20HD%208.2.app) from this project’s `dist` folder. The filename stays the same for existing shortcuts. Look for **After Hours 3.8.29** on the title screen. **F1** or **⌘⇧N** captures a screenshot and **Shift+F1** opens Controls. See [Developer notes](#developer-notes).
+- **After Hours on Mac** · [Play the Mac app](dist/Gas%20City%20-%20Metal%20HD%208.2.app) from this project’s `dist` folder. The filename stays the same for existing shortcuts. Look for **After Hours 3.8.30** on the title screen. **F1** or **⌘⇧N** captures a screenshot and **Shift+F1** opens Controls. See [Developer notes](#developer-notes).
 - **Mac source launcher** · [Gas City - F1 Notes.command](Gas%20City%20-%20F1%20Notes.command) runs the working copy with the local Godot executable.
 - **Character tools** · [Edit the Blender rigs](dist/Gas%20City%20-%20HD5%20Motion.blend) · [Rebuild the faces and hair](docs/portraits/README.md) · [Motion sources and credits](docs/motion/README.md)
-- **Windows x64 · After Hours 3.8.29** · Extract [GasCity-OpenCity-Windows.zip](dist/GasCity-OpenCity-Windows.zip). Keep `GasCity-OpenCity.pck` beside `GasCity-OpenCity.exe` and run the executable. The Windows build uses Godot’s Compatibility renderer. Some lighting and material effects require Forward+.
+- **Windows x64 · After Hours 3.8.30** · Extract [GasCity-OpenCity-Windows.zip](dist/GasCity-OpenCity-Windows.zip). Keep `GasCity-OpenCity.pck` beside `GasCity-OpenCity.exe` and run the executable. The Windows build uses Godot’s Compatibility renderer. Some lighting and material effects require Forward+.
 - **Watch** · [Double Trouble, a 22-second city short](dist/GasCity-Double-Trouble-1080p.mp4) · [Heartbreaker’s aviators and boots](dist/GasCity-Heartbreaker-1080p.mp4) · [Overheard, three conversations](dist/GasCity-Overheard-1080p.mp4) · [Battle of the Buns, full first mission](dist/GasCity-OpenCity-Battle-of-the-Buns.mp4) · [Pedestrian animation study](dist/GasCity-Pedestrians-1080p.mp4)
 - **Preview** · [Playable models](dist/GasCity-OpenCity-Players.png) · [Heartbreaker](dist/GasCity-OpenCity-Hearts.png) · [Gallery with radio sample](dist/GasCity-OpenCity-Preview.html) · [Offline gallery and five videos](dist/GasCity-OpenCity-Videos.zip) · [3.3 car to skyscraper walkthrough](dist/GasCity-OpenCity-Walkthrough.mp4)
 - **Project** · Edit the current game in this working folder. The [Open City archive](dist/GasCity-OpenCity-Source.zip) predates After Hours. See [credits and sources](assets/ART-CREDITS.txt).

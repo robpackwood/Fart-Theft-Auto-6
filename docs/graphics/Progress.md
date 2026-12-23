@@ -3,6 +3,18 @@
 
 [Plan](../Graphics-Plan.md) · [In-game captures](index.html) · [Editable models](sources/)
 
+### North Pier and the night skyline
+
+After Hours 3.8.30 build 53 adds a tracked vehicle, a working pier, a breakaway invoice mill and a rebuilt turbine hall. In **Tanks for Nothing**, drive over wet concrete and watch the twin trails end at takeoff. The jump target and the driving limits are unchanged.
+
+| [Compare the jump](index.html#pier-leap) | [Compare the skyline](index.html#night-station) |
+| --- | --- |
+| ![Both tracks in the air over the freight](3.8.30/pier-leap-30.jpg) | ![The 97.3 FM mast under the moon](3.8.30/night-station-30.jpg) |
+
+The skyline has seven new roof designs across 121 towers. Five types of steelwork give 235 tall buildings more depth. Eight suites rendered in Blender Cycles fill connected banks of windows at night. The darkest parts of the glass now reflect the night sky. Losing power cuts the lights in the rooms and stops the station fans, vapour and green reflections.
+
+[Technical notes and editable models](3.8.30/README.md) · [Shadow measurements](3.8.30/README.md#directional-shadows-at-the-waterfront) · [Frame times and launch tests](3.8.30/performance.md) · [Repeat the flight and jump tests](waterfront.md)
+
 ### Toot-orial
 
 After Hours 3.8.29 build 52 adds **Hot Drop**, an untimed pizza delivery. Select [Toot-orial on the main menu](3.8.29/main.jpg) for a practice run with a slower loaner car. Keyboard and controller prompts follow the last input you used.
