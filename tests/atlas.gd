@@ -45,6 +45,57 @@ func click(where:Vector2)->void:
 		event.pressed=down
 		root.push_input(event,true)
 
+func driving_gps()->void:
+	var mini=g.game_interface.gameplay.get_node("Compass").find_child("Minimap",true,false)
+	var car:=g.cars[0]
+	g.current_car=car
+	car.position=Vector3.ZERO
+	g.player.position=car.position
+	g.wind=Vector3.RIGHT
+	var east:=Vector3(46.,0.,0.)
+	map._set_pin("Test street",east)
+	g.delivery_marker.position=east
+	c.gps="copies"
+	c.last_position=east
+	g.camera.rotation.y=PI
+	var route_text:String=map.guidance(car.position)
+	var plans:int=map.plans
+	check(route_text.begins_with("◆") and map.route.size()>=2,"Street route ready before steering")
+	# Change the heading without moving or changing the destination.
+	for i in 8:
+		car.rotation.y=-i*PI/4.
+		mini._process(.016)
+		var rotation:Transform2D=mini.chart.get_transform()
+		var ahead:Vector3=car.position-car.basis.z*12.
+		var right:Vector3=car.position+car.basis.x*12.
+		var screen:Vector2=rotation*mini._map(ahead)
+		var tile:Vector2=rotation*(mini.roads.get_transform()*mini._tile(ahead))
+		check(screen.is_equal_approx(tile) and screen.is_equal_approx(mini.CENTER+Vector2.UP*12.*mini.zoom),
+			"Roads and route ahead stay aligned at heading %d"%i)
+		check((rotation*mini._map(right)).is_equal_approx(mini.CENTER+Vector2.RIGHT*12.*mini.zoom),
+			"Right turn stays on the right at heading %d"%i)
+		check(is_zero_approx(mini.pointer.rotation) and (mini.pointer.position+mini.pointer.pivot_offset).is_equal_approx(mini.CENTER),
+			"Car stays centered pointing up at heading %d"%i)
+		var arrow:String=["→","↗","↑","↖","←","↙","↓","↘"][i]
+		g._show_objective_arrow("CHECKPOINT")
+		check(map.guidance(car.position).begins_with("◆ "+arrow) and g.delivery_arrow.text.begins_with(arrow),
+			"Waypoint and objective arrows follow the vehicle at heading %d"%i)
+		var east_on_map:=Vector2.RIGHT.rotated(-i*PI/4.)
+		check(c.alert.guide() and Vector2.UP.rotated(c.alert.nav_arrow.rotation).is_equal_approx(east_on_map),
+			"Story GPS ignores the orbit camera at heading %d"%i)
+		check(Vector2.RIGHT.rotated(mini.wind_arrow.rotation).is_equal_approx(east_on_map),
+			"Wind follows the road at heading %d"%i)
+	car.rotation.y=-PI*.5
+	car.set_meta("speed",-3.)
+	mini._process(.016)
+	check(map.plans==plans and map.guidance(car.position).begins_with("◆ ↑"),"Reversing keeps the nose up without replanning")
+	g.current_car=null
+	g.player.rotation.y=.7
+	mini._process(.016)
+	check(is_zero_approx(mini.chart.rotation) and is_equal_approx(mini.pointer.rotation,-.7)
+		and is_zero_approx(mini.wind_arrow.rotation) and map.guidance(g.player.position).begins_with("◆ →"),
+		"Exiting returns to north-up pedestrian navigation")
+
 func run()->void:
 	if not Driver.isolated_profile():
 		quit(2)
@@ -132,6 +183,7 @@ func run()->void:
 	check(not map.visible and c.phone.visible and c.phone.current()=="copies","Shortcut opens selected job in the phone")
 	press(KEY_TAB)
 	c.hold()
+	driving_gps()
 	g.queue_free()
 	await process_frame
 	await process_frame

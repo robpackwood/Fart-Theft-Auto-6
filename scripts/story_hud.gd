@@ -117,7 +117,7 @@ func guide()->bool:
 	site.hide()
 	if not job.visible:return false
 	var point:Vector3=story.last_position
-	var here:Vector3=g.player.position
+	var here:Vector3=g.current_car.position if g.current_car else g.player.position
 	var way:Vector2=Vector2(point.x,point.z)
 	var origin:=Vector2(here.x,here.z)
 	var route:PackedVector2Array=g.destination_map.route
@@ -127,8 +127,11 @@ func guide()->bool:
 		while index<route.size()-1 and route[index].distance_squared_to(origin)<5.:index+=1
 		way=route[index]
 	var step:=way-origin
-	var local:Vector3=g.camera.global_basis.inverse()*Vector3(step.x,0.,step.y)
-	nav_arrow.rotation=atan2(local.x,-local.z)
+	if g.current_car:
+		nav_arrow.rotation=g.destination_map.bearing(step)
+	else:
+		var local:Vector3=g.camera.global_basis.inverse()*Vector3(step.x,0.,step.y)
+		nav_arrow.rotation=atan2(local.x,-local.z)
 	if route_id!=story.gps:
 		route_id=story.gps
 		destination.text=Book.title(route_id)

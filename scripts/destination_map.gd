@@ -884,6 +884,19 @@ func finish_lost_property() -> void:
 	if destination_name == LOST_PROPERTY:
 		_set_pin("", Vector3.INF)
 
+# Road coordinates are (X, Z). A car faces -Z at zero yaw, so rotating
+# the map by its yaw brings the road ahead to the top of the display.
+func map_yaw() -> float:
+	return game.current_car.rotation.y if game.current_car else 0.0
+
+func bearing(step: Vector2) -> float:
+	return Vector2.UP.angle_to(step.rotated(map_yaw()))
+
+func direction_arrow(offset: Vector3) -> String:
+	const ARROWS := ["↑", "↗", "→", "↘", "↓", "↙", "←", "↖"]
+	var angle := bearing(Vector2(offset.x,offset.z))
+	return ARROWS[posmod(roundi(angle / (PI / 4.0)), 8)]
+
 func guidance(at: Vector3) -> String:
 	var target := _route_target()
 	var offset := target - at
@@ -978,11 +991,10 @@ func guidance(at: Vector3) -> String:
 	for i in range(2, route.size()):
 		distance += route[i - 1].distance_to(route[i])
 	offset = Vector3(next.x - at.x, 0, next.y - at.z)
-	var directions := ["↑", "↗", "→", "↘", "↓", "↙", "←", "↖"]
-	var heading := posmod(roundi(atan2(offset.x, -offset.z) / (PI / 4.0)), 8)
+	var arrow := direction_arrow(offset)
 	if route_is_partial():
-		return "◆ %s  %s · PARTIAL ROUTE" % [directions[heading], Units.distance(distance)]
-	return "◆ %s  %s" % [directions[heading], Units.distance(distance)]
+		return "◆ %s  %s · PARTIAL ROUTE" % [arrow, Units.distance(distance)]
+	return "◆ %s  %s" % [arrow, Units.distance(distance)]
 
 func current_seed_stop(at: Vector3) -> bool:
 	return game.current_car == null and destination_name == game.SEED_ERRAND and at.distance_squared_to(destination) < 0.49

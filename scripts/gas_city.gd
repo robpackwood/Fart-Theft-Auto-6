@@ -1052,6 +1052,7 @@ func build_ui() -> void:
 	var mask: Panel = game_interface.frame(map_card,Rect2(6,6,182,182),Color.WHITE,Color.WHITE,91,0)
 	mask.clip_children = CanvasItem.CLIP_CHILDREN_ONLY
 	var map := preload("res://scripts/city_map.gd").new()
+	map.name = "Minimap"
 	map.game = self
 	mask.add_child(map)
 	map.build_wind_indicator(map_card, game_interface)
@@ -4240,9 +4241,7 @@ func active_mission_target() -> Vector3:
 func _show_objective_arrow(words: String) -> void:
 	var at := current_car.position if current_car != null else player.position
 	var offset := active_mission_target() - at
-	var directions := ["↑", "↗", "→", "↘", "↓", "↙", "←", "↖"]
-	var heading := posmod(roundi(atan2(offset.x, -offset.z) / (PI / 4.0)), 8)
-	delivery_arrow.text = "%s %s  %s" % [directions[heading], words, Units.distance(offset.length())]
+	delivery_arrow.text = "%s %s  %s" % [destination_map.direction_arrow(offset), words, Units.distance(offset.length())]
 
 
 

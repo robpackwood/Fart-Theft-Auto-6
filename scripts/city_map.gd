@@ -32,6 +32,10 @@ const PAD:=64.
 const INSET:=Vector2(PAD,PAD)
 const TILE:=Rect2(0,0,182+2*PAD,182+2*PAD)
 const MID:=CENTER+INSET
+# Keep cached geometry in world coordinates. A single pivot turns all
+# the streets, sites and guidance together without rebuilding the tile.
+var chart:=Control.new()
+var driving:=false
 var roads:=Control.new()
 var markers:=Control.new()
 var dots:=Control.new()
@@ -47,12 +51,15 @@ var last_mission:=-1
 var last_pin:=Vector3.INF
 
 func _ready()->void:
-	for layer:Control in [roads,dots,markers,pointer,compass]:
+	for layer:Control in [chart,pointer,compass]:
 		layer.mouse_filter=Control.MOUSE_FILTER_IGNORE
 		layer.size=VIEW.size
 		add_child(layer)
-	roads.size=TILE.size
-	dots.size=TILE.size
+	chart.pivot_offset=CENTER
+	for layer:Control in [roads,dots,markers]:
+		layer.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		layer.size=VIEW.size if layer==markers else TILE.size
+		chart.add_child(layer)
 	pointer.size=Vector2(28,28)
 	pointer.pivot_offset=Vector2(14,14)
 	pointer.draw.connect(_draw_player)
@@ -81,12 +88,12 @@ func build_wind_indicator(card: Panel, ui: Control) -> void:
 
 func _process(dt: float) -> void:
 	if not is_visible_in_tree() or not is_instance_valid(game):return
-	if is_instance_valid(game) and is_instance_valid(wind_arrow):
-		var direction := Vector2(game.wind.x, game.wind.z)
-		wind_arrow.visible = not direction.is_zero_approx()
-		wind_arrow.rotation = direction.angle()
 	if not game.camera:return
 	_track(dt)
+	if is_instance_valid(wind_arrow):
+		var direction := Vector2(game.wind.x, game.wind.z)
+		wind_arrow.visible = not direction.is_zero_approx()
+		wind_arrow.rotation = direction.angle() + chart.rotation
 
 func _map(at: Vector3) -> Vector2:
 	return CENTER + (Vector2(at.x, at.z) - center_world) * zoom
@@ -95,20 +102,34 @@ func _tile(at:Vector3)->Vector2:
 	return MID+(Vector2(at.x,at.z)-cached_origin)*cached_zoom
 
 func _track(dt:float)->void:
+	var was_driving:=driving
+	driving=game.current_car!=null
+	chart.rotation=game.destination_map.map_yaw()
+	if driving!=was_driving:compass.queue_redraw()
+	var target:Node3D=game.current_car if driving else game.player
+	var driver:=target.position
 	var local: bool = game.wedding.active or game.campaign.gps!=""
+	var pinned:bool=game.destination_map.has_pin()
 	center_world = Vector2.ZERO
 	zoom = SCALE
-	if local:
-		var player: Vector3 = game.player.position
-		var focus: Vector3 = game.destination_map.destination if game.destination_map.has_pin() else player
-		var span := (focus - player).abs()
-		center_world = Vector2(focus.x + player.x, focus.z + player.z) * 0.5
-		zoom = clampf(132.0 / maxf(maxf(span.x, span.z), 1.0), 0.54, 3.35 if game.current_car == null else 2.15)
-	var driver:Vector3=game.player.position
-	var outer:bool=maxf(absf(driver.x),absf(driver.z))>103.0 or (game.destination_map.has_pin() and game.crosses_island(driver,game.destination_map.destination))
-	if outer:
+	var outer:bool=maxf(absf(driver.x),absf(driver.z))>103.0 or (pinned and game.crosses_island(driver,game.destination_map.destination))
+	if driving:
+		# Keep the car at the pivot even on short trips. A radial distance
+		# lets a nearby pin stay in view throughout a turn.
 		center_world=Vector2(driver.x,driver.z)
-		zoom=1.0 if game.current_car != null else 1.42
+		zoom=1.25
+		if pinned:
+			var goal:Vector3=game.destination_map._route_target()
+			var distance:=center_world.distance_to(Vector2(goal.x,goal.z))
+			zoom=clampf(70./maxf(distance,1.),zoom,2.15)
+	elif outer:
+		center_world=Vector2(driver.x,driver.z)
+		zoom=1.42
+	elif local:
+		var focus: Vector3 = game.destination_map.destination if pinned else driver
+		var span := (focus - driver).abs()
+		center_world = Vector2(focus.x + driver.x, focus.z + driver.z) * 0.5
+		zoom = clampf(132.0 / maxf(maxf(span.x, span.z), 1.0), SCALE, 3.35)
 	var racing:bool=game.campaign.race.active
 	if racing:
 		center_world=Vector2(driver.x,driver.z)
@@ -116,7 +137,7 @@ func _track(dt:float)->void:
 	if game.pursuit.active:
 		center_world=Vector2(driver.x,driver.z)
 		zoom=clampf(68./game.pursuit.radius,.66,1.55)
-	var mode:bool=local or outer or racing or game.pursuit.active
+	var mode:bool=driving or local or outer or racing or game.pursuit.active
 	var refresh:=cached_local!=mode or absf(cached_zoom-zoom)>zoom*.08 or center_world.distance_squared_to(cached_origin)*zoom*zoom>47.*47.
 	if refresh:
 		cached_origin=center_world
@@ -126,18 +147,17 @@ func _track(dt:float)->void:
 	var factor:=zoom/cached_zoom
 	roads.scale=Vector2.ONE*factor
 	roads.position=CENTER+(cached_origin-center_world)*zoom-MID*factor
-	var target:Node3D=game.current_car if game.current_car else game.player
 	dots.position=roads.position
 	dots.scale=roads.scale
 	site_timer-=dt
 	if refresh or last_mission!=game.mission or site_timer<=0.:
 		site_timer=.22 if game.wedding.active else .75
 		dots.queue_redraw()
-	pointer.position=_map(target.position)-pointer.pivot_offset
-	pointer.rotation=-target.rotation.y
+	pointer.position=_map(driver)-pointer.pivot_offset
+	pointer.rotation=0. if driving else -target.rotation.y
 	var pin:Vector3=game.destination_map.destination
 	countdown-=dt
-	if refresh or countdown<=0. or last_mission!=game.mission or pin!=last_pin or last_player.distance_squared_to(driver)>.31:
+	if driving!=was_driving or refresh or countdown<=0. or last_mission!=game.mission or pin!=last_pin or last_player.distance_squared_to(driver)>.31:
 		countdown=.05 if game.pursuit.active or pin.is_finite() else .18
 		last_player=driver
 		last_mission=game.mission
@@ -360,7 +380,7 @@ func _draw_navigation() -> void:
 			if partial:
 				markers.draw_circle(trace[-1], 3.5, color, false, 1.4, true)
 		if game.current_car != null and game.destination_map._is_shop_destination():
-			var curb := _map(game.destination_map._route_target())
+			var curb := CENTER+(_map(game.destination_map._route_target())-CENTER).limit_length(78.)
 			markers.draw_circle(curb, 4.7, MAP_INK, true, -1.0, true)
 			markers.draw_circle(curb, 3.8, PLAYER_ARROW, false, 1.5, true)
 		else:
@@ -395,6 +415,7 @@ func _draw_compass() -> void:
 	compass.draw_arc(CENTER,87.5,0,TAU,100,Color("080f24da"),7.0,true)
 	compass.draw_arc(CENTER,89.0,0,TAU,100,Color("709dc3"),1.5,true)
 	compass.draw_arc(CENTER,89.0,-PI*0.62,-PI*0.38,28,AQUA,2.5,true)
+	if driving:return
 	for t in 24:
 		var axis := Vector2.from_angle(t*TAU/24.0)
 		var major := t%6 == 0
