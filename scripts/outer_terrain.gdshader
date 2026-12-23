@@ -109,7 +109,15 @@ void fragment(){
 		ground = mix(sand_a,sand_b,split);
 		ground *= mix(vec3(0.92,0.84,0.77),vec3(1.09,1.03,0.94),bleached);
 		ground *= 0.94+0.11*deposit+drift.y*0.14;
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+		// Share the beach photograph with the grain normal on 16-unit GPUs.
+		vec2 grain_step=1./vec2(textureSize(sand,0));
+		vec2 grain_sample=vec2(textureGrad(sand,strand+vec2(grain_step.x,0.),dx*.41,dy*.41).g,
+		                       textureGrad(sand,strand+vec2(0.,grain_step.y),dx*.41,dy*.41).g);
+		bump.xy+=clamp((sand_a.g-grain_sample)*(1.3-.72*split),vec2(-.21),vec2(.21));
+#else
 		bump = mix(texture(sand_norm,strand).rgb,unrotate_grain(texture(sand_norm,dune).rgb),split);
+#endif
 #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
 		vec3 shells=textureGrad(seashells,p*.467+.13*drift,dx*.467,dy*.467).rgb;
 		float banks=smoothstep(.24,.71,deposit);

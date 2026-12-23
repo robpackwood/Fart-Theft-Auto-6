@@ -38,6 +38,17 @@ vec3 street_bounce(vec3 cloth,vec3 n,vec3 view,mat3 camera,float skin,float damp
 }
 #endif
 
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+// Reuse the registered leather and denim photos on 16-unit devices.
+// Mip both offset taps like the centre, including on moving sleeves.
+vec2 clothing_relief(sampler2D swatch,vec2 uv,vec3 centre) {
+	vec2 step_uv=1./vec2(textureSize(swatch,0));
+	vec2 next=vec2(texture(swatch,uv+vec2(step_uv.x,.0)).g,
+		texture(swatch,uv+vec2(.0,step_uv.y)).g);
+	return clamp((centre.g-next)*1.91,vec2(-.41),vec2(.41));
+}
+#endif
+
 // Read the photographs as scalar data in both colour pipelines. Derive a
 // tangent frame in view space after skinning, since the rest pose and the
 // posed limbs can point in very different directions.
@@ -48,13 +59,21 @@ float dress_surface(vec3 rest, vec3 point, inout vec3 normal, bool hide, bool co
 	vec2 slope;
 	if (hide) {
 		value = texture(leather,uv).rgb;
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+		slope=clothing_relief(leather,uv,value);
+#else
 		slope = texture(leather_normal,uv).rg*2.0-1.0;
+#endif
 	} else if (coat) {
 		value = texture(fibre_color,uv).rgb;
 		slope = texture(fibre_normal,uv).rg*2.0-1.0;
 	} else {
 		value = texture(denim,uv).rgb;
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+		slope=clothing_relief(denim,uv,value);
+#else
 		slope = texture(denim_normal,uv).rg*2.0-1.0;
+#endif
 	}
 	// Stagger pairs of twill yarns and add irregular warp slubs. Gate each
 	// scale by its on-screen footprint to keep moving sleeves stable.

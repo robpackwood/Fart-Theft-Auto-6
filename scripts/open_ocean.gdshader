@@ -251,6 +251,11 @@ void fragment(){
 	float lace=(1.-smoothstep(.14,2.67,line))*smoothstep(.29,.8,froth);
 	float fan=cap+whitecap+wash+.83*lace+max(0.,drops)*.44;
 	float foam=clamp(fan*(.13+.74*froth+.55*waves.a)+wake.z*(.61+detail.a*.3+froth*.4),.0,1.);
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	// Blending in display colour loses much of the thin aerated wake.
+	// Match its coverage in linear light before mixing into the sea.
+	foam=mix(foam,sqrt(foam),smoothstep(.01,.29,wake.z));
+#endif
 	if(abs(p.x-138.)<19. && depth<11.)foam*=1.-.81*smoothstep(0.,4.,river_bank(p));
 	vec3 cream=mix(vec3(.35,.49,.63),vec3(.945,.988,1.),smoothstep(.0,.55,hours));
 	cream=mix(cream,vec3(.73,.973,.364),min(.77,trail));

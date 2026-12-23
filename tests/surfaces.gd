@@ -81,11 +81,59 @@ func model(label:String,library:ArrayMesh=PIECES,max_role:=2)->void:
 		valid=valid and k>=0 and k<p.size()
 	check(valid and indices.size()%3==0 and indices.size()>120,label+" valid indexed triangles, finish and palette")
 
+# Mac OpenGL returns zeroes from Cubemap.get_layer_data(). Draw all six
+# directions through the same sampler the game uses and inspect that buffer.
+func cube_grid(day:Cubemap,night:Cubemap)->Image:
+	var view:=SubViewport.new()
+	view.size=Vector2i(90,60)
+	view.disable_3d=true
+	root.add_child(view)
+	var panel:=ColorRect.new()
+	panel.size=Vector2(view.size)
+	var mat:=ShaderMaterial.new()
+	var shader:=Shader.new()
+	shader.code="""shader_type canvas_item;
+uniform samplerCube a : source_color;
+uniform samplerCube b : source_color;
+void fragment(){
+	vec2 cell=UV*vec2(3.,2.);
+	float k=floor(cell.x)+3.*floor(cell.y);
+	vec2 p=fract(cell)*2.-1.;
+	vec3 normal=k<2.?vec3(1.,p):(k<4.?vec3(p.x,1.,p.y):vec3(p,1.));
+	normal*=1.-2.*mod(k,2.);
+	vec3 day=textureLod(a,normal,1.).rgb;
+	vec3 night=textureLod(b,normal,1.).rgb;
+	COLOR=vec4(dot(day,vec3(.2126,.7152,.0722)),dot(night,vec3(.2126,.7152,.0722)),.0,1.);
+}"""
+	mat.shader=shader
+	mat.set_shader_parameter("a",day)
+	mat.set_shader_parameter("b",night)
+	panel.material=mat
+	view.add_child(panel)
+	view.render_target_update_mode=SubViewport.UPDATE_ONCE
+	await RenderingServer.frame_post_draw
+	var image:=view.get_texture().get_image()
+	view.queue_free()
+	return image
+
 func light_cubes()->void:
 	const Lights:=preload("res://scripts/block_light.gd")
 	var day:Cubemap=Lights.MORNING
 	var night:Cubemap=Lights.NIGHT
 	check(day.get_layers()==6 and night.get_layers()==6 and day.has_mipmaps() and night.has_mipmaps(),"Twelve filtered street exposures")
+	if RenderingServer.get_current_rendering_method()=="gl_compatibility":
+		check(day.get_width()==512 and night.get_width()==512 and day.get_height()==512 and night.get_height()==512,"Reflection map sizes")
+		var grid:=await cube_grid(day,night)
+		for face in 6:
+			var contrast:=.0
+			var difference:=.0
+			for y in 30:
+				for x in 30:
+					var sample:=grid.get_pixel(x+(face%3)*30,y+floori(face/3.)*30)
+					contrast+=sample.r-sample.g
+					difference+=absf(sample.r-sample.g)
+			check(contrast>2. and difference>3.,"Separate light states on face %d"%face)
+		return
 	for face in 6:
 		var a:=day.get_layer_data(face)
 		var b:=night.get_layer_data(face)
@@ -107,7 +155,10 @@ func _initialize()->void:
 		print("The surface test needs a live renderer.")
 		quit(2)
 		return
-	light_cubes()
+	call_deferred("run")
+
+func run()->void:
+	await light_cubes()
 	for label in TILES:tile(label)
 	var detail_count:=0
 	for dimension in FINISHES:
