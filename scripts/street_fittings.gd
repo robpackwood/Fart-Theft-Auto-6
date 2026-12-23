@@ -13,6 +13,9 @@ var casting := ShaderMaterial.new()
 
 func _init() -> void:
 	casting.shader = preload("res://scripts/street_cast.gdshader")
+	if RenderingServer.get_current_rendering_method()=="forward_plus":
+		casting.set_shader_parameter("spar_varnish",preload("res://assets/detail/spar_varnish.res"))
+		casting.set_shader_parameter("sign_film",preload("res://assets/detail/retroreflector.res"))
 	preload("res://scripts/surface_library.gd").metal(casting)
 	preload("res://scripts/surface_library.gd").timber(casting)
 	enamel.shader = preload("res://scripts/fitting_enamel.gdshader")

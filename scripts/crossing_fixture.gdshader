@@ -1,6 +1,10 @@
 shader_type spatial;
 #include "res://scripts/palette.gdshaderinc"
 
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+uniform sampler2D signal_optics : repeat_enable,filter_linear_mipmap_anisotropic;
+uniform sampler2D sign_film : repeat_enable,filter_linear_mipmap_anisotropic;
+#endif
 uniform sampler2D grain : source_color, repeat_enable, filter_linear_mipmap;
 uniform bool night = false;
 uniform bool wet = false;
@@ -39,6 +43,15 @@ void fragment() {
 		float bead = 1.0-smoothstep(0.17,0.45,length(fract(cells)-0.5));
 		float fine=1.-smoothstep(.014,.109,blur);
 		bead = mix(.36,bead,fine);
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+		// One optical cup per diode. Mip the short ridges before they
+		// turn into a moving grid, with the same aggregate output from afar.
+		vec3 optic=texture(signal_optics,UV).rgb;
+		float focused=.045+.89*smoothstep(.24,.925,optic.b);
+		float catchlight=.139*max(.0,dot(optic.rg-.5,vec2(-.74,1.)));
+		bead=mix(bead,focused+catchlight,fine);
+		rim+=.65*fine*optic.b*(1.-disc);
+#endif
 		float on = 1.0-step(0.5,abs(channel-phase-1.0));
 		float lens=clamp(1.-r*r,.0,1.);
 		float fresnel=pow(clamp(1.-dot(NORMAL,VIEW),.0,1.),4.);
@@ -57,6 +70,11 @@ void fragment() {
 		METALLIC=.06;
 	} else if (channel > 4.5 && channel < 5.5) {
 		float rings=sin(world.z*561.)*sin(world.x*557.);
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+		vec3 film=texture(sign_film,coord*2.63).rgb;
+		float clear=1.-smoothstep(.005,.033,length(fwidth(coord)));
+		rings=mix(rings,((film.b-.5)*2.+.45*(film.r-.5)-.51*film.g)*clear,.92);
+#endif
 		EMISSION = dye*(night ? 2.12 : .0);
 		ALBEDO *= .741+rings*.135;
 		ROUGHNESS=.3;

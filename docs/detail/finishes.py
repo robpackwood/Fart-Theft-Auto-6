@@ -543,7 +543,59 @@ def grained_glass():
         level(wipe_mask,3.37),weight(level(wipe,2.81),add(.5,mul(band,.49)),.29)])
 
 
+def mould_sand():
+    material('Sand casting • pitting, silica, iron oxide and rubbed edges')
+    pits = cells('Lost sand',16.,1.4)
+    spar = noise('Spalling edges',7.5,3.2,.57,.21)
+    cut = noise('Sanded face',12.4,2.6,.46,.13,(.23,1.82))
+    rust = noise('Iron inclusions',1.49,4.1,.61,.23)
+    finish('mould_sand',[mask(weight(pits,spar,.42),.755,.21),level(weight(spar,cut,.54),3.18),
+        mask(weight(rust,spar,.21),.564,.224)],512)
+
+
+def spar_varnish():
+    material('Bench slats • earlywood grain, fissures, chipped marine varnish')
+    flow = noise('Long cracks',1.76,3.7,.46,.19,(.32,1.83))
+    ring = cycle(1,30,mul(flow,17.))
+    streaks = noise('Sanded fibres',5.1,2.7,.46,.33,(.24,3.6))
+    bleached = noise('Weathered varnish',3.17,4.1,.53,.18,(.36,1.72))
+    grain = weight(streaks,add(.5,mul(ring,.317)),.31)
+    finish('spar_varnish',[level(grain,2.8),mask(weight(bleached,streaks,.33),.585,.187),
+        mul(mask(flow,.536,.16),mask(grain,.332,.129))],512)
+
+
+def retroreflector():
+    material('Sign film • cube corners, adhesive grid, faded print')
+    top = cycle(1,29,0.)
+    left = cycle(0,29,0.)
+    dye = noise('Colour drift',2.18,4.,.54,.25)
+    edge = noise('Split adhesive',12.,2.2,.56,.26)
+    split = op('MAXIMUM',top,left)
+    finish('retroreflector',[level(dye,3.7),mask(split,.92,.15),
+        weight(level(edge,2.76),add(.5,mul(mul(left,top),.5)),.57)],512)
+
+
+def verdigris():
+    material('Shop brass • age bloom, suspended dust and fine scouring lines')
+    copper = noise('Green copper salts',2.43,4.8,.62,.22)
+    spray = noise('Pits at a seam',14.75,3.1,.57,.21)
+    wipe = noise('Buffing passes',6.8,2.6,.44,.27,(.17,3.51))
+    finish('verdigris',[mask(weight(copper,spray,.21),.545,.15),
+        mask(spray,.596,.238),level(weight(wipe,spray,.22),3.61)],512)
+
+
+def suncloth():
+    material('Canopy • dip dyed canvas, dry patches and puckered seams')
+    warp = cycle(0,117,mul(2.36,noise('Loom',3.14,2.63,.52,.38)))
+    weft = cycle(1,109,mul(1.61,noise('Tension',2.23,2.92,.58,.23)))
+    chalk = noise('Sun and wash',2.44,4.33,.52,.17,(1.27,.47))
+    wax = noise('Rainproof coating',8.27,3.23,.335,.24,(1.19,.26))
+    finish('suncloth',[level(chalk,3.),add(.5,mul(weight(warp,weft,.48),.49)),
+        level(weight(wax,chalk,.18),3.1)],512)
+
+
 COLLECTIONS = {
+    'curbside': [mould_sand,spar_varnish,retroreflector,verdigris,suncloth],
     'transit': [creosote,mill_scale,brake_dust,grained_glass],
     'interiors': [quartersawn,crazing,calcite,woven_cane,acoustic],
     'props': [moulded,letterpress,baked_crust,relish,tinplate],

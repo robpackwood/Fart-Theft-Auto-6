@@ -2870,6 +2870,7 @@ func _casting(key: String, finish: ShaderMaterial, plane: PlaneMesh) -> Mesh:
 	if not _foundry:
 		_foundry = load("res://assets/detail/foundry.res")
 	finish.shader = preload("res://scripts/foundry.gdshader")
+	finish.set_shader_parameter("mould_sand",preload("res://assets/detail/mould_sand.res"))
 	finish.set_shader_parameter("casting", _foundry.get_meta(key + "_cast"))
 	finish.set_shader_parameter("relief", _foundry.get_meta(key + "_relief"))
 	finish.set_shader_parameter("crossing", key == "tactile")
@@ -3524,6 +3525,8 @@ func _canvas(dye: Color) -> ShaderMaterial:
 	if not awning_materials.has(dye):
 		var surface := ShaderMaterial.new()
 		surface.shader = preload("res://scripts/canvas_awning.gdshader")
+		if RenderingServer.get_current_rendering_method()=="forward_plus":
+			surface.set_shader_parameter("suncloth",preload("res://assets/detail/suncloth.res"))
 		preload("res://scripts/surface_library.gd").cloth(surface)
 		surface.set_shader_parameter("dye", dye)
 		surface.set_shader_parameter("wet", wet)

@@ -3,6 +3,7 @@ shader_type spatial;
 
 // Blender casts carry the casting's pigment and roughness. The second
 // map contains local X/Z normals, occlusion and height, all linear.
+uniform sampler2D mould_sand : repeat_enable,filter_linear_mipmap_anisotropic;
 uniform sampler2D casting : source_color, repeat_disable, filter_linear_mipmap_anisotropic;
 uniform sampler2D relief : repeat_disable, filter_linear_mipmap_anisotropic;
 uniform bool wet = false;
@@ -27,7 +28,12 @@ void fragment() {
 	float oxides = smoothstep(.52,.92,salt+.26*age+.09*low);
 	float rubbed = smoothstep(.44,.82,field.a);
 	float opening = inlet ? 1.-smoothstep(.26,.41,field.a) : 0.;
-	vec3 dye = coated.rgb;
+	// Exposure on the domes and plate tops smooths the sand texture. The
+	// casting is fixed in world space even where its geometry is instanced.
+	vec3 sand=texture(mould_sand,point*3.17+vec2(age,.25*age)).rgb;
+	float pitting=nearby*sand.r*(.94-.63*rubbed);
+	oxides=clamp(oxides+nearby*(.37*sand.b-.076)*(1.-rubbed*.48),.0,1.);
+	vec3 dye = coated.rgb*(1.-.266*pitting+.27*nearby*(sand.g-.5));
 	if (crossing) {
 		dye *= vec3(1.,.95,.91)*(.86+.16*age+.16*salt);
 		dye = mix(dye,vec3(.16,.124,.077),.37*oxides);
@@ -42,9 +48,9 @@ void fragment() {
 	float moisture = wet ? .84+.16*low : 0.;
 	ALBEDO = dye*(1.-.29*moisture)*(.54+.46*face);
 	ALBEDO += vec3(.014,.026,.035)*runoff;
-	AO = field.b;
+	AO = field.b*(1.-pitting*.21);
 	METALLIC = crossing ? .012 : (.46+.21*rubbed)*(1.-oxides*.68)*(1.-opening);
-	ROUGHNESS = clamp(coated.a+.09*(salt-.5)-moisture*(.28+.08*low)-.09*runoff,.18,.97);
+	ROUGHNESS = clamp(coated.a+.189*pitting+.09*(salt-.5)-moisture*(.28+.08*low)-.09*runoff,.18,.97);
 	// Project the local surface perturbation separately for each of the
 	// four pad directions. Never flatten the real side walls of the grate.
 	vec2 slope = (field.rg*2.-1.)*nearby*face*(1.-.22*moisture);

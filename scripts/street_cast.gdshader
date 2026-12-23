@@ -5,6 +5,10 @@ render_mode diffuse_burley;
 #include "res://scripts/power_grid.gdshaderinc"
 
 uniform bool wet = false;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+uniform sampler2D spar_varnish : repeat_enable,filter_linear_mipmap_anisotropic;
+uniform sampler2D sign_film : repeat_enable,filter_linear_mipmap_anisotropic;
+#endif
 uniform sampler2D walnut : repeat_enable, filter_linear_mipmap_anisotropic;
 instance uniform vec3 district_tint;
 instance uniform float patina;
@@ -53,6 +57,13 @@ void fragment() {
 		dye*=1.-.217*water;
 		rough=.561+.077*pores-.26*water-.084*knots.r;
 		spec=.341+.184*water;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+		vec3 spar=texture(spar_varnish,uv*vec2(1.66,1.28)).rgb;
+		float rub=detail*(.55*spar.g+.26*spar.b);
+		dye*=1.+.37*detail*(spar.r-.5)-.167*rub;
+		rough+=.22*rub-.085*(spar.r-.5)*detail;
+		spec*=1.-.21*rub;
+#endif
 	} else if (part>3.5 && part<5.5) {
 		if(part>4.5)dye=art_color(district_tint);
 		vec2 plate=vec2(n.x>n.z?p.z:p.x,p.y);
@@ -61,6 +72,12 @@ void fragment() {
 		float back=pow(clamp(dot(NORMAL,VIEW),.0,1.),9.);
 		dye*=.92-grit;
 		glow=dye*(.125+.24*back)*city_supply(MODEL_MATRIX[3].xyz);
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+		vec3 print=texture(sign_film,plate*3.29+patina).rgb;
+		float fade=detail*(.22*(print.r-.5)-.126*print.g);
+		dye*=1.+fade;
+		glow*=1.+fade+detail*.69*(print.b-.5)*back;
+#endif
 		rough=.425+.172*grit-.134*water;
 		metal=.085;
 	} else if (part<1.5) {

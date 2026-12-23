@@ -365,8 +365,38 @@ def wire_rope():
     relief('wire_rope',.164,512)
 
 
+def diode_array():
+    # Truncated domes over a hexagonal array of individual silver cups.
+    # The base is opaque, so even the gap between LEDs is a clean hit.
+    plane(.002)
+    points, faces = [], []
+    for row in range(-9,10):
+        for col in range(-9,10):
+            x,y=(col+.5*(row%2))*.103,row*.0892
+            if math.hypot(x,y)>.833:continue
+            start=len(points)
+            n=20
+            for i,(rad,height) in enumerate([(.049,.003),(.045,.014),(.041,.015),(.035,.009),
+                                             (.029,.013),(.022,.029),(.011,.036),(.002,.037)]):
+                for j in range(n):
+                    angle=j*TAU/n
+                    points.append((x+rad*math.cos(angle),y+rad*math.sin(angle),height))
+                    if i:
+                        a=start+(i-1)*n+j
+                        b=start+(i-1)*n+(j+1)%n
+                        faces.append((a,b,b+n,a+n))
+            faces.append(tuple(range(len(points)-n,len(points))))
+    cups=mesh('Optical cells',points,faces)
+    for poly in cups.data.polygons:poly.use_smooth=True
+    for radius in [.863,.88,.907,.929,.966]:
+        bpy.ops.mesh.primitive_torus_add(major_radius=radius,minor_radius=.008,
+            major_segments=256,minor_segments=8,location=(0.,0.,.006))
+    relief('diode_array',.038,512)
+
+
 if __name__=='__main__':
-    jobs={'crimped':crimped,'wire_rope':wire_rope,
+    jobs={'diode_array':diode_array,
+          'crimped':crimped,'wire_rope':wire_rope,
           'scallops':scallops,
           'cutgrass':cutgrass,'woodchips':woodchips,'leaf_ribs':leaf_ribs,
           'sidewall':sidewall,'lenticular':lenticular,'vented':vented}

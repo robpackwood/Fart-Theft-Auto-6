@@ -37,6 +37,9 @@ func _batch(shape: Mesh, finish: Material, distance: float, target: MultiMeshIns
 func build(city: Node3D) -> void:
 	var hardware := preload("res://scripts/crossing_fixture.gd").new()
 	housing.shader = preload("res://scripts/crossing_fixture.gdshader")
+	if RenderingServer.get_current_rendering_method()=="forward_plus":
+		housing.set_shader_parameter("signal_optics",preload("res://assets/detail/diode_array.res"))
+		housing.set_shader_parameter("sign_film",preload("res://assets/detail/retroreflector.res"))
 	housing.set_shader_parameter("grain", preload("res://assets/asphalt_07_Diffuse.jpg"))
 	for axis in 2:
 		var poles := MultiMeshInstance3D.new()
