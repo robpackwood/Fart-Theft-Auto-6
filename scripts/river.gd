@@ -67,8 +67,8 @@ func build(city: Node3D) -> void:
 	city.add_child(bank)
 	steelwork.shader=preload("res://scripts/bridge_metal.gdshader")
 	if RenderingServer.get_current_rendering_method()=="forward_plus":
-		steelwork.set_shader_parameter("steel_cable",preload("res://assets/detail/wire_rope.res"))
-		steelwork.set_shader_parameter("rail_mill",preload("res://assets/detail/mill_scale.res"))
+		steelwork.set_shader_parameter("steel_cable",load("res://assets/detail/wire_rope.res"))
+		steelwork.set_shader_parameter("rail_mill",load("res://assets/detail/mill_scale.res"))
 	const Finish:=preload("res://scripts/surface_library.gd")
 	Finish.stone(steelwork)
 	Finish.metal(steelwork)
@@ -76,13 +76,13 @@ func build(city: Node3D) -> void:
 	Finish.stone(quays)
 	quays.set_shader_parameter("stone",preload("res://assets/materials/precast_concrete_wall_diff.jpg"))
 	if RenderingServer.get_current_rendering_method()=="forward_plus":
-		quays.set_shader_parameter("shore_life",preload("res://assets/detail/tidemark.res"))
+		quays.set_shader_parameter("shore_life",load("res://assets/detail/tidemark.res"))
 	quays.set_shader_parameter("relief",preload("res://assets/materials/precast_concrete_wall_nor_gl.jpg"))
 	current.shader=preload("res://scripts/river_water.gdshader")
 	current.set_shader_parameter("shoal",preload("res://assets/materials/shoal.res"))
 	if RenderingServer.get_current_rendering_method()=="forward_plus":
-		current.set_shader_parameter("caustics",preload("res://assets/detail/sun_pool.res"))
-		current.set_shader_parameter("breakup",preload("res://assets/detail/sea_lace.res"))
+		current.set_shader_parameter("caustics",load("res://assets/detail/sun_pool.res"))
+		current.set_shader_parameter("breakup",load("res://assets/detail/sea_lace.res"))
 	current.set_shader_parameter("ripples",preload("res://assets/materials/sea_field.png"))
 	_channel(bank)
 	for z:float in SPANS:

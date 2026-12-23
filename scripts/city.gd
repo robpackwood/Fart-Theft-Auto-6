@@ -255,7 +255,7 @@ func build() -> void:
 	tower_beacon.shader = preload("res://scripts/tower_beacon.gdshader")
 	bark.shader = preload("res://scripts/tree_bark.gdshader")
 	if RenderingServer.get_current_rendering_method()=="forward_plus":
-		bark.set_shader_parameter("cork",preload("res://assets/detail/bark_scales.res"))
+		bark.set_shader_parameter("cork",load("res://assets/detail/bark_scales.res"))
 	bark.set_shader_parameter("grain", preload("res://assets/materials/bark_brown_02_diff.jpg"))
 	bark.set_shader_parameter("relief",preload("res://assets/materials/bark_brown_02_nor_gl.jpg"))
 	sidewalk.shader = preload("res://scripts/sidewalk.gdshader")
@@ -278,7 +278,7 @@ func build() -> void:
 	park_paving.set_shader_parameter("paving_height", preload("res://assets/materials/concrete_tile_facade_height.jpg"))
 	park_grass.set_shader_parameter("grass", true)
 	if RenderingServer.get_current_rendering_method()=="forward_plus":
-		park_grass.set_shader_parameter("blade_normals",preload("res://assets/detail/cutgrass.res"))
+		park_grass.set_shader_parameter("blade_normals",load("res://assets/detail/cutgrass.res"))
 	park_grass.set_shader_parameter("paving", preload("res://assets/materials/leafy_grass_diff.jpg"))
 	park_grass.set_shader_parameter("paving_normal",preload("res://assets/materials/leafy_grass_nor_gl.jpg"))
 	park_grass.set_shader_parameter("soil", preload("res://assets/materials/brown_mud_leaves_01_diff.jpg"))
@@ -318,7 +318,7 @@ func build() -> void:
 	preload("res://scripts/surface_library.gd").metal(tree_box)
 	planter_soil.shader = preload("res://scripts/planter_soil.gdshader")
 	if RenderingServer.get_current_rendering_method()=="forward_plus":
-		planter_soil.set_shader_parameter("chip_field",preload("res://assets/detail/woodchips.res"))
+		planter_soil.set_shader_parameter("chip_field",load("res://assets/detail/woodchips.res"))
 	planter_soil.set_shader_parameter("aggregate", preload("res://assets/materials/brown_mud_leaves_01_diff.jpg"))
 	planter_soil.set_shader_parameter("soil_bump", preload("res://assets/materials/brown_mud_leaves_01_nor_gl.jpg"))
 	tree_box.set_shader_parameter("wet", wet)
@@ -2870,7 +2870,7 @@ func _casting(key: String, finish: ShaderMaterial, plane: PlaneMesh) -> Mesh:
 	if not _foundry:
 		_foundry = load("res://assets/detail/foundry.res")
 	finish.shader = preload("res://scripts/foundry.gdshader")
-	finish.set_shader_parameter("mould_sand",preload("res://assets/detail/mould_sand.res"))
+	finish.set_shader_parameter("mould_sand",load("res://assets/detail/mould_sand.res"))
 	finish.set_shader_parameter("casting", _foundry.get_meta(key + "_cast"))
 	finish.set_shader_parameter("relief", _foundry.get_meta(key + "_relief"))
 	finish.set_shader_parameter("crossing", key == "tactile")
@@ -3526,7 +3526,7 @@ func _canvas(dye: Color) -> ShaderMaterial:
 		var surface := ShaderMaterial.new()
 		surface.shader = preload("res://scripts/canvas_awning.gdshader")
 		if RenderingServer.get_current_rendering_method()=="forward_plus":
-			surface.set_shader_parameter("suncloth",preload("res://assets/detail/suncloth.res"))
+			surface.set_shader_parameter("suncloth",load("res://assets/detail/suncloth.res"))
 		preload("res://scripts/surface_library.gd").cloth(surface)
 		surface.set_shader_parameter("dye", dye)
 		surface.set_shader_parameter("wet", wet)
@@ -3580,7 +3580,7 @@ func _paint_material(color: Color) -> ShaderMaterial:
 		paint.shader = preload("res://scripts/road_paint.gdshader")
 		preload("res://scripts/surface_library.gd").asphalt(paint)
 		if RenderingServer.get_current_rendering_method()=="forward_plus":
-			paint.set_shader_parameter("line_beads",preload("res://assets/detail/stripe.res"))
+			paint.set_shader_parameter("line_beads",load("res://assets/detail/stripe.res"))
 		paint.set_shader_parameter("catseye",preload("res://assets/materials/catseye.res"))
 		paint.set_shader_parameter("tint", color)
 		paint.set_shader_parameter("substrate", preload("res://assets/asphalt_07_Diffuse.jpg"))

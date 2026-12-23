@@ -29,7 +29,7 @@ func build() -> void:
 		var finish := ShaderMaterial.new()
 		finish.shader = preload("res://scripts/foliage.gdshader")
 		if RenderingServer.get_current_rendering_method()=="forward_plus":
-			finish.set_shader_parameter("leaf_cells",preload("res://assets/detail/lamella.res"))
+			finish.set_shader_parameter("leaf_cells",load("res://assets/detail/lamella.res"))
 		finish.set_shader_parameter("photo", PHOTOS[species])
 		finish.set_shader_parameter("cutout", CUTOUTS[species])
 		finish.set_shader_parameter("relief", NORMALS[species])

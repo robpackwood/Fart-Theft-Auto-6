@@ -33,8 +33,8 @@ static func glaze(inside:bool)->ShaderMaterial:
 	mat.set_shader_parameter("on_counter",inside)
 	mat.set_shader_parameter("toasted",preload("res://assets/materials/griddle.res"))
 	if RenderingServer.get_current_rendering_method()=="forward_plus":
-		mat.set_shader_parameter("crust_detail",preload("res://assets/detail/baked_crust.res"))
-		mat.set_shader_parameter("filling_detail",preload("res://assets/detail/relish.res"))
+		mat.set_shader_parameter("crust_detail",load("res://assets/detail/baked_crust.res"))
+		mat.set_shader_parameter("filling_detail",load("res://assets/detail/relish.res"))
 	mat.set_shader_parameter("porcelain",preload("res://assets/materials/enamel.res"))
 	return mat
 

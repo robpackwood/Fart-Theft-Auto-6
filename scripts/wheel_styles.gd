@@ -12,7 +12,7 @@ func _init() -> void:
 	casting.shader = preload("res://scripts/rim.gdshader")
 	casting.resource_name = "casting"
 	if RenderingServer.get_current_rendering_method()=="forward_plus":
-		casting.set_shader_parameter("lathe",preload("res://assets/detail/burnish.res"))
+		casting.set_shader_parameter("lathe",load("res://assets/detail/burnish.res"))
 	casting.set_shader_parameter("finish_map",preload("res://scripts/material_grain.gd").grain())
 
 func build(donor: Mesh, id: int, side: float) -> ArrayMesh:

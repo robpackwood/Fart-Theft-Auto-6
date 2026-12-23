@@ -39,7 +39,7 @@ func _init(parent: Node3D) -> void:
 	cabinet_finish.shader = preload("res://scripts/shop_case.gdshader")
 	cabinet_finish.set_shader_parameter("limestone",preload("res://assets/detail/limestone.res"))
 	if RenderingServer.get_current_rendering_method()=="forward_plus":
-		cabinet_finish.set_shader_parameter("oak_rays",preload("res://assets/detail/quartersawn.res"))
+		cabinet_finish.set_shader_parameter("oak_rays",load("res://assets/detail/quartersawn.res"))
 	preload("res://scripts/surface_library.gd").stone(cabinet_finish)
 	preload("res://scripts/surface_library.gd").metal(cabinet_finish)
 	preload("res://scripts/surface_library.gd").timber(cabinet_finish)
@@ -53,7 +53,7 @@ func _init(parent: Node3D) -> void:
 	_display.generate_mipmaps = true
 	_diner_finish.shader = preload("res://scripts/diner_slider.gdshader")
 	if RenderingServer.get_current_rendering_method()=="forward_plus":
-		_diner_finish.set_shader_parameter("crust_detail",preload("res://assets/detail/baked_crust.res"))
+		_diner_finish.set_shader_parameter("crust_detail",load("res://assets/detail/baked_crust.res"))
 	preload("res://scripts/surface_library.gd").metal(_diner_finish)
 	_wrought.vertex_color_use_as_albedo = true
 	_wrought.vertex_color_is_srgb = true
@@ -63,8 +63,8 @@ func _init(parent: Node3D) -> void:
 	_stone_finish.set_shader_parameter("limestone", preload("res://assets/detail/limestone.res"))
 	_palm_finish.shader = preload("res://scripts/palm.gdshader")
 	if RenderingServer.get_current_rendering_method()=="forward_plus":
-		_palm_finish.set_shader_parameter("cork",preload("res://assets/detail/bark_scales.res"))
-		_palm_finish.set_shader_parameter("leaf_cells",preload("res://assets/detail/lamella.res"))
+		_palm_finish.set_shader_parameter("cork",load("res://assets/detail/bark_scales.res"))
+		_palm_finish.set_shader_parameter("leaf_cells",load("res://assets/detail/lamella.res"))
 	_palm_finish.set_shader_parameter("pinnae",preload("res://assets/detail/pinnae.res"))
 	_palm_finish.set_shader_parameter("bark",preload("res://assets/materials/palm_tree_bark_diff.jpg"))
 	_palm_finish.set_shader_parameter("relief",preload("res://assets/materials/palm_tree_bark_nor_gl.jpg"))

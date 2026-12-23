@@ -121,7 +121,7 @@ func build(city: Node3D) -> void:
 	var counter_finish := ShaderMaterial.new()
 	counter_finish.shader = preload("res://scripts/market_counter.gdshader")
 	if RenderingServer.get_current_rendering_method()=="forward_plus":
-		counter_finish.set_shader_parameter("polished_slab",preload("res://assets/detail/calcite.res"))
+		counter_finish.set_shader_parameter("polished_slab",load("res://assets/detail/calcite.res"))
 	counter_finish.set_shader_parameter("stone", preload("res://assets/concrete_tile_facade_Diffuse.jpg"))
 	city.rain_changed.connect(func() -> void:
 		breeze_glass.set_shader_parameter("wet", city.wet)

@@ -9,7 +9,7 @@ func _init()->void:
 	material.shader=preload("res://scripts/casement.gdshader")
 	material.set_shader_parameter("limestone",preload("res://assets/detail/limestone.res"))
 	if RenderingServer.get_current_rendering_method()=="forward_plus":
-		material.set_shader_parameter("oak_rays",preload("res://assets/detail/quartersawn.res"))
+		material.set_shader_parameter("oak_rays",load("res://assets/detail/quartersawn.res"))
 	FINISH.stone(material)
 	FINISH.metal(material)
 	FINISH.timber(material)

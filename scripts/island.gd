@@ -498,12 +498,12 @@ func build(city: Node3D) -> void:
 	surface.set_shader_parameter("road_norm",preload("res://assets/materials/asphalt_03_nor_gl.jpg"))
 	surface.set_shader_parameter("sand",preload("res://assets/materials/sand_01_diff.jpg"))
 	if RenderingServer.get_current_rendering_method()=="forward_plus":
-		surface.set_shader_parameter("seashells",preload("res://assets/detail/scallops.res"))
+		surface.set_shader_parameter("seashells",load("res://assets/detail/scallops.res"))
 	surface.set_shader_parameter("sand_norm",preload("res://assets/materials/sand_01_nor_gl.jpg"))
 	surface.set_shader_parameter("grass",preload("res://assets/materials/leafy_grass_diff.jpg"))
 	surface.set_shader_parameter("grass_norm",preload("res://assets/materials/leafy_grass_nor_gl.jpg"))
 	if RenderingServer.get_current_rendering_method()=="forward_plus":
-		surface.set_shader_parameter("blade_normals",preload("res://assets/detail/cutgrass.res"))
+		surface.set_shader_parameter("blade_normals",load("res://assets/detail/cutgrass.res"))
 	surface.set_shader_parameter("soil",preload("res://assets/materials/brown_mud_leaves_01_diff.jpg"))
 	surface.set_shader_parameter("paving",preload("res://assets/materials/gravel_concrete_03_diff.jpg"))
 	surface.set_shader_parameter("paving_norm",preload("res://assets/materials/gravel_concrete_03_nor_gl.jpg"))

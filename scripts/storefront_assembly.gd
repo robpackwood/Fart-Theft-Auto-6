@@ -10,9 +10,9 @@ static func material() -> ShaderMaterial:
 	var result := ShaderMaterial.new()
 	result.shader = preload("res://scripts/shop_exterior.gdshader")
 	if RenderingServer.get_current_rendering_method()=="forward_plus":
-		result.set_shader_parameter("suncloth",preload("res://assets/detail/suncloth.res"))
-		result.set_shader_parameter("verdigris",preload("res://assets/detail/verdigris.res"))
-		result.set_shader_parameter("spar_varnish",preload("res://assets/detail/spar_varnish.res"))
+		result.set_shader_parameter("suncloth",load("res://assets/detail/suncloth.res"))
+		result.set_shader_parameter("verdigris",load("res://assets/detail/verdigris.res"))
+		result.set_shader_parameter("spar_varnish",load("res://assets/detail/spar_varnish.res"))
 	Finishes.metal(result)
 	Finishes.timber(result)
 	Finishes.cloth(result)

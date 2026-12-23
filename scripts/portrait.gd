@@ -61,9 +61,9 @@ func attach(anchor: Node3D, clothing: ShaderMaterial, variant: int, kind: int) -
 	finish.shader = preload("res://scripts/portrait.gdshader")
 	finish.set_shader_parameter("cast_relief",preload("res://assets/detail/relief.res"))
 	if RenderingServer.get_current_rendering_method()=="forward_plus":
-		finish.set_shader_parameter("strand_map",preload("res://assets/detail/cuticle.res"))
-		finish.set_shader_parameter("lip_map",preload("res://assets/detail/vermilion.res"))
-		finish.set_shader_parameter("iris_structure",preload("res://assets/detail/stroma.res"))
+		finish.set_shader_parameter("strand_map",load("res://assets/detail/cuticle.res"))
+		finish.set_shader_parameter("lip_map",load("res://assets/detail/vermilion.res"))
+		finish.set_shader_parameter("iris_structure",load("res://assets/detail/stroma.res"))
 	var face_map := "mature" if label == "sailor" else atlas
 	var relief := "mature" if atlas.contains("african") else "sunwarm"
 	finish.set_shader_parameter("skin_map", load(ART+face_map+".res"))
