@@ -47,6 +47,7 @@ var _cube := BoxMesh.new()
 var suburbs:=preload("res://scripts/neighborhoods.gd").new()
 var courts:=preload("res://scripts/courtyards.gd").new()
 var crowns:=preload("res://scripts/sky_crowns.gd").new()
+var frames:=preload("res://scripts/tower_frames.gd").new()
 var upper_floors:=preload("res://scripts/upper_floors.gd").new()
 var _trim := ShaderMaterial.new()
 var _solar:=ShaderMaterial.new()
@@ -168,7 +169,7 @@ func open_at(p: Vector2, radius: float, tile: Vector2i, entering_water:=false) -
 
 # Batch each sector independently for frustum and distance culling. Repeated
 # geometry is GPU instanced. No per-frame scene rebuilding when driving.
-func _instance(kind: StringName, at: Vector3, size: Vector3, data: Color, yaw := 0.0, first_floor := 0) -> void:
+func _instance(kind: StringName, at: Vector3, size: Vector3, data: Color, yaw := 0.0, first_floor := 0, frame_form := -1) -> void:
 	if kind in [&"SeaOats",&"Grass",&"OatShade"]:
 		if absf(at.x-River.AXIS)<17.0:return
 		at.y+=Relief.ground(at)
@@ -176,7 +177,7 @@ func _instance(kind: StringName, at: Vector3, size: Vector3, data: Color, yaw :=
 	# palm fronds switching detail as one. Architecture keeps broad sectors.
 	var span:=57.5 if kind in [&"Grass",&"SeaOats",&"Fronds",&"Towels",&"GardenFern",&"GardenLaurel",&"HouseCoolers"] or kind in suburbs.FITTINGS else 115.
 	var sector:=Vector2i(floori(at.x/span),floori(at.z/span))
-	if kind in upper_floors.CROWNS or kind in crowns.TYPES:
+	if kind in upper_floors.CROWNS or kind in crowns.TYPES or kind in frames.KINDS:
 		sector=Vector2i(floori(at.x/345.)+150,floori(at.z/345.))
 	if span<100.:sector.x+=100
 	if not _groups.has(sector): _groups[sector] = {}
@@ -185,8 +186,9 @@ func _instance(kind: StringName, at: Vector3, size: Vector3, data: Color, yaw :=
 	var entry:=[Transform3D(Basis(Vector3.UP,yaw)*Basis.from_scale(size),at),data]
 	if kind==&"Towers":
 		# Leave the four skin channels for palette and glazing IDs. The
-		# unused vertex alpha identifies the floors supporting balconies.
-		entry.append(Color(1.,1.,1.,1.-first_floor/64.))
+		# red channel names the installed steelwork and alpha identifies
+		# the floors supporting balconies. A plain tower stays white.
+		entry.append(Color(1.-(frame_form+1)/8.,1.,1.,1.-first_floor/64.))
 	batch[kind].append(entry)
 
 func stamp_roof(at:Vector3,kind:int,size:float)->void:
@@ -235,7 +237,7 @@ func _batch(parent: Node3D, kind: StringName, entries: Array, finish: Material, 
 	part.visibility_range_begin = start
 	if distance > 0.0 and start == 0.0 and kind != &"Fronds":
 		part.visibility_range_end_margin = 15.0
-	if start > 0.0 or crowns.shapes.has(kind) or upper_floors.meshes.has(kind) or kind in [&"Trim",&"AirHandlers",&"SolarRacks",&"SeaOats",&"OatShade",&"Grass",&"HouseCoolers"]: part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if start > 0.0 or crowns.shapes.has(kind) or frames.shapes.has(kind) or upper_floors.meshes.has(kind) or kind in [&"Trim",&"AirHandlers",&"SolarRacks",&"SeaOats",&"OatShade",&"Grass",&"HouseCoolers"]: part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(part)
 	if kind in suburbs.FITTINGS or kind==&"Fronds":
 		# Keep each caster on the coarse silhouette even at the front step.
@@ -334,15 +336,17 @@ func _parcel(tile: Vector2i, center: Vector2, zone: int, beach: float) -> void:
 	var offset := Vector3.ZERO
 	var podium := 0.0
 	var tall := height>24.0
+	var framing:int=form if frames.eligible(style,roundi(height/3.08)) else -1
 	if tall and form in [0,2,3,5]:
 		# Set back only on boundaries between whole floors. Balcony
 		# apartments retain a full plate underneath their lower terraces.
 		var floor_count := roundi(height/3.08)
 		var first := maxi(7 if style==1 else 3,roundi(floor_count*(0.31+0.43*tint.b)))
 		podium=3.08*mini(first,floor_count-2)
-		_instance(&"Towers",base+Vector3.UP*(podium*0.5-0.05),footprint+Vector3.UP*(podium+0.10),tint)
-		_instance(&"Trim",base+Vector3.UP*podium,footprint+Vector3(0.76,0.48,0.76),pale)
-		_instance(&"Trim",base+Vector3.UP*(podium-0.32),footprint+Vector3(0.35,0.19,0.35),frame)
+		_instance(&"Towers",base+Vector3.UP*(podium*0.5-0.05),footprint+Vector3.UP*(podium+0.10),tint,0.,0,framing)
+		if framing<0:
+			_instance(&"Trim",base+Vector3.UP*podium,footprint+Vector3(0.76,0.48,0.76),pale)
+			_instance(&"Trim",base+Vector3.UP*(podium-0.32),footprint+Vector3(0.35,0.19,0.35),frame)
 		if form==0:
 			upper*=Vector3(0.76,1.0,0.8)
 		elif form==2:
@@ -358,18 +362,20 @@ func _parcel(tile: Vector2i, center: Vector2, zone: int, beach: float) -> void:
 	plates[tile]={
 		"floors":roundi(height/3.08),"podium":roundi(podium/3.08),
 		"base":base,"size":footprint,"upper":upper,"setback":offset,
-		"finish":finish_id,"style":style,"pitch":3.08,"tower":tall
+		"finish":finish_id,"style":style,"pitch":3.08,"tower":tall,"framing":framing
 	}
 	var shaft := height-podium
 	upper_floors.build(self,tile,style,base+offset+Vector3.UP*podium,upper,tint,inlay,roundi(podium/3.08),roundi(shaft/3.08))
-	_instance(&"Towers",base+offset+Vector3.UP*(podium+shaft*0.5-0.05),upper+Vector3.UP*(shaft+0.10),tint,0.,roundi(podium/3.08))
+	_instance(&"Towers",base+offset+Vector3.UP*(podium+shaft*0.5-0.05),upper+Vector3.UP*(shaft+0.10),tint,0.,roundi(podium/3.08),framing)
 	var roof := base+offset+Vector3.UP*height
 	# The trim is centred on the datum. Locate the bearing surface of
 	# each setback separately, including screened and illuminated caps.
 	var landing:=minf(upper.x,upper.z)
 	var deck:=.18
 	var ornamental:=false
-	if height>10.0 and form in [1,4,6]:
+	if framing>=0:
+		frames.fit(self,tile,plates[tile],form,tint.b)
+	elif height>10.0 and form in [1,4,6]:
 		# Pier towers and horizontal slab towers form distinct silhouettes
 		# even after the near-field glazing and interior detail fade.
 		if form==4:
@@ -598,6 +604,9 @@ func build(city: Node3D) -> void:
 				continue
 			if suburbs.models.has(key):
 				_batch(block,key,group[key],suburbs.paint,suburbs.models[key],.0 if key in suburbs.BASES else 177.)
+				continue
+			if frames.shapes.has(key):
+				_batch(block,key,group[key],frames.finish,frames.shapes[key],0.)
 				continue
 			if crowns.shapes.has(key):
 				_batch(block,key,group[key],crowns.finish,crowns.shapes[key],0.)

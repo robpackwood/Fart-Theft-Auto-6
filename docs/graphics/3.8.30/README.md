@@ -96,3 +96,24 @@ Packing and testing the arrays require a graphics device. The test checks every 
 A solar disc in the daytime HDR cloud plate was bright enough to light the sky a second time at night. Squaring this value for cloud contrast produced glare in the filtered environment map. The [sky shader](../../../scripts/cloud_layer.gdshader) now rolls off those highlights before calculating night cloud contrast. The moon, lightning and [sunset](sunset.jpg) retain their independent light sources.
 
 The live `skyline_render` test uses an HDR fixture to check the night sky facing the photographed sun, the visible moon and the daylight sky. Both rendering methods passed. The isolated `lighting` and `weather` tests also passed through changes of time, wet materials and eight climates.
+
+## Structure along the skyline
+
+| Original city at night | New crowns, rooms and steelwork |
+| --- | --- |
+| ![Skyline before the night pass](city-before.jpg) | ![Aerial approach past 97.3](city-structures.jpg) |
+
+![Diagonal braces and projecting transfer ledge](transfer.jpg)
+
+[Fluted piers](flutes.jpg) · [Corner fins](fin.jpg) · [Illuminated spandrels](spandrels.jpg) · [Lift ventilation](lift.jpg) · [Windows 11 view](windows-frames.jpg)
+
+The [five Blender assemblies](../steelwork.py) fit all 235 outer office buildings of eleven storeys or more. The generator places 472 fluted piers, 552 folded aluminium corners, 230 spandrels, 134 four-storey diamond braces and 150 louvred lift sections. The 1,538 assemblies share 37 sector batches. Their lowest-detail meshes total 115,384 triangles across the island before frustum culling.
+
+The new parts replace the simple supports where present. Braces clear the sunshades and columns start again at setbacks. The wall shader darkens the glass and masonry at physical contact points. Each address shares the roof lighting palette, and the grid controls the fixtures during outages. No extra shadow maps or dynamic lights are allocated.
+
+```sh
+python3 docs/graphics/steelwork.py
+godot --headless --path . --script res://docs/graphics/import.gd -- FlutedPier SteelWing Spandrel Diagrid LiftSpine
+```
+
+The isolated `island` suite reconstructs each placement, checks the shop and rooftop clearances, and reconciles the resulting counts against the in-game batches.

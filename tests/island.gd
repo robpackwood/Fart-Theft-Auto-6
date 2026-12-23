@@ -82,6 +82,76 @@ func roof_lights(city:Node3D)->void:
 	check(aligned and count>40 and calls<count and expected.size()==kit.TYPES.size() and expected==found and found==kit.counts,
 		"Matched, continuously visible Blender crowns fit the parapets for all five designs")
 
+class FramePositions:
+	var pieces:=[]
+	func _instance(kind:StringName,p:Vector3,s:Vector3,light:Color,yaw:float)->void:
+		pieces.append([kind,Transform3D(Basis(Vector3.UP,yaw)*Basis.from_scale(s),p),light])
+
+func tower_members(city:Node3D)->void:
+	var kit=city.island.frames
+	var test_kit:=preload("res://scripts/tower_frames.gd").new()
+	var batches:={}
+	var good:=true
+	var landed:=true
+	var levels:=0
+	var count:=0
+	var calls:=0
+	var far_indices:=0
+	for tile:Vector2i in city.island.plates:
+		var p:Dictionary=city.island.plates[tile]
+		var installed:bool=p.framing>=0
+		good=good and installed==(p.style==2 and p.floors>=11)
+		if not installed:continue
+		levels+=1
+		var placements:=FramePositions.new()
+		test_kit.fit(placements,tile,p,p.framing,.7)
+		var low:Vector3=p.base
+		var high:float=p.floors*3.08
+		var seam:float=p.podium*3.08
+		for member in placements.pieces:
+			var key:StringName=member[0]
+			var t:Transform3D=member[1]
+			var bounds:AABB=t*kit.shapes[key].get_aabb()
+			var y:float=t.origin.y-low.y
+			var top:float=bounds.end.y-low.y
+			var bottom:float=bounds.position.y-low.y
+			landed=landed and bottom>3.21 and top<high+.01 and t.basis.determinant()>0.
+			landed=landed and member[2].is_equal_approx(city.island.crowns.light_color(tile,.7))
+			var upstairs:=y>seam+.1
+			var half:Vector3=(p.upper if upstairs else p.size)*.5
+			var center:Vector3=p.base+(p.setback if upstairs else Vector3.ZERO)
+			var foot:Vector3=(t.origin-center).abs()
+			if key==&"Spandrel":
+				landed=landed and absf(y/3.08-roundf(y/3.08))<.001 and foot.x<.01 and foot.z<.01
+				landed=landed and bounds.size.x>half.x*2. and bounds.size.z>half.z*2.
+			else:
+				landed=landed and (top<seam+.01 or bottom>seam-.01)
+				if key in [&"FlutedPier",&"SteelWing"]:
+					landed=landed and absf(foot.x-half.x)<.01 and absf(foot.z-half.z)<.01
+				elif key==&"Diagrid":
+					var dir:int=city.island.upper_floors.facing(tile)
+					var front:=Vector3.BACK.rotated(Vector3.UP,dir*PI*.5)
+					landed=landed and absf(front.dot(t.basis.z))<.01 and absf(bounds.size.y-12.32)<.05
+				elif key==&"LiftSpine":
+					landed=landed and absf(foot.z-half.z)<.01 and foot.x<half.x and top-bottom<15.41
+	for batch:MultiMeshInstance3D in city.get_node("GulfOfGas").find_children("*","MultiMeshInstance3D",true,false):
+		if not kit.shapes.has(batch.name):continue
+		var draw:=batch.multimesh
+		good=good and draw.mesh==kit.shapes[batch.name] and batch.material_override==kit.finish
+		good=good and draw.use_custom_data and batch.visibility_range_end==0.
+		good=good and batch.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		batches[batch.name]=batches.get(batch.name,0)+draw.instance_count
+		count+=draw.instance_count
+		calls+=1
+	for key:StringName in kit.KINDS:
+		var indices:PackedInt32Array=kit.shapes[key].get_meta("indices")
+		good=good and indices.size()==3 and indices[0]>indices[1] and indices[1]>indices[2]
+		far_indices+=indices[2]*kit.counts[key]
+	print("DATA office structures ",batches," on ",levels," buildings, ",calls," batches, ",far_indices/3," distant triangles")
+	check(landed and levels>65 and count>levels,"Steelwork fits the wings, ledges, corners and setbacks above shop ceilings")
+	check(good and batches==kit.counts and batches==test_kit.counts and calls<=58 and far_indices<900000,
+		"Five tiered frame assemblies keep lights and silhouettes in shared skyline batches")
+
 func gardens(city:Node3D)->void:
 	var street:={}
 	var crowns:={}
@@ -201,6 +271,7 @@ func test() -> void:
 	apartments(world,g.stores.registry)
 	upper_facades(city)
 	roof_lights(city)
+	tower_members(city)
 	check(preload("res://tests/house_fronts.gd").verify(city,g.stores.registry),"House batches have matching shadow meshes, fans and directory numbers")
 	gardens(city)
 	back_streets(city)

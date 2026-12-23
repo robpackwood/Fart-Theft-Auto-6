@@ -5,6 +5,7 @@ const DIR:="res://.build-tools/graphics/models/"
 const DEST:="res://assets/missions/"
 const FIELDS:=20
 const ROOFS:=["Summit","FoldedGlass","Belvedere","Stacks","Terrace"]
+const FRAMES:=["FlutedPier","SteelWing","Spandrel","Diagrid","LiftSpine"]
 var errors:=0
 
 func _initialize()->void:
@@ -55,6 +56,7 @@ func pack_mesh(key:String)->bool:
 	elif key=="Beans":thresholds=Vector2(.009,.031)
 	elif key=="Solar":thresholds=Vector2(.009,.024)
 	elif key in ROOFS:thresholds=Vector2(.024,.062)
+	elif key in FRAMES:thresholds=Vector2(.052,.146)
 	var split:=sizes[0]+sizes[1]
 	arrays[Mesh.ARRAY_INDEX]=indices.slice(0,sizes[0])
 	var mesh:=ArrayMesh.new()
@@ -74,5 +76,5 @@ func pack_mesh(key:String)->bool:
 		mesh.set_meta("parents",parents)
 	mesh.set_meta("indices",sizes)
 	print("DATA ",key," ",sizes," ",mesh.get_aabb()," bones ",bones.size())
-	var folder:="res://assets/detail/" if key=="Solar" or key in ROOFS else DEST
+	var folder:="res://assets/detail/" if key=="Solar" or key in ROOFS or key in FRAMES else DEST
 	return mesh.get_surface_count()==1 and ResourceSaver.save(mesh,folder+key+".res",ResourceSaver.FLAG_COMPRESS)==OK

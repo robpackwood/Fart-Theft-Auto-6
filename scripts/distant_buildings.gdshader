@@ -12,6 +12,7 @@ shader_type spatial;
 #include "res://scripts/night_floors.gdshaderinc"
 #include "res://scripts/facade_lighting.gdshaderinc"
 varying flat float floor_offset;
+varying flat float installed;
 
 uniform vec4 haze : source_color = vec4(0.52, 0.56, 0.62, 1.0);
 uniform vec4 horizon : source_color = vec4(0.89, 0.73, 0.62, 1.0);
@@ -40,6 +41,7 @@ void vertex() {
 	origin = MODEL_MATRIX[3].xz;
 	skin = INSTANCE_CUSTOM;
 	floor_offset = round((1.-COLOR.a)*64.);
+	installed = round((1.-COLOR.r)*8.)-1.;
 	int finish_id = clamp(int(round(skin.a*15.0)),0,15);
 	cladding = cladding_colors[finish_id].rgb;
 	coating = glazing_colors[finish_id].rgb;
@@ -488,7 +490,7 @@ void fragment() {
 	float edge_x=width*.5-abs(along);
 	float x_aa=aa.x*width/bays;
 	float rim=1.0-smoothstep(.18-x_aa,.32+x_aa,edge_x);
-	if(office && pattern_id==0.0) {
+	if(office && pattern_id==0.0 && installed!=2.) {
 		vec2 diagonal=vec2(along*.167)+vec2(1.,-1.)*(world.y*.083);
 		vec2 widths=max(fwidth(diagonal),vec2(.003));
 		vec2 ribs=1.0-smoothstep(.014-widths*.47,.024+widths*.53,abs(fract(diagonal)-.5));
@@ -551,6 +553,42 @@ void fragment() {
 	vec3 gallery=balcony_shade(local,mass,along,width,skin,face,floor_offset,range_m,office,warehouse);
 	ALBEDO*=1.-gallery.x;
 	EMISSION*=1.-gallery.x*.41;
+	// The actual steel kits sit outside the building. Contact darkening
+	// is measured inward from the column and under the cantilever.
+	float beam_shadow=.0;
+	float edge_shade=.0;
+	float knee=.0;
+	if(installed>=.0 && wall>.5){
+		float above_base=local.y+mass.y*.5-.1;
+		float height_m=above_base+floor_offset*3.08;
+		float present=smoothstep(3.22,3.52,height_m);
+		if(installed==4.){
+			float y=mod(grid.y-.5,3.)-1.5;
+			float datum=above_base-y*3.08;
+			float valid=step(1.,datum)*step(datum,mass.y-.13);
+			beam_shadow=(1.-smoothstep(.041,.69+aa.y,abs(y)))*valid;
+		}else if(installed==2.){
+			float front=mod(round((skin.r-.88)/.036),2.);
+			float start=floor_offset>.5?1.:2.;
+			float course_id=floor((grid.y-start)/4.);
+			float mid=(start+4.*course_id+2.)*3.08;
+			if(course_id>=.0 && mid+6.16<=mass.y && (side ? front<.5 : front>.5)){
+				float rise=abs(above_base-mid);
+				float extent=width*.476;
+				float leg=abs(abs(along)-extent*(1.-rise/6.068));
+				float blur=max(.014,min(.37,max(x_aa,aa.y*3.08)));
+				edge_shade=1.-smoothstep(.07-blur,.31+blur,leg);
+				vec2 delta=vec2(abs(along)-extent,above_base-mid);
+				knee=1./(1.+dot(delta,delta)*6.);
+			}
+		}else if(installed!=6.){
+			float leg=(installed==1. || installed==3.)?.394:.23;
+			edge_shade=present*(1.-smoothstep(leg-.093,leg+.48,edge_x));
+		}
+		float drop=(.57*beam_shadow+.49*edge_shade)*structure;
+		ALBEDO*=1.-drop;
+		EMISSION*=1.-drop*.53;
+	}
 	if (night && wall>.5) {
 		// Light bouncing off the reveals, and a few continuous recessed
 		// strips or shielded uplights at the structural piers of tall buildings.
@@ -607,6 +645,13 @@ void fragment() {
 			float filter_m=clamp(.12/max(.12,x_aa),.0,1.);
 			float border=strip*filter_m*step(.63,design)*smoothstep(4.,13.,world.y);
 			float corner=1.-smoothstep(.18,1.88,edge_x);
+			if(installed>=.0){
+				// Real diffusers replace painted edges on the new assemblies.
+				corner*=.21;
+				border=.0;
+				EMISSION+=art_color(vec3(.95,.764,.56))*(.069*beam_shadow*exposed+.194*knee);
+				EMISSION+=.043*edge_shade*(.164+ALBEDO)*lamp_tone;
+			}
 			EMISSION+=tube*(.97*border+.22*corner*ledge+.094*corner*step(.63,design)*upper)*structure;
 			EMISSION+=tube*ledge*(.22+.11*uplight)*(1.-glazing);
 		}
