@@ -80,7 +80,11 @@ func roof_lights(city:Node3D)->void:
 		calls+=1
 	print("DATA crown distribution ",found," instances ",count," batches ",calls)
 	check(aligned and count>40 and calls<count and expected.size()==kit.TYPES.size() and expected==found and found==kit.counts,
-		"Matched, continuously visible Blender crowns fit the parapets for all five designs")
+		"Matched, continuously visible Blender crowns fit the parapets for every design")
+	check(found.get(&"TheDraft")==1 and found.get(&"SilverCrest")==1
+		and kit.TYPES[kit.family(kit.STATION,2,29*3.08)]==&"TheDraft"
+		and kit.TYPES[kit.family(kit.CREST,2,28*3.08)]==&"SilverCrest",
+		"The Draft and Silver Crest each occupy exactly one skyline address")
 
 class FramePositions:
 	var pieces:=[]

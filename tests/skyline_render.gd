@@ -183,6 +183,10 @@ func run():
 		return
 	scene.queue_free()
 	await process_frame
+	if not await landmark_lights():
+		push_error("The landmark studio or observation lounge no longer responds to city power")
+		quit(1)
+		return
 	if not await night_exposure():
 		push_error("The daytime HDR disc leaks into the night sky or the moon was lost")
 		quit(1)
@@ -191,6 +195,45 @@ func run():
 	await create_timer(.52).timeout
 	print("PASS skyline_render")
 	quit()
+
+# Render the same 6-bay rooms on both drivers and verify illumination
+# through the glass independently from the station ident above it.
+func landmark_lights()->bool:
+	var kit:=preload("res://scripts/sky_crowns.gd").new()
+	var view:=Camera3D.new()
+	var draw:=MultiMeshInstance3D.new()
+	root.add_child(view)
+	root.add_child(draw)
+	view.fov=28.
+	draw.material_override=kit.finish
+	var data:=MultiMesh.new()
+	data.transform_format=MultiMesh.TRANSFORM_3D
+	data.use_custom_data=true
+	data.use_colors=true
+	data.instance_count=1
+	data.set_instance_transform(0,Transform3D.IDENTITY)
+	data.set_instance_color(0,Color.WHITE)
+	draw.multimesh=data
+	var visible:=true
+	for tile:Vector2i in [kit.STATION,kit.CREST]:
+		var kind:StringName=kit.TYPES[kit.family(tile,2,87.)]
+		data.mesh=kit.shapes[kind]
+		data.set_instance_custom_data(0,kit.light_color(tile,.58))
+		view.position=Vector3(0.,2.59,12.)
+		var levels:=[]
+		for supply:Vector4 in [Vector4(1.,0.,0.,-1.),Vector4(0.,1.,1.,1.)]:
+			RenderingServer.global_shader_parameter_set("gas_city_power",supply)
+			for i in 5:await RenderingServer.frame_post_draw
+			var shot:=root.get_texture().get_image()
+			var centre:=shot.get_region(Rect2i(shot.get_size()*3/8,shot.get_size()/4))
+			centre.resize(1,1,Image.INTERPOLATE_LANCZOS)
+			levels.append(centre.get_pixel(0,0).get_luminance())
+		print(kind," windows offline and live ",levels)
+		visible=visible and levels[1]>levels[0]+.08
+	draw.queue_free()
+	view.queue_free()
+	await process_frame
+	return visible
 
 # A constant, bright HDR plate stands in for the unresolved solar disc.
 # Check the sky facing the sun, then the moon, then the sun in daylight.

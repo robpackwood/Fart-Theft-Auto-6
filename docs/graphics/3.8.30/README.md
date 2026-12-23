@@ -49,15 +49,15 @@ godot --headless --path . --script res://docs/surfaces/compile.gd -- --detail co
 
 Blender writes the two texture node graphs in `.build-tools/detail/tiles`. Copies of the authored graphs are included in [sources](../sources). The isolated `pier` test covers the closed track path, independent steering, horn, pressure gauge, pause, checkpoint, shadow, jump, mission completion and replay. The comparison camera follows the North Pier sequence in [the trailer camera script](../../overnight/film/action.gd) at frames 42 and 115. The previously released trailer has not been changed.
 
-## Five rooftop silhouettes
+## Seven rooftop silhouettes
 
 | Glass crown at night | Same camera during a blackout |
 | --- | --- |
 | ![Lit rooms under the raked screens](glass-crown.jpg) | ![Reflections on the dark roof](blackout.jpg) |
 
-The [rooftop library](../rooftops.py) replaces generic equipment or trim on 121 buildings. The island groups these roofs into 33 batches by shape and location. There are 27 [stepped lanterns](spire.jpg), 20 split glass screens, 16 [observation decks](belvedere.jpg), 32 paired service towers and 26 [roof terraces](terrace.jpg).
+The [rooftop library](../rooftops.py) replaces generic equipment or trim on 121 buildings. The island groups these roofs into 35 batches by shape and location. There are 26 [stepped lanterns](spire.jpg), 19 split glass screens, 16 [observation decks](belvedere.jpg), 32 paired service towers, 26 [roof terraces](terrace.jpg) and two unique landmarks.
 
-The model is fitted to the upper plate after setbacks. Each design has three levels of detail and keeps its silhouette in the long view. The 256 m small-prop cutoff does not apply to these assemblies. All five families use city power for their interior lamps, trim and beacons. Rooms use the shared Cycles interiors, and decorative crowns add no occupiable floors.
+The model is fitted to the upper plate after setbacks. Each design has three levels of detail and keeps its silhouette in the long view. The 256 m small-prop cutoff does not apply to these assemblies. All seven families use city power for their interior lamps, trim and beacons. Rooms use the shared Cycles interiors, and decorative crowns add no occupiable floors.
 
 ```sh
 python3 docs/graphics/rooftops.py
@@ -65,6 +65,24 @@ godot --headless --path . --script res://docs/graphics/import.gd -- Summit Folde
 ```
 
 The isolated `island` suite checks address coverage, each mesh's bounding box, the batched materials, continuous visibility and model budgets. It also verifies the existing street facade, roof equipment, apartments and skyline photo mission.
+
+## 97.3 The Draft and Silver Crest
+
+![Radio mast and the harbour lights](uptown.jpg)
+
+| 97.3 at the north end of town | Silver Crest by the water |
+| --- | --- |
+| ![Mast and broadcast suite](radio.jpg) | ![Curved stainless canopy](crest.jpg) |
+| ![View of the mixers through the glass](studio.jpg) | ![Meeting room](meeting.jpg) |
+
+The [radio station](station.jpg) sits above the twenty-ninth floor at grid (−4, −15). Four faces share its open lattice mast. The distant model uses simplified 97.3 numerals with strokes over 30 cm wide. The [curved tower](needle.jpg) at (8, −19) has four glass sails over an executive suite. Both have continuous rooms behind the mullions. These two silhouettes retain 484 and 556 triangles in the far view. The other 119 buildings keep their assigned designs.
+
+```sh
+python3 docs/graphics/landmarks.py
+godot --headless --path . --script res://docs/graphics/import.gd -- TheDraft SilverCrest
+```
+
+The Blender export checks the normal of every printed face at each detail level. The island test checks the two addresses, and the renderer test reads back the glass of both rooms on either side of a [power failure](silence.jpg).
 
 ## Office windows after dark
 

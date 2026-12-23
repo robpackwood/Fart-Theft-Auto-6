@@ -4,7 +4,7 @@ extends SceneTree
 const DIR:="res://.build-tools/graphics/models/"
 const DEST:="res://assets/missions/"
 const FIELDS:=20
-const ROOFS:=["Summit","FoldedGlass","Belvedere","Stacks","Terrace"]
+const ROOFS:=["Summit","FoldedGlass","Belvedere","Stacks","Terrace","TheDraft","SilverCrest"]
 const FRAMES:=["FlutedPier","SteelWing","Spandrel","Diagrid","LiftSpine"]
 var errors:=0
 

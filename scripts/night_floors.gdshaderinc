@@ -51,9 +51,8 @@ vec4 office_lamp(vec3 span, float level, float address, float bay) {
 // Intersect the whole suite as a single box. The rear image sees the same
 // furniture shadows as the front image. The foreground pass has pre-
 // multiplied RGB and can be sampled right down to the last mip level.
-vec3 office_view(vec2 start, vec2 ray, vec3 span, float level, vec2 aa) {
+vec3 fitted_office(vec2 start, vec2 ray, vec3 span, float layer, vec2 aa) {
 	float tenant=span.z;
-	float layer=2.*floor(fract(tenant*17.97+level*.238)*8.);
 	float hand=step(.5,fract(tenant*12.37));
 	float pixel=max(aa.y,2.*aa.x/span.y);
 	float mip=clamp(log2(max(1.,pixel*358.)),0.,8.);
@@ -88,6 +87,11 @@ vec3 office_view(vec2 start, vec2 ray, vec3 span, float level, vec2 aa) {
 	float edge=min(min(hit.x,1.-hit.x),min(hit.y,1.-hit.y));
 	float corner=.86+.14*smoothstep(.0,.071,edge+abs(1.-hit.z)*.28);
 	return result*corner*(.63+.37*smoothstep(.01,.24,hit.z));
+}
+
+vec3 office_view(vec2 start, vec2 ray, vec3 span, float level, vec2 aa) {
+	float layer=2.*floor(fract(span.z*17.97+level*.238)*8.);
+	return fitted_office(start,ray,span,layer,aa);
 }
 
 vec3 office_glass(vec3 span, vec2 grid, vec2 drift, vec2 aa, float level,
