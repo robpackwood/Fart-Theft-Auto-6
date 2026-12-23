@@ -114,7 +114,7 @@ func setup(g:Node3D)->void:
 		item.focus_next=after
 		item.focus_neighbor_left=before
 		item.focus_neighbor_right=after
-	# The captions occupy a single lower line under both shirts.
+	# Keep captions below the action in the lower part of the frame.
 	rotating=Press.card(page,Rect2(445,548,766,87))
 	tag=T.label(rotating,"",Rect2(0,0,292,22),16,T.MINT,T.BOLD,HORIZONTAL_ALIGNMENT_RIGHT)
 	Press.outline(tag,4,Color("061225eb"))
@@ -283,10 +283,10 @@ func advance(dt:float)->void:
 	for i in track_markers.size():
 		track_markers[i].color=T.SUN if i==now else Color("fff3dac0" if i<now else "fff3da68")
 		track_markers[i].scale.x=.24+.76*reel if i==now else 1.
-	# On a 16:10 Mac the full-bleed crop carries the left plume lower.
+	# Allow extra clearance around the bottom caption on a 16:10 Mac.
 	# Keep the small caption clear and leave space for saved progress.
 	rotating.position.y=548.+clampf((get_viewport_rect().size.y-FRAME.y)*.16,.0,10.)
-	expose(scene,now,t,time,1.)
+	expose(scene,now,t,time,1.,beach)
 	expose(next,(now+1)%VIEWS.size(),t-BLEND,time,smoothstep(BLEND-DISSOLVE,BLEND,t) if next.texture else .0)
 	shine.set_shader_parameter("sweep",fposmod(time+.1,7.7)*1.24-.57)
 	foil.set_shader_parameter("sweep",(time-tuned_at)*2.17-.3)

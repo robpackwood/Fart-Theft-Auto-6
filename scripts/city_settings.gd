@@ -5,7 +5,7 @@ const SAVES := ["dead-air.cfg","dead-air.cfg.previous","dead-air.cfg.writing","b
 const T:=preload("res://scripts/air_type.gd")
 const Index:=preload("res://scripts/settings_dial.gd")
 const Guide:=preload("res://scripts/control_book.gd")
-# Frame each face and shirt in the 4K opening illustration, in player order.
+# Frame each face and shirt in the 4K character illustration, in player order.
 const PLAYER_PORTRAITS := [Rect2(1568,174,950,1135), Rect2(2574,266,950,1135)]
 var guide:Guide
 var shortcuts := {"controls": "F1"}
@@ -225,7 +225,7 @@ func play_story()->void:
 func choose_player(restart:bool)->void:
 	direct=false
 	_page("PICK YOUR PLAYER","players",976,664)
-	var cover:Texture2D=load(ui.title_screen.VIEWS[0])
+	var cover:Texture2D=load(ui.title_screen.PLAYER_ART)
 	var info:="Your saves will be backed up when you pick a player." if restart else "Your choice stays with this story."
 	message_label=T.label(panel,info,Rect2(430,24,504,46),17,T.PAPER,T.BODY,HORIZONTAL_ALIGNMENT_RIGHT)
 	message_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART

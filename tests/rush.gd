@@ -83,10 +83,10 @@ func test()->void:
 	var framed:=posters.size()==faces.size()
 	for i in posters.size():
 		var photo:=posters[i].texture as AtlasTexture
-		framed=framed and photo!=null and photo.atlas!=null and photo.atlas.resource_path==ui.title_screen.VIEWS[0]
+		framed=framed and photo!=null and photo.atlas!=null and photo.atlas.resource_path==ui.title_screen.PLAYER_ART
 		framed=framed and photo.region.has_point(faces[i]) and not photo.region.has_point(faces[1-i])
 		framed=framed and is_equal_approx(photo.region.size.aspect(),posters[i].size.aspect())
-	check(framed,"Each player card frames the correct face from the opening artwork without stretching")
+	check(framed,"Each player card frames the correct face independently of the city splash")
 	panel.buttons[1].pressed.emit()
 	await scene_changed
 	await process_frame

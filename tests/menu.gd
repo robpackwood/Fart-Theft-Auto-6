@@ -83,7 +83,7 @@ func run()->void:
 		ui.advance(ui.DISSOLVE-.1)
 		check(ui.next.visible and ui.next.texture and ui.next.texture.resource_path==ui.VIEWS[(j+1)%ui.VIEWS.size()],"Transition to scene %s including wrap"%j)
 	check(scenes.size()==9 and not false in scenes.values(),"Nine distinct 4K backgrounds with only the active shot visible between transitions")
-	check(ProjectSettings.get_setting("application/boot_splash/image")==ui.VIEWS[0],"Splash matches the first title shot")
+	check(ProjectSettings.get_setting("application/boot_splash/image")==ui.VIEWS[0] and ui.VIEWS[0]=="res://assets/east-bank.png","Launch and title both open over East Bank")
 	walk("Fresh")
 	for key in [KEY_F2,KEY_F3,KEY_F4,KEY_F5,KEY_F6]:
 		var event:=InputEventKey.new()

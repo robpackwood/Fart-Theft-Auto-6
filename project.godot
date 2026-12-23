@@ -23,7 +23,7 @@ config/custom_user_dir_name.gas_metal="Godot/app_userdata/Gas City"
 config/icon="res://assets/gas-city-icon.svg"
 run/main_scene="res://scripts/opening.tscn"
 boot_splash/bg_color=Color(0.018, 0.032, 0.065, 1)
-boot_splash/image="res://assets/who-dealt-it.png"
+boot_splash/image="res://assets/east-bank.png"
 boot_splash/fullsize=true
 config/features=PackedStringArray("4.7", "GL Compatibility")
 

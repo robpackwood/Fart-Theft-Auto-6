@@ -3,8 +3,10 @@ extends Control
 # The city panorama stays on the air while a new or returning player tunes in.
 const T := preload("res://scripts/air_type.gd")
 const Press := preload("res://scripts/press.gd")
+const PLAYER_ART:="res://assets/who-dealt-it.png"
+const PORTRAIT_LOOK:=7
 const VIEWS:=[
-	"res://assets/who-dealt-it.png",
+	"res://assets/east-bank.png",
 	"res://assets/midnight-pursuit.png",
 	"res://assets/golden-quay.png",
 	"res://assets/flatulent-records.png",
@@ -12,9 +14,9 @@ const VIEWS:=[
 	"res://assets/slider-crossing.png",
 	"res://assets/west-end.png",
 	"res://assets/riverside-night.png",
-	"res://assets/east-bank.png"
+	PLAYER_ART
 ]
-const LOOKS:=[7,2,1,8,4,5,6,0,3]
+const LOOKS:=[3,2,1,8,4,5,6,0,PORTRAIT_LOOK]
 const BLEND := 10.0
 const DISSOLVE := 1.24
 const INK_SHADER:=preload("res://scripts/marquee_ink.gdshader")
@@ -53,8 +55,7 @@ func _align_title()->void:
 	for pic:TextureRect in [scene,next]:
 		if not pic.visible or not pic.is_inside_tree():continue
 		var mat:=pic.material as ShaderMaterial
-		var slot:=LOOKS.find(mat.get_shader_parameter("shot"))
-		_position_shot(pic,maxi(slot,0),mat.get_shader_parameter("phase") if slot>=0 else .0)
+		_position_shot(pic,mat.get_shader_parameter("shot"),mat.get_shader_parameter("phase"))
 	_position_meter(extra*.5)
 
 func _position_meter(_margin:Vector2)->void:
@@ -91,26 +92,30 @@ func _veil(stops:PackedFloat32Array,colors:PackedColorArray,sideways:bool)->void
 static func film(pic:TextureRect)->void:
 	var mat:=ShaderMaterial.new()
 	mat.shader=FILM
+	# A viewport resize can precede the first frame of the show.
+	mat.set_shader_parameter("shot",LOOKS[0])
+	mat.set_shader_parameter("phase",0.)
 	mat.set_shader_parameter("palace",preload("res://assets/detail/palace.res"))
 	pic.material=mat
 
-static func expose(pic:TextureRect,index:int,age:float,clock:float,opacity:float)->void:
+static func expose(pic:TextureRect,index:int,age:float,clock:float,opacity:float,portrait:=false)->void:
 	pic.visible=opacity>.0001
 	if not pic.visible:return
 	# Incoming slide starts before the cut. Both its scale and motion
 	# carry across the handoff between the two texture rectangles.
 	var p:=clampf((age+DISSOLVE)/(BLEND+DISSOLVE),.0,1.)
-	_position_shot(pic,index,p)
+	var look:int=PORTRAIT_LOOK if portrait else LOOKS[index]
+	_position_shot(pic,look,p)
 	var mat:=pic.material as ShaderMaterial
-	mat.set_shader_parameter("shot",LOOKS[index])
+	mat.set_shader_parameter("shot",look)
 	mat.set_shader_parameter("phase",p)
 	mat.set_shader_parameter("seconds",clock)
 	mat.set_shader_parameter("opacity",opacity)
 
-static func _position_shot(pic:TextureRect,index:int,p:float)->void:
+static func _position_shot(pic:TextureRect,look:int,p:float)->void:
 	var visible_size:=pic.get_viewport_rect().size.max(FRAME)
 	var factor:=maxf(visible_size.x/FRAME.x,visible_size.y/FRAME.y)
-	if index==0:
+	if look==PORTRAIT_LOOK:
 		# Keep both heads in the wide crop and both shirts clear of
 		# the buttons when the sides of the street are cropped.
 		# Allow one pixel at each edge for float rounding on an exact fit.
@@ -124,11 +129,11 @@ static func _position_shot(pic:TextureRect,index:int,p:float)->void:
 		pic.position.x-=maxf(.0,pic.size.x*pic.scale.x-cover.x)*.26
 		return
 	pic.scale=Vector2.ONE*factor
-	pic.position.x=lerpf(-63.,-9.,p) if index%2==0 else lerpf(-9.,-63.,p)
-	pic.position.y=lerpf(-29.,-9.,p) if LOOKS[index]==3 else (-37. if LOOKS[index]==0 else -26.)
+	pic.position.x=lerpf(-63.,-9.,p) if look in [1,3,4,6] else lerpf(-9.,-63.,p)
+	pic.position.y=lerpf(-29.,-9.,p) if look==3 else (-37. if look==0 else -26.)
 	# Crop toward the action in tall windows. On wider displays keep
 	# the wheel, cab and skyline above the lower caption.
-	var pivot:=Vector2([.687,.55,.58,.66,.64,.68,.56,.63,.59][index],.43)
+	var pivot:=Vector2([.63,.58,.55,.59,.64,.68,.56,.687,.66][look],.43)
 	# Only bias the crop along the axis with spare image. On the
 	# fitted axis an off-centre pivot can uncover the opposite edge.
 	if visible_size.x*FRAME.y>=visible_size.y*FRAME.x:pivot.x=.5
