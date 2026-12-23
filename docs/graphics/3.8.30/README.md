@@ -138,3 +138,21 @@ godot --headless --path . --script res://docs/graphics/import.gd -- CargoShort C
 ```
 
 The isolated `pier` suite checks the number, position and size of each stack, plus clearance around the signs.
+
+## PU Pay Invoice Mill
+
+| Old pier at night | Breakaway mill |
+| --- | --- |
+| ![Yellow windows](mill-before.jpg) | ![The new factory after hours](mill.jpg) |
+| ![At the top of the jump](mill-leap.jpg) | ![Failed lighting circuit on impact](mill-collapse.jpg) |
+
+[Payroll entrance](payroll.jpg) · [Sash window](sash.jpg) · [Sawtooth roof](sawtooth.jpg) · [Approach across the quay](far-freight.jpg)
+
+The [factory](../mill.py) uses fourteen brick bays, one entrance and five roof lanterns. Each piece is a single draw with three levels of detail. The marquee has Barlow lettering with metal returns. The building retains its original twenty impact pivots, the separate sign and the same damage thresholds. The animated light circuit trips in stages. Each bay keeps its own room number and glass perspective through the collapse.
+
+```sh
+python3 docs/graphics/mill.py
+godot --headless --path . --script res://docs/graphics/import.gd -- MillBay MillDoor MillAttic MillSign
+```
+
+The isolated `pier` suite checks every pivot and mesh, a partial hit, total loss of power, mission completion, payout and replay.

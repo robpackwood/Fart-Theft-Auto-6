@@ -20,6 +20,7 @@ var finish:=Parts.industrial()
 var truck:=Node3D.new()
 var hull:Crawler
 var signboard:MeshInstance3D
+var mill_finish:=ShaderMaterial.new()
 var chunks:=[]
 var cans:Array[Node3D]=[]
 var receipts:MultiMeshInstance3D
@@ -167,24 +168,7 @@ func _build()->void:
 		ring.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		piece.add_child(ring)
 		cans.append(piece)
-	var plain:=Parts.new()
-	var roof:=Parts.new()
-	plain.annex(false)
-	roof.annex(true)
-	var types:=[plain.bake(),roof.bake()]
-	for level in 4:
-		for bay in range(-2,3):
-			var piece:=MeshInstance3D.new()
-			piece.mesh=types[int(level==3)]
-			piece.material_override=finish
-			var home:=MILL+Vector3(bay*4.62,level*3.08,0)
-			add_child(piece)
-			chunks.append([piece,home,level,bay])
-	var board:=Parts.new()
-	board._box(Vector3.ZERO,Vector3(15.74,2.37,.362),T.INK)
-	for yy in [-1.,1.]:board._box(Vector3(0,yy,.196),Vector3(15.67,.085,.056),T.CORAL,Parts.LAMP)
-	signboard=board.mount(self,finish)
-	board._sign(signboard,"PU PAY    /    INVOICE MILL",Vector3(0,.0,.216),1.465,14.56,T.PAPER)
+	_build_mill()
 	var stencil:=Parts.new()
 	for i in 32:
 		var a:=i*TAU/32.
@@ -223,6 +207,30 @@ func _build()->void:
 	bed.stream=g.sound.street.clips[&"wagon_block"]
 	tracks.stream=g.sound.street.clips[&"gravel"]
 
+func _build_mill()->void:
+	mill_finish.shader=preload("res://scripts/mill_surface.gdshader")
+	mill_finish.set_shader_parameter("brick",preload("res://assets/materials/factory_brick_diff.jpg"))
+	mill_finish.set_shader_parameter("clay_normal",preload("res://assets/materials/factory_brick_nor_gl.jpg"))
+	mill_finish.set_shader_parameter("oxide",preload("res://assets/detail/quay_rust.res"))
+	mill_finish.set_shader_parameter("sill",preload("res://assets/materials/precast_concrete_wall_diff.jpg"))
+	mill_finish.set_shader_parameter("night_floors",preload("res://assets/interiors/night_floors.res"))
+	preload("res://scripts/surface_library.gd").rooms(mill_finish)
+	for level in 4:
+		for bay in range(-2,3):
+			var piece:=MeshInstance3D.new()
+			if level==3:piece.mesh=preload("res://assets/missions/MillAttic.res")
+			elif level==0 and bay==0:piece.mesh=preload("res://assets/missions/MillDoor.res")
+			else:piece.mesh=preload("res://assets/missions/MillBay.res")
+			piece.material_override=mill_finish
+			add_child(piece)
+			piece.set_instance_shader_parameter("bay_id",float(chunks.size()))
+			var home:=MILL+Vector3(bay*4.62,level*3.08,0)
+			chunks.append([piece,home,level,bay])
+	signboard=MeshInstance3D.new()
+	signboard.mesh=preload("res://assets/missions/MillSign.res")
+	signboard.material_override=mill_finish
+	add_child(signboard)
+
 func enter(step:int)->void:
 	_build()
 	active=true
@@ -258,6 +266,8 @@ func reset(step:int)->void:
 	pitch=.0
 	chill=.0
 	fall=.0
+	mill_finish.set_shader_parameter("collapse",.0)
+	mill_finish.set_shader_parameter("damage",.0)
 	clock=.0
 	shake=.0
 	rumble=.0
@@ -329,6 +339,7 @@ func _land()->void:
 	if health>0:
 		g.sound.crash(&"glass",global_position+MILL,22.)
 		_post("−%d%%    /    Land in the gold ring for a full blast!"%damage,1.86)
+		mill_finish.set_shader_parameter("damage",1.)
 		signboard.rotation.z=.197
 		for part in chunks:
 			if int(part[2])==3:part[0].position.y-=.546
@@ -385,6 +396,7 @@ func _drive(dt:float)->void:
 	tracks.volume_db=-42.+minf(25.,absf(speed)*2.31+absf(spin)*8.)
 
 func _collapse(t:float)->void:
+	mill_finish.set_shader_parameter("collapse",t)
 	var core:=MILL+Vector3.UP*3.25
 	for i in sparks.size():
 		var a:=2.4*i

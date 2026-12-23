@@ -4,7 +4,6 @@ uniform sampler2D tideline : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D enamel : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D deck : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D grain : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D factory : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D casting : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 global uniform vec4 gas_sun;
 global uniform vec4 gas_front;
@@ -52,7 +51,7 @@ void fragment(){
 		ROUGHNESS=clamp(ROUGHNESS+.31*rust+.14*brine.r+.17*coat.g,.22,.88);
 	}
 	if(kind>10.5){
-		// Mesh-space projection keeps the bricks attached as the mill falls apart.
+		// Project each quay wall along its dominant axis.
 		vec2 wall=vec2(abs(face.z)>.63?local.x:local.z,-local.y);
 		if(abs(face.y)>.7){wall=local.xz;}
 		ROUGHNESS=.78;
@@ -69,8 +68,6 @@ void fragment(){
 			ROUGHNESS=.82-.25*damp;
 			vec2 slope=(texture(grain,tc).rg*2.-1.)*.48;
 			NORMAL=normalize(n+mat3(VIEW_MATRIX)*vec3(slope.x,0.,slope.y));
-		}else if(kind<12.5){
-			ALBEDO=mix(paint,texture(factory,wall*.336).rgb,.77);
 		}else if(kind<13.5){
 			vec2 uv=wall*.088;
 			if(length(local.xz)>1. && local.y>8. && abs(face.y)<.6){

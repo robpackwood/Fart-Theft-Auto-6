@@ -110,6 +110,27 @@ func freight(tank:Node3D)->void:
 		readable=readable and labels.has(yard.CONTAINER_LABELS[i]) and labels.has("CARGO "+"ABC"[i])
 	check(readable,"All three manifests, cargo numbers and inspection stamps remain live")
 
+func mill(tank:Node3D)->void:
+	var intact:bool=tank.chunks.size()==20
+	var types:={}
+	var seen:={}
+	for row:Array in tank.chunks:
+		var part:MeshInstance3D=row[0]
+		var mesh:=part.mesh as ArrayMesh
+		var at:Vector3=tank.MILL+Vector3(row[3]*4.62,row[2]*3.08,0)
+		var bay:float=part.get_instance_shader_parameter("bay_id")
+		seen[bay]=1
+		intact=intact and part.transform.is_equal_approx(Transform3D(Basis.IDENTITY,at)) and part.visible
+		intact=intact and part.material_override==tank.mill_finish and mesh.get_aabb().size.x<4.62
+		intact=intact and mesh.get_meta("indices").size()==3
+		types[mesh.resource_name]=types.get(mesh.resource_name,0)+1
+	check(intact and types=={"MillAttic":5,"MillDoor":1,"MillBay":14} and seen.size()==20,
+		"One pivot and room address per factory bay including payroll and the five roof lanterns")
+	check(tank.signboard.mesh==preload("res://assets/missions/MillSign.res") and tank.signboard.get_child_count()==0
+		and tank.signboard.material_override==tank.mill_finish and tank.signboard.rotation.is_zero_approx()
+		and tank.mill_finish.get_shader_parameter("collapse")==.0 and tank.mill_finish.get_shader_parameter("damage")==.0,
+		"The mill lighting circuit and mounted sign are intact")
+
 func run()->void:
 	if not Driver.isolated_profile():
 		quit(2)
@@ -143,6 +164,7 @@ func run()->void:
 	check(tank.active and not game.player.visible and tank.counter==0,"Board the ferry")
 	running_gear(tank)
 	freight(tank)
+	mill(tank)
 	var matched:bool=tank.cans.size()==3
 	for i in tank.cans.size():
 		var can:MeshInstance3D=tank.cans[i]
@@ -175,6 +197,8 @@ func run()->void:
 	tank.leap()
 	for i in 61:game._process(.02)
 	check(tank.health==42 and tank.hull.position.y==0.,"Glancing shock")
+	check(tank.mill_finish.get_shader_parameter("damage")==1. and tank.signboard.rotation.z>.18
+		and tank.mill_finish.get_shader_parameter("collapse")==.0,"A partial hit tilts the sign and interrupts a subset of rooms")
 	for i in 127:game._process(.02)
 	tank.truck.position.z=-84.
 	var button:=InputEventJoypadButton.new()
@@ -186,10 +210,13 @@ func run()->void:
 	check(tank.hull.position.y>3.5 and tank.hull.paint.get_shader_parameter("air_line").x==0.,"Controller launch drains the pressure dial")
 	for i in 60:game._process(.02)
 	check(tank.health==0 and tank.receipts.visible and not tank.stripe.visible,"Blast and invoice shower")
+	check(tank.mill_finish.get_shader_parameter("collapse")>.4 and tank.chunks[16][0].position.distance_to(tank.chunks[16][1])>.4,
+		"Mill lights trip during collapse without losing the roof pivots")
 	for i in 190:game._process(.02)
 	check(not tank.active and game.player.visible and game.wallet.balance==balance+720 and story.logbook.done.has("tank"),"Return with pay")
 	story.join("tank")
 	check(tank.chunks.size()==20 and tank.health==100 and tank.counter==0 and not tank.receipts.visible,"One resettable pier")
+	mill(tank)
 	story.hold()
 	if failures==0:print("PASS pier")
 	await preload("res://tests/audio_shutdown.gd").finish(self,game)

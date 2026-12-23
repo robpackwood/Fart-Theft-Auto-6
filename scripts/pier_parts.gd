@@ -1,5 +1,5 @@
 extends "res://scripts/studio_parts.gd"
-enum { DECK=11, BRICK, CASTING, SHELL, BEACON, BREAKWATER }
+enum { DECK=11, CASTING=13, SHELL, BEACON, BREAKWATER }
 static func industrial()->ShaderMaterial:
 	var mat:=ShaderMaterial.new()
 	mat.shader=preload("res://scripts/pier_surface.gdshader")
@@ -7,7 +7,6 @@ static func industrial()->ShaderMaterial:
 	mat.set_shader_parameter("enamel",preload("res://assets/materials/enamel.res"))
 	mat.set_shader_parameter("deck",preload("res://assets/materials/gravel_concrete_03_diff.jpg"))
 	mat.set_shader_parameter("grain",preload("res://assets/materials/gravel_concrete_03_nor_gl.jpg"))
-	mat.set_shader_parameter("factory",preload("res://assets/materials/factory_brick_diff.jpg"))
 	mat.set_shader_parameter("casting",preload("res://assets/materials/precast_concrete_wall_diff.jpg"))
 	return mat
 
@@ -163,22 +162,3 @@ func pickup_ring()->void:
 		var a:=i*TAU/18.
 		var b:=(i+.82)*TAU/18.
 		_bar(Vector3(cos(a)*2.94,.058,sin(a)*2.94),Vector3(cos(b)*2.94,.058,sin(b)*2.94),.067,LIME,LAMP)
-
-func annex(intact_roof:bool)->void:
-	_box(Vector3(0,1.534,0),Vector3(4.6,3.068,9.),Color("a44031"),BRICK)
-	for side in [-1.,1.]:
-		_box(Vector3(0,1.732,side*4.513),Vector3(3.983,2.146,.124),IRON)
-		for i in 5:
-			_box(Vector3((i-2)*.757,1.715,side*4.59),Vector3(.657,1.869,.086),Color("53717a") if i%3 else Color("efb568"),STEELWORK if i%3 else LAMP)
-		_box(Vector3(0,.663,side*4.612),Vector3(4.16,.178,.45),STEEL,MAT)
-		for n in 3:
-			var p:=Vector3(side*2.32,1.733,(n-1)*3.)
-			_box(p,Vector3(.21,1.875,2.283),DEEP,STEELWORK)
-			_box(p+Vector3(.091*side,0,0),Vector3(.077,1.723,.138),STEEL)
-			_box(p+Vector3(.091*side,0,0),Vector3(.077,.138,2.274),STEEL)
-	_box(Vector3(0,2.991,0),Vector3(4.73,.176,9.3),STEEL)
-	if intact_roof:
-		_box(Vector3(0,3.28,0),Vector3(4.95,.441,9.64),IRON)
-		_box(Vector3(0,3.53,0),Vector3(4.99,.117,9.68),WHITE)
-		_box(Vector3(0,4.231,0),Vector3(2.21,1.55,3.66),STEEL,STEELWORK)
-		for j in 10:_box(Vector3(0,3.765+j*.103,1.844),Vector3(1.95,.07,.067),GRAY)
