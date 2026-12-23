@@ -8,6 +8,8 @@ var finish := ShaderMaterial.new()
 func _init() -> void:
 	finish.shader = preload("res://scripts/diner_trim.gdshader")
 	finish.set_shader_parameter("clay",preload("res://assets/detail/stoneware.res"))
+	if RenderingServer.get_current_rendering_method()=="forward_plus":
+		finish.set_shader_parameter("firing",preload("res://assets/detail/crazing.res"))
 	finish.set_shader_parameter("limestone",preload("res://assets/detail/limestone.res"))
 	Finish.stone(finish)
 	Finish.metal(finish)

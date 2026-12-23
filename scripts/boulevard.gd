@@ -38,6 +38,8 @@ func _init(parent: Node3D) -> void:
 	preload("res://scripts/surface_library.gd").metal(cooling)
 	cabinet_finish.shader = preload("res://scripts/shop_case.gdshader")
 	cabinet_finish.set_shader_parameter("limestone",preload("res://assets/detail/limestone.res"))
+	if RenderingServer.get_current_rendering_method()=="forward_plus":
+		cabinet_finish.set_shader_parameter("oak_rays",preload("res://assets/detail/quartersawn.res"))
 	preload("res://scripts/surface_library.gd").stone(cabinet_finish)
 	preload("res://scripts/surface_library.gd").metal(cabinet_finish)
 	preload("res://scripts/surface_library.gd").timber(cabinet_finish)
@@ -50,6 +52,8 @@ func _init(parent: Node3D) -> void:
 	_display.font_weight = 900
 	_display.generate_mipmaps = true
 	_diner_finish.shader = preload("res://scripts/diner_slider.gdshader")
+	if RenderingServer.get_current_rendering_method()=="forward_plus":
+		_diner_finish.set_shader_parameter("crust_detail",preload("res://assets/detail/baked_crust.res"))
 	preload("res://scripts/surface_library.gd").metal(_diner_finish)
 	_wrought.vertex_color_use_as_albedo = true
 	_wrought.vertex_color_is_srgb = true

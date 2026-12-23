@@ -1,6 +1,9 @@
 #include "res://scripts/palette.gdshaderinc"
 #include "res://scripts/coated_metal.gdshaderinc"
 #include "res://scripts/stone_finish.gdshaderinc"
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+uniform sampler2D oak_rays : repeat_enable,filter_linear_mipmap_anisotropic;
+#endif
 uniform sampler2D limestone: repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D walnut: repeat_enable, filter_linear_mipmap_anisotropic;
 uniform bool wet=false;
@@ -74,6 +77,13 @@ void fragment(){
 		tone*=mix(vec3(.833,.986,1.085),vec3(1.183,.953,.762),building.x);
 		rough=.46+timber.g*.21;
 		relief=.00066*(timber.r-timber.g);
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+		vec2 grain_scale=vec2(1.81,.79);
+		vec3 rays=textureGrad(oak_rays,p.yx*grain_scale.yx+building,dx.yx*grain_scale.yx,dy.yx*grain_scale.yx).rgb;
+		tone*=1.+visible*(.173*(rays.b-.5)+.294*rays.r);
+		rough+=.148*(rays.g-.5);
+		relief+=.00024*(rays.b-rays.r);
+#endif
 #ifdef DISPLAY_CASE
 	}else if(tag>7.5){
 		vec3 glaze=textureGrad(limestone,p*3.1+building,dx*3.1,dy*3.1).rgb;

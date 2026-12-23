@@ -13,10 +13,14 @@ const TILES:=[
 	"slate","glazing","lawn","macadam","fissures","concrete","enamel",
 	"spindrift","tideline","shoal","rumple","griddle","awning","pressed","clinker","catseye","down","vapor"]
 const FINISHES:={
-	512:["leaf_ribs","lamella","pollen",
+	512:["acoustic",
+		"relish",
+		"leaf_ribs","lamella","pollen",
 		"lenticular","vented",
 		"stroma","vermilion"],
-	1024:["countershade","sea_lace","sun_pool","tidemark","scallops",
+	1024:["quartersawn","crazing","calcite","woven_cane",
+		"moulded","letterpress","baked_crust","tinplate",
+		"countershade","sea_lace","sun_pool","tidemark","scallops",
 		"cutgrass","woodchips","bark_scales",
 		"lacquer","burnish","silt","wipers","scale_rust","sidewall",
 		"fireclay","travertine","leaching","lichen","gravelroof",
@@ -98,7 +102,9 @@ func _initialize()->void:
 		return
 	light_cubes()
 	for label in TILES:tile(label)
+	var detail_count:=0
 	for dimension in FINISHES:
+		detail_count+=FINISHES[dimension].size()
 		for label in FINISHES[dimension]:
 			var detail:=load("res://assets/detail/"+str(label)+".res") as Texture2D
 			check(detail!=null,str(label)+" Cycles data exists")
@@ -140,6 +146,6 @@ func _initialize()->void:
 				contrast+=day.get_pixel(x,y).get_luminance()-night.get_pixel(x,y).get_luminance()
 		check(day.get_size()==Vector2i(1280,720) and contrast>1.,"Day and night exposures %d"%i)
 	if failures==0:
-		print("%d Cycles maps, 10 models, 32 display planes, eight garden views and 12 reflection faces"%(TILES.size()+8))
+		print("%d Cycles maps, 10 models, 32 display planes, eight garden views and 12 reflection faces"%(TILES.size()+8+detail_count))
 		print("PASS surfaces")
 	quit(1 if failures else 0)

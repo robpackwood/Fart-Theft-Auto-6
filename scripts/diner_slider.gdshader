@@ -5,6 +5,9 @@ render_mode diffuse_burley;
 #include "res://scripts/coated_metal.gdshaderinc"
 #include "res://scripts/surface_grain.gdshaderinc"
 
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+uniform sampler2D crust_detail : repeat_enable,filter_linear_mipmap_anisotropic;
+#endif
 uniform bool night;
 uniform bool wet;
 varying vec3 p;
@@ -45,6 +48,11 @@ void fragment() {
 			tint=mix(vec3(.996,.627,.252),vec3(.642,.193,.044),tan_line);
 			tint*=1.+.19*broad+.29*fleck;
 			rough=.394;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+			vec3 toast=texture(crust_detail,plane*.492).rgb;
+			tint*=1.+.276*(toast.g-.5)-.218*toast.r;
+			rough+=.124*toast.b;
+#endif
 		} else if (coat>6.5) {
 			tint*=.86+.59*broad+.666*fleck;
 			rough=.589;

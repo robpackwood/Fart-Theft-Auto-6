@@ -2,6 +2,10 @@ shader_type spatial;
 #include "res://scripts/palette.gdshaderinc"
 #include "res://scripts/power_grid.gdshaderinc"
 global uniform vec4 gas_sun;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+uniform sampler2D crust_detail : repeat_enable,filter_linear_mipmap_anisotropic;
+uniform sampler2D filling_detail : repeat_enable,filter_linear_mipmap_anisotropic;
+#endif
 uniform sampler2D toasted : repeat_enable,filter_linear_mipmap_anisotropic;
 uniform sampler2D porcelain : repeat_enable,filter_linear_mipmap_anisotropic;
 uniform bool on_counter=false;
@@ -50,14 +54,28 @@ void fragment(){
 	float metal=.0;
 	float shine=.0;
 	float relief=.0;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+	vec2 dx_oven=dFdx(plane),dy_oven=dFdy(plane);
+#endif
 	if(part==4){
 		// Toast the shoulders of the loaf without covering the crumb.
 		colour*=vec3(1.07,1.,.96)+vec3(.42,.83,1.05)*(spice.r-.5)-.52*spice.g-.33*spice.b;
 		relief=.0024*spice.r-.00097*spice.g;
 		rough=.81;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+		vec3 bread=textureGrad(crust_detail,plane*3.67,dx_oven*3.67,dy_oven*3.67).rgb;
+		colour*=1.+vec3(.23,.57,.74)*(bread.g-.5)-.312*bread.r;
+		colour=mix(colour,vec3(.947,.798,.56),.283*bread.b);
+		relief+=.00071*(bread.g-.5)-.0012*bread.r;
+#endif
 	}else if(part==5 || part==6){
 		colour*=1.+.45*(spice.r-.5)-.34*spice.b+.218*spice.g;
 		rough=.291+.18*spice.r;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+		vec3 sliced=textureGrad(filling_detail,plane*5.72,dx_oven*5.72,dy_oven*5.72).rgb;
+		colour*=.85+.32*sliced.b-.37*sliced.g;
+		rough-=.138*sliced.r;
+#endif
 		relief=.0015*spice.r-.00053*spice.g;
 	}else if(part==3 || part==9){
 		float side=UV.y>6.5?1.:-1.;

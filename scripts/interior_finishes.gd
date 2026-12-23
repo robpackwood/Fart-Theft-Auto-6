@@ -11,6 +11,13 @@ const HIDE_RELIEF:=preload("res://assets/materials/brown_leather_nor_gl.jpg")
 
 static func dress(mat:ShaderMaterial)->void:
 	mat.set_shader_parameter("heritage",preload("res://assets/materials/heritage.res"))
+	if RenderingServer.get_current_rendering_method()=="forward_plus":
+		mat.set_shader_parameter("seat_weave",preload("res://assets/detail/woven_cane.res"))
+		mat.set_shader_parameter("firing",preload("res://assets/detail/crazing.res"))
+		mat.set_shader_parameter("polished_slab",preload("res://assets/detail/calcite.res"))
+		mat.set_shader_parameter("plaster_pores",preload("res://assets/detail/acoustic.res"))
+		mat.set_shader_parameter("oak_rays",preload("res://assets/detail/quartersawn.res"))
+		mat.set_shader_parameter("seat_grain",preload("res://assets/detail/nappa.res"))
 	mat.set_shader_parameter("walnut",preload("res://assets/materials/walnut.res"))
 	mat.set_shader_parameter("terrazzo",preload("res://assets/materials/terrazzo.res"))
 	mat.set_shader_parameter("boucle",preload("res://assets/materials/boucle.res"))

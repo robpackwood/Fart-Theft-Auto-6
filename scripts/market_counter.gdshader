@@ -1,5 +1,8 @@
 shader_type spatial;
 
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+uniform sampler2D polished_slab : repeat_enable,filter_linear_mipmap_anisotropic;
+#endif
 uniform sampler2D stone : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 varying vec3 world_at;
 varying vec3 box_at;
@@ -34,4 +37,9 @@ void fragment() {
 	vec3 aggregate = mix(vec3(0.19, 0.16, 0.13), vec3(0.66, 0.59, 0.48), step(0.38, seed.x));
 	ALBEDO = mix(terrazzo * (0.77 + 0.38 * grains), aggregate, chips * 0.72) + vec3(0.045) * rim;
 	ROUGHNESS = 0.67 + grains * 0.15 - rim * 0.12;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+	vec3 faults=texture(polished_slab,p*.834).rgb;
+	ALBEDO*=1.+.17*(faults.b-.5)-.173*faults.r-.102*faults.g;
+	ROUGHNESS=clamp(ROUGHNESS-.14+.068*faults.r+.122*(faults.b-.5),.27,.865);
+#endif
 }

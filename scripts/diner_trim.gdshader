@@ -4,6 +4,9 @@ shader_type spatial;
 #include "res://scripts/stone_finish.gdshaderinc"
 #include "res://scripts/coated_metal.gdshaderinc"
 
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+uniform sampler2D firing : repeat_enable,filter_linear_mipmap_anisotropic;
+#endif
 uniform sampler2D clay : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D limestone : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform bool wet;
@@ -49,6 +52,13 @@ void fragment(){
 		paint=mix(art_color(vec3(.464,.421,.389)),paint,tile.a)*(.661+tile.g*.62);
 		rough=tile.b+.056;
 		relief=.0056*(tile.r-.681);
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+		vec3 glaze=textureGrad(firing,vec2(angle/3.14159265,p.y),
+			vec2(dot(dir,ds.xz),ds.y),vec2(dot(dir,dt.xz),dt.y)).rgb;
+		paint*=1.+.107*(glaze.b-.5)-.168*glaze.r-.093*glaze.g;
+		rough+=.076*(glaze.b-.5)+.19*glaze.r;
+		relief+=.00027*(glaze.b-glaze.r);
+#endif
 	}else if(coat<.5 || coat>7.5){
 		vec3 stone=textureGrad(limestone,plane+sample_origin,dx,dy).rgb;
 		paint*=.853+.28*stone.r-.24*stone.g;

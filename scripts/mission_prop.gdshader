@@ -2,6 +2,13 @@ shader_type spatial;
 #include "res://scripts/palette.gdshaderinc"
 global uniform vec4 gas_front;
 global uniform vec4 gas_sun;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+uniform sampler2D die_texture : repeat_enable,filter_linear_mipmap_anisotropic;
+uniform sampler2D ink_stock : repeat_enable,filter_linear_mipmap_anisotropic;
+uniform sampler2D crust_detail : repeat_enable,filter_linear_mipmap_anisotropic;
+uniform sampler2D filling_detail : repeat_enable,filter_linear_mipmap_anisotropic;
+uniform sampler2D rolled_tin : repeat_enable,filter_linear_mipmap_anisotropic;
+#endif
 uniform sampler2D grain:filter_linear_mipmap_anisotropic,repeat_enable;
 uniform bool afloat=false;
 instance uniform float ink_shift=0.;
@@ -89,6 +96,39 @@ void fragment(){
 		}
 		light=.19;
 	}
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+	// Project each material in metres in the local frame so the relief stays
+	// attached to the hand, the sandwiches and the floating cans.
+	vec2 du=dFdx(uv),dv=dFdy(uv);
+	if(finish==3){
+		vec3 plate=textureGrad(rolled_tin,uv*3.14,du*3.14,dv*3.14).rgb;
+		rough+=.167*(plate.r-.5)+.08*(plate.g-.5)+.237*plate.b;
+		color=mix(color,art_color(vec3(.44,.323,.192)),plate.b*.34);
+		field.xy+=.064*(plate.rg-.5);
+	}else if(finish==4 || finish==5){
+		vec3 mould=textureGrad(die_texture,uv*3.647,du*3.647,dv*3.647).rgb;
+		color*=.932+.114*mould.g+.152*mould.b;
+		color=mix(color,vec3(.56,.51,.47),.059*mould.b);
+		rough+=.196*(mould.r-.5)-.12*mould.b;
+		field.xy+=vec2(.103,.049)*(mould.rg-.5);
+	}else if(finish==6 || finish==7 || finish==11){
+		vec3 paper=textureGrad(ink_stock,uv*2.18,du*2.18,dv*2.18).rgb;
+		color=mix(color,vec3(.77,.66,.505),.14*paper.g);
+		color*=1.+.132*(paper.r-.5)+.086*(paper.b-.5);
+		rough+=.093*(paper.r-.5)+.14*paper.g;
+	}else if(finish==9){
+		vec3 bread=textureGrad(crust_detail,uv*4.12,du*4.12,dv*4.12).rgb;
+		color*=1.+vec3(.23,.57,.74)*(bread.g-.5)-.347*bread.r;
+		color=mix(color,vec3(.947,.784,.512),.379*bread.b);
+		rough+=.17*(bread.g-.5);
+		field.xy+=.153*(bread.rg-.5);
+	}else if(finish==10 || finish==12){
+		vec3 veg=textureGrad(filling_detail,uv*6.,du*6.,dv*6.).rgb;
+		color*=.84+.38*veg.b-.418*veg.g;
+		rough-=.173*veg.r;
+		field.xy+=.15*(veg.rg-.12);
+	}
+#endif
 	vec3 dx=dFdx(VERTEX),dy=dFdy(VERTEX);
 	vec2 a=dFdx(uv),b=dFdy(uv);
 	vec3 u=dx*b.y-dy*a.y;

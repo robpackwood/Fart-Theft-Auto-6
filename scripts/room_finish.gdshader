@@ -7,6 +7,14 @@ shader_type spatial;
 // One sampler for both physical finishes. Keep the whole material
 // within the sixteen texture units available to the compatibility path.
 uniform sampler2DArray heritage:filter_linear_mipmap_anisotropic,repeat_enable;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+uniform sampler2D seat_weave : repeat_enable,filter_linear_mipmap_anisotropic;
+uniform sampler2D firing : repeat_enable,filter_linear_mipmap_anisotropic;
+uniform sampler2D polished_slab : repeat_enable,filter_linear_mipmap_anisotropic;
+uniform sampler2D plaster_pores : repeat_enable,filter_linear_mipmap_anisotropic;
+uniform sampler2D oak_rays : repeat_enable,filter_linear_mipmap_anisotropic;
+uniform sampler2D seat_grain : repeat_enable,filter_linear_mipmap_anisotropic;
+#endif
 uniform sampler2D botanical:source_color,filter_linear_mipmap_anisotropic,repeat_disable;
 uniform bool residence=false;
 uniform bool branch=false;
@@ -188,6 +196,12 @@ void fragment(){
 			paint=mix(paint,art_color(vec3(.735,.699,.632)),gap);
 			relief=-.00143*gap+.00043*lightness;
 			gloss=.213-.18*gap;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+			vec3 glaze=texture(firing,coord*2.37).rgb;
+			paint*=1.+.108*(glaze.b-.5)-.137*glaze.r-.067*glaze.g;
+			relief+=.00028*(glaze.b-glaze.r);
+			gloss+=.084*(glaze.b-.5)-.083*glaze.g;
+#endif
 		}else{
 			relief=.000347*lightness+.00021*fleck;
 			gloss=cell==2.?.115*lightness:-.059;
@@ -226,6 +240,12 @@ void fragment(){
 		paint*=mix(vec3(.932,.838,.721),vec3(1.044,1.084,1.135),oak.r);
 		relief=.00032*ring+.00049*oak.r-.00021*oak.g-.00057*oak.b;
 		gloss=.017-.155*oak.b-.064*oak.g-.07*tiles;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+		vec3 rays=texture(oak_rays,pl*vec2(.764,1.911)).rgb;
+		paint*=1.+.231*(rays.b-.5)+.238*rays.r;
+		gloss+=.114*(rays.g-.5);
+		relief+=.00018*rays.b-.00023*rays.r;
+#endif
 	}else if(brush+mirror>.5){
 		vec3 steel=stock(local*.98,vec2(1.));
 		float line=balanced(steel,vec3(.74));
@@ -243,6 +263,14 @@ void fragment(){
 		paint*=.34+.66*veins;
 		gloss=.104;
 		relief=.00023*veins;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+		if(!aggregate){
+			vec3 faults=texture(polished_slab,local*.723+.017*coarse).rgb;
+			paint*=vec3(1.)+vec3(.193,.153,.135)*(faults.b-.5)-vec3(.23,.21,.18)*faults.r-.126*faults.g;
+			gloss+=.071*(faults.b-.5);
+			relief-=.00024*faults.r;
+		}
+#endif
 		if(aggregate){
 			vec3 chip=texture(terrazzo,local*1.39).rgb;
 			vec3 body=paint*(.83+.28*chip.b);
@@ -262,6 +290,12 @@ void fragment(){
 		float hide=balanced(texture(grain,local*1.8).rgb,vec3(.48,.31,.181));
 		paint*=.63+.37*hide;
 		relief=.00038*hide+.00031*texture(grain_n,local*1.8).r;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+		vec3 raised=texture(seat_grain,local*3.14).rgb;
+		paint*=1.+.214*(raised.r-.5)-.139*raised.b;
+		gloss+=.116*(raised.g-.5);
+		relief+=.00032*raised.r-.00034*raised.b;
+#endif
 	}else if(mark(17.,UV.x)>.5){
 		paint=mix(paint,lining,.23)*(.92+.16*rub+.064*fleck);
 		relief=.00074*fleck;
@@ -274,6 +308,11 @@ void fragment(){
 		paint*=.846+.124*noise(p*76.)+.14*fleck;
 		gloss=-.316;
 		relief=.00098*fleck;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+		vec3 pores=texture(plaster_pores,local*1.84).rgb;
+		paint*=1.+.138*(pores.g-.5)+.111*(pores.b-.5)-.429*pores.r;
+		relief+=.00062*pores.g-.0012*pores.r;
+#endif
 	}else if(mark(20.,UV.x)>.5){
 		float rib=1.-smoothstep(.012,.047,UV2.x);
 		float veins=pow(.5+.5*cos((UV2.y-UV2.x*.148)*62.),12.);
@@ -287,6 +326,13 @@ void fragment(){
 		paint+=.052*rim*sqrt(paint)*(.42+weave.b);
 		relief+=.00014*weave.r+.00066*weave.g+.00024*weave.b;
 		gloss=-.255;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+		vec3 yarn=texture(seat_weave,local*3.05).rgb;
+		paint*=1.+.257*(yarn.r-.49)+.153*(yarn.g-.5);
+		paint+=.047*rim*sqrt(max(paint,vec3(.0)))*yarn.b;
+		relief+=.00041*yarn.r-.00016*yarn.g;
+		gloss+=.095*(yarn.b-.5);
+#endif
 	}
 	// Warm fittings keep their brushed edge and a trace of tarnish. Cold
 	// steel still picks up fine polishing marks at grazing angles.

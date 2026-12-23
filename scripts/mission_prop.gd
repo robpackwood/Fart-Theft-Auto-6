@@ -6,6 +6,12 @@ static func coating(afloat:=false)->ShaderMaterial:
 	var material:=ShaderMaterial.new()
 	material.shader=FINISH
 	material.set_shader_parameter("grain",DETAIL)
+	if RenderingServer.get_current_rendering_method()=="forward_plus":
+		material.set_shader_parameter("die_texture",preload("res://assets/detail/moulded.res"))
+		material.set_shader_parameter("ink_stock",preload("res://assets/detail/letterpress.res"))
+		material.set_shader_parameter("crust_detail",preload("res://assets/detail/baked_crust.res"))
+		material.set_shader_parameter("filling_detail",preload("res://assets/detail/relish.res"))
+		material.set_shader_parameter("rolled_tin",preload("res://assets/detail/tinplate.res"))
 	material.set_shader_parameter("afloat",afloat)
 	return material
 

@@ -400,7 +400,111 @@ def tidemark():
         level(weight(algae,colony,.43),3.73)])
 
 
+def moulded():
+    material('Blow-moulded plastic • orange peel / flow marks / scuffed patches')
+    pores = cells('Textured die',25.,1.03)
+    hills = noise('Plastic grain',36.,1.87,.54,.23)
+    flow = noise('Flow marking',2.8,3.9,.52,.38,(.25,3.54))
+    scuff = noise('Repeated handling',4.81,3.14,.53,.33,(1.29,.95))
+    finish('moulded',[weight(mask(pores,.466,-.368),level(hills,2.7),.76),
+        level(flow,2.66),mask(scuff,.625,.099)])
+
+
+def letterpress():
+    material('Print stock • fibres / cracked ink / uncoated patches')
+    fibre = noise('Paper tooth',26.,2.34,.54,.68,(.41,1.72))
+    bleach = noise('Scuffed surface',3.6,4.04,.57,.89,(.94,1.35))
+    scratch = noise('Uncoated fibres',15.4,2.89,.53,.88,(1.89,.43))
+    split = mask(absval(diff(scratch,.5)),.025,-.056)
+    finish('letterpress',[level(fibre,2.98),mul(mask(bleach,.583,.13),split),level(bleach,2.92)])
+
+
+def baked_crust():
+    material('Sourdough • blister walls / toasted crust / flour')
+    blisters = cells('Hollow bubbles',4.7,1.52,.97)
+    steam = cells('Steam pores',14.5,1.13,.95)
+    crust = noise('Golden crust',2.7,4.17,.59,.781,(.63,1.34))
+    bloom = noise('Dusting',12.93,3.07,.46,.26)
+    heat = noise('Oven',1.5,2.52,.5,.89)
+    finish('baked_crust',[weight(mask(blisters,.33,-.36),mask(steam,.428,-.21),.48),
+        level(weight(crust,heat,.32),3.96),
+        mul(mask(bloom,.558,.171),mask(crust,.52,-.21))])
+
+
+def relish():
+    material('Deli • condensation / chopped herbs / marbling')
+    juice = cells('Oil beads',6.03,1.41,.92)
+    seeds = cells('Herbs',11.38,.83)
+    fat = noise('Cut surface',5.28,3.9,.57,.976)
+    sheen = noise('Oily film',2.64,3.2,.46,.49,(1.24,.96))
+    finish('relish',[mul(mask(juice,.431,-.26),mask(sheen,.48,.28)),
+        mask(seeds,.345,-.239),level(fat,3.18)],512)
+
+
+def tinplate():
+    material('Tinplate • drawing lines / dings / speckled oxide')
+    grain = noise('Rolled steel',17.6,2.3,.52,.14,(.146,2.63))
+    crush = noise('Work hardening',2.63,2.5,.54,.23,(1.54,.43))
+    oxidation = noise('Spots',13.,3.28,.57,.46)
+    marks = cells('Early pits',5.65,1.29)
+    finish('tinplate',[level(grain,2.96),level(crush,3.1),
+        mul(mask(oxidation,.537,.23),mask(marks,.451,-.25))])
+
+
+def quartersawn():
+    material('Quartersawn oak • medullary rays / varnish / latewood')
+    rays = cells('Wood rays',6.39,4.39,.83)
+    fibres = noise('Open pores',8.5,3.11,.48,.56,(.41,3.7))
+    knot = noise('Knot turns',2.09,3.27,.5,.63,(.63,2.17))
+    bands = cycle(1,48,add(mul(knot,17.3),mul(fibres,2.51)))
+    end = noise('Finish rubbed back',3.44,3.6,.58,.36,(.45,1.34))
+    finish('quartersawn',[mul(mask(rays,.413,-.29),mask(fibres,.43,.216)),level(end,3.3),
+        weight(add(.5,mul(bands,.49)),level(fibres,2.71),.59)])
+
+
+def crazing():
+    material('Glazed stoneware • hairlines / crazing / stippled glaze')
+    wide = diff(cells('Fired tension',2.21,1.13,second=True),cells('Glaze',2.21,1.13))
+    fine = diff(cells('Crazing',7.26,1.15,second=True),cells('Glaze cells',7.26,1.15))
+    glass = noise('Thickness',1.93,4.2,.52,.34)
+    spots = noise('Porcelain surface',18.,3.29,.52,.28)
+    finish('crazing',[mask(wide,.0141,-.031),mul(mask(fine,.021,-.046),mask(glass,.49,.229)),
+        level(weight(spots,glass,.5),3.57)])
+
+
+def calcite():
+    material('Recrystallised limestone • main vein / translucent halo / mineral seams')
+    folded = noise('Folded beds',1.04,5.11,.57,1.83,(.56,1.22))
+    split = noise('Calcite crystals',9.7,3.33,.51,.47)
+    branch = noise('Calcite inclusions',3.1,3.71,.61,1.26,(.58,1.26))
+    fault = absval(diff(weight(folded,split,.14),.478))
+    finish('calcite',[mask(fault,.009,-.02),mask(fault,.045,-.085),
+        level(weight(branch,split,.37),3.24)])
+
+
+def woven_cane():
+    material('Seat covers • interlaced yarn / fibre / cushion wear')
+    clump = noise('Warp wander',3.26,2.78,.49,.27)
+    warp = cycle(0,49,mul(clump,2.97))
+    weft = cycle(1,53,mul(clump,2.41))
+    crossing = mul(warp,weft)
+    rib = add(mul(op('MAXIMUM',absval(warp),absval(weft)),.6),mul(crossing,.29))
+    fuzz = noise('Stray fibre',23.7,2.27,.57,.54,(1.38,.59))
+    wear = noise('Polished fibres',2.1,3.32,.52,.68)
+    finish('woven_cane',[rib,level(fuzz,2.61),level(wear,2.68)])
+
+
+def acoustic():
+    material('Acoustic plaster • pinholes / plaster fibre / trowel')
+    puncture = cells('Air pockets',16.6,1.26,.97)
+    streak = noise('Mineral fibre',16.8,2.57,.54,.45,(.78,1.41))
+    plaster = noise('Uneven trowel',3.8,3.7,.61,.37)
+    finish('acoustic',[mask(puncture,.296,-.21),level(streak,2.96),level(plaster,2.99)],512)
+
+
 COLLECTIONS = {
+    'interiors': [quartersawn,crazing,calcite,woven_cane,acoustic],
+    'props': [moulded,letterpress,baked_crust,relish,tinplate],
     'coast': [countershade,sea_lace,sun_pool,tidemark],
     'greenery': [bark_scales,lamella,pollen],
     'motors': [lacquer,burnish,silt,wipers,scale_rust],
