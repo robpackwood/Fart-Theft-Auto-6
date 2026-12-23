@@ -1,5 +1,7 @@
 extends SceneTree
 
+const ObjectValues := preload("res://scripts/object_values.gd")
+
 # Use the real materials, textures and blend shapes on each rasterizer.
 # The off-screen suite can validate bindings, but cannot read back ink.
 const Portrait := preload("res://scripts/portrait.gd")
@@ -215,9 +217,9 @@ func run() -> void:
 	hand.position.y = .184
 	stage.add_child(hand)
 	var open := await picture("open")
-	hand.set_instance_shader_parameter("grip",.5)
+	ObjectValues.write(hand, "grip",.5)
 	var bent := await picture("bent")
-	hand.set_instance_shader_parameter("grip",1.)
+	ObjectValues.write(hand, "grip",1.)
 	var closed := await picture("closed")
 	var flesh := swatch(open,0.,.14)
 	var first := difference(open,bent,Vector2(0.,.063),Vector2i(47,43))

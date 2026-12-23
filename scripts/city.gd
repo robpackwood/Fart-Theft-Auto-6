@@ -1,5 +1,7 @@
 extends Node3D
 
+const ObjectValues := preload("res://scripts/object_values.gd")
+
 const Units := preload("res://scripts/units.gd")
 
 signal rain_changed
@@ -1109,7 +1111,7 @@ func _build_quiet_park(lot: Node3D) -> void:
 	park_board.name = "QuietParkSignBoard"
 	park_board.material_override = finish
 	park_board.set_meta("dynamic_material", true)
-	park_board.set_instance_shader_parameter("street_name_plate", true)
+	ObjectValues.write(park_board, "street_name_plate", true)
 	obstacle(lot, sign_at, Vector2(sign_size.x, sign_size.z))
 	register_camera_prop(lot, sign_at, sign_size)
 	var heading := _sign(lot, "MUNICIPAL QUIET PARK", sign_at + Vector3(0, 0.225, -0.096), 46, CREAM)
@@ -1150,7 +1152,7 @@ func _build_quiet_park_parking(lot: Node3D) -> void:
 	var sign_size := Vector3(1.30, 0.61, 0.075)
 	var board := block(lot, sign_at, sign_size, enamel)
 	board.material_override = metal
-	board.set_instance_shader_parameter("street_name_plate", true)
+	ObjectValues.write(board, "street_name_plate", true)
 	board.set_meta("dynamic_material", true)
 	register_camera_prop(lot, sign_at, sign_size)
 	var notice := _sign(lot, "QUIET PARK PARKING\nNO HONKING\nSOUND TOWED AT OWNER'S EXPENSE", sign_at + Vector3.FORWARD * 0.042, 27, CREAM)
@@ -1672,9 +1674,9 @@ func _build_plaza(lot: Node3D) -> void:
 	plaza_paving.material_override = park_paving
 	# Batching would discard this mesh's shader parameters.
 	plaza_paving.set_meta("dynamic_material", true)
-	plaza_paving.set_instance_shader_parameter("plaza_pattern", true)
+	ObjectValues.write(plaza_paving, "plaza_pattern", true)
 	var paving_tint: Color = [Color("c59a65"), Color("8aa591"), Color("b77d69")][index]
-	plaza_paving.set_instance_shader_parameter("plaza_inlay", Vector3(paving_tint.r, paving_tint.g, paving_tint.b))
+	ObjectValues.write(plaza_paving, "plaza_inlay", Vector3(paving_tint.r, paving_tint.g, paving_tint.b))
 	for x: float in [-4.25, 4.25]:
 		for z: float in [-4.25, 4.25]:
 			block(lot, Vector3(x, 0.17, z), Vector3(3.58, 0.154, 3.58), lawn).material_override = park_grass
@@ -1716,10 +1718,10 @@ func _build_plaza(lot: Node3D) -> void:
 	base.mesh = basin
 	base.material_override = _fountain_stone()
 	base.position.y = 0.38
-	base.set_instance_shader_parameter("basin_masonry", true)
+	ObjectValues.write(base, "basin_masonry", true)
 	var glaze: Color = [Color("52796e"), Color("9a7548"), Color("73618b")][index]
 	var glaze_linear := glaze.srgb_to_linear()
-	base.set_instance_shader_parameter("basin_glaze", Vector3(glaze_linear.r, glaze_linear.g, glaze_linear.b))
+	ObjectValues.write(base, "basin_glaze", Vector3(glaze_linear.r, glaze_linear.g, glaze_linear.b))
 	lot.add_child(base)
 	var rim := MeshInstance3D.new()
 	rim.name = "FountainCoping"
@@ -1731,7 +1733,7 @@ func _build_plaza(lot: Node3D) -> void:
 	rim.mesh = coping
 	rim.position.y = 0.592
 	rim.material_override = base.material_override
-	rim.set_instance_shader_parameter("coping_joints", true)
+	ObjectValues.write(rim, "coping_joints", true)
 	lot.add_child(rim)
 	var water := CylinderMesh.new()
 	water.top_radius = 1.75
@@ -1741,11 +1743,11 @@ func _build_plaza(lot: Node3D) -> void:
 	pool.mesh = water
 	pool.position.y = 0.594
 	pool.material_override = _fountain_water
-	pool.set_instance_shader_parameter("wishing_basin", PLAZAS[1] == Vector2i(floori(lot.position.x / BLOCK), floori(lot.position.z / BLOCK)))
+	ObjectValues.write(pool, "wishing_basin", PLAZAS[1] == Vector2i(floori(lot.position.x / BLOCK), floori(lot.position.z / BLOCK)))
 	lot.add_child(pool)
 	var fountain_tint: Color = [Color("8ce5d7"), Color("ffd591"), Color("d0b7ff")][index]
 	var light_rgb := fountain_tint.srgb_to_linear()
-	pool.set_instance_shader_parameter("night_glow", Vector3(light_rgb.r, light_rgb.g, light_rgb.b) * 0.30)
+	ObjectValues.write(pool, "night_glow", Vector3(light_rgb.r, light_rgb.g, light_rgb.b) * 0.30)
 	_add_fountain_lights(lot, fountain_tint)
 	_fountain_spray(lot, fountain_tint)
 	flock.column(lot)
@@ -1778,13 +1780,13 @@ func _build_plaza(lot: Node3D) -> void:
 	surface.mesh = upper_water
 	surface.position.y = 0.058
 	surface.material_override = _fountain_water
-	surface.set_instance_shader_parameter("night_glow", pool.get_instance_shader_parameter("night_glow"))
+	ObjectValues.write(surface, "night_glow", ObjectValues.read(pool, "night_glow"))
 	bowl.add_child(surface)
 	_add_fountain_overflow(bowl, pool, fountain_tint)
 	_build_garden_entrance_sign(lot, index, paving_tint)
 	if index == 0:
 		duck_basin = pool
-		duck_basin.set_instance_shader_parameter("duck_wake_enabled", true)
+		ObjectValues.write(duck_basin, "duck_wake_enabled", true)
 		_build_pond_duck(lot)
 	var heading: String = ["DUCKS EXEMPT", "WISHES ACCEPTED", "BUBBLE LIMIT"][index]
 	var bronze := Color("816542")
@@ -1959,7 +1961,7 @@ func pose_pond_duck(seconds: float) -> void:
 	var angle := seconds * 0.37
 	pond_duck.position = Vector3(cos(angle) * 1.20, 0.64 + sin(seconds * 4.6) * 0.018, sin(angle) * 1.20)
 	pond_duck.rotation.y = -angle - PI * 0.5
-	duck_basin.set_instance_shader_parameter("duck_wake_pose", Vector4(pond_duck.position.x, pond_duck.position.z, -sin(angle), cos(angle)))
+	ObjectValues.write(duck_basin, "duck_wake_pose", Vector4(pond_duck.position.x, pond_duck.position.z, -sin(angle), cos(angle)))
 
 func toss_wishing_coin(toss_index := 0) -> void:
 	const COIN_RADIUS := 0.037
@@ -2606,7 +2608,7 @@ func _apply_time() -> void:
 	for sign in shop_nameplates:
 		sign.modulate = Color(Color("ffdda0") if night else CREAM, sign.modulate.a)
 	for panel in shop_sign_panels:
-		panel.set_instance_shader_parameter("shop_sign_lit", night)
+		ObjectValues.write(panel, "shop_sign_lit", night)
 	for light in restaurant_lights:
 		light.visible = night
 	_fountain_water.set_shader_parameter("night", night)
@@ -3124,7 +3126,7 @@ func _add_fountain_overflow(bowl: Node3D, basin: MeshInstance3D, tint: Color) ->
 	const MAX_SPEED := 0.38
 	const DOWNWARD_ANGLE := 0.30
 	var outward_speed := (MIN_SPEED + MAX_SPEED) * 0.5 / sqrt(1.0 + DOWNWARD_ANGLE * DOWNWARD_ANGLE)
-	basin.set_instance_shader_parameter("overflow_impact_radius", RIM_RADIUS + outward_speed * FALL_TIME)
+	ObjectValues.write(basin, "overflow_impact_radius", RIM_RADIUS + outward_speed * FALL_TIME)
 	for side: Vector3 in [Vector3.LEFT, Vector3.RIGHT, Vector3.FORWARD, Vector3.BACK]:
 		var stream := CPUParticles3D.new()
 		stream.name = "OverflowStream"
@@ -3512,9 +3514,9 @@ func build_windsock(parent: Node3D, at: Vector3, size: float) -> Node3D:
 		var part := MeshInstance3D.new()
 		part.mesh = sleeve
 		part.material_override = _canvas(Color("bd6745") if stripe % 2 == 0 else Color("ded3b4"))
-		part.set_instance_shader_parameter("windsock", true)
+		ObjectValues.write(part, "windsock", true)
 		part.position.z = (stripe + 0.5) * 0.26
-		part.set_instance_shader_parameter("sleeve_center", part.position.z)
+		ObjectValues.write(part, "sleeve_center", part.position.z)
 		part.extra_cull_margin = 0.18
 		part.rotation.x = PI / 2.0
 		sock.add_child(part)
@@ -3527,7 +3529,7 @@ func pose_windsock(sock: Node3D, wind: Vector3, time: float) -> void:
 	sock.rotation.x = lerpf(1.15, 0.14, clampf(speed / 0.7, 0.0, 1.0)) + sin(time * 5.5) * minf(speed, 0.10)
 	var tension := clampf(speed / 0.7, 0.0, 1.0)
 	for part: MeshInstance3D in sock.get_children():
-		part.set_instance_shader_parameter("sock_motion", Vector2(tension, fposmod(time * 8.0, TAU)))
+		ObjectValues.write(part, "sock_motion", Vector2(tension, fposmod(time * 8.0, TAU)))
 
 func _canvas(dye: Color) -> ShaderMaterial:
 	if not awning_materials.has(dye):

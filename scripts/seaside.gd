@@ -1,5 +1,7 @@
 extends RefCounted
 
+const ObjectValues := preload("res://scripts/object_values.gd")
+
 # Streamlined corners, eyebrow shades and stepped towers. Each block shares
 # one vertex-colour surface so the curved details cost one draw call per lot.
 const FINISH := preload("res://scripts/surface_library.gd")
@@ -266,7 +268,7 @@ func architecture(lot: Node3D, height: float, wall: Color, business: bool, style
 	cornice.name = "StreamlineFrontage"
 	cornice.mesh = _villas[key][0]
 	cornice.material_override = _trim
-	cornice.set_instance_shader_parameter("trade_display", float(stock_id))
+	ObjectValues.write(cornice, "trade_display", float(stock_id))
 	cornice.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	lot.add_child(cornice)
 	for plan: MultiMesh in _villas[key][1]:

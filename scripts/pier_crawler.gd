@@ -1,5 +1,7 @@
 extends Node3D
 
+const ObjectValues := preload("res://scripts/object_values.gd")
+
 # Two independent closed tracks. Each circuit is 37 pitches of straight run
 # plus two half turns around the 19-tooth final drive. Local forward is -Z.
 const PITCH:=.201
@@ -49,9 +51,9 @@ func _batch(key:String,count:int)->MultiMesh:
 func build(ground:MeshInstance3D)->void:
 	shadow=ground
 	shadow.position.y=.011
-	shadow.set_instance_shader_parameter(&"tread_run",STRAIGHT*.5)
-	shadow.set_instance_shader_parameter(&"axle_centers",Vector4(GAUGE,-STRAIGHT*.5,GAUGE,STRAIGHT*.5))
-	shadow.set_instance_shader_parameter(&"body_half",Vector2(1.486,2.17))
+	ObjectValues.write(shadow, &"tread_run",STRAIGHT*.5)
+	ObjectValues.write(shadow, &"axle_centers",Vector4(GAUGE,-STRAIGHT*.5,GAUGE,STRAIGHT*.5))
+	ObjectValues.write(shadow, &"body_half",Vector2(1.486,2.17))
 	name="TOOT01"
 	paint.shader=preload("res://scripts/motor_pool.gdshader")
 	paint.set_shader_parameter("enamel",preload("res://assets/detail/coach_enamel.res"))
@@ -99,7 +101,7 @@ func _rotate_tracks(delta:Vector2)->void:
 
 func reset(truck:Node3D,charge:float)->void:
 	transform=Transform3D.IDENTITY
-	shadow.set_instance_shader_parameter(&"airborne",.0)
+	ObjectValues.write(shadow, &"airborne",.0)
 	body.transform=Transform3D.IDENTITY
 	horn.rotation=Vector3.ZERO
 	previous=truck.transform
@@ -159,5 +161,5 @@ func advance(truck:Node3D,dt:float,clock:float,speed:float,spin:float,charge:flo
 	horn.rotation.y=lerpf(horn.rotation.y,clampf(-spin*.053,-.11,.11),minf(1.,dt*4.5))
 	paint.set_shader_parameter("motion",Vector4(clock,speed,spin,brake))
 	paint.set_shader_parameter("air_line",Vector3(charge,honk,landing))
-	shadow.set_instance_shader_parameter(&"airborne",position.y)
+	ObjectValues.write(shadow, &"airborne",position.y)
 	if not airborne:rotation.x=.0

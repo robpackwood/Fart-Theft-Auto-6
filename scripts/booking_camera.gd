@@ -1,5 +1,7 @@
 extends Control
 
+const ObjectValues := preload("res://scripts/object_values.gd")
+
 # The rear-seat camera shares the passenger's actual face, expressions
 # and clothes. Render only the seat in a small separate world, never draw
 # the entire street twice. Disabled on the phone and outside this job.
@@ -40,7 +42,7 @@ func setup(host:Node3D,car:Node3D)->void:
 	var parts:Dictionary=g.art.cabin_parts
 	pose=cabin._add(parts.visitor,parts.daily_jacket,Vector3(.394,.994,.371))
 	pose.name="Barry Beans"
-	pose.set_instance_shader_parameter("garment_tint",DYE)
+	ObjectValues.write(pose, "garment_tint",DYE)
 	head.in_cabin=true
 	head.attach(pose,null,NUMBER,-1)
 	head.visibility_range_end=24.
@@ -48,7 +50,7 @@ func setup(host:Node3D,car:Node3D)->void:
 	head.position=Vector3(0.,.006,-.036)
 	head.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	head.finish.set_shader_parameter("smile",.08)
-	pose.set_instance_shader_parameter("complexion",head.complexion)
+	ObjectValues.write(pose, "complexion",head.complexion)
 	cabin.add_child(tank)
 	tank.position=Vector3(0.,1.009,-.037)
 	tank.fill(true)
@@ -87,8 +89,8 @@ func _mirror()->void:
 	display.add_child(chair)
 	chair.mesh=pose.mesh
 	chair.material_override=pose.material_override
-	chair.set_instance_shader_parameter("garment_tint",DYE)
-	chair.set_instance_shader_parameter("complexion",head.complexion)
+	ObjectValues.write(chair, "garment_tint",DYE)
+	ObjectValues.write(chair, "complexion",head.complexion)
 	chair.add_child(copy)
 	copy.mesh=head.mesh
 	copy.material_override=head.finish

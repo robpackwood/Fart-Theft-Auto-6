@@ -1,5 +1,7 @@
 extends Node3D
 
+const ObjectValues := preload("res://scripts/object_values.gd")
+
 const BAY := Vector3(23, 0, 33)
 const COLOR := Color("efa86d")
 const PAINT_JOBS := ["Factory Alibi", "Fast Excuse Stripes", "Two-Tone Testimony"]
@@ -154,7 +156,7 @@ func repaint(game: Node3D, car: Node3D) -> void:
 		game.message("The wagon won't fit in the paint booth. It has requested a second opinion.", 3.5)
 		return
 	var mesh: MeshInstance3D = car.get_meta("cabin_glass")
-	var previous: int = mesh.get_instance_shader_parameter("sedan_livery")
+	var previous: int = ObjectValues.read(mesh, "sedan_livery")
 	var index := (previous + 1) % PAINT_JOBS.size()
 	apply_paint(car, index)
 	game.sound.cue(true)
@@ -165,9 +167,9 @@ func apply_paint(car: Node3D, index: int) -> void:
 	if car.has_meta("wagon") or index < 0 or index >= PAINT_JOBS.size():
 		return
 	var mesh: MeshInstance3D = car.get_meta("cabin_glass")
-	mesh.set_instance_shader_parameter("sedan_livery", index)
+	ObjectValues.write(mesh, "sedan_livery", index)
 	var distant := car.get_node_or_null("StreetBody") as MeshInstance3D
 	if distant:
-		distant.set_instance_shader_parameter("sedan_livery", index)
+		ObjectValues.write(distant, "sedan_livery", index)
 	preload("res://scripts/far_vehicle.gd").decorate(car,index)
 	car.set_meta("custom_livery", index)

@@ -1,10 +1,11 @@
 shader_type spatial;
+#include "res://scripts/object_values.gdshaderinc"
 #include "res://scripts/palette.gdshaderinc"
 uniform sampler2D plumage : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform bool adult=false;
 // X and Y are phase and effort, Z the call, W the song's head turn.
-instance uniform vec4 step_pose=vec4(0.);
-instance uniform vec3 coat=vec3(.0);
+OBJECT_VALUE vec4 step_pose=vec4(0.);
+OBJECT_VALUE vec3 coat=vec3(.0);
 varying vec3 skin;
 varying float patch;
 

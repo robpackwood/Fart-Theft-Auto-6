@@ -1,14 +1,15 @@
 shader_type spatial;
+#include "res://scripts/object_values.gdshaderinc"
 #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
 uniform sampler2D suncloth : repeat_enable,filter_linear_mipmap_anisotropic;
 #endif
 uniform sampler2D canvas_fibres:repeat_enable,filter_linear_mipmap_anisotropic;
 uniform vec4 dye : source_color;
 uniform bool wet = false;
-instance uniform bool windsock = false;
-instance uniform bool cargo_canvas = false;
-instance uniform float sleeve_center = 0.0;
-instance uniform vec2 sock_motion = vec2(0.0);
+OBJECT_VALUE bool windsock = false;
+OBJECT_VALUE bool cargo_canvas = false;
+OBJECT_VALUE float sleeve_center = 0.0;
+OBJECT_VALUE vec2 sock_motion = vec2(0.0);
 varying vec3 world_pos;
 varying vec3 local_pos;
 varying vec3 local_normal;

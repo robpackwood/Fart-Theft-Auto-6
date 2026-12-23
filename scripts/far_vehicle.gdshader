@@ -1,4 +1,5 @@
 shader_type spatial;
+#include "res://scripts/object_values.gdshaderinc"
 render_mode shadows_disabled;
 #include "res://scripts/palette.gdshaderinc"
 #include "res://scripts/street_rims.gdshaderinc"
@@ -6,8 +7,8 @@ render_mode shadows_disabled;
 global uniform vec4 gas_sun;
 global uniform vec3 gas_sky;
 global uniform vec3 gas_horizon;
-instance uniform vec4 lacquer = vec4(.5);
-instance uniform bool braking = false;
+OBJECT_VALUE vec4 lacquer = vec4(.5);
+OBJECT_VALUE bool braking = false;
 varying flat float visibility;
 varying vec3 world_normal;
 varying vec3 body;

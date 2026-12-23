@@ -1,5 +1,7 @@
 extends SceneTree
 
+const ObjectValues := preload("res://scripts/object_values.gd")
+
 const Flash:=preload("res://scripts/patrol_effects.gd")
 
 class Rain extends Node3D:
@@ -20,6 +22,7 @@ func check(ok:bool,what:String)->void:
 func shot(title:String)->Image:
 	for i in 3:await RenderingServer.frame_post_draw
 	var photo:=root.get_texture().get_image()
+	check(photo.get_size()==Vector2i(432,270), "Fixed patrol readback size")
 	if "--save" in OS.get_cmdline_user_args():photo.save_png("user://patrol-"+title+".png")
 	return photo
 
@@ -40,6 +43,8 @@ func run()->void:
 		return
 	root.mode=Window.MODE_WINDOWED
 	root.size=Vector2i(432,270)
+	root.content_scale_size=root.size
+	root.content_scale_mode=Window.CONTENT_SCALE_MODE_VIEWPORT
 	root.msaa_3d=Viewport.MSAA_DISABLED
 	var scene:=Rain.new()
 	root.add_child(scene)
@@ -100,7 +105,7 @@ func run()->void:
 	paint.set_shader_parameter("finish_map",preload("res://scripts/material_grain.gd").grain())
 	paint.set_shader_parameter("road_grit",preload("res://assets/materials/asphalt_03_diff.jpg"))
 	doors.material_override=paint
-	doors.set_instance_shader_parameter("sedan_livery",3)
+	ObjectValues.write(doors, "sedan_livery",3)
 	scene.add_child(doors)
 	var marked:=await shot("unit")
 	var blank:=Image.create(16,16,false,Image.FORMAT_L8)

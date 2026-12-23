@@ -1,9 +1,10 @@
 shader_type spatial;
+#include "res://scripts/object_values.gdshaderinc"
 #include "res://scripts/palette.gdshaderinc"
 #include "res://scripts/island_rays.gdshaderinc"
 #include "res://scripts/coated_metal.gdshaderinc"
 
-instance uniform vec3 line_color=vec3(.02,.577,.553);
+OBJECT_VALUE vec3 line_color=vec3(.02,.577,.553);
 #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
 uniform sampler2D steel_screen : repeat_enable,filter_linear_mipmap_anisotropic;
 uniform sampler2D brake_grit : repeat_enable,filter_linear_mipmap_anisotropic;

@@ -1,5 +1,7 @@
 extends RefCounted
 
+const ObjectValues := preload("res://scripts/object_values.gd")
+
 # A visual callback to the club's duck-pond story. Six chicks use one
 # skinned surface and a short history of the player's actual footfalls.
 const MODELS:=preload("res://assets/interiors/ducks.res")
@@ -106,7 +108,7 @@ func build(city:Node3D,drake:Node3D)->void:
 		bird.name="Duckling%d"%(i+1)
 		bird.scale=Vector3.ONE*sizes[i]
 		brood.add_child(bird)
-		bird.set_instance_shader_parameter("coat",Vector3((i*3%7)*.151,(i*4%5)*.238,0.))
+		ObjectValues.write(bird, "coat",Vector3((i*3%7)*.151,(i*4%5)*.238,0.))
 		chicks.push_back(bird)
 		shadows.push_back(city._prop_shadow(brood,Vector3.ZERO,Vector2(.223,.152)*sizes[i]))
 		shadows[i].hide()
@@ -135,7 +137,7 @@ func _float_at(i:int,t:float)->void:
 	var bird:=chicks[i]
 	bird.position=_bank(i,angle)
 	bird.rotation=Vector3(.081*sin(6.*t+i),-angle-PI*.5,.021*sin(4.*t+i))
-	bird.set_instance_shader_parameter("step_pose",Vector4(t*5.2+i,.14,.0,.217*sin(2.7*t+i)))
+	ObjectValues.write(bird, "step_pose",Vector4(t*5.2+i,.14,.0,.217*sin(2.7*t+i)))
 
 func reply(at:Vector3,t:float)->void:
 	if not pond or not pond.is_inside_tree():return
@@ -192,7 +194,7 @@ func _wakes(pool:MeshInstance3D)->void:
 	for i in 3:
 		var a:=chicks[2*i].position-nest
 		var b:=chicks[2*i+1].position-nest
-		pool.set_instance_shader_parameter([&"pair_a",&"pair_b",&"pair_c"][i],Vector4(a.x,a.z,b.x,b.z))
+		ObjectValues.write(pool, [&"pair_a",&"pair_b",&"pair_c"][i],Vector4(a.x,a.z,b.x,b.z))
 
 func tick(city:Node3D,player:Vector3,on_foot:bool,dt:float,t:float)->void:
 	if not pond:return
@@ -207,13 +209,13 @@ func tick(city:Node3D,player:Vector3,on_foot:bool,dt:float,t:float)->void:
 		brood.show()
 		for i in N:_float_at(i,t)
 		_wakes(city.duck_basin)
-		parent.set_instance_shader_parameter("step_pose",Vector4(t*3.1,.19,.0,.23*sin(2.37*t)))
+		ObjectValues.write(parent, "step_pose",Vector4(t*3.1,.19,.0,.23*sin(2.37*t)))
 		return
 	clock+=dt
 	_echo(dt)
 	# The adult stops, opens its bill and watches the procession.
 	var shock:=smoothstep(.21,.69,clock)*(1.-smoothstep(1.91,3.81,clock))
-	parent.set_instance_shader_parameter("step_pose",Vector4(t*4.,.43,shock,.63*shock))
+	ObjectValues.write(parent, "step_pose",Vector4(t*4.,.43,shock,.63*shock))
 	if history[-1].distance_squared_to(here)>.083*.083:
 		distance+=history[-1].distance_to(here)
 		history.push_back(here)
@@ -278,4 +280,4 @@ func _follow(city:Node3D,i:int,at:Vector3,dt:float,t:float)->void:
 	var phase:=steps[i]+.36*t
 	bird.rotation=Vector3(walk*.079*sin(phase),lerp_angle(bird.rotation.y,heading,1.-exp(-dt*13.)),
 		.057*walk*sin(phase*2.)+.161*hop+.27*jump)
-	bird.set_instance_shader_parameter("step_pose",Vector4(phase,walk,.43*hop+speak,.106*sin(t*3.6+i)))
+	ObjectValues.write(bird, "step_pose",Vector4(phase,walk,.43*hop+speak,.106*sin(t*3.6+i)))

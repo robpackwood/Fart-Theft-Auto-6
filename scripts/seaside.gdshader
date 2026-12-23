@@ -1,4 +1,5 @@
 shader_type spatial;
+#include "res://scripts/object_values.gdshaderinc"
 render_mode cull_disabled;
 #include "res://scripts/palette.gdshaderinc"
 #include "res://scripts/island_rays.gdshaderinc"
@@ -10,7 +11,7 @@ render_mode cull_disabled;
 #include "res://scripts/interior.gdshaderinc"
 
 #include "res://scripts/street_display.gdshaderinc"
-instance uniform float trade_display=0.;
+OBJECT_VALUE float trade_display=0.;
 uniform bool night;
 uniform bool rain;
 uniform bool sunset;

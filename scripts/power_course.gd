@@ -1,5 +1,7 @@
 extends Node3D
 
+const ObjectValues := preload("res://scripts/object_values.gd")
+
 # The channel is aligned to the actual ladder, with a longitudinal
 # coordinate s and transverse offset u. W always swims toward the plant.
 const Prop:=preload("res://scripts/mission_prop.gd")
@@ -66,7 +68,7 @@ func build(g:Node3D,platform:Stage)->void:
 	var enamel:=Prop.coating(true)
 	for i in FOOD.size():
 		var tin:=Prop.mount(self,preload("res://assets/missions/Chili.res"),enamel)
-		tin.set_instance_shader_parameter("ink_shift",i*.2673)
+		ObjectValues.write(tin, "ink_shift",i*.2673)
 		cans.append(tin)
 	for lane in 2:
 		var buoy:=preload("res://assets/missions/Port.res") if lane==0 else preload("res://assets/missions/Starboard.res")
@@ -74,7 +76,7 @@ func build(g:Node3D,platform:Stage)->void:
 		for s:float in [crossing.x-9.,crossing.x+9.,crossing.y-12.,crossing.y+12.,162.,209.,256.,distance-13.]:
 			var p:=at(s,sign*(8.73 if s>distance-18. else 15.42))
 			var body:=Prop.mount(self,buoy,enamel)
-			body.set_instance_shader_parameter("ink_shift",s*.0134)
+			ObjectValues.write(body, "ink_shift",s*.0134)
 			markers.append(body)
 			float_positions.append(p)
 			body.position=point(p)

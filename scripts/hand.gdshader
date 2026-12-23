@@ -1,4 +1,5 @@
 shader_type spatial;
+#include "res://scripts/object_values.gdshaderinc"
 render_mode diffuse_burley, specular_schlick_ggx;
 #include "res://scripts/skin_field.gdshaderinc"
 #include "res://scripts/palette.gdshaderinc"
@@ -11,8 +12,8 @@ uniform float wetness;
 #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
 global uniform vec4 gas_sun;
 #endif
-instance uniform float grip = 0.;
-instance uniform float high_five = 0.;
+OBJECT_VALUE float grip = 0.;
+OBJECT_VALUE float high_five = 0.;
 varying float shade;
 varying vec3 bind_point;
 

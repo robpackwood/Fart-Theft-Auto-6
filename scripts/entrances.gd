@@ -1,5 +1,7 @@
 extends RefCounted
 
+const ObjectValues := preload("res://scripts/object_values.gd")
+
 const Kit:=preload("res://assets/detail/entrances.res")
 const Finish:=preload("res://scripts/surface_library.gd")
 const Trim:=preload("res://scripts/high_street_details.gd")
@@ -25,7 +27,7 @@ func mount(pivot:MeshInstance3D,stock:float=-1.,shadow:=false,player_home:=false
 	pivot.mesh=porch if player_home else leaf
 	if player_home:woodwork(pivot,Color("704054"),2)
 	pivot.material_override=material
-	pivot.set_instance_shader_parameter("doorway_bay",stock)
+	ObjectValues.write(pivot, "doorway_bay",stock)
 	pivot.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if shadow:
 		# The anchor stores cast the outer silhouette. The fittings move
@@ -38,13 +40,13 @@ func mount(pivot:MeshInstance3D,stock:float=-1.,shadow:=false,player_home:=false
 		pivot.add_child(shade)
 
 func paint(frame:MeshInstance3D,id:int)->void:
-	frame.set_instance_shader_parameter("paint",Trim.COLORS[id%12])
-	frame.set_instance_shader_parameter("accent",Trim.EDGE[id%12])
+	ObjectValues.write(frame, "paint",Trim.COLORS[id%12])
+	ObjectValues.write(frame, "accent",Trim.EDGE[id%12])
 
 func woodwork(model:MeshInstance3D,color:Color,style:int)->void:
-	model.set_instance_shader_parameter("residence",style)
-	model.set_instance_shader_parameter("paint",color)
-	model.set_instance_shader_parameter("accent",Color("dfb376") if style==1 else Color("eeddb9"))
+	ObjectValues.write(model, "residence",style)
+	ObjectValues.write(model, "paint",color)
+	ObjectValues.write(model, "accent",Color("dfb376") if style==1 else Color("eeddb9"))
 
 # The street, preview and walkable room have different origins but the
 # same address, glazing and door. Never inherit the previous tenant.
@@ -63,16 +65,16 @@ func tenant(pivot:MeshInstance3D,f:Dictionary,frame:MeshInstance3D=null)->void:
 			woodwork(frame,color.darkened(.21) if apartment else Color("f7ead2"),style)
 	else:
 		pivot.mesh=leaf
-		pivot.set_instance_shader_parameter("residence",0)
+		ObjectValues.write(pivot, "residence",0)
 		if id>=Indies.FIRST:
 			const Stock=preload("res://scripts/independent_windows.gd")
 			stock=Stock.ROOMS[Stock.SHELVES[id-Indies.FIRST]]
 		elif f.zone=="office":stock=4+posmod(id,4)
 		if frame:
 			frame.mesh=surround
-			frame.set_instance_shader_parameter("residence",0)
+			ObjectValues.write(frame, "residence",0)
 			paint(frame,id)
-	pivot.set_instance_shader_parameter("doorway_bay",float(stock))
+	ObjectValues.write(pivot, "doorway_bay",float(stock))
 
 func contact(pivot:MeshInstance3D,entering:bool)->Vector3:
 	if pivot.mesh==leaf:return pivot.to_global(PULL if entering else RELEASE)

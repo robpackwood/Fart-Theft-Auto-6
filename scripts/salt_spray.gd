@@ -1,4 +1,6 @@
 extends Node3D
+
+const ObjectValues := preload("res://scripts/object_values.gd")
 const WHITE:=Vector3(.78,.938,1.)
 const GREEN:=Vector3(.691,1.,.239)
 const COUNT:=9
@@ -38,8 +40,8 @@ func emit_at(time:float,at:Vector3,axis:Vector2,amplitude:float,dye:=WHITE)->voi
 	var head:=heads[cursor]
 	head.show()
 	head.global_position=at
-	head.set_instance_shader_parameter("ejection",Vector4(time,axis.x,axis.y,amplitude))
-	head.set_instance_shader_parameter("hue",dye)
+	ObjectValues.write(head, "ejection",Vector4(time,axis.x,axis.y,amplitude))
+	ObjectValues.write(head, "hue",dye)
 	expiry[cursor]=time+.77*amplitude+.068
 	cursor=(cursor+1)%COUNT
 

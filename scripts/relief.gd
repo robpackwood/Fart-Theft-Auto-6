@@ -1,5 +1,7 @@
 extends RefCounted
 
+const ObjectValues := preload("res://scripts/object_values.gd")
+
 # Compact hills with a zero-gradient join to the plains. Keep both coasts
 # and the original downtown at datum. Coordinates in metres (east,south).
 const RIDGES := [
@@ -153,7 +155,7 @@ func begin_step() -> void:
 		if not is_instance_valid(actor):continue
 		var record:Array=poses[actor]
 		if actor.has_meta("actor_shadow"):
-			actor.get_meta("actor_shadow").set_instance_shader_parameter("grade",Vector2.ZERO)
+			ObjectValues.write(actor.get_meta("actor_shadow"), "grade",Vector2.ZERO)
 		if is_equal_approx(actor.position.y,record[1]):
 			actor.position.y=record[0]
 		if record.size()>2 and is_equal_approx(actor.rotation.x,record[2]) and is_equal_approx(actor.rotation.z,record[3]):
@@ -169,7 +171,7 @@ func place(actor:Node3D, wheels:=false) -> void:
 	actor.position.y+=height
 	var slope:=gradient(Vector2(at.x,at.z))
 	if actor.has_meta("actor_shadow"):
-		actor.get_meta("actor_shadow").set_instance_shader_parameter("grade",slope)
+		ObjectValues.write(actor.get_meta("actor_shadow"), "grade",slope)
 	if wheels and absf(actor.rotation.x)+absf(actor.rotation.z)<.0001:
 		actor.basis=tangent(actor.rotation.y,slope)
 		record.append(actor.rotation.x)

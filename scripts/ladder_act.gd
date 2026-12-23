@@ -1,4 +1,6 @@
 extends RefCounted
+
+const ObjectValues := preload("res://scripts/object_values.gd")
 # One hand follows the opposite foot. On support the grip stays in the
 # same place on a rung while the body rises past it.
 const Stage:=preload("res://scripts/power_stage.gd")
@@ -74,7 +76,7 @@ func _arm(i:int,side:float,u:float,root:Vector3,weight:float)->void:
 	p.y=minf(1.108,p.y)
 	p.z+=.012*rail-smoothstep(.913,1.54,y)*.396
 	# Open on the way up, close around the sleeve before taking weight.
-	h.palms[i].set_instance_shader_parameter("grip",weight*(.575-.358*reach.y))
+	ObjectValues.write(h.palms[i], "grip",weight*(.575-.358*reach.y))
 	var socket:Node3D=h.arms[i]
 	var lift:=smoothstep(.222,.478,p.y-root.y-1.29)*weight
 	socket.position.y+=.045*lift

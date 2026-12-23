@@ -1,5 +1,7 @@
 extends "res://scripts/rail_civil.gd"
 
+const ObjectValues := preload("res://scripts/object_values.gd")
+
 const Line:=preload("res://scripts/metro_line.gd")
 const IVORY:=Color("ecebdc")
 const BLACK:=Color("0a1421")
@@ -122,7 +124,7 @@ func _assembly(parent:Node3D,key:String,paint:Color,finish:Material,at:=Vector3.
 	var mesh:ArrayMesh=STOCK.get_meta(key)
 	var part:=_part(parent,mesh,finish,at,reach)
 	part.name=key
-	part.set_instance_shader_parameter("line_color",Vector3(paint.r,paint.g,paint.b))
+	ObjectValues.write(part, "line_color",Vector3(paint.r,paint.g,paint.b))
 	if reach==.0:shadow(part,mesh)
 	return part
 

@@ -1,5 +1,7 @@
 extends RefCounted
 
+const ObjectValues := preload("res://scripts/object_values.gd")
+
 # Store the three strongest crush zones on the vehicle itself. The shared
 # chassis, LOD, trim and glass shaders consume the same points in car space.
 const SLOTS := [&"crush_a", &"crush_b", &"crush_c"]
@@ -116,9 +118,9 @@ func _apply(car: Node3D, zones: Array) -> void:
 	for part in car.get_children():
 		if part is MeshInstance3D and (part.has_meta("deformable") or part.name in [&"StreetBody",&"BodyKit",&"EstateBodyTrim"]):
 			state.parts.append(part)
-			part.set_instance_shader_parameter("crash_flex",0.0)
+			ObjectValues.write(part, "crash_flex",0.0)
 			for index in SLOTS.size():
-				part.set_instance_shader_parameter(SLOTS[index], zones[index] if index < zones.size() else Vector4.ZERO)
+				ObjectValues.write(part, SLOTS[index], zones[index] if index < zones.size() else Vector4.ZERO)
 		elif part.name == &"LicensePlate":
 			_move_mount(part,zones,springs)
 		elif car.has_meta("wagon"):
@@ -179,7 +181,7 @@ func advance(game: Node3D, delta: float) -> void:
 			var flap := (0.34*sin(t*32.9)+0.40*sin(t*19.2)+0.23*cos(t*10.7))*moving
 			for part in state.parts:
 				if is_instance_valid(part):
-					part.set_instance_shader_parameter("crash_flex",state.trauma*(flap+ring) if vibrating else 0.0)
+					ObjectValues.write(part, "crash_flex",state.trauma*(flap+ring) if vibrating else 0.0)
 			state.vibrating = vibrating
 		if state.heat <= 0.0 or car.has_meta("rolling"):
 			continue
@@ -202,7 +204,7 @@ func _move_mount(part: Node3D, zones: Array, springs: Dictionary = {}) -> void:
 	var pose := rest
 	if part is MeshInstance3D and part.material_override is ShaderMaterial:
 		if part.material_override.shader in [preload("res://scripts/signal_lens.gdshader"),preload("res://scripts/vehicle_wagon_lamp.gdshader")]:
-			part.set_instance_shader_parameter("lens_damage",_lens_damage(zones,rest.origin))
+			ObjectValues.write(part, "lens_damage",_lens_damage(zones,rest.origin))
 	var bumper := absf(rest.origin.z)>2.03 and absf(rest.origin.y-0.49)<0.018 and absf(rest.origin.x)<0.04
 	for zone: Vector4 in zones:
 		var offset := rest.origin - Vector3(zone.x,zone.y,zone.z)

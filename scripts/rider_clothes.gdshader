@@ -1,12 +1,13 @@
 shader_type spatial;
+#include "res://scripts/object_values.gdshaderinc"
 #include "res://scripts/skin_field.gdshaderinc"
 #include "res://scripts/palette.gdshaderinc"
 #include "res://scripts/fibres.gdshaderinc"
 uniform sampler2D hands_map : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform bool sports_jacket = false;
-instance uniform vec4 complexion : source_color = vec4(0.84,0.623,0.518,1);
-instance uniform vec4 garment_tint : source_color = vec4(0.412,0.18,0.526,1);
-instance uniform vec2 controls = vec2(0);
+OBJECT_VALUE vec4 complexion : source_color = vec4(0.84,0.623,0.518,1);
+OBJECT_VALUE vec4 garment_tint : source_color = vec4(0.412,0.18,0.526,1);
+OBJECT_VALUE vec2 controls = vec2(0);
 varying vec3 rest;
 
 void vertex() {

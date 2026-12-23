@@ -1,4 +1,5 @@
 shader_type spatial;
+#include "res://scripts/object_values.gdshaderinc"
 #include "res://scripts/skin_field.gdshaderinc"
 #include "res://scripts/palette.gdshaderinc"
 
@@ -48,7 +49,7 @@ const int DUTY=8;
 const int FREIGHT=9;
 uniform float wetness = 0.0;
 #include "res://scripts/cotton.gdshaderinc"
-instance uniform vec4 hem_drag = vec4(0.);
+OBJECT_VALUE vec4 hem_drag = vec4(0.);
 varying vec3 local_world;
 varying vec3 facing;
 

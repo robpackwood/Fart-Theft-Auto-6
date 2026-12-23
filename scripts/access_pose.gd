@@ -1,5 +1,7 @@
 extends RefCounted
 
+const ObjectValues := preload("res://scripts/object_values.gd")
+
 # Pose the same clothed, jointed actor through all transitions. Goals are
 # measured in world space, including the arc traced by a moving handle.
 const Rig:=preload("res://scripts/cartoon_hero.gd")
@@ -54,7 +56,7 @@ func wrist(i:int,where:Vector3,weight:float,hold:=.761)->void:
 	rig._guard(i,s,weight,.0,.0,.0,.0,hand)
 	rig.wrists[i].rotation.z=lerpf(rig.wrists[i].rotation.z,s*.31,weight)
 	rig._bend(rig.sleeves[i],rig.elbows[i])
-	rig.palms[i].set_instance_shader_parameter("grip",hold*weight)
+	ObjectValues.write(rig.palms[i], "grip",hold*weight)
 
 func walk(at:Transform3D,meters:float,pace:float,look:=.0)->void:
 	rig.global_transform=at

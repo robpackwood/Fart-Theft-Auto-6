@@ -1,5 +1,7 @@
 extends RefCounted
 
+const ObjectValues := preload("res://scripts/object_values.gd")
+
 # Keep each breakaway object's geometry under its own physics root.
 # The two crossing blades, for example, still rotate with the same post,
 # but the fasteners and all the colours need only one draw call.
@@ -42,8 +44,8 @@ func install(prop: StreetObjects.Prop, mesh: ArrayMesh, reach: float, district:=
 	body.visibility_range_end = reach
 	body.visibility_range_end_margin = reach * .1
 	root.add_child(body)
-	body.set_instance_shader_parameter("district_tint", Vector3(district.r,district.g,district.b))
-	body.set_instance_shader_parameter("patina", float(posmod(hash(root.global_position), 127))/127.)
+	ObjectValues.write(body, "district_tint", Vector3(district.r,district.g,district.b))
+	ObjectValues.write(body, "patina", float(posmod(hash(root.global_position), 127))/127.)
 
 static func channels(paint: ShaderMaterial, street_name: bool) -> Color:
 	return Color(paint.get_shader_parameter("paint_wear"),paint.get_shader_parameter("base_metallic"),float(street_name),1.0)

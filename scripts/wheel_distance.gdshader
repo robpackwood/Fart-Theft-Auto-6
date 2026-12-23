@@ -1,7 +1,8 @@
 shader_type spatial;
+#include "res://scripts/object_values.gdshaderinc"
 #include "res://scripts/palette.gdshaderinc"
 #include "res://scripts/street_rims.gdshaderinc"
-instance uniform float wheel_series = 0.;
+OBJECT_VALUE float wheel_series = 0.;
 varying vec2 wheel;
 void vertex() {
 	wheel = VERTEX.xz / 0.33;

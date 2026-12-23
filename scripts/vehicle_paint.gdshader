@@ -1,4 +1,5 @@
 shader_type spatial;
+#include "res://scripts/object_values.gdshaderinc"
 #include "res://scripts/vehicle_reflection.gdshaderinc"
 #include "res://scripts/bodywork.gdshaderinc"
 
@@ -16,8 +17,8 @@ uniform sampler2D road_grit : repeat_enable,filter_linear_mipmap;
 uniform sampler2D department : repeat_disable,filter_linear_mipmap;
 uniform bool wet = false;
 global uniform vec4 gas_front;
-instance uniform int sedan_livery : instance_index(9) = 0;
-instance uniform bool wagon_body : instance_index(10) = false;
+OBJECT_VALUE int sedan_livery OBJECT_SLOT(9) = 0;
+OBJECT_VALUE bool wagon_body OBJECT_SLOT(10) = false;
 varying vec3 panel;
 varying vec3 panel_normal;
 

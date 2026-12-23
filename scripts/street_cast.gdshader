@@ -1,4 +1,5 @@
 shader_type spatial;
+#include "res://scripts/object_values.gdshaderinc"
 render_mode diffuse_burley;
 #include "res://scripts/palette.gdshaderinc"
 #include "res://scripts/coated_metal.gdshaderinc"
@@ -10,8 +11,8 @@ uniform sampler2D spar_varnish : repeat_enable,filter_linear_mipmap_anisotropic;
 uniform sampler2D sign_film : repeat_enable,filter_linear_mipmap_anisotropic;
 #endif
 uniform sampler2D walnut : repeat_enable, filter_linear_mipmap_anisotropic;
-instance uniform vec3 district_tint;
-instance uniform float patina;
+OBJECT_VALUE vec3 district_tint;
+OBJECT_VALUE float patina;
 varying vec3 p;
 varying vec3 axis;
 varying flat float part;

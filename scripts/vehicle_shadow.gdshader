@@ -1,12 +1,13 @@
 shader_type spatial;
+#include "res://scripts/object_values.gdshaderinc"
 render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;
 uniform bool night = false;
-instance uniform vec2 grade = vec2(0.0);
-instance uniform float airborne = 0.0;
-instance uniform vec4 axle_centers = vec4(.85,-1.32,.85,1.32);
-instance uniform vec2 body_half = vec2(.966,2.16);
-instance uniform vec2 steering_pair = vec2(0.);
-instance uniform float tread_run = 0.0;
+OBJECT_VALUE vec2 grade = vec2(0.0);
+OBJECT_VALUE float airborne = 0.0;
+OBJECT_VALUE vec4 axle_centers = vec4(.85,-1.32,.85,1.32);
+OBJECT_VALUE vec2 body_half = vec2(.966,2.16);
+OBJECT_VALUE vec2 steering_pair = vec2(0.);
+OBJECT_VALUE float tread_run = 0.0;
 varying vec2 ground;
 varying vec2 sun;
 varying flat float opacity;

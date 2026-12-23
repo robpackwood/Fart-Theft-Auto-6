@@ -1,17 +1,18 @@
 shader_type spatial;
+#include "res://scripts/object_values.gdshaderinc"
 render_mode shadows_disabled;
 #include "res://scripts/skin_field.gdshaderinc"
 #include "res://scripts/palette.gdshaderinc"
 
 global uniform float gas_portrait_time;
-instance uniform vec4 tone;
-instance uniform vec4 coat;
-instance uniform float stride;
-instance uniform float offset_seed;
-instance uniform int trousers;
-instance uniform int cut;
-instance uniform vec4 hair;
-instance uniform float fade_advance;
+OBJECT_VALUE vec4 tone;
+OBJECT_VALUE vec4 coat;
+OBJECT_VALUE float stride;
+OBJECT_VALUE float offset_seed;
+OBJECT_VALUE int trousers;
+OBJECT_VALUE int cut;
+OBJECT_VALUE vec4 hair;
+OBJECT_VALUE float fade_advance;
 varying vec3 local;
 varying vec3 cloth;
 varying flat float coverage;

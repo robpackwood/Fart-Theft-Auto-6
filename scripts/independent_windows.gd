@@ -1,4 +1,6 @@
 extends RefCounted
+
+const ObjectValues := preload("res://scripts/object_values.gd")
 const Stock:=preload("res://assets/detail/loading.res")
 const Indies:=preload("res://scripts/independents.gd")
 const Finish:=preload("res://scripts/surface_library.gd")
@@ -52,7 +54,7 @@ func mount(windows:MeshInstance3D,id:int)->void:
 		pair.mesh=Stock.get_meta("Arcade")
 		windows.add_child(pair)
 	pair.material_override=finishes[SHELVES[id-Indies.FIRST]]
-	pair.set_instance_shader_parameter("enamel",Style.COLORS[id%12])
+	ObjectValues.write(pair, "enamel",Style.COLORS[id%12])
 	pair.show()
 
 func fixture(lot:Node3D,key:String,position:Vector3)->void:

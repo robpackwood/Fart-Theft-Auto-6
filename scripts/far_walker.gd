@@ -1,5 +1,7 @@
 extends RefCounted
 
+const ObjectValues := preload("res://scripts/object_values.gd")
+
 # One mesh, one material for all long views. Positions are in metres from
 # the pavement. UV.x selects fabric and UV.y identifies the paired limb.
 const SWITCH:=46.
@@ -91,20 +93,20 @@ func install(person:Node3D,forward:bool,variant:=0,limit:=LIMIT)->void:
 	var skin:Color=face.complexion
 	var id:int=person.get_meta("index",variant)
 	var kind:int=person.get_meta("clothing").get_shader_parameter("wardrobe")
-	view.set_instance_shader_parameter("trousers",person.get_meta("clothing").get_shader_parameter("outfit"))
+	ObjectValues.write(view, "trousers",person.get_meta("clothing").get_shader_parameter("outfit"))
 	var hair:Color=face.finish.get_shader_parameter("dye")
 	var long_hair:bool=face.flowing
-	view.set_instance_shader_parameter("hair",Vector4(hair.r,hair.g,hair.b,1. if long_hair else 0.))
-	view.set_instance_shader_parameter("tone",Vector4(skin.r,skin.g,skin.b,float(kind)))
-	view.set_instance_shader_parameter("offset_seed",fposmod(float(id)*.754877666,1.))
-	if limit!=LIMIT:view.set_instance_shader_parameter("fade_advance",LIMIT-limit)
+	ObjectValues.write(view, "hair",Vector4(hair.r,hair.g,hair.b,1. if long_hair else 0.))
+	ObjectValues.write(view, "tone",Vector4(skin.r,skin.g,skin.b,float(kind)))
+	ObjectValues.write(view, "offset_seed",fposmod(float(id)*.754877666,1.))
+	if limit!=LIMIT:ObjectValues.write(view, "fade_advance",LIMIT-limit)
 	dress(person,false)
 
 static func dress(person:Node3D,beach:bool)->void:
 	var view:MeshInstance3D=person.get_meta("street_view")
 	var color:Color=person.get_meta("clothing").get_shader_parameter("jacket")
-	view.set_instance_shader_parameter("cut",person.get_meta("clothing").get_shader_parameter("pattern"))
-	view.set_instance_shader_parameter("coat",Vector4(color.r,color.g,color.b,1. if beach else 0.))
+	ObjectValues.write(view, "cut",person.get_meta("clothing").get_shader_parameter("pattern"))
+	ObjectValues.write(view, "coat",Vector4(color.r,color.g,color.b,1. if beach else 0.))
 
 static func stride(person:Node3D,pace:float,offset:Vector3)->void:
 	var view:MeshInstance3D=person.get_meta("street_view")
@@ -113,4 +115,4 @@ static func stride(person:Node3D,pace:float,offset:Vector3)->void:
 	var walking:=0 if pace<.05 else (1 if pace<.8 else 2)
 	if walking==int(view.get_meta("stride",0)):return
 	view.set_meta("stride",walking)
-	view.set_instance_shader_parameter("stride",float(walking))
+	ObjectValues.write(view, "stride",float(walking))

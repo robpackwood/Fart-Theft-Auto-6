@@ -1,13 +1,14 @@
 shader_type spatial;
+#include "res://scripts/object_values.gdshaderinc"
 #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
 uniform sampler2D finish_calcification : repeat_enable,filter_linear_mipmap_anisotropic;
 #endif
 
 uniform sampler2D stone : source_color, repeat_enable, filter_linear_mipmap;
 uniform bool wet = false;
-instance uniform bool basin_masonry = false;
-instance uniform bool coping_joints = false;
-instance uniform vec3 basin_glaze = vec3(0.2);
+OBJECT_VALUE bool basin_masonry = false;
+OBJECT_VALUE bool coping_joints = false;
+OBJECT_VALUE vec3 basin_glaze = vec3(0.2);
 varying vec3 local_at;
 varying vec3 local_normal;
 

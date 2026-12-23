@@ -1,4 +1,6 @@
 extends SceneTree
+
+const ObjectValues := preload("res://scripts/object_values.gd")
 const Driver:=preload("res://tests/test_driver.gd")
 var g:Node3D
 var failures:=0
@@ -22,7 +24,7 @@ func wheel_ranges()->void:
 		var bounds:=horizon.custom_aabb if horizon.custom_aabb.has_volume() else horizon.get_aabb()
 		var center:=horizon.global_transform*bounds.get_center()
 		var shadow:MeshInstance3D=car.get_meta("actor_shadow")
-		var layout:Vector4=shadow.get_instance_shader_parameter("axle_centers")
+		var layout:Vector4=ObjectValues.read(shadow, "axle_centers")
 		for hub:Node3D in car.get_meta("axles"):
 			var contact:Vector3=hub.transform*(hub.get_child(0) as Node3D).position
 			var offset_index:=0 if contact.z<0. else 2
@@ -56,7 +58,7 @@ func wheel_models() -> void:
 				models[key] = hub.mesh
 			fitted = fitted and models[key] == hub.mesh and hub.get_active_material(0).resource_name == "casting"
 			var middle := pivot.get_node("StreetWheel") as MeshInstance3D
-			mapped = mapped and int(middle.get_instance_shader_parameter("wheel_series")) == id
+			mapped = mapped and int(ObjectValues.read(middle, "wheel_series")) == id
 			if first:
 				var surface := hub.mesh.surface_get_arrays(0)
 				var points: PackedVector3Array = surface[Mesh.ARRAY_VERTEX]
@@ -103,9 +105,9 @@ func personal_sedan()->void:
 	check((body.get_aabb().size-low.get_aabb().size).length()<.04 and body.visibility_range_end==low.visibility_range_begin,"The street model follows the new silhouette")
 	check(body.mesh!=g.police.get_node("Coachwork").mesh and car.get_node("Horizon").mesh!=g.police.get_node("Horizon").mesh,"Patrols still use the stock sedan at every distance")
 	var enamel:ShaderMaterial=body.get_active_material(0)
-	check(enamel.get_shader_parameter("touring") and body.get_instance_shader_parameter("sedan_livery")==0,"Factory paint keeps its own clearcoat without changing the livery index")
+	check(enamel.get_shader_parameter("touring") and ObjectValues.read(body, "sedan_livery")==0,"Factory paint keeps its own clearcoat without changing the livery index")
 	g.city.repair_bay.apply_paint(car,1)
-	check(body.get_instance_shader_parameter("sedan_livery")==1 and low.get_instance_shader_parameter("sedan_livery")==1 and enamel.get_shader_parameter("touring"),"Resprays keep the clearcoat across viewing distances")
+	check(ObjectValues.read(body, "sedan_livery")==1 and ObjectValues.read(low, "sedan_livery")==1 and enamel.get_shader_parameter("touring"),"Resprays keep the clearcoat across viewing distances")
 	g.city.repair_bay.apply_paint(car,0)
 	check(cabin.has_node("Touring") and cabin.liners.size()==2 and cabin.steering_rim!=null,"The passenger cabin has its own upholstery, steering and door panels")
 	g.current_car=car

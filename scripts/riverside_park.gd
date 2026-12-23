@@ -1,5 +1,7 @@
 extends RefCounted
 
+const ObjectValues := preload("res://scripts/object_values.gd")
+
 # The west block is a public garden. Its east neighbour has an open drive
 # aisle between two rows of stalls. Coordinates are in metres, east/south.
 const GARDEN := Vector2(184, 46)
@@ -180,8 +182,8 @@ func _fountain(root: Node3D) -> void:
 	var stone: Material = _city._fountain_stone()
 	_drum(spring,0.045,0.135,1.92,1.83,stone,48)
 	var bowl := _drum(spring,0.31,0.41,1.77,1.85,stone,48)
-	bowl.set_instance_shader_parameter("basin_masonry",true)
-	bowl.set_instance_shader_parameter("basin_glaze",Vector3(0.033,0.32,0.3))
+	ObjectValues.write(bowl, "basin_masonry",true)
+	ObjectValues.write(bowl, "basin_glaze",Vector3(0.033,0.32,0.3))
 	_drum(spring,0.52,0.024,1.72,1.72,_city._fountain_water,64)
 	_drum(spring,0.8,0.64,0.32,0.18,stone,32)
 	_drum(spring,1.22,0.3,0.19,0.6,stone,32)
@@ -196,7 +198,7 @@ func _fountain(root: Node3D) -> void:
 		band.mesh = coping
 		band.position.y = rim.y
 		band.material_override = stone
-		band.set_instance_shader_parameter("coping_joints",true)
+		ObjectValues.write(band, "coping_joints",true)
 		spring.add_child(band)
 	_city._fountain_spray(spring,Color("82e6e6"))
 	_city._add_lamp_pool(root,at+Vector3.UP*0.01,Vector2(1.04,1.55))

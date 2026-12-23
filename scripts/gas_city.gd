@@ -1,5 +1,7 @@
 extends Node3D
 
+const ObjectValues := preload("res://scripts/object_values.gd")
+
 const Units := preload("res://scripts/units.gd")
 
 const CYAN := Color("45d9f2")
@@ -759,7 +761,7 @@ func make_car(pos: Vector3, color: Color, occupied: bool, series:=0, entrant:=""
 		Vector4(1.08 if wagon else 0.62, 0.81, 0.91, 1.43),
 		Vector4(1.75 if wagon else 1.45, 0.88, 0.89, 0.96)
 	], art.car_glass)
-	cabin.set_instance_shader_parameter("rear_defroster", true)
+	ObjectValues.write(cabin, "rear_defroster", true)
 	car.set_meta("cabin_glass", cabin)
 	box(car, Vector3(0, 1.433, 0.34), Vector3(1.13, 0.06, 1.52), color.darkened(0.24)).material_override = paint
 	var roof_rack := Node3D.new()
@@ -776,7 +778,7 @@ func make_car(pos: Vector3, color: Color, occupied: bool, series:=0, entrant:=""
 		Vector4(-0.62, 0.27, 0.021, 0.105), Vector4(-0.49, 0.36, 0.0, 0.228),
 		Vector4(0.49, 0.36, 0.0, 0.228), Vector4(0.62, 0.27, 0.021, 0.105)
 	], city._canvas(canvas))
-	bag.set_instance_shader_parameter("cargo_canvas", true)
+	ObjectValues.write(bag, "cargo_canvas", true)
 	for strap: float in [-0.43, 0.43]:
 		box(cargo, Vector3(0, 0.234, strap), Vector3(0.50, 0.016, 0.045), rubber).material_override = city._canvas(rubber)
 		for side: float in [-1.0, 1.0]:
@@ -2522,7 +2524,7 @@ func _update_wagon_wipers(delta: float) -> void:
 	for wiper in wagon_wipers:
 		wiper.rotation.z = move_toward(wiper.rotation.z, target, delta * 4.4)
 		var covered_angle := wiper.rotation.z if wiper_cycle < 0.775 else 1.74
-		wagon_wipers[wiper].set_instance_shader_parameter("wiper_clearance", Vector2(covered_angle, clearing))
+		ObjectValues.write(wagon_wipers[wiper], "wiper_clearance", Vector2(covered_angle, clearing))
 
 func _build_garden_walkers() -> void:
 	var reactions := [
@@ -4565,7 +4567,7 @@ func _hide_headlights(car: Node3D) -> void:
 
 func _sync_cabin_glass(car: Node3D, density: float) -> void:
 	var glass: MeshInstance3D = car.get_meta("cabin_glass")
-	glass.set_instance_shader_parameter("cabin_density", density)
+	ObjectValues.write(glass, "cabin_density", density)
 
 
 func _late_marker(point: Vector3, words: String) -> void:

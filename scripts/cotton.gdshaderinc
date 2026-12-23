@@ -1,8 +1,9 @@
-instance uniform float chest_offset = 0.;
-instance uniform vec4 binding_a = vec4(0.);
-instance uniform vec4 binding_b = vec4(0.);
-instance uniform vec4 panel_a = vec4(0.);
-instance uniform vec4 panel_b = vec4(0.);
+#include "res://scripts/object_values.gdshaderinc"
+OBJECT_VALUE float chest_offset = 0.;
+OBJECT_VALUE vec4 binding_a = vec4(0.);
+OBJECT_VALUE vec4 binding_b = vec4(0.);
+OBJECT_VALUE vec4 panel_a = vec4(0.);
+OBJECT_VALUE vec4 panel_b = vec4(0.);
 
 float sample_ring(vec4 a,vec4 b,int i){
 	return i<4?a[i]:b[i-4];

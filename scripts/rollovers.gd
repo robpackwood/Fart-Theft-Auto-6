@@ -1,5 +1,7 @@
 extends Node3D
 
+const ObjectValues := preload("res://scripts/object_values.gd")
+
 # Movement and yaw still use the city's swept traffic footprint. Only the
 # render assembly turns about the centre of mass, keeping the collision
 # probes, lane steering, AI and minimap in the street plane.
@@ -94,7 +96,7 @@ func reset(car: Node3D) -> void:
 		if roll.parts.has(part.get_instance_id()):
 			part.transform = roll.parts[part.get_instance_id()]
 	roll.shadow.position.y = roll.shadow_y
-	roll.shadow.set_instance_shader_parameter("airborne",0.0)
+	ObjectValues.write(roll.shadow, "airborne",0.0)
 	roll.chassis.hide()
 	car.remove_meta("rolling")
 	car.set_meta("tire_sample",car.position)
@@ -128,7 +130,7 @@ func _pose(car: Node3D, roll: Roll, ground: float) -> void:
 			roll.parts[id] = part.transform
 		part.transform = frame*roll.parts[id]
 	roll.shadow.position.y = roll.shadow_y+ground
-	roll.shadow.set_instance_shader_parameter("airborne",maxf(0.0,roll.height-PIVOT))
+	ObjectValues.write(roll.shadow, "airborne",maxf(0.0,roll.height-PIVOT))
 
 func _integrate(roll: Roll, step: float, grip: float) -> void:
 	if roll.landed:

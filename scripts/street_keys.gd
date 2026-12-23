@@ -1,5 +1,7 @@
 extends RefCounted
 
+const ObjectValues := preload("res://scripts/object_values.gd")
+
 # A moving vehicle keeps its registration, cosmetics, dents and traffic
 # slot. Give control back only after the player has left it well behind.
 var drivers:Array[Node3D]=[]
@@ -71,7 +73,7 @@ func restore_ai(g:Node3D,car:Node3D)->void:
 	cabin.set_process(true)
 	cabin._process(.0)
 	cabin.opened=.0
-	cabin.glass.set_instance_shader_parameter("window_travel",.0)
+	ObjectValues.write(cabin.glass, "window_travel",.0)
 
 func return_slot(g:Node3D,i:int,car:Node3D)->void:
 	if car==g.current_car or car==g.air_miles.fare_car or car==g.fragile_air.delivery_car:return

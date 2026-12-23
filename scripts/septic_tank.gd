@@ -1,5 +1,7 @@
 extends Node3D
 
+const ObjectValues := preload("res://scripts/object_values.gd")
+
 const Prop:=preload("res://scripts/mission_prop.gd")
 const Units := preload("res://scripts/units.gd")
 
@@ -188,7 +190,7 @@ func _build()->void:
 	var rim:=marker.bake()
 	for p:Vector3 in PICKUPS:
 		var piece:=Prop.mount(self,preload("res://assets/missions/Beans.res"),print_finish,p)
-		piece.set_instance_shader_parameter("ink_shift",cans.size()*.347)
+		ObjectValues.write(piece, "ink_shift",cans.size()*.347)
 		var ring:=MeshInstance3D.new()
 		ring.mesh=rim
 		ring.material_override=finish
@@ -250,7 +252,7 @@ func _build_mill()->void:
 			else:piece.mesh=preload("res://assets/missions/MillBay.res")
 			piece.material_override=mill_finish
 			add_child(piece)
-			piece.set_instance_shader_parameter("bay_id",float(chunks.size()))
+			ObjectValues.write(piece, "bay_id",float(chunks.size()))
 			var home:=MILL+Vector3(bay*4.62,level*3.08,0)
 			chunks.append([piece,home,level,bay])
 	signboard=MeshInstance3D.new()

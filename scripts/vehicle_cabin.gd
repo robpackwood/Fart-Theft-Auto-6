@@ -1,5 +1,7 @@
 extends Node3D
 
+const ObjectValues := preload("res://scripts/object_values.gd")
+
 # Mounted in chassis space, so the seats, driver and loose objects all ride
 # the same suspension. The steering and wheel physics remain on the axles.
 const Parts := preload("res://scripts/character_mesh.gd")
@@ -72,11 +74,11 @@ func mount(parent: Node3D, upholstery: ArrayMesh, parts: Dictionary) -> void:
 	trim.visibility_range_end = 11.
 	var at := Vector3(-0.434,1.023,-0.526)
 	driver = _add(parts["driver"],parts["lead_jacket"],at)
-	driver.set_instance_shader_parameter("garment_tint",Hero.PURPLE)
-	driver.set_instance_shader_parameter("complexion",Hero.SKIN)
+	ObjectValues.write(driver, "garment_tint",Hero.PURPLE)
+	ObjectValues.write(driver, "complexion",Hero.SKIN)
 	driver.visible = false
 	passenger = _add(parts["visitor"],parts["daily_jacket"],Vector3(-at.x,at.y,at.z))
-	passenger.set_instance_shader_parameter("garment_tint",Color(DYES[posmod(car.get_index(),DYES.size())]))
+	ObjectValues.write(passenger, "garment_tint",Color(DYES[posmod(car.get_index(),DYES.size())]))
 	traffic_body = parts["traffic"]
 	passenger.visible = car.get_meta("occupied", false)
 	freshener = _add(parts["pine"],finish,Vector3(0,1.204,-0.763))
@@ -89,7 +91,7 @@ func mount(parent: Node3D, upholstery: ArrayMesh, parts: Dictionary) -> void:
 		passenger.mesh=traffic_body
 		passenger.position.x=at.x
 		passenger.visible=true
-		passenger.set_instance_shader_parameter("garment_tint",Color("cd4b2f" if pip else "182e52"))
+		ObjectValues.write(passenger, "garment_tint",Color("cd4b2f" if pip else "182e52"))
 		set_process(false)
 	_occupant(face_id)
 	if game.player.has_meta("cartoon_hero"):
@@ -107,7 +109,7 @@ func _occupant(face_id:int,kind:=-1)->void:
 	rider=visitor
 	visitor.in_cabin=true
 	visitor.attach(passenger,null,face_id,kind)
-	passenger.set_instance_shader_parameter("complexion",visitor.complexion)
+	ObjectValues.write(passenger, "complexion",visitor.complexion)
 	visitor.rotation.y=PI
 	visitor.position=Vector3(0,.006,-.036)
 	visitor.visibility_range_end=GLASS_RANGE
@@ -156,15 +158,15 @@ func fit_driver()->void:
 		else:
 			driver.mesh=outfits["driver"]
 			driver.material_override=outfits["lead_jacket"]
-			driver.set_instance_shader_parameter("garment_tint",Hero.PURPLE)
+			ObjectValues.write(driver, "garment_tint",Hero.PURPLE)
 			if tee:tee.hide()
-		driver.set_instance_shader_parameter("complexion",avatar.face.complexion)
+		ObjectValues.write(driver, "complexion",avatar.face.complexion)
 	if id>0:
 		var stamp:Variant=avatar.finish(Hero.PURPLE).get_shader_parameter("shirt")
 		var shirt:=int(stamp) if stamp!=null else 0
 		var tint:Color=Color("111724" if id==2 else "132939")
 		if shirt>0:tint=[Color(.94,.475,.122),Color(.062,.53,.49),Color(.925,.153,.216)][shirt-1]
-		driver.set_instance_shader_parameter("garment_tint",tint)
+		ObjectValues.write(driver, "garment_tint",tint)
 	hat=_wear(hat,face.get_node_or_null("Hat") as MeshInstance3D)
 	shades=_wear(shades,face.get_node_or_null("Eyewear") as MeshInstance3D)
 
@@ -201,7 +203,7 @@ func assign_patrol(parts:Dictionary,officer:Node3D)->void:
 	if not parts.has("uniform"):
 		parts["uniform"]=Riders.new().seated(true,false,true)
 	traffic_body=parts["uniform"]
-	passenger.set_instance_shader_parameter("garment_tint",Color("1b304a"))
+	ObjectValues.write(passenger, "garment_tint",Color("1b304a"))
 	passenger.mesh=traffic_body
 	passenger.position.x=-.434
 	passenger.visible=true
@@ -212,7 +214,7 @@ func race_pose(turn:float,brake:float,hit:float,dt:float)->void:
 	steering=lerpf(steering,clampf(turn,-1.,1.),1.-exp(-dt*11.))
 	response=lerpf(response,clampf(.24*brake+hit,.0,1.),1.-exp(-dt*17.))
 	var t:=float(game.game_time)
-	passenger.set_instance_shader_parameter("controls",Vector2(steering*.46,-response*.016))
+	ObjectValues.write(passenger, "controls",Vector2(steering*.46,-response*.016))
 	rider.rotation=Vector3(.065+.12*response+.018*sin(3.3*t),PI-.42*steering,.072*steering)
 	rider.position=Vector3(.016*steering,.006-response*.017,-.036-response*.038)
 	var blink:=pow(maxf(0.,cos(2.33*t+float(car.get_index()))),420.)
@@ -226,7 +228,7 @@ func patrol_pose(turn:float,cough:float,dt:float)->void:
 	var exertion:=(.38+.62*pow(maxf(.0,sin((2.27-cough)*13.)),2.))*smoothstep(.0,.3,cough)
 	response=lerpf(response,exertion,1.-exp(-dt*17.))
 	if response<.001:response=0.
-	passenger.set_instance_shader_parameter("controls",Vector2(steering*.46,-response*.016))
+	ObjectValues.write(passenger, "controls",Vector2(steering*.46,-response*.016))
 	rider.rotation=Vector3(.04+.229*response,PI-.253*steering,.063*steering-.075*response)
 	rider.position=Vector3(0,.006-response*.017,-.036-response*.012)
 	var face:=Vector3(.08*response,clampf(response*1.4,0.,1.),.0)
@@ -266,7 +268,7 @@ func _process(dt: float) -> void:
 		var next := move_toward(opened,float(driving and game.windows_open),dt*1.92)
 		if next != opened:
 			opened = next
-			glass.set_instance_shader_parameter("window_travel",opened)
+			ObjectValues.write(glass, "window_travel",opened)
 	if not driving:
 		return
 	var yaw: float = clampf(car.get_meta("yaw_rate",0.0),-1.0,1.0)
@@ -275,7 +277,7 @@ func _process(dt: float) -> void:
 	steering = lerpf(steering,yaw*0.47,1.0-exp(-dt*9.0))
 	if steering_rim:
 		steering_rim.basis = Basis(Vector3.RIGHT,.868)*Basis(Vector3.BACK,steering)
-	driver.set_instance_shader_parameter("controls",Vector2(steering,clampf(tilt*0.19,-0.014,0.014)+pulse*0.002))
+	ObjectValues.write(driver, "controls",Vector2(steering,clampf(tilt*0.19,-0.014,0.014)+pulse*0.002))
 	if head:
 		head.basis = Basis.from_euler(Vector3(0.06-tilt*0.68+pulse*0.015,0.28*yaw,0.10*yaw)) * Basis(Vector3.UP,PI).scaled(avatar.face.scale*.965)
 		if avatar.lead_id==2:

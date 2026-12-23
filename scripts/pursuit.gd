@@ -1,5 +1,7 @@
 extends RefCounted
 
+const ObjectValues := preload("res://scripts/object_values.gd")
+
 const Units := preload("res://scripts/units.gd")
 
 # Three persistent vehicles. All use the same traffic collision, wheel,
@@ -195,7 +197,7 @@ func setup(g:Node3D)->void:
 		unit.cockpit=car.get_node("Cockpit")
 		g.far_vehicles.decorate(car,3)
 		for body:MeshInstance3D in [car.get_meta("cabin_glass"),car.get_node("StreetBody")]:
-			body.set_instance_shader_parameter("sedan_livery",3)
+			ObjectValues.write(body, "sedan_livery",3)
 		var h:float=[1.437,1.786,1.243][id]
 		unit.flash.setup_car(h,id,g.city)
 		unit.officer.setup(g,car,id)

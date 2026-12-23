@@ -1,4 +1,5 @@
 shader_type spatial;
+#include "res://scripts/object_values.gdshaderinc"
 #include "res://scripts/palette.gdshaderinc"
 #include "res://scripts/street_shadows.gdshaderinc"
 #include "res://scripts/surface_grain.gdshaderinc"
@@ -11,8 +12,8 @@ uniform sampler2D paving_height : repeat_enable, filter_linear_mipmap_anisotropi
 uniform sampler2D paving_arm : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D paving : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D paving_normal : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
-instance uniform bool plaza_pattern = false;
-instance uniform vec3 plaza_inlay = vec3(1.0);
+OBJECT_VALUE bool plaza_pattern = false;
+OBJECT_VALUE vec3 plaza_inlay = vec3(1.0);
 varying vec3 axis;
 varying vec3 world;
 varying vec2 ground;

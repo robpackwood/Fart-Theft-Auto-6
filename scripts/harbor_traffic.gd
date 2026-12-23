@@ -36,8 +36,8 @@ func prepare(parent:Node3D,island:RefCounted,ocean:ShaderMaterial)->void:
 		routes.append(curve)
 		for i in CRAFT[k]:
 			var ship:=_mount("Launch%02d"%i if k==0 else "Ferry%02d"%i,mesh,Vector3.ZERO,0.,3+k,471.)
-			ship.set_instance_shader_parameter("enamel",paint(k,i))
-			ship.set_instance_shader_parameter("registry",vessels.size())
+			ObjectValues.write(ship, "enamel",paint(k,i))
+			ObjectValues.write(ship, "registry",vessels.size())
 			ship.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			ship.hide()
 			vessels.append(ship)

@@ -1,5 +1,7 @@
 extends RefCounted
 
+const ObjectValues := preload("res://scripts/object_values.gd")
+
 var city: Node3D
 var motion_rate:=1.
 const Gait := preload("res://scripts/citizen_gait.gd")
@@ -207,7 +209,7 @@ func license_plate(car: Node3D, registration: String, depth: float) -> void:
 		stamp.w = 0.87
 	for panel in car.get_children():
 		if panel is MeshInstance3D and (panel.has_meta("deformable") or panel.name == &"StreetBody"):
-			panel.set_instance_shader_parameter("body_finish",stamp)
+			ObjectValues.write(panel, "body_finish",stamp)
 	var mount := Node3D.new()
 	mount.name = "LicensePlate"
 	var series:int=car.get_meta("series",0)
@@ -218,14 +220,14 @@ func license_plate(car: Node3D, registration: String, depth: float) -> void:
 	city.block(mount, Vector3(0,0,-0.034), Vector3(0.514, 0.181, 0.09), Color("172134"))
 	var face: MeshInstance3D = city.block(mount, Vector3.BACK * 0.018, Vector3(0.481, 0.158, 0.015), enamel)
 	face.material_override = city._street_enamel(enamel)
-	face.set_instance_shader_parameter("license_plate", true)
+	ObjectValues.write(face, "license_plate", true)
 	var housing := Color("37444a")
 	var lens_color := Color("f0d6a5")
 	city.block(mount, Vector3(0, 0.081, 0.034), Vector3(0.19, 0.023, 0.035), housing, false).material_override = city._street_enamel(housing)
 	var lens: MeshInstance3D = city.block(mount, Vector3(0, 0.075, 0.052), Vector3(0.16, 0.009, 0.009), lens_color, false)
 	var refresh_light := func(is_night: bool) -> void:
 		if is_instance_valid(face):
-			face.set_instance_shader_parameter("plate_light", is_night)
+			ObjectValues.write(face, "plate_light", is_night)
 			lens.material_override = city.material(lens_color, is_night)
 	city.time_changed.connect(refresh_light)
 	refresh_light.call(city.night)
@@ -296,12 +298,12 @@ func _modern(parent:Node3D,id:int,color:Color,finish:int)->void:
 			panel.custom_aabb=parent.get_meta("cabin_glass").get_aabb()
 		for i in mats.size():panel.set_surface_override_material(i,mats[i])
 		parent.add_child(panel)
-		panel.set_instance_shader_parameter("chassis_ratio",ratio)
-		panel.set_instance_shader_parameter("sedan_livery",stripes)
-		panel.set_instance_shader_parameter("sedan_rear_glass",true)
+		ObjectValues.write(panel, "chassis_ratio",ratio)
+		ObjectValues.write(panel, "sedan_livery",stripes)
+		ObjectValues.write(panel, "sedan_rear_glass",true)
 		var limits:Vector2=[Vector2(.92,1.43),Vector2(.8,1.24),Vector2(.81,1.22),Vector2.ZERO,Vector2.ZERO,
 			Vector2(1.05,1.64),Vector2(1.21,1.9),Vector2(1.16,1.79),Vector2(1.01,1.53),Vector2(1.24,1.87)][id]
-		panel.set_instance_shader_parameter("side_limits",limits)
+		ObjectValues.write(panel, "side_limits",limits)
 
 func _beater(parent: Node3D, id:int, color: Color, finish:int) -> void:
 	var car := MeshInstance3D.new()
@@ -347,8 +349,8 @@ func _beater(parent: Node3D, id:int, color: Color, finish:int) -> void:
 			car.set_surface_override_material(i, sedan_rubber)
 	parent.add_child(car)
 	var stripes:=1 if finish==3 else (0 if finish>=4 else finish)
-	car.set_instance_shader_parameter("sedan_livery", stripes)
-	car.set_instance_shader_parameter("sedan_rear_glass", true)
+	ObjectValues.write(car, "sedan_livery", stripes)
+	ObjectValues.write(car, "sedan_rear_glass", true)
 	parent.set_meta("cabin_glass", car)
 	sedan_distance.body(car, parent, stripes)
 	fleet.fit(parent,car,sedan_trim)
@@ -365,7 +367,7 @@ func _wheels(parent:Node3D,id:int)->void:
 		var wheel := MeshInstance3D.new()
 		wheel.mesh = rims.build(sedan_wheels[center],id,center.x,parent.has_meta("bean_01"))
 		if id in [3,4]:
-			wheel.set_instance_shader_parameter("steel_age",.94 if id == 3 else .58)
+			ObjectValues.write(wheel, "steel_age",.94 if id == 3 else .58)
 		wheel.scale = Vector3(1.32 if id in [1,2,6,9] else 1.23,1.065*scale_factor,1.065*scale_factor)
 		for i in wheel.mesh.get_surface_count():
 			var source := wheel.mesh.surface_get_material(i)
@@ -449,7 +451,7 @@ func shell(parent: Node3D, profiles: Array[Vector4], material: Material) -> Mesh
 		body.mesh = wagon_body.shell
 		body.set_meta("deformable", true)
 		body.material_override = material
-		body.set_instance_shader_parameter("wagon_body",true)
+		ObjectValues.write(body, "wagon_body",true)
 		parent.add_child(body)
 		return body
 	# Profiles give lengthwise position, half-width, sill height and top height.
@@ -520,8 +522,8 @@ func contact_shadow(parent: Node3D, size: Vector2) -> void:
 			var offset:=0 if center.z<0. else 2
 			footprint[offset]=absf(center.x)
 			footprint[offset+1]=center.z
-		shadow.set_instance_shader_parameter(&"axle_centers",footprint)
-		shadow.set_instance_shader_parameter(&"body_half",Vector2(size.x*.71,size.y*.854))
+		ObjectValues.write(shadow, &"axle_centers",footprint)
+		ObjectValues.write(shadow, &"body_half",Vector2(size.x*.71,size.y*.854))
 	parent.set_meta("actor_shadow", shadow)
 	if kind == 1:
 		parent.get_meta("cartoon_hero")._update_shadow()

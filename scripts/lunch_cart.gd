@@ -1,5 +1,7 @@
 extends Node3D
 
+const ObjectValues := preload("res://scripts/object_values.gd")
+
 const Units := preload("res://scripts/units.gd")
 
 const Pot := preload("res://scripts/casserole.gd")
@@ -202,7 +204,7 @@ func begin(door:Vector3,curb:Vector3,id:int) -> void:
 	previous_speed = 0.
 	roll = 0.
 	crock.rotation = Vector3.ZERO
-	crock.set_instance_shader_parameter("pressure",0.)
+	ObjectValues.write(crock, "pressure",0.)
 	pose.influence = 0.
 
 func drive(dt:float,pressure:float,meters:float,here:bool) -> void:
@@ -213,7 +215,7 @@ func drive(dt:float,pressure:float,meters:float,here:bool) -> void:
 	var lag := 1.-exp(-8.*dt)
 	roll = lerpf(roll,clampf(speed*.0033*turn,-.081,.081),lag)
 	crock.rotation = Vector3(lerpf(crock.rotation.x,braking*.0024,lag),0.,roll)
-	crock.set_instance_shader_parameter("pressure",pressure*(.57+.43*sin(22.*g.game_time)))
+	ObjectValues.write(crock, "pressure",pressure*(.57+.43*sin(22.*g.game_time)))
 	nameplate.visible = here and meters>6.
 	circle.visible = here
 	chef.visible = meters<54. or chef.position.distance_squared_to(g.player.position)<2500.
@@ -334,7 +336,7 @@ func flight(dt:float) -> void:
 	pose.follow = smoothstep(0.,.51,f)-smoothstep(.61,1.,f)
 	bag.position = start.lerp(finish,f)+Vector3.UP*leap
 	bag.rotation = Vector3(arc*.21 if caught else f*TAU,lerp_angle(atan2(out.x,out.z),aim_yaw,f)+arc*.65,-.16*arc+(.0 if caught else f*1.38))
-	crock.set_instance_shader_parameter("pressure",maxf(0.,1.7-age*2.85))
+	ObjectValues.write(crock, "pressure",maxf(0.,1.7-age*2.85))
 	var focus := start.lerp(finish,.48)
 	focus.y = 1.87+arc*(.48 if caught else .48+.28*tight)
 	var zoom := smoothstep(.67,1.25,age/duration)
@@ -353,4 +355,4 @@ func retire() -> void:
 	circle.hide()
 	nameplate.hide()
 	crock.rotation = Vector3.ZERO
-	crock.set_instance_shader_parameter("pressure",0.)
+	ObjectValues.write(crock, "pressure",0.)

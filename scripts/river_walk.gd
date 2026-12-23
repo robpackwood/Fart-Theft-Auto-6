@@ -1,5 +1,7 @@
 extends RefCounted
 
+const ObjectValues := preload("res://scripts/object_values.gd")
+
 const KIT:=preload("res://assets/detail/moorings.res")
 const Finish:=preload("res://scripts/surface_library.gd")
 var finish:=ShaderMaterial.new()
@@ -63,7 +65,7 @@ func assemble(bank:Node3D)->void:
 				preload("res://scripts/rail_civil.gd").shadow(model,mesh,poses)
 				var shadow:=model.get_node("Shadow") as MultiMeshInstance3D
 				shadow.material_override=finish
-				for draw in [model,shadow]:draw.set_instance_shader_parameter("breakaway",true)
+				for draw in [model,shadow]:ObjectValues.write(draw, "breakaway",true)
 			else:
 				model.visibility_range_end=116.
 				model.visibility_range_end_margin=12.
@@ -89,5 +91,5 @@ func landing(bank:Node3D,wall:Vector3,along:Vector3,side:float,paint:Color)->voi
 		if part=="Tender":
 			model.position=Vector3(1.95,-.38,0)
 			model.extra_cull_margin=.14
-			model.set_instance_shader_parameter("afloat",true)
-			model.set_instance_shader_parameter("hull_color",Vector3(paint.r,paint.g,paint.b))
+			ObjectValues.write(model, "afloat",true)
+			ObjectValues.write(model, "hull_color",Vector3(paint.r,paint.g,paint.b))

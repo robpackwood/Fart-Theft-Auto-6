@@ -1,4 +1,5 @@
 shader_type spatial;
+#include "res://scripts/object_values.gdshaderinc"
 render_mode diffuse_burley;
 #include "res://scripts/palette.gdshaderinc"
 #include "res://scripts/power_grid.gdshaderinc"
@@ -7,8 +8,8 @@ render_mode diffuse_burley;
 uniform float drum;
 uniform bool night;
 uniform bool wet;
-instance uniform vec3 edging;
-instance uniform float badge_height;
+OBJECT_VALUE vec3 edging;
+OBJECT_VALUE float badge_height;
 
 varying flat float coating;
 varying vec3 local;

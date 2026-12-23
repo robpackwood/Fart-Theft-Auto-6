@@ -1,5 +1,7 @@
 extends RefCounted
 
+const ObjectValues := preload("res://scripts/object_values.gd")
+
 # A single shared draw call for the rear light bridge, deck spoiler, skirts,
 # exhaust finishers and diffuser. Coordinates in metres relative to the chassis.
 const DARK := Color(0.013,0.023,0.052)
@@ -165,7 +167,7 @@ func special(car:Node3D,id:int) -> void:
 	part.name="BodyKit"
 	part.mesh=special_kits[id]
 	part.set_meta("distant_kit",HERITAGE.get_meta("rack%d_mid"%id))
-	part.set_instance_shader_parameter("chassis_ratio",float(car.get_meta("length_ratio",1.)))
+	ObjectValues.write(part, "chassis_ratio",float(car.get_meta("length_ratio",1.)))
 	part.visibility_range_end=132.
 	car.add_child(part)
 

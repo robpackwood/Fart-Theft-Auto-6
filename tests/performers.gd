@@ -34,7 +34,7 @@ func _walk_fit(id:int)->void:
 			hero.speed=pace/Stride.SPRINT if frame<2*hz else .0
 			hero._pose(.0)
 			hero.drape(dt)
-			var offset:float=hero.jersey.get_instance_shader_parameter("chest_offset")
+			var offset:float=ObjectValues.read(hero.jersey, "chest_offset")
 			peak=maxf(peak,absf(offset))
 		print("Lead ",id," ",hz," Hz front panel peak mm ",peak*1000.)
 		check((peak>.0007 and peak<=.005501) if id==2 else peak==0.,"Motion stays within the fitted shirt")
@@ -116,20 +116,20 @@ func run():
 		if id>0:
 			hero.drape(.016)
 			check(hero.jersey.visible && hero.sleeves[0].visible && hero.sleeves[1].visible,"Independent cotton panels")
-			var lift:Vector2=hero.jersey.get_instance_shader_parameter("knee_lift")
+			var lift:Vector2=ObjectValues.read(hero.jersey, "knee_lift")
 			check(lift.x>.98 and lift.y>.98,"Both thighs push up the seated hem")
-			var hem:Vector4=hero.jersey.get_instance_shader_parameter("binding_a")
+			var hem:Vector4=ObjectValues.read(hero.jersey, "binding_a")
 			check(hem.x>.003 and hem.x<.0071,"Rising thighs press the front cloth ring outward")
 			var rest:Basis=hero.arms[0].basis
 			hero.arms[0].rotate_x(.29)
 			hero.drape(1./60.)
-			var left:Vector4=hero.sleeves[0].get_instance_shader_parameter("hem_drag")
-			var right:Vector4=hero.sleeves[1].get_instance_shader_parameter("hem_drag")
+			var left:Vector4=ObjectValues.read(hero.sleeves[0], "hem_drag")
+			var right:Vector4=ObjectValues.read(hero.sleeves[1], "hem_drag")
 			check(left.length()>.00001 and left.length()<.031 and right.length()<.00001,
 				"Each cuff follows its own arm and stays within the spring limit")
 			hero.arms[0].basis=rest
 			hero.drape(.2)
-			check(hero.sleeves[0].get_instance_shader_parameter("hem_drag")==Vector4.ZERO,
+			check(ObjectValues.read(hero.sleeves[0], "hem_drag")==Vector4.ZERO,
 				"Long frame resets the cuff springs")
 		worst=maxf(worst,_alignment(hero))
 		if id>0:_walk_fit(id)

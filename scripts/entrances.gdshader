@@ -1,4 +1,5 @@
 shader_type spatial;
+#include "res://scripts/object_values.gdshaderinc"
 #include "res://scripts/palette.gdshaderinc"
 #include "res://scripts/power_grid.gdshaderinc"
 #include "res://scripts/glass_finish.gdshaderinc"
@@ -8,12 +9,12 @@ shader_type spatial;
 global uniform vec4 gas_sun;
 uniform bool wet=false;
 uniform sampler2D walnut:repeat_enable,filter_linear_mipmap_anisotropic;
-instance uniform int residence=0;
+OBJECT_VALUE int residence=0;
 #include "res://scripts/window_sets.gdshaderinc"
-instance uniform float doorway_bay=-1.;
+OBJECT_VALUE float doorway_bay=-1.;
 varying vec3 doorway_view;
-instance uniform vec4 paint:source_color=vec4(.103,.158,.212,1.);
-instance uniform vec4 accent:source_color=vec4(.892,.787,.48,1.);
+OBJECT_VALUE vec4 paint:source_color=vec4(.103,.158,.212,1.);
+OBJECT_VALUE vec4 accent:source_color=vec4(.892,.787,.48,1.);
 varying vec3 local;
 varying vec3 street_at;
 varying vec3 axis;

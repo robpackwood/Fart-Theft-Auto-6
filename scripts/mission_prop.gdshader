@@ -1,4 +1,5 @@
 shader_type spatial;
+#include "res://scripts/object_values.gdshaderinc"
 #include "res://scripts/palette.gdshaderinc"
 global uniform vec4 gas_front;
 global uniform vec4 gas_sun;
@@ -11,7 +12,7 @@ uniform sampler2D rolled_tin : repeat_enable,filter_linear_mipmap_anisotropic;
 #endif
 uniform sampler2D grain:filter_linear_mipmap_anisotropic,repeat_enable;
 uniform bool afloat=false;
-instance uniform float ink_shift=0.;
+OBJECT_VALUE float ink_shift=0.;
 varying vec3 local;
 varying vec3 axis;
 varying flat float coating;

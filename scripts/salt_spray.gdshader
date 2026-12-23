@@ -1,10 +1,11 @@
 shader_type spatial;
+#include "res://scripts/object_values.gdshaderinc"
 render_mode cull_disabled,unshaded,depth_draw_never;
 
 global uniform float gas_tide_time;
 global uniform vec4 gas_sun;
-instance uniform vec4 ejection; // start, horizontal direction, impulse
-instance uniform vec3 hue;
+OBJECT_VALUE vec4 ejection; // start, horizontal direction, impulse
+OBJECT_VALUE vec3 hue;
 varying vec3 haze;
 varying float softness;
 

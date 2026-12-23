@@ -1,7 +1,8 @@
 shader_type spatial;
+#include "res://scripts/object_values.gdshaderinc"
 
 uniform vec4 tint : source_color;
-instance uniform float lens_damage = 0.0;
+OBJECT_VALUE float lens_damage = 0.0;
 uniform bool lit = false;
 uniform bool braking = false;
 uniform bool fluted_tail = false;

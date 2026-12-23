@@ -1,5 +1,7 @@
 extends RefCounted
 
+const ObjectValues := preload("res://scripts/object_values.gd")
+
 static func exercise(game: Node3D, check: Callable) -> void:
 	var city: Node3D = game.city
 	var clear: bool = not city.shop_nameplates.is_empty() and not city.restaurant_signs.is_empty()
@@ -123,7 +125,7 @@ static func _advertising(city: Node3D, check: Callable) -> void:
 			continue
 		var key:=letters+str(roundi((hi+lo)*100.))
 		panels[key]=cabinet.mesh
-		var hub:float=cabinet.get_instance_shader_parameter("badge_height")
+		var hub:float=ObjectValues.read(cabinet, "badge_height")
 		fits=fits and cabinet.mesh==city.boulevard.MARQUEES.get_meta(key)
 		fits=fits and is_equal_approx(hub,hi+lo+.56) and absf(cabinet.mesh.get_aabb().end.y-hub-.784)<.002
 	check.call(fits and signs.size()==15 and panels.size()==9, "All fifteen marquee housings match the letters, height and badge on each corner")

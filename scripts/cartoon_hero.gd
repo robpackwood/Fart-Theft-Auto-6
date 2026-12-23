@@ -1,5 +1,7 @@
 extends Node3D
 
+const ObjectValues := preload("res://scripts/object_values.gd")
+
 const Parts := preload("res://scripts/character_mesh.gd")
 const Tailor := preload("res://scripts/tailored_clothes.gd")
 const FINISH := preload("res://scripts/cartoon_hero.gdshader")
@@ -136,7 +138,7 @@ func choose_lead(id:int)->void:
 		jersey.name="Cotton"
 		body.add_child(jersey)
 		jersey.material_override=finish(PURPLE)
-		jersey.set_instance_shader_parameter("hinge",-1.)
+		ObjectValues.write(jersey, "hinge",-1.)
 	# Blender settled the outer shell over the hips. Keep the live waist,
 	# shoulder and knee controls on the same node.
 	jersey.mesh = preload("res://assets/detail/singer_tee.res") if woman else preload("res://assets/detail/finger_tee.res")
@@ -282,7 +284,7 @@ func _build_jacket() -> void:
 	_round_waist(mesh)
 	jacket.mesh = mesh.bake()
 	jacket.material_override = finish(PURPLE)
-	jacket.set_instance_shader_parameter("hinge",-1.)
+	ObjectValues.write(jacket, "hinge",-1.)
 	body.add_child(jacket)
 
 # Tailor the lower jacket with its zipper, piping, pockets and waistband.
@@ -339,7 +341,7 @@ func clench(amount: float) -> void:
 	hauling=game.backlot.carrying
 	grip = amount
 	for hand in palms:
-		hand.set_instance_shader_parameter("grip",grip)
+		ObjectValues.write(hand, "grip",grip)
 
 # Pose a single continuous garment using the existing arm and leg pivots.
 func _hinge(pivot: Node3D, cloth: Tailor, joint: float) -> MeshInstance3D:
@@ -348,12 +350,12 @@ func _hinge(pivot: Node3D, cloth: Tailor, joint: float) -> MeshInstance3D:
 	part.material_override = finish(PURPLE)
 	part.extra_cull_margin = 0.63
 	pivot.add_child(part)
-	part.set_instance_shader_parameter("hinge",joint)
+	ObjectValues.write(part, "hinge",joint)
 	return part
 
 func _bend(mesh: MeshInstance3D, joint: Node3D) -> void:
 	var q := joint.quaternion
-	mesh.set_instance_shader_parameter("rotation_at_joint",Vector4(q.x,q.y,q.z,q.w))
+	ObjectValues.write(mesh, "rotation_at_joint",Vector4(q.x,q.y,q.z,q.w))
 
 func _build_leg(side: float) -> void:
 	var hip := _joint(self, Vector3(side * 0.091, HIP, 0))
@@ -720,7 +722,7 @@ func _pose(kick: float) -> void:
 			arms[i].rotation=Vector3(-.152-.34*wave,.087,.327+.056*wave)
 			elbows[i].rotation=Vector3(.299+.084*wave,.143,-.137)
 			wrists[i].rotation=Vector3(-.035,.097,-.039)
-			palms[i].set_instance_shader_parameter("grip",.43)
+			ObjectValues.write(palms[i], "grip",.43)
 			game.backlot.in_hand(wrists[i],wave)
 		_bend(sleeves[i],elbows[i])
 		# Inverse kinematics keep shoes in contact while the hips rock.
@@ -786,25 +788,25 @@ func _clear_thigh(i:int,side:float,amount:float)->void:
 func _fit_boot(i:int)->void:
 	if lead_id!=2:return
 	var q:=feet[i].quaternion
-	ankle_cuffs[i].set_instance_shader_parameter("belt_rotation",Vector4(q.x,q.y,q.z,q.w))
+	ObjectValues.write(ankle_cuffs[i], "belt_rotation",Vector4(q.x,q.y,q.z,q.w))
 
 func _fit_waist(i:int)->void:
 	if not lead_id:return
 	# Express the belt in thigh space, with the origin on this hip.
 	var belt:=legs[i].transform.affine_inverse()*pelvis.transform
 	var q:=belt.basis.get_rotation_quaternion()
-	trousers[i].set_instance_shader_parameter("belt_rotation",Vector4(q.x,q.y,q.z,q.w))
-	trousers[i].set_instance_shader_parameter("waist",belt*Vector3(Denim.OFFSET*(i*2-1),0,0))
+	ObjectValues.write(trousers[i], "belt_rotation",Vector4(q.x,q.y,q.z,q.w))
+	ObjectValues.write(trousers[i], "waist",belt*Vector3(Denim.OFFSET*(i*2-1),0,0))
 
 func _waist()->void:
 	# Keep the ribbed hem at the waistband as the shoulders twist.
 	var waist := body.transform.affine_inverse()*pelvis.transform
 	var rotation_at_waist := waist.basis.get_rotation_quaternion()
-	jacket.set_instance_shader_parameter("rotation_at_joint",Vector4(rotation_at_waist.x,rotation_at_waist.y,rotation_at_waist.z,rotation_at_waist.w))
-	jacket.set_instance_shader_parameter("waist",waist.origin)
+	ObjectValues.write(jacket, "rotation_at_joint",Vector4(rotation_at_waist.x,rotation_at_waist.y,rotation_at_waist.z,rotation_at_waist.w))
+	ObjectValues.write(jacket, "waist",waist.origin)
 	if jersey:
-		jersey.set_instance_shader_parameter("waist",waist.origin)
-		jersey.set_instance_shader_parameter("rotation_at_joint",Vector4(rotation_at_waist.x,rotation_at_waist.y,rotation_at_waist.z,rotation_at_waist.w))
+		ObjectValues.write(jersey, "waist",waist.origin)
+		ObjectValues.write(jersey, "rotation_at_joint",Vector4(rotation_at_waist.x,rotation_at_waist.y,rotation_at_waist.z,rotation_at_waist.w))
 
 func drape(dt:float)->void:
 	if not jersey:return
@@ -833,16 +835,16 @@ func drape(dt:float)->void:
 		var rib:Vector3=body.global_transform*Vector3(0,.326,-.128)
 		cotton.settle_chest(dt,rib.y,speed,game.city.wet)
 	cotton.publish(jersey)
-	jersey.set_instance_shader_parameter("knee_lift",lift)
-	jersey.set_instance_shader_parameter("shoulder_pull",pull)
-	jersey.set_instance_shader_parameter("hem_drag",movement)
+	ObjectValues.write(jersey, "knee_lift",lift)
+	ObjectValues.write(jersey, "shoulder_pull",pull)
+	ObjectValues.write(jersey, "hem_drag",movement)
 	# Follow each moving upper arm in its own frame. A short sleeve
 	# follows a smaller arc and carries less loose cloth around the cuff.
 	var reach:=.124 if lead_id==2 else .184
 	for i in 2:
 		var cuff:Transform3D=arms[i].global_transform.translated_local(Vector3.DOWN*reach)
 		var offset:Vector4=sleeve_motion[i].step(cuff,dt,float(game.city.wet))
-		sleeves[i].set_instance_shader_parameter("hem_drag",offset*(.74 if lead_id==2 else 1.))
+		ObjectValues.write(sleeves[i], "hem_drag",offset*(.74 if lead_id==2 else 1.))
 
 # The complete street rig rides the wheel, including purchased clothing.
 func ride_pose(dt:float,glance:float,pitch:float,sway:float,kick:float)->void:

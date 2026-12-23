@@ -1,4 +1,5 @@
 shader_type spatial;
+#include "res://scripts/object_values.gdshaderinc"
 #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
 uniform sampler2D finish_basin_light : repeat_enable,filter_linear_mipmap_anisotropic;
 #endif
@@ -8,14 +9,14 @@ uniform vec4 glint_color : source_color = vec4(0.66, 0.80, 0.78, 1.0);
 uniform bool night = false;
 uniform bool wet = false;
 uniform vec2 spray_drift = vec2(0.0);
-instance uniform bool wishing_basin = false;
-instance uniform bool duck_wake_enabled = false;
-instance uniform vec4 pair_a=vec4(4.);
-instance uniform vec4 pair_b=vec4(4.);
-instance uniform vec4 pair_c=vec4(4.);
-instance uniform vec4 duck_wake_pose = vec4(0.0);
-instance uniform vec3 night_glow = vec3(0.045, 0.23, 0.19);
-instance uniform float overflow_impact_radius = 0.0;
+OBJECT_VALUE bool wishing_basin = false;
+OBJECT_VALUE bool duck_wake_enabled = false;
+OBJECT_VALUE vec4 pair_a=vec4(4.);
+OBJECT_VALUE vec4 pair_b=vec4(4.);
+OBJECT_VALUE vec4 pair_c=vec4(4.);
+OBJECT_VALUE vec4 duck_wake_pose = vec4(0.0);
+OBJECT_VALUE vec3 night_glow = vec3(0.045, 0.23, 0.19);
+OBJECT_VALUE float overflow_impact_radius = 0.0;
 varying vec2 basin_at;
 
 void vertex() {

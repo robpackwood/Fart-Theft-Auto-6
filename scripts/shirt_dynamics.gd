@@ -1,5 +1,7 @@
 extends RefCounted
 
+const ObjectValues := preload("res://scripts/object_values.gd")
+
 # Normal displacements from the fitted Blender surface, in metres. The two
 # rings sit just above the binding and below the print. The belt is pinned,
 # while the rising thigh pushes the front panel ahead of it. The low-resolution
@@ -55,10 +57,10 @@ func settle_chest(dt:float,height:float,pace:float,wet:bool)->void:
 		if chest_offset!=next:chest_rate=0.
 
 func publish(mesh: MeshInstance3D) -> void:
-	mesh.set_instance_shader_parameter(&"chest_offset",chest_offset)
+	ObjectValues.write(mesh, &"chest_offset",chest_offset)
 	for k in 4:
 		var j := k*4
-		mesh.set_instance_shader_parameter(NAMES[k],
+		ObjectValues.write(mesh, NAMES[k],
 			Vector4(offsets[j],offsets[j+1],offsets[j+2],offsets[j+3]))
 
 func solve(dt: float, movement: Vector4, knee: Vector2, pull: Vector2, wet: bool, slim: bool) -> void:

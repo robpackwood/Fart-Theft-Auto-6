@@ -1,5 +1,7 @@
 extends RefCounted
 
+const ObjectValues := preload("res://scripts/object_values.gd")
+
 # The two quays are bounded by the existing north/south avenues. Intersections
 # between the bridge approaches become T junctions with a continuous promenade.
 const AXIS := 138.0
@@ -181,7 +183,7 @@ func _mount(bank:Node3D,key:String,poses:Array,paint:Color)->void:
 	model.name=key
 	model.multimesh=batch
 	model.material_override=steelwork
-	model.set_instance_shader_parameter("route_paint",Vector3(paint.r,paint.g,paint.b))
+	ObjectValues.write(model, "route_paint",Vector3(paint.r,paint.g,paint.b))
 	bank.add_child(model)
 	preload("res://scripts/rail_civil.gd").shadow(model,source,poses)
 

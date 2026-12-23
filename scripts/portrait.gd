@@ -1,5 +1,7 @@
 extends MeshInstance3D
 
+const ObjectValues := preload("res://scripts/object_values.gd")
+
 # Shared meshes carry fitted expression deltas, occlusion and a separate
 # close-range layer for the fine locks and beard. All facial surfaces
 # share a single material so blinks, cheek motion and rain stay in sync.
@@ -249,7 +251,7 @@ func drape(dt:float,nearby:=false)->void:
 		near_cloth=true
 	else:
 		release_cloth()
-	outfit.set_instance_shader_parameter("hem_drag",drag)
+	ObjectValues.write(outfit, "hem_drag",drag)
 
 func release_cloth()->void:
 	if near_cloth:
@@ -275,7 +277,7 @@ func _process(delta: float) -> void:
 		elif fabric.previous.is_finite():
 			fabric.reset()
 			release_cloth()
-			outfit.set_instance_shader_parameter("hem_drag",Vector4.ZERO)
+			ObjectValues.write(outfit, "hem_drag",Vector4.ZERO)
 	var interest:=.0
 	if listener:interest=listener.watch(self,delta,expression.x)
 	if flowing and not in_cabin:

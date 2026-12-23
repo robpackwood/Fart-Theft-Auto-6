@@ -1,4 +1,6 @@
 extends RefCounted
+
+const ObjectValues := preload("res://scripts/object_values.gd")
 const River:=preload("res://scripts/river.gd")
 const Walk:=preload("res://scripts/river_walk.gd")
 const Shadow:=preload("res://tests/railway.gd")
@@ -34,8 +36,8 @@ static func verify(city:Node3D)->bool:
 			var horn:=dock.to_global(Vector3(.829,.303,end))
 			if knot.distance_to(horn)>.0012:return false
 		if not real:continue
-		if not boat.get_instance_shader_parameter("afloat") or dock.get_instance_shader_parameter("afloat"):return false
-		colours[boat.get_instance_shader_parameter("hull_color")]=true
+		if not ObjectValues.read(boat, "afloat") or ObjectValues.read(dock, "afloat"):return false
+		colours[ObjectValues.read(boat, "hull_color")]=true
 	var covered:={}
 	for section in water.get_children():
 		if not section.name.begins_with("Quay_"):continue
@@ -49,7 +51,7 @@ static func verify(city:Node3D)->bool:
 				if not Shadow.casts(model,mesh,real):return false
 				var shadow:=model.get_node("Shadow") as MultiMeshInstance3D
 				if shadow.material_override!=walk.finish:return false
-				if real and (not model.get_instance_shader_parameter("breakaway") or not shadow.get_instance_shader_parameter("breakaway")):return false
+				if real and (not ObjectValues.read(model, "breakaway") or not ObjectValues.read(shadow, "breakaway")):return false
 			if not real:continue
 			for j in batch.instance_count:
 				var t:=batch.get_instance_transform(j)

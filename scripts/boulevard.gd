@@ -1,5 +1,7 @@
 extends RefCounted
 
+const ObjectValues := preload("res://scripts/object_values.gd")
+
 const INK := Color("292945")
 const IVORY := Color("fff0ce")
 const PINK := Color("ff416e")
@@ -306,8 +308,8 @@ func _marquee(lot: Node3D, words: String, accent: Color, height: float) -> void:
 	cabinet.name = "Neon"
 	cabinet.mesh = MARQUEES.get_meta(words + str(roundi(body * 100.0)))
 	cabinet.material_override = _neon_finish
-	cabinet.set_instance_shader_parameter("edging", Vector3(accent.r, accent.g, accent.b))
-	cabinet.set_instance_shader_parameter("badge_height", body + 0.56)
+	ObjectValues.write(cabinet, "edging", Vector3(accent.r, accent.g, accent.b))
+	ObjectValues.write(cabinet, "badge_height", body + 0.56)
 	cabinet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	anchor.add_child(cabinet)
 	var pitch := (body - 0.47) / words.length()

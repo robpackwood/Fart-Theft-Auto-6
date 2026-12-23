@@ -1,5 +1,7 @@
 extends RefCounted
 
+const ObjectValues := preload("res://scripts/object_values.gd")
+
 # One surface per model, shared by every road, district and paint job.
 # Beyond the wheel-detail cutoff the wheels become part of the shell.
 const BLACK:=Color("121625")
@@ -144,11 +146,11 @@ func install(car:Node3D)->void:
 			var bounds:=part.custom_aabb if part.custom_aabb.has_volume() else part.get_aabb()
 			far.custom_aabb=part.transform*bounds
 	var livery:=0
-	if id!=-1:livery=car.get_meta("cabin_glass").get_instance_shader_parameter("sedan_livery")
+	if id!=-1:livery=ObjectValues.read(car.get_meta("cabin_glass"), "sedan_livery")
 	decorate(car,livery)
 
 static func decorate(car:Node3D,livery:int)->void:
 	var part:=car.get_node_or_null("Horizon") as MeshInstance3D
 	if not part:return
 	var paint:Color=car.get_meta("body_color")
-	part.set_instance_shader_parameter("lacquer",Vector4(paint.r,paint.g,paint.b,float(livery)))
+	ObjectValues.write(part, "lacquer",Vector4(paint.r,paint.g,paint.b,float(livery)))

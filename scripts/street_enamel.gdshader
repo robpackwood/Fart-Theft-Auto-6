@@ -1,7 +1,8 @@
 shader_type spatial;
-instance uniform bool plate_light = false;
-instance uniform bool license_plate = false;
-instance uniform bool street_name_plate = false;
-instance uniform bool bumper_rubber = false;
-instance uniform bool shop_sign_lit = false;
+#include "res://scripts/object_values.gdshaderinc"
+OBJECT_VALUE bool plate_light = false;
+OBJECT_VALUE bool license_plate = false;
+OBJECT_VALUE bool street_name_plate = false;
+OBJECT_VALUE bool bumper_rubber = false;
+OBJECT_VALUE bool shop_sign_lit = false;
 #include "res://scripts/enamel_finish.gdshaderinc"

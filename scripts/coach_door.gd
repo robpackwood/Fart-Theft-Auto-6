@@ -1,5 +1,7 @@
 extends Node3D
 
+const ObjectValues := preload("res://scripts/object_values.gd")
+
 # A single reusable set of hinged surfaces for the active car. Keep
 # the parked and distance models unmodified while the rest of the fleet
 # stays batched. The baked halves contain geometry only, never livery.
@@ -173,8 +175,8 @@ func _attach(parent:Node3D,src:MeshInstance3D,mesh:ArrayMesh,slots:PackedInt32Ar
 	for i in slots.size():
 		unit.set_surface_override_material(i,src.get_active_material(slots[i]))
 	for property in PARAMETERS:
-		var value=src.get_instance_shader_parameter(property)
-		if value!=null:unit.set_instance_shader_parameter(property,value)
+		var value=ObjectValues.read(src, property)
+		if value!=null:ObjectValues.write(unit, property,value)
 	if src==vehicle.get_meta("cabin_glass"):bindings.append(unit)
 
 func move(v:float)->void:
@@ -183,9 +185,9 @@ func move(v:float)->void:
 	var chassis:=glass.transform*rest(vehicle,glass).affine_inverse()
 	global_transform=vehicle.global_transform*chassis
 	pivot.rotation.y=side*amount*travel
-	var height=glass.get_instance_shader_parameter("window_travel")
+	var height=ObjectValues.read(glass, "window_travel")
 	if height!=null:
-		for unit in bindings:unit.set_instance_shader_parameter("window_travel",height)
+		for unit in bindings:ObjectValues.write(unit, "window_travel",height)
 
 func knob(inside:=false)->Vector3:
 	var grasp:=handle

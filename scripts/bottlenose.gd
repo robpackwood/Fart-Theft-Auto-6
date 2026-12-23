@@ -1,5 +1,7 @@
 extends Skeleton3D
 
+const ObjectValues := preload("res://scripts/object_values.gd")
+
 # The Blender skin and vertex groups are shared. Each swimmer owns its pose.
 const MODEL:=preload("res://assets/missions/Bottlenose.res")
 const VENT:=Vector3(.0,.26,-.369)
@@ -24,7 +26,7 @@ func fit(material:ShaderMaterial,index:int)->void:
 	body.material_override=material
 	body.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	body.extra_cull_margin=.82
-	body.set_instance_shader_parameter("coat",[
+	ObjectValues.write(body, "coat",[
 		Vector4(.96,1.01,1.05,.08), Vector4(1.07,1.04,.99,.42), Vector4(.91,.934,.957,.85)][index])
 
 func stroke(cycle:float,effort:float,bank:float,dive:float)->void:

@@ -1,5 +1,7 @@
 extends RefCounted
 
+const ObjectValues := preload("res://scripts/object_values.gd")
+
 # At street distance, use a shared shell with the same paint, glass and live
 # lights. Build it in the local coordinates of the imported car (X is length).
 const BODY_RANGE := 32.0
@@ -99,14 +101,14 @@ func body(nearby: MeshInstance3D, car: Node3D, finish: int) -> void:
 	nearby.visibility_range_end = BODY_RANGE
 	far.visibility_range_begin = BODY_RANGE
 	car.add_child(far)
-	far.set_instance_shader_parameter("sedan_livery", finish)
-	far.set_instance_shader_parameter("sedan_rear_glass", true)
+	ObjectValues.write(far, "sedan_livery", finish)
+	ObjectValues.write(far, "sedan_rear_glass", true)
 
 func wheel(nearby: MeshInstance3D, pivot: Node3D, series: int) -> void:
 	var far := MeshInstance3D.new()
 	far.name = "StreetWheel"
 	far.mesh = drum
-	far.set_instance_shader_parameter("wheel_series",float(series))
+	ObjectValues.write(far, "wheel_series",float(series))
 	far.rotation.z = PI / 2.0
 	nearby.visibility_range_end = WHEEL_RANGE
 	far.visibility_range_begin = WHEEL_RANGE

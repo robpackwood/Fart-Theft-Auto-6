@@ -1,5 +1,7 @@
 extends RefCounted
 
+const ObjectValues := preload("res://scripts/object_values.gd")
+
 # Fixed shore landmarks. Each model is one indexed surface, including
 # its fittings. Only the rotors and the boats need a moving local frame.
 const RED := Color("cc3525")
@@ -70,7 +72,7 @@ func build(city: Node3D) -> void:
 		var buoy: Vector2 = city.island.shore(PI*0.48+0.047*(i-2),-26.0-13.5*(i%3))
 		_yacht([RED, SEA, OCHRE, Color("244678"), Color("dd793d"), SEA][i])
 		var boat := _commit("Regatta%d"%i,Vector3(buoy.x,0,buoy.y),0.46+sin(i*4.2)*0.62,2,690.0)
-		boat.set_instance_shader_parameter("draft_gain",smoothstep(-2.,39.,26.+13.5*(i%3)))
+		ObjectValues.write(boat, "draft_gain",smoothstep(-2.,39.,26.+13.5*(i%3)))
 		boat.scale = Vector3.ONE * (0.87 + 0.16 * (i%3))
 	_surface = null
 
@@ -94,7 +96,7 @@ func _mount(title: String, shape: ArrayMesh, at: Vector3, yaw: float, motion: in
 	if motion > 0:
 		node.extra_cull_margin = 7.0 if motion == 1 else 3.8
 	node.material_override = _paint
-	node.set_instance_shader_parameter("movement",motion)
+	ObjectValues.write(node, "movement",motion)
 	_world.add_child(node)
 	return node
 

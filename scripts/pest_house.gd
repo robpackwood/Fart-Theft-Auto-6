@@ -1,5 +1,7 @@
 extends "res://scripts/heist_set.gd"
 
+const ObjectValues := preload("res://scripts/object_values.gd")
+
 const Swarm:=preload("res://scripts/pest_swarm.gd")
 const Prop:=preload("res://scripts/mission_prop.gd")
 const BAIT:=preload("res://assets/missions/Bait.res")
@@ -27,7 +29,7 @@ func _furnish(finish:ShaderMaterial)->void:
 		treats.append(crumbs)
 		var plate:=Prop.mount(crumbs,BAIT,enamel,Vector3.DOWN*.005)
 		plate.rotation.y=at.x
-		plate.set_instance_shader_parameter("ink_shift",at.y)
+		ObjectValues.write(plate, "ink_shift",at.y)
 	# Two instanced draws cover the entire colony, including the queen.
 	_batch(colony,Swarm.TOTAL,false)
 	_batch(royal,1,true)

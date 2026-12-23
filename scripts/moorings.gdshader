@@ -1,4 +1,5 @@
 shader_type spatial;
+#include "res://scripts/object_values.gdshaderinc"
 #include "res://scripts/palette.gdshaderinc"
 #include "res://scripts/stone_finish.gdshaderinc"
 #include "res://scripts/coated_metal.gdshaderinc"
@@ -9,9 +10,9 @@ uniform sampler2D walnut:repeat_enable,filter_linear_mipmap_anisotropic;
 uniform bool storm;
 uniform float seconds;
 uniform vec3 breach=vec3(0.);
-instance uniform bool afloat=false;
-instance uniform bool breakaway=false;
-instance uniform vec3 hull_color=vec3(.702,.242,.146);
+OBJECT_VALUE bool afloat=false;
+OBJECT_VALUE bool breakaway=false;
+OBJECT_VALUE vec3 hull_color=vec3(.702,.242,.146);
 varying vec3 position_at_rest;
 varying vec3 face;
 varying flat float finish;

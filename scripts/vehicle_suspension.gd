@@ -1,5 +1,7 @@
 extends RefCounted
 
+const ObjectValues := preload("res://scripts/object_values.gd")
+
 # Four unsprung wheels stay on the ground. Only the shell, glass, trim,
 # lamps and attached cargo inherit spring travel and weight transfer.
 # Keep the original node paths for paint shops, the wipers and the roof rack.
@@ -47,7 +49,7 @@ func settle(car: Node3D) -> void:
 			part.transform = pieces[id]
 	if is_instance_valid(shadow):
 		shadow.position.y = shadow_y
-		shadow.set_instance_shader_parameter(&"steering_pair",Vector2.ZERO)
+		ObjectValues.write(shadow, &"steering_pair",Vector2.ZERO)
 	for value in ["body_pitch","body_roll","yaw_rate","side_speed","tire_slip"]:
 		car.set_meta(value,0.0)
 
@@ -86,7 +88,7 @@ func pose(car: Node3D, city: Node3D, driver: RefCounted, dt: float, cake: Node3D
 		nose += ground*(0.5 if front else -0.5)/float(driver.wheelbase)
 		right += ground*0.25/rest.x
 	shadow.position.y = shadow_y + maxf(0.0,city.wet_footstep_height(car.position)-0.023)
-	shadow.set_instance_shader_parameter(&"steering_pair",steering_pair)
+	ObjectValues.write(shadow, &"steering_pair",steering_pair)
 	var count := maxi(1,ceili(dt*90.0))
 	var h := dt/count
 	for i in count:

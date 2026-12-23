@@ -1,4 +1,5 @@
 shader_type spatial;
+#include "res://scripts/object_values.gdshaderinc"
 render_mode cull_disabled;
 #include "res://scripts/palette.gdshaderinc"
 #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
@@ -7,7 +8,7 @@ uniform sampler2D lathe : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D finish_map : repeat_enable,filter_linear_mipmap;
 uniform bool night = false;
 uniform bool wet = false;
-instance uniform float steel_age = 0.0;
+OBJECT_VALUE float steel_age = 0.0;
 varying vec3 pos;
 void vertex() {
 	pos = VERTEX;

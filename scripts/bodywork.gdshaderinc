@@ -1,14 +1,15 @@
 // All body surfaces, including the distant shell, share the same three
 // contacts. Nothing is copied from the model or uploaded on a quiet frame.
-instance uniform float chassis_ratio : instance_index(7) = 1.0;
-instance uniform vec4 crush_a : instance_index(11) = vec4(0.0);
-instance uniform vec4 crush_b : instance_index(12) = vec4(0.0);
-instance uniform vec4 crush_c : instance_index(13) = vec4(0.0);
+#include "res://scripts/object_values.gdshaderinc"
+OBJECT_VALUE float chassis_ratio OBJECT_SLOT(7) = 1.0;
+OBJECT_VALUE vec4 crush_a OBJECT_SLOT(11) = vec4(0.0);
+OBJECT_VALUE vec4 crush_b OBJECT_SLOT(12) = vec4(0.0);
+OBJECT_VALUE vec4 crush_c OBJECT_SLOT(13) = vec4(0.0);
 
 // Registration-specific grain offset, patina and pigment. The same
 // coordinates apply to glass, brightwork and paint on a shared mesh.
-instance uniform vec4 body_finish : instance_index(15) = vec4(0.32,0.58,0.5,0.68);
-instance uniform float crash_flex : instance_index(14) = 0.0;
+OBJECT_VALUE vec4 body_finish OBJECT_SLOT(15) = vec4(0.32,0.58,0.5,0.68);
+OBJECT_VALUE float crash_flex OBJECT_SLOT(14) = 0.0;
 
 vec3 chassis_point(vec3 v, bool sedan) {
 	return sedan ? vec3(-v.z*1.065, v.y*0.94, v.x*0.94) : v;

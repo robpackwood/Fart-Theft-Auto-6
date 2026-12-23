@@ -1,11 +1,12 @@
 shader_type spatial;
+#include "res://scripts/object_values.gdshaderinc"
 #include "res://scripts/palette.gdshaderinc"
 #include "res://scripts/stone_finish.gdshaderinc"
 #include "res://scripts/coated_metal.gdshaderinc"
 #include "res://scripts/power_grid.gdshaderinc"
 
 global uniform vec4 gas_sun;
-instance uniform vec3 route_paint=vec3(.159,.376,.426);
+OBJECT_VALUE vec3 route_paint=vec3(.159,.376,.426);
 uniform bool storm;
 varying vec3 world;
 varying vec3 direction;

@@ -1,4 +1,5 @@
 shader_type spatial;
+#include "res://scripts/object_values.gdshaderinc"
 #include "res://scripts/vehicle_reflection.gdshaderinc"
 #include "res://scripts/bodywork.gdshaderinc"
 
@@ -7,12 +8,12 @@ uniform sampler2D wiper_film : filter_linear_mipmap_anisotropic, repeat_enable;
 #endif
 uniform sampler2D finish_map : repeat_enable,filter_linear_mipmap_anisotropic;
 uniform float wetness = 0.0;
-instance uniform bool rear_defroster = false;
-instance uniform bool sedan_rear_glass = false;
-instance uniform vec2 wiper_clearance = vec2(0.0);
-instance uniform float cabin_density = 0.0;
-instance uniform vec2 side_limits : instance_index(6) = vec2(0.);
-instance uniform float window_travel : instance_index(8) = 0.0;
+OBJECT_VALUE bool rear_defroster = false;
+OBJECT_VALUE bool sedan_rear_glass = false;
+OBJECT_VALUE vec2 wiper_clearance = vec2(0.0);
+OBJECT_VALUE float cabin_density = 0.0;
+OBJECT_VALUE vec2 side_limits OBJECT_SLOT(6) = vec2(0.);
+OBJECT_VALUE float window_travel OBJECT_SLOT(8) = 0.0;
 varying vec3 pane;
 varying vec3 local_normal;
 

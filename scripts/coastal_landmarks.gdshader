@@ -1,4 +1,5 @@
 shader_type spatial;
+#include "res://scripts/object_values.gdshaderinc"
 render_mode cull_disabled;
 #include "res://scripts/palette.gdshaderinc"
 #include "res://scripts/surface_grain.gdshaderinc"
@@ -7,12 +8,12 @@ render_mode cull_disabled;
 uniform sampler2D masonry : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D plate : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 #include "res://scripts/swell.gdshaderinc"
-instance uniform int movement = 0;
-instance uniform float draft_gain = 1.;
+OBJECT_VALUE int movement = 0;
+OBJECT_VALUE float draft_gain = 1.;
 uniform bool storm=false;
 uniform sampler2D names : repeat_disable, filter_linear_mipmap;
-instance uniform int registry = 0;
-instance uniform vec4 enamel : source_color = vec4(1.);
+OBJECT_VALUE int registry = 0;
+OBJECT_VALUE vec4 enamel : source_color = vec4(1.);
 varying vec3 at;
 varying vec3 face;
 

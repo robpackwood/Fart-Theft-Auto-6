@@ -1,4 +1,6 @@
 extends RefCounted
+
+const ObjectValues := preload("res://scripts/object_values.gd")
 # One indexed sub with a wider cut of paper on the longest order. The origin
 # sits on the cutting board or tray so all three sizes follow the same grip.
 const Prop:=preload("res://scripts/mission_prop.gd")
@@ -9,7 +11,7 @@ const PORTIONS:=[.62,.81,1.]
 static func serve(parent:Node3D,at:Vector3,index:int,material:ShaderMaterial=null)->MeshInstance3D:
 	var sub:=Prop.mount(parent,ORDER,material if material else Prop.coating(),at)
 	sub.scale=Vector3(PORTIONS[index],.83+.055*index,.94)
-	sub.set_instance_shader_parameter("ink_shift",index*.173)
+	ObjectValues.write(sub, "ink_shift",index*.173)
 	return sub
 
 static func stock(parent:Node3D)->void:

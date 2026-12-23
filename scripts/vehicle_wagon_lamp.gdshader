@@ -1,7 +1,8 @@
 shader_type spatial;
+#include "res://scripts/object_values.gdshaderinc"
 uniform bool lit = false;
 uniform vec4 tint : source_color = vec4(1.0,0.94,0.78,1.0);
-instance uniform float lens_damage = 0.;
+OBJECT_VALUE float lens_damage = 0.;
 global uniform vec4 gas_sun;
 varying vec2 lens;
 void vertex() {

@@ -1,5 +1,7 @@
 extends Node3D
 
+const ObjectValues := preload("res://scripts/object_values.gd")
+
 const Relief:=preload("res://scripts/relief.gd")
 const EFFECT := preload("res://scripts/tire_effect.gdshader")
 const MAX_MARKS := 100
@@ -97,7 +99,7 @@ func brake_lamps(car: Node3D, braking: bool) -> void:
 		if car.get_meta("braking_lens", false) != braking:
 			car.set_meta("braking_lens", braking)
 			var far:=car.get_node_or_null("Horizon") as MeshInstance3D
-			if far:far.set_instance_shader_parameter("braking",braking)
+			if far:ObjectValues.write(far, "braking",braking)
 			var rear_lens: ShaderMaterial = car.get_meta("rear_lens")
 			rear_lens.set_shader_parameter("braking", braking)
 			if car.has_meta("center_brake_lens"):

@@ -1,4 +1,5 @@
 shader_type spatial;
+#include "res://scripts/object_values.gdshaderinc"
 render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;
 
 // Light falls to the right of the avenue. The contact patch turns with the
@@ -7,7 +8,7 @@ uniform int actor_kind = 0;
 uniform bool night = false;
 uniform vec2 heading = vec2(0.73, -0.683);
 uniform vec3 joints[17];
-instance uniform vec2 grade = vec2(0.0);
+OBJECT_VALUE vec2 grade = vec2(0.0);
 uniform float lift = 0.0;
 varying vec2 offset;
 varying vec2 local;

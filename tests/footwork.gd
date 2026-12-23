@@ -1,5 +1,7 @@
 extends SceneTree
 
+const ObjectValues := preload("res://scripts/object_values.gd")
+
 # Exercise the real player joints at fixed intervals through the stride
 # without instantiating the whole island or reading any player settings.
 const Hero := preload("res://scripts/cartoon_hero.gd")
@@ -93,8 +95,8 @@ func fitted_waist() -> void:
 		else:hero._pose(.5 if j>=32 else .0)
 		var target:=[]
 		for i in 2:
-			var q:Vector4=hero.trousers[i].get_instance_shader_parameter("belt_rotation")
-			var origin:Vector3=hero.trousers[i].get_instance_shader_parameter("waist")
+			var q:Vector4=ObjectValues.read(hero.trousers[i], "belt_rotation")
+			var origin:Vector3=ObjectValues.read(hero.trousers[i], "waist")
 			var local:=Transform3D(Basis(Quaternion(q.x,q.y,q.z,q.w)),origin)
 			target.append(hero.legs[i].transform*local*edge[i])
 		for k in target[0].size():

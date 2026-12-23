@@ -1,4 +1,5 @@
 shader_type spatial;
+#include "res://scripts/object_values.gdshaderinc"
 #include "res://scripts/palette.gdshaderinc"
 #include "res://scripts/room_hit.gdshaderinc"
 #include "res://scripts/window_sets.gdshaderinc"
@@ -12,7 +13,7 @@ uniform sampler2D oxide : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D sill : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform float collapse = 0.;
 uniform float damage = 0.;
-instance uniform float bay_id = 0.;
+OBJECT_VALUE float bay_id = 0.;
 varying vec3 wall;
 varying vec3 face;
 varying flat vec3 eye;

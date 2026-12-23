@@ -1,5 +1,7 @@
 extends SceneTree
 
+const ObjectValues := preload("res://scripts/object_values.gd")
+
 # Vehicles already exist when the New Game menu chooses a lead. Exercise
 # a single cached cabin through two changes without recreating the car.
 const Driver:=preload("res://tests/test_driver.gd")
@@ -158,7 +160,7 @@ func run():
 		var complexion:Color=hero.face.complexion
 		check(hero.face.finish.get_shader_parameter("performer_skin")==complexion and
 			hero.performer.surface.material_override.get_shader_parameter("complexion")==complexion and
-			hero.fingers.get_shader_parameter("complexion")==complexion and cab.driver.get_instance_shader_parameter("complexion")==complexion,
+			hero.fingers.get_shader_parameter("complexion")==complexion and ObjectValues.read(cab.driver, "complexion")==complexion,
 			label+" uses one skin tone across poses and costume changes")
 		var fitted:Texture2D=hero.face.finish.get_shader_parameter("player_skin")
 		check(fitted!=null and fitted.get_size()==Vector2(1536,1024) and

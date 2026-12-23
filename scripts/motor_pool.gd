@@ -1,5 +1,7 @@
 extends RefCounted
 
+const ObjectValues := preload("res://scripts/object_values.gd")
+
 # Four headquarters and ten district posts. Public parking outside the
 # headquarters is separate from the indoor garages used by dispatch.
 const Effects:=preload("res://scripts/patrol_effects.gd")
@@ -105,7 +107,7 @@ func setup()->void:
 		car.set_meta("precinct",i)
 		g.far_vehicles.decorate(car,3)
 		for body:MeshInstance3D in [car.get_meta("cabin_glass"),car.get_node("StreetBody")]:
-			body.set_instance_shader_parameter("sedan_livery",3)
+			ObjectValues.write(body, "sedan_livery",3)
 		var flash:=Effects.new()
 		car.add_child(flash)
 		flash.setup_car(HEIGHTS[id],id,g.city)

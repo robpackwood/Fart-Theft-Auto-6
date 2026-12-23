@@ -1,5 +1,7 @@
 extends SceneTree
 
+const ObjectValues := preload("res://scripts/object_values.gd")
+
 # Read back the actual street and horizon shaders. The mock StreetBody
 # presents all five material roles to the camera in separate swatches.
 const Fleet := preload("res://scripts/far_vehicle.gd")
@@ -69,7 +71,7 @@ func build() -> MeshInstance3D:
 	car.set_meta("body_color",Color("0f8dff"))
 	car.set_meta("cabin_glass",body)
 	car.set_meta("actor_shadow",plate)
-	body.set_instance_shader_parameter("sedan_livery",0)
+	ObjectValues.write(body, "sedan_livery",0)
 	body.hide()
 	var fleet := Fleet.new()
 	fleet.install(car)
@@ -141,7 +143,7 @@ func run() -> void:
 		check((left.g>.6)==(offset<0.) and (right.g>.6)==(offset<0.),
 			"Wheel markers switch together at "+str(camera.position.z)+" m")
 	camera.position.z = 67.
-	far.set_instance_shader_parameter("braking",true)
+	ObjectValues.write(far, "braking",true)
 	car.set_meta("body_color",Color("fb2814"))
 	Fleet.decorate(car,0)
 	shot = await picture()

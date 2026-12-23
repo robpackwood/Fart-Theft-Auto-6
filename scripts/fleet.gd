@@ -1,5 +1,7 @@
 extends RefCounted
 
+const ObjectValues := preload("res://scripts/object_values.gd")
+
 # The contact patch, hubs and bumpers stay anchored to the common chassis.
 # The Blender shell and distant profile share all five material roles.
 const SPECS:=[
@@ -41,7 +43,7 @@ func fit(car:Node3D,body:MeshInstance3D,trim:RefCounted) -> void:
 		if not shells.has(key):
 			shells[key]=_form(part.mesh,id)
 		part.mesh=shells[key]
-		part.set_instance_shader_parameter("chassis_ratio",length_ratio(id))
+		ObjectValues.write(part, "chassis_ratio",length_ratio(id))
 		part.custom_aabb=part.mesh.get_aabb()
 	trim.special(car,id)
 

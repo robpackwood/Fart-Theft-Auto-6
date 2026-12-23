@@ -1,4 +1,6 @@
 extends SceneTree
+
+const ObjectValues := preload("res://scripts/object_values.gd")
 const Driver:=preload("res://tests/test_driver.gd")
 const Door:=preload("res://scripts/coach_door.gd")
 var g:Driver
@@ -91,7 +93,7 @@ func run():
 						var joint:Node3D=r.feet[foot]
 						var ankle_at:Vector3=r.ankle_cuffs[foot].to_global(Vector3.DOWN*r.LEG_LENGTH)
 						expect(ankle_at.distance_to(joint.global_position)<.002,"Boot ankle tracking")
-						var turn:Vector4=r.ankle_cuffs[foot].get_instance_shader_parameter("belt_rotation")
+						var turn:Vector4=ObjectValues.read(r.ankle_cuffs[foot], "belt_rotation")
 						var match_ankle:=Quaternion(turn.x,turn.y,turn.z,turn.w)
 						expect(absf(match_ankle.dot(joint.quaternion))>.99999,"Shaft follows the ankle pivot")
 					steps+=1

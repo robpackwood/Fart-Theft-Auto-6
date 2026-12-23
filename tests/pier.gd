@@ -1,4 +1,6 @@
 extends SceneTree
+
+const ObjectValues := preload("res://scripts/object_values.gd")
 const Driver:=preload("res://tests/test_driver.gd")
 const Mail:=preload("res://scripts/station_mail.gd")
 const Rig:=preload("res://scripts/pier_crawler.gd")
@@ -240,7 +242,7 @@ func mill(tank:Node3D)->void:
 		var part:MeshInstance3D=row[0]
 		var mesh:=part.mesh as ArrayMesh
 		var at:Vector3=tank.MILL+Vector3(row[3]*4.62,row[2]*3.08,0)
-		var bay:float=part.get_instance_shader_parameter("bay_id")
+		var bay:float=ObjectValues.read(part, "bay_id")
 		seen[bay]=1
 		intact=intact and part.transform.is_equal_approx(Transform3D(Basis.IDENTITY,at)) and part.visible
 		intact=intact and part.material_override==tank.mill_finish and mesh.get_aabb().size.x<4.62
@@ -341,7 +343,7 @@ func run()->void:
 	button.pressed=true
 	game._input(button)
 	for i in 35:game._process(.02)
-	check(is_equal_approx(tank.hull.shadow.get_instance_shader_parameter(&"airborne"),tank.hull.position.y),"The belt shadow softens under a jump")
+	check(is_equal_approx(ObjectValues.read(tank.hull.shadow, &"airborne"),tank.hull.position.y),"The belt shadow softens under a jump")
 	var beam_state:Vector2=tank.finish.get_shader_parameter("suspension")
 	check(is_equal_approx(beam_state.x,tank.hull.position.y) and is_equal_approx(beam_state.y,tank.hull.brake),
 		"Deck lighting follows the jump and rear light state")

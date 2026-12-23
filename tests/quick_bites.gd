@@ -1,5 +1,7 @@
 extends SceneTree
 
+const ObjectValues := preload("res://scripts/object_values.gd")
+
 const Driver:=preload("res://tests/test_driver.gd")
 var g:Driver
 var failures:=0
@@ -36,7 +38,7 @@ func vendor_range(stand:Dictionary)->void:
 		var view:MeshInstance3D=clerk.get_meta("street_view")
 		var motion:AnimationPlayer=clerk.get_meta("animation")
 		check(not motion.active and view.visibility_range_end<dogs.CLERK_ASSIGN and
-			view.get_instance_shader_parameter("fade_advance")==101.-view.visibility_range_end,
+			ObjectValues.read(view, "fade_advance")==101.-view.visibility_range_end,
 			"The vendor fades before the six-clerk pool can retire them")
 		g.player.position=at+Vector3.RIGHT*59.
 		g.camera.position=at+Vector3.RIGHT*41.

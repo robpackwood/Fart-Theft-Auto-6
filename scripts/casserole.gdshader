@@ -1,9 +1,10 @@
 shader_type spatial;
+#include "res://scripts/object_values.gdshaderinc"
 #include "res://scripts/palette.gdshaderinc"
 global uniform float gas_portrait_time;
 global uniform vec4 gas_sun;
 uniform bool marquee = true;
-instance uniform float pressure = 0.;
+OBJECT_VALUE float pressure = 0.;
 varying vec3 crock;
 
 void vertex(){

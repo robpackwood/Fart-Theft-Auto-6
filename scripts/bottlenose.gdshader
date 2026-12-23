@@ -1,7 +1,8 @@
 shader_type spatial;
+#include "res://scripts/object_values.gdshaderinc"
 #include "res://scripts/palette.gdshaderinc"
 
-instance uniform vec4 coat=vec4(1.,1.,1.,0.);
+OBJECT_VALUE vec4 coat=vec4(1.,1.,1.,0.);
 #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
 uniform sampler2D pigment : repeat_enable,filter_linear_mipmap_anisotropic;
 #endif

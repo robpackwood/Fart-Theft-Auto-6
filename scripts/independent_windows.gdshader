@@ -1,4 +1,5 @@
 shader_type spatial;
+#include "res://scripts/object_values.gdshaderinc"
 #include "res://scripts/palette.gdshaderinc"
 #include "res://scripts/coated_metal.gdshaderinc"
 #include "res://scripts/power_grid.gdshaderinc"
@@ -12,7 +13,7 @@ uniform sampler2D products:source_color,repeat_disable,filter_linear_mipmap_anis
 uniform float stock;
 uniform bool night;
 uniform bool wet;
-instance uniform vec4 enamel:source_color=vec4(.084,.169,.26,1.);
+OBJECT_VALUE vec4 enamel:source_color=vec4(.084,.169,.26,1.);
 varying vec3 p;
 varying vec3 at;
 varying vec3 axis;

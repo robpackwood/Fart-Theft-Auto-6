@@ -1,5 +1,7 @@
 extends SceneTree
 
+const ObjectValues := preload("res://scripts/object_values.gd")
+
 # Small off-game scene for actual GPU readback, including Forward+. No
 # campaign is created. This catches a zero instance colour on some GL
 # drivers, which turns boxes with custom data black regardless of tint.
@@ -60,10 +62,10 @@ func walkers(scene: Node3D) -> void:
 		person.mesh = distant.mesh
 		person.position.x = x
 		scene.add_child(person)
-		person.set_instance_shader_parameter("coat",Vector4(1.,.27,.1,0))
-		person.set_instance_shader_parameter("cut",5)
+		ObjectValues.write(person, "coat",Vector4(1.,.27,.1,0))
+		ObjectValues.write(person, "cut",5)
 		if x < 0.:
-			person.set_instance_shader_parameter("fade_advance",distant.LIMIT-vendor_limit)
+			ObjectValues.write(person, "fade_advance",distant.LIMIT-vendor_limit)
 	var samples: Array[Vector2] = []
 	for distance: float in [49.,58.,70.,91.,101.]:
 		camera.position = Vector3(0,.9,distance)
