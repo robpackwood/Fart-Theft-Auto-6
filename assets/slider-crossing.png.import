@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c0e3r3fgaub"
-path="res://.godot/imported/supporting-gas.png-d92b450ca35940745e0d965f4b5a0ac9.ctex"
+uid="uid://cqg80qaparlw6"
+path="res://.godot/imported/slider-crossing.png-d87833e90639c24303c9a77ff1ddcc2b.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/supporting-gas.png"
-dest_files=["res://.godot/imported/supporting-gas.png-d92b450ca35940745e0d965f4b5a0ac9.ctex"]
+source_file="res://assets/slider-crossing.png"
+dest_files=["res://.godot/imported/slider-crossing.png-d87833e90639c24303c9a77ff1ddcc2b.ctex"]
 
 [params]
 

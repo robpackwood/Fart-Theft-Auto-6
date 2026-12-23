@@ -17,12 +17,12 @@ Open City uses nine 3840 × 2160 title textures. The back-to-back illustration d
 3. [Golden quay](../assets/golden-quay.png) catches the Crosstown train above the canal at sunset.
 4. [Flatulent Records](../assets/flatulent-records.png) visits the recording studio.
 5. [Riverfront fair](../assets/riverfront-fair.png) looks out over the midway from just above the tents.
-6. [Best Supporting Gas](../assets/supporting-gas.png) shows both players on the backlot as the movie set falls apart.
+6. [Slider crossing](../assets/slider-crossing.png) follows a coupe through the rain by Slider Palace.
 7. [West End](../assets/west-end.png) follows the westbound train past the Ferris wheel.
 8. [Riverside at night](../assets/riverside-night.png) frames a red coupe on the suspension bridge.
 9. [East bank](../assets/east-bank.png) looks up at the illuminated brickwork and fire escapes over Air Biscuits.
 
-A 90-second loop adds rain, headlamp glow, reflections, running lights around the wheel and embers drifting up from the film set. The menu prefetches one image at a time and releases its pictures during gameplay. The logo, credits, headlines, controls and story progress are separate interface elements.
+A 90-second loop adds rain, headlamp glow, reflections, running lights around the wheel and a glow under the coupe’s tail lamps. The menu prefetches one image at a time and releases its pictures during gameplay. The logo, credits, headlines, controls and story progress are separate interface elements.
 
 ### Current opening artwork
 

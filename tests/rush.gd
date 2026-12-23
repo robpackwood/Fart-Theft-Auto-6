@@ -35,13 +35,13 @@ func test()->void:
 	check(printed,"Settings highlights every preview with the matching caption")
 	panel.buttons[4].grab_focus()
 	var preview:AtlasTexture=panel.dial_page.print_tex
-	var frame:=Image.load_from_file("res://assets/supporting-gas.png")
-	check(frame!=null and frame.get_size()==Vector2i(3840,2160),"Performance uses a full-size backlot capture")
+	var frame:=Image.load_from_file("res://assets/slider-crossing.png")
+	check(frame!=null and frame.get_size()==Vector2i(3840,2160),"Performance uses a full-size city capture")
 	if frame:
 		frame.convert(Image.FORMAT_RGB8)
 		frame.resize(768,432,Image.INTERPOLATE_LANCZOS)
 		var displayed:=preview.atlas.get_image().get_region(Rect2i(preview.region))
-		check(displayed.get_data()==frame.get_data(),"Performance preview matches the latest backlot capture")
+		check(displayed.get_data()==frame.get_data(),"Performance preview matches the current rain-soaked crossing")
 	panel.buttons[0].grab_focus()
 	panel.buttons[0].pressed.emit()
 	check(panel.page=="controls","Controls live in Settings")

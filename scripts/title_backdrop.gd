@@ -9,7 +9,7 @@ const VIEWS:=[
 	"res://assets/golden-quay.png",
 	"res://assets/flatulent-records.png",
 	"res://assets/riverfront-fair.png",
-	"res://assets/supporting-gas.png",
+	"res://assets/slider-crossing.png",
 	"res://assets/west-end.png",
 	"res://assets/riverside-night.png",
 	"res://assets/east-bank.png"

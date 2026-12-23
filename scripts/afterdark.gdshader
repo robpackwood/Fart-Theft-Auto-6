@@ -53,27 +53,13 @@ vec3 beam(vec2 p,vec2 lamp){
 	return vec3(.54,.74,1.)*(glow*.46+glass*.36);
 }
 
-// Individual sparks rise in loose columns, with a different drift per row.
-float embers(vec2 uv,vec2 density,float speed){
-	vec2 p=uv*density;
-	float r=noise(vec2(floor(p.x),speed));
-	p.y+=seconds*speed*(.72+r*.44);
-	vec2 id=floor(p);
-	float seed=noise(id);
-	vec2 d=fract(p)-vec2(.5+.23*sin(5.*seed+seconds*1.43),.5);
-	d.x+=.22*d.y;
-	float spark=1.-smoothstep(.01,.057+.043*seed,length(d*vec2(1.,.28)));
-	float pulse=sin(3.14159*fract(p.y));
-	return step(.71,seed)*spark*pulse*(.78+.22*sin(seconds*5.+seed*14.));
-}
-
 void fragment(){
 	float arc=phase*phase*(3.0-2.0*phase);
 	float zoom=(shot==1 || shot==3) ? 1.-arc : arc;
 	// The opening illustration includes its own clear space for the menu.
 	vec2 uv=shot==7 ? mix(UV,vec2(.67,.245),.014*zoom) : mix(UV,vec2(.68,.43),.046*zoom);
 	vec2 pos=uv;
-	if(shot==0 || shot==2 || shot==3 || shot==8){
+	if(shot==0 || shot==2 || shot==3 || shot==5 || shot==8){
 		// Ripple only the low band of reflected light below the tires.
 		float road=smoothstep(.69,.83,uv.y);
 		float drift=sin(uv.x*96.+seconds*1.65)*sin(uv.y*430.-seconds*4.8);
@@ -131,13 +117,9 @@ void fragment(){
 		c+=bulbs*vec3(.23,.135,.04)*(.55+.45*sin(34.*uv.x+14.*uv.y+seconds*3.));
 	}
 	if(shot==5){
-		float fire=smoothstep(.15,.52,c.r-c.b)*smoothstep(.51,.89,c.r);
-		float pulse=sin(uv.x*43.+seconds*2.5)*sin(uv.y*23.+seconds*4.);
-		c+=fire*vec3(.116,.076,.022)*(.41+pulse);
-		float drift=embers(uv,vec2(27.,12.),1.76)+.67*embers(uv,vec2(51.,20.),2.306);
-		float side=smoothstep(.33,.54,uv.x)*(1.-smoothstep(.68,.97,uv.y));
-		float face=haze(uv,vec2(.69,.274),vec2(.129,.276));
-		c+=vec3(1.,.54,.09)*drift*side*(1.-smoothstep(.12,.44,face));
+		// The photographed rain is already in the plate. Animate only the reflected light.
+		float shimmer=.74+.26*sin(2.6*seconds+uv.x*42.);
+		c+=vec3(.117,.006,.014)*shimmer*haze(uv,vec2(.775,.808),vec2(.08,.10));
 	}
 	if(shot==6){
 		vec2 a=vec2(.5,.424);
