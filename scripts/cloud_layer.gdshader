@@ -104,7 +104,13 @@ void sky() {
 	}
 	vec3 sky_rgb=mix(clear_sky,veil,rain_cover);
 	if (night) {
-		float clouds = dot(sky_rgb,vec3(0.21,0.72,0.07));
+		// The daytime HDR plate contains a solar disc many stops above
+		// white. Squaring that radiance in the night cloud pass creates a
+		// second sun in the filtered sky reflections. Compress only the
+		// highlights, keeping the cloud contrast and the actual moon.
+		float energy=max(0.,dot(sky_rgb,vec3(0.21,0.72,0.07)));
+		float high=max(0.,energy-.78);
+		float clouds=min(.78,energy)+.29*(1.-exp(-high*3.44828));
 		sky_rgb = vec3(.0026,.006,.021)+vec3(.047,.068,.105)*clouds*clouds;
 		// City glow caught under low cloud, with dark gaps out at sea.
 		float pool = pow(.5+.39*cos(azimuth*3.0)+.11*cos(azimuth*7.),2.);

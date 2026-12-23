@@ -86,3 +86,13 @@ godot --path . --rendering-method gl_compatibility --script res://tests/skyline_
 ```
 
 Packing and testing the arrays require a graphics device. The test checks every layer, changes the office images to black and white controls, and reads back a mixed street. Only the office should respond.
+
+## Reflections at the waterfront
+
+| Original HDR reflections | Corrected night sky |
+| --- | --- |
+| ![White glare across office towers](hdr-before.jpg) | ![Same tower windows in moonlight](night-port.jpg) |
+
+A solar disc in the daytime HDR cloud plate was bright enough to light the sky a second time at night. Squaring this value for cloud contrast produced glare in the filtered environment map. The [sky shader](../../../scripts/cloud_layer.gdshader) now rolls off those highlights before calculating night cloud contrast. The moon, lightning and [sunset](sunset.jpg) retain their independent light sources.
+
+The live `skyline_render` test uses an HDR fixture to check the night sky facing the photographed sun, the visible moon and the daylight sky. Both rendering methods passed. The isolated `lighting` and `weather` tests also passed through changes of time, wet materials and eight climates.

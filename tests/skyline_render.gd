@@ -183,10 +183,50 @@ func run():
 		return
 	scene.queue_free()
 	await process_frame
+	if not await night_exposure():
+		push_error("The daytime HDR disc leaks into the night sky or the moon was lost")
+		quit(1)
+		return
 	for i in 8:await RenderingServer.frame_post_draw
 	await create_timer(.52).timeout
 	print("PASS skyline_render")
 	quit()
+
+# A constant, bright HDR plate stands in for the unresolved solar disc.
+# Check the sky facing the sun, then the moon, then the sun in daylight.
+func night_exposure()->bool:
+	var camera:=Camera3D.new()
+	var world:=WorldEnvironment.new()
+	var env:=Environment.new()
+	env.background_mode=Environment.BG_SKY
+	env.sky=Sky.new()
+	var sky:=ShaderMaterial.new()
+	sky.shader=preload("res://scripts/cloud_layer.gdshader")
+	var hdr:=Image.create(32,16,false,Image.FORMAT_RGBAH)
+	hdr.fill(Color(256.,228.,175.))
+	hdr.generate_mipmaps()
+	var plate:=ImageTexture.create_from_image(hdr)
+	sky.set_shader_parameter("plate",plate)
+	sky.set_shader_parameter("other_plate",plate)
+	sky.set_shader_parameter("solar",Vector3(0.,.35,-1.).normalized())
+	RenderingServer.global_shader_parameter_set("gas_air",Vector4.ZERO)
+	RenderingServer.global_shader_parameter_set("gas_front",Vector4.ZERO)
+	env.sky.sky_material=sky
+	world.environment=env
+	root.add_child(world)
+	root.add_child(camera)
+	camera.fov=21.
+	var levels:=[]
+	for i in 3:
+		sky.set_shader_parameter("night",i!=2)
+		camera.look_at(Vector3(0.,.35,1. if i==1 else -1.))
+		for frame in 5:await RenderingServer.frame_post_draw
+		var sample:=root.get_texture().get_image()
+		levels.append(sample.get_pixel(sample.get_width()/2,sample.get_height()/2).get_luminance())
+	camera.queue_free()
+	world.queue_free()
+	print("Night sky, moon and daylight ",levels)
+	return levels[0]>.075 and levels[0]<.57 and levels[1]>levels[0]+.24 and levels[2]>.7
 
 func office_sample(mat:ShaderMaterial,dye:Color) -> Image:
 	var img:=Image.create(8,4,false,Image.FORMAT_RGBA8)
