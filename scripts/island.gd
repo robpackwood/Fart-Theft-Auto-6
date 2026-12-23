@@ -489,6 +489,8 @@ func build(city: Node3D) -> void:
 	var surface: ShaderMaterial = _city.outer_terrain
 	surface.shader = preload("res://scripts/outer_terrain.gdshader")
 	preload("res://scripts/surface_library.gd").asphalt(surface)
+	if RenderingServer.get_current_rendering_method()=="forward_plus":
+		surface.set_shader_parameter("impacts",load("res://assets/detail/capillary_wave.res"))
 	preload("res://scripts/surface_library.gd").pavers(surface)
 	# One linear sampler holds AO, roughness and height for all three
 	# scanned ground materials. Compiled offline in docs/pack-terrain.gd.

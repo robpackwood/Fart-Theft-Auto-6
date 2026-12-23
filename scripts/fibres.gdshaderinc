@@ -1,6 +1,8 @@
 // Soft variations in dye sit beneath a fine diagonal twill. Filtering the
 // stitching and the twill separately keeps distant clothing from shimmering.
 #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+uniform sampler2D top_thread : repeat_enable, filter_linear_mipmap;
+uniform sampler2D sole_relief : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D slub : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D indigo_grain : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D nappa : repeat_enable, filter_linear_mipmap_anisotropic;
@@ -132,6 +134,20 @@ vec3 textile(vec3 p) {
 float stitch_line(float across, float run) {
 	float thickness = clamp(fwidth(across),0.0004,0.008);
 	float fibre = 1.0-smoothstep(0.0004,0.0013+thickness,abs(across));
+	float progress=fwidth(run);
 	float ends = smoothstep(0.1,0.4,cos(733.0*run));
-	return fibre*ends*(1.0-smoothstep(0.002,0.006,fwidth(run)));
+	float coverage=fibre*ends;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+	// Four 4.3 mm stitches run down each repeat. Sample the twisted
+	// fibres only in the narrow strip where the needle enters the seam.
+	float resolution=max(progress,thickness);
+	if(abs(across)<.0027 && resolution<.0025){
+		vec2 uv=vec2(run/.0172,.5+across/.011);
+		vec3 strand=textureLod(top_thread,uv,log2(resolution*33400.)).rgb;
+		float raised=smoothstep(.047,.694,strand.b);
+		raised*=.88+.46*(strand.g-.5)-.24*(strand.r-.5);
+		coverage=mix(coverage,raised,1.-smoothstep(.00053,.0025,resolution));
+	}
+#endif
+	return coverage*(1.0-smoothstep(0.002,0.006,progress));
 }

@@ -394,8 +394,172 @@ def diode_array():
     relief('diode_array',.038,512)
 
 
+def lockstitch():
+    # Three twisted plies bend through the same needle holes. Bake four
+    # complete stitches, with the needle entry visible between the knots.
+    plane(.002)
+    points,faces=[],[]
+    for stitch in range(4):
+        x=-1.+.5*stitch
+        for strand in range(3):
+            start=len(points)
+            samples=96
+            for i in range(samples+1):
+                u=i/samples
+                twist=TAU*(3.*u+strand/3.)
+                curve=max(0., math.sin(u*math.pi))
+                h=.071*(1.-(1.-curve)**4)-.008
+                for j in range(12):
+                    angle=j*TAU/12.
+                    points.append((x+.5*u, .069*math.cos(twist)+.075*math.cos(angle),
+                                   h+.018*math.sin(twist)+.022*math.sin(angle)))
+                    if i:
+                        a=start+(i-1)*12+j
+                        b=start+(i-1)*12+(j+1)%12
+                        faces.append((a,b,b+12,a+12))
+    thread=mesh('Twisted plies',points,faces)
+    for p in thread.data.polygons:p.use_smooth=True
+    relief('lockstitch',.11,512)
+
+
+def emboss(name,x,y,w,d,h,angle=0.,bevel=.007):
+    bpy.ops.mesh.primitive_cube_add(size=1.,location=(x,y,h*.5))
+    obj=bpy.context.object
+    obj.name=name
+    obj.scale=(w,d,h)
+    bpy.ops.object.transform_apply(location=False,rotation=False,scale=True)
+    obj.rotation_euler.z=angle
+    edge=obj.modifiers.new('Rolled edge','BEVEL')
+    edge.width=bevel
+    edge.segments=3
+    return obj
+
+
+def outsole():
+    # Two repeating chevrons, siped pads and edge lugs per heel.
+    plane(.009)
+    for i in range(-2,4):
+        for side in (-1,1):
+            y=i*.5-.762
+            for row in (-1,1):
+                emboss('Chevron',side*.283,y+.238+row*.093,.575,.137,.091,side*.382,.031)
+                emboss('Lug',side*.731,y+.301+row*.103,.304,.172,.101,-side*.211,.033)
+                emboss('Rim',side*.955,y+.308+row*.113,.09,.171,.077,0.,.021)
+    relief('outsole',.103,512)
+
+
+def timepiece():
+    # Machined minute rail, faceted indices, numerals and a sunburst dial.
+    # The live hour, minute and second hands remain independent of the face.
+    plane(.006)
+    for i in range(60):
+        t=i*TAU/60
+        x,y=math.sin(t),math.cos(t)
+        emboss('Minute',.935*x,.935*y,.014,.058,.029,-t,.005)
+        if i%5:continue
+        h=.063 if i%15 else .094
+        emboss('Baton',.784*x,.784*y,.048,.167,h,-t,.011)
+        if i%15:continue
+        label=str(i//5 or 12)
+        curve=bpy.data.curves.new(label,'FONT')
+        curve.body=label
+        curve.align_x=curve.align_y='CENTER'
+        curve.size=.247
+        curve.extrude=.017
+        curve.bevel_depth=.0046
+        curve.bevel_resolution=2
+        obj=bpy.data.objects.new(label,curve)
+        bpy.context.collection.objects.link(obj)
+        obj.location=(.551*x,.548*y,.038)
+        bpy.context.view_layer.objects.active=obj
+        obj.select_set(True)
+        bpy.ops.object.convert(target='MESH')
+    for rad in (.973,.987,.651,.336,.322,.301,.086):
+        bpy.ops.mesh.primitive_torus_add(major_radius=rad,minor_radius=.008,
+            major_segments=256,minor_segments=8,location=(0.,0.,.017))
+    relief('timepiece',.094,512)
+
+
+def capillary_wave():
+    # Sample the same expanding impact at 36 instants. The outer ring
+    # travels faster than the trailing waves. A short crown with uneven
+    # lobes collapses into the rising centre of the drop.
+    count=103
+    yy,xx=np.mgrid[1:-1:complex(count),-1:1:complex(count)]
+    grid=np.arange(count*count).reshape(count,count)[:-1,:-1].ravel()
+    triangles=np.stack([grid,grid+count,grid+count+1,grid+1],axis=1)
+    blocks=[]
+    a=np.arctan2(yy,xx)
+    r=np.hypot(xx,yy)
+    def pulse(t,width):
+        return np.exp(-np.square(t/width))
+    for k in range(36):
+        t=k/35
+        radius=r+.009*np.sin(8*a+7*t)*np.clip(r/.18,0.,1.)
+        front=radius-(.046+t*.801)
+        lip=.059+.252*t
+        crown=pulse(radius-lip,.036)*pulse(t-.092,.129)
+        curvature=.73+.22*np.cos(9.*a+3*t)+.16*np.sin(14.*a-2.3*t)
+        jet=.0128*pulse(t-.184,.058)-.0121*pulse(t-.052,.066)
+        mound=.0067*pulse(front,.041)-.0049*pulse(front+.061,.038)
+        inner=radius-.512*t
+        reverse=pulse(inner,.032)-.82*pulse(inner+.052,.033)
+        flow=.019*crown*curvature+jet*pulse(r,.055)+mound*(1.-.51*t)+.0037*reverse
+        fade=np.clip(9.*t,0.,1.)*np.clip(5.*(1.-t),0.,1.)*np.clip(16.*(.936-r),0.,1.)
+        h=.032+fade*flow
+        u=(xx+2*(k%6)-5)/6
+        v=(yy-2*(k//6)+5)/6
+        blocks.append(np.stack([u,v,h],axis=-1).reshape(-1,3))
+    points=np.concatenate(blocks)
+    faces=np.concatenate([triangles+k*count*count for k in range(len(blocks))])
+    water=mesh('36 phases of one rain impact',points.tolist(),faces.tolist())
+    water.data.polygons.foreach_set('use_smooth',np.ones(len(faces),bool))
+    relief('capillary_wave',.064,1024)
+
+
+def beads():
+    # A patch of water on wax. Reject close neighbours, include the
+    # opposite copies of drops crossing a tile edge and vary contact angle.
+    plane(.0001)
+    rnd=np.random.default_rng(2035)
+    centres=[]
+    points,faces=[],[]
+    for size in [.047,.023,.011,.005]:
+        for i in range(int(6./size)):
+            radius=size*rnd.uniform(.68,1.25)
+            x,y=rnd.uniform(-1.,1.,2)
+            if any(((x-a+1.)%2.-1.)**2+((y-b+1.)%2.-1.)**2<(r+radius*1.102)**2 for a,b,r in centres):
+                continue
+            centres.append((x,y,radius))
+            h=radius*rnd.uniform(.26,.577)
+            squish=rnd.uniform(.73,1.117)
+            for dx in [-2,0,2]:
+                if abs(x+dx)>1.+radius:continue
+                for dy in [-2,0,2]:
+                    if abs(y+dy)>1.+2*radius:continue
+                    start=len(points)
+                    steps=14 if radius<.02 else 24
+                    for j in range(6):
+                        s=j/5.
+                        for i in range(steps):
+                            angle=TAU*i/steps
+                            r0=radius*(1.-.992*s)
+                            points.append((x+dx+r0*math.cos(angle),y+dy+r0*math.sin(angle)*squish,
+                                           .00011+h*(s*(2-s))**.8))
+                            if j:
+                                a=start+(j-1)*steps+i
+                                b=start+(j-1)*steps+(i+1)%steps
+                                faces.append((a,b,b+steps,a+steps))
+                    faces.append(tuple(range(len(points)-steps,len(points))))
+    drops=mesh('Surface tension',points,faces)
+    for poly in drops.data.polygons:poly.use_smooth=True
+    relief('beads',.034,1024)
+
+
 if __name__=='__main__':
-    jobs={'diode_array':diode_array,
+    jobs={'beads':beads,'capillary_wave':capillary_wave,
+          'lockstitch':lockstitch,'outsole':outsole,'timepiece':timepiece,
+          'diode_array':diode_array,
           'crimped':crimped,'wire_rope':wire_rope,
           'scallops':scallops,
           'cutgrass':cutgrass,'woodchips':woodchips,'leaf_ribs':leaf_ribs,

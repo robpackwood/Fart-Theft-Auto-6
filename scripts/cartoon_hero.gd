@@ -149,6 +149,7 @@ func choose_lead(id:int)->void:
 	material.set_shader_parameter("knit_tile",preload("res://assets/detail/twill.res"))
 	if RenderingServer.get_current_rendering_method()=="forward_plus":
 		material.set_shader_parameter("ink_surface",load("res://assets/detail/plastisol.res"))
+		material.set_shader_parameter("dial_tile",load("res://assets/detail/timepiece.res"))
 	material.set_shader_parameter("arm_skin",preload("res://assets/portraits/epidermis.res"))
 	fingers.set_shader_parameter("bare_arm",true)
 	material.set_shader_parameter("screen_print",preload("res://assets/type/hearts.res") if woman else preload("res://assets/type/finger.res"))

@@ -9,6 +9,7 @@ uniform float shirt = 0.;
 uniform int lead_id=0;
 uniform vec4 complexion : source_color = vec4(.84,.62,.52,1.);
 #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+uniform sampler2D dial_tile : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D ink_surface : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D knit_tile : filter_linear_mipmap_anisotropic, repeat_enable;
 #endif
@@ -535,6 +536,12 @@ void fragment() {
 		float wear = smoothstep(0.037,0.077,abs(local.x))+smoothstep(0.127,0.199,-local.z);
 		color *= 1.0 - wear*(0.064+0.19*fibre.x);
 		color *= 1.0-0.31*step(0.44,-n.y)*tread;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+		vec3 mould=texture(sole_relief,vec2(.5+local.x*8.9,local.z*14.1)).rgb;
+		float lugs=(1.-smoothstep(-.86,-.19,n.y))*(1.-smoothstep(.002,.013,pitch));
+		color*=1.+lugs*(.52*(mould.b-.61)+.192*(mould.g-.5));
+		color*=1.-lugs*.24*(1.-mould.b);
+#endif
 		color += fibre.z*0.045;
 	}
 	if(lead_id==0 && (part==2 || part==7) && local.y>.396 && local.z<-.016){

@@ -13,14 +13,16 @@ const TILES:=[
 	"slate","glazing","lawn","macadam","fissures","concrete","enamel",
 	"spindrift","tideline","shoal","rumple","griddle","awning","pressed","clinker","catseye","down","vapor"]
 const FINISHES:={
-	512:["mould_sand","spar_varnish","retroreflector","verdigris","suncloth","diode_array",
+	512:["lockstitch","outsole","timepiece",
+		"mould_sand","spar_varnish","retroreflector","verdigris","suncloth","diode_array",
 		"crimped","wire_rope",
 		"acoustic",
 		"relish",
 		"leaf_ribs","lamella","pollen",
 		"lenticular","vented",
 		"stroma","vermilion"],
-	1024:["singer_frame",
+	1024:["beads","capillary_wave",
+		"singer_frame",
 		"creosote","mill_scale","brake_dust","grained_glass",
 		"singer_smiling","singer_talking","finger_smiling","finger_talking",
 		"quartersawn","crazing","calcite","woven_cane",

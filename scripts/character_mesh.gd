@@ -27,6 +27,8 @@ static func dress(surface: ShaderMaterial, fabric: int) -> void:
 		surface.set_shader_parameter("slub",load("res://assets/detail/slub.res"))
 		surface.set_shader_parameter("indigo_grain",load("res://assets/detail/indigo.res"))
 		surface.set_shader_parameter("nappa",load("res://assets/detail/nappa.res"))
+		surface.set_shader_parameter("top_thread",load("res://assets/detail/lockstitch.res"))
+		surface.set_shader_parameter("sole_relief",load("res://assets/detail/outsole.res"))
 	surface.set_shader_parameter("fibre_color", base_color[fabric])
 	surface.set_shader_parameter("rumple", preload("res://assets/materials/rumple.res"))
 	surface.set_shader_parameter("weave", preload("res://assets/materials/jersey.res"))

@@ -29,6 +29,15 @@ vec3 watch_dial(vec2 p, vec3 ray) {
 	vec3 dial=mix(face,gilded,max(max(hour,key),dash*.75));
 	float glow=mark(max(coarse-.026,abs(r-.79)-.076),aa);
 	dial=mix(dial,enamel,glow);
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+	// Physical indices and raised quarter numerals under the dynamic hands.
+	vec3 stamp=texture(dial_tile,vec2(.5)+p*vec2(.5,-.5)).rgb;
+	float readable=1.-smoothstep(.028,.112,aa);
+	float number=smoothstep(.43,.61,stamp.b)*(1.-smoothstep(.618,.696,r));
+	float bevel=dot(stamp.rg-.5,vec2(-.62,.79));
+	dial=mix(dial,gilded,number*readable);
+	dial+=gilded*readable*(bevel*.41+stamp.b*.128);
+#endif
 	float hr=t*.0001454441;
 	float mn=t*.00174532925;
 	float sec=t*.104719755;

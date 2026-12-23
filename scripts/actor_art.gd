@@ -532,6 +532,7 @@ func vehicle_paint(color: Color, finish: int = 0) -> ShaderMaterial:
 		if RenderingServer.get_current_rendering_method()=="forward_plus":
 			surface.set_shader_parameter("clear_finish",load("res://assets/detail/lacquer.res"))
 			surface.set_shader_parameter("wheel_spray",load("res://assets/detail/silt.res"))
+			surface.set_shader_parameter("beaded_coat",load("res://assets/detail/beads.res"))
 			if finish>=5:
 				surface.set_shader_parameter("metal_scale",load("res://assets/detail/scale_rust.res"))
 		preload("res://scripts/block_light.gd").apply(surface)

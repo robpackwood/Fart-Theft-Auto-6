@@ -62,7 +62,9 @@ func players(face:Portrait)->void:
 			var name:="singer" if id==2 else "finger"
 			var tile:=load("res://assets/detail/"+name+"_light.res")
 			check(mat.get_shader_parameter("head_light")==tile,name+" uses its own skin light bake")
-			for field in ["vellus","lip_map","strand_map","iris_structure"]:
+			var worn=load("res://assets/detail/singer_frame.res") if id==2 else null
+			check(mat.get_shader_parameter("frame_light")==worn,"Only Heartbreaker has the fixed aviator shadow")
+			for field in ["vellus","lip_map","strand_map","iris_structure","smile_light","voice_light"]:
 				check(mat.get_shader_parameter(field) is Texture2D,name+" binds "+field)
 		mat.set_shader_parameter("effort",Vector4.ZERO)
 		mat.set_shader_parameter("speech",Vector4.ZERO)
@@ -183,6 +185,10 @@ func run() -> void:
 	var finish := ShaderMaterial.new()
 	finish.shader = preload("res://scripts/cartoon_hero.gdshader")
 	band.dress(finish,3)
+	if RenderingServer.get_current_rendering_method()=="forward_plus":
+		finish.set_shader_parameter("dial_tile",load("res://assets/detail/timepiece.res"))
+		for field in ["dial_tile","top_thread","sole_relief"]:
+			check(finish.get_shader_parameter(field) is Texture2D,"Wardrobe binds "+field)
 	finish.set_shader_parameter("weave",preload("res://scripts/material_grain.gd").grain())
 	var wrist := Node3D.new()
 	wrist.rotation.y = PI*.5

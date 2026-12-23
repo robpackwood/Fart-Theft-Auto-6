@@ -329,6 +329,8 @@ func build() -> void:
 	var ground := block(self, Vector3(0, -0.13, 0), Vector3(239.4, 0.24, 239.4), ROAD)
 	asphalt.shader = _asphalt
 	preload("res://scripts/surface_library.gd").asphalt(asphalt)
+	if RenderingServer.get_current_rendering_method()=="forward_plus":
+		asphalt.set_shader_parameter("impacts",load("res://assets/detail/capillary_wave.res"))
 	asphalt.set_shader_parameter("storm_drain_offset", STORM_DRAIN_OFFSET)
 	asphalt.set_shader_parameter("street_photo", preload("res://assets/asphalt_07_Diffuse.jpg"))
 	asphalt.set_shader_parameter("street_normal", preload("res://assets/asphalt_07_nor_gl.jpg"))

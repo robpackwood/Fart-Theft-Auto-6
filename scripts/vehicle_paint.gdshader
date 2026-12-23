@@ -5,6 +5,7 @@ shader_type spatial;
 uniform vec4 paint_color : source_color;
 uniform int finish = 0;
 #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+uniform sampler2D beaded_coat : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D clear_finish : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D wheel_spray : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D metal_scale : filter_linear_mipmap_anisotropic, repeat_enable;
@@ -121,6 +122,21 @@ void fragment() {
 	vec2 drop_at = fract(drop_cell) - drop_center;
 	float bead = (1.0 - smoothstep(0.10, 0.20, length(drop_at))) * water * detail;
 	float glint = (1.0 - smoothstep(0.015, 0.072, length(drop_at + vec2(0.055, 0.04)))) * bead;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+	// Sample the rolled edges of water on the top and flanks with a
+	// footprint in panel metres. Keep the long runoff marks on vertical trim.
+	vec2 dew=vec2(.0);
+	float drop_pixel=max(length(dFdx(panel)),length(dFdy(panel)));
+	if(wet && drop_pixel<.013){
+		vec2 drop_uv=vec2(top_uv.x+.73*flank*panel.y,top_uv.y+.99*flank*panel.y);
+		vec3 drops=textureLod(beaded_coat,drop_uv*4.88,max(.0,log2(max(.0001,drop_pixel)*5024.))).rgb;
+		float beading=water*(1.-smoothstep(.002,.013,drop_pixel));
+		dew=(drops.rg-.5)*beading;
+		float flash=max(.0,-dew.x*.74+dew.y*.89);
+		bead=clamp(.34*bead+1.47*beading*drops.b,.0,1.);
+		glint=.26*glint+.63*flash*flash;
+	}
+#endif
 	// Cool and warm pearl layers pick up different hues at grazing angles.
 	vec3 interference = mix(vec3(1.14,1.036,0.87),vec3(0.87,1.055,1.18),body_finish.y);
 	float flip = smoothstep(0.09,0.84,angle)*mica;
@@ -238,6 +254,10 @@ void fragment() {
 	// Gently crown the long panels so highlights move across even a flat deck.
 	vec3 normal_ws = normalize(mat3(INV_VIEW_MATRIX) * NORMAL);
 	vec3 crown = mat3(MODEL_MATRIX) * vec3(panel.x * (wagon_body ? 0.24 : 0.077), (panel.y - 0.65) * 0.72, panel.z * (wagon_body ? 0.077 : 0.24));
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+	vec3 drop_slope=mat3(MODEL_MATRIX)*vec3(dew.x,flank*(dew.x*.73-dew.y),-dew.y);
+	crown+=.169*(drop_slope-normal_ws*dot(drop_slope,normal_ws));
+#endif
 	// A rolled shoulder and recessed rocker catch a narrow moving highlight.
 	float belt = panel.y-0.805-lengthwise*0.016;
 	float fold = 0.102*exp(-abs(belt)*41.0)-0.075*exp(-abs(belt+0.043)*49.0);

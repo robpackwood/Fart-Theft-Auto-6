@@ -83,6 +83,12 @@ vec3 footwear(vec3 p,vec3 point,int part,vec2 tongue_uv,inout vec3 normal,out ve
 		result=mix(sole,rubber,bottom);
 		result*=1.-.59*groove-.43*trim*line;
 		float relief=-groove*.0016-line*trim*.00052;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+		vec3 mould=texture(sole_relief,vec2(.5+side*8.9,f*14.1)).rgb;
+		float lugs=bottom*trim;
+		result*=1.+lugs*(.54*(mould.b-.63)+.188*(mould.g-.5));
+		relief+=.0015*lugs*(mould.b-.58);
+#endif
 		if(boot){
 			float lug=abs(fract(37.*f+13.*h+13.*side)-.5);
 			float cleat=(1.-smoothstep(.076,.17,lug))*(1.-smoothstep(.009,.02,h))*close;
