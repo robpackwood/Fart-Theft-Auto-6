@@ -225,3 +225,11 @@ The `pier` suite compares a 45-tick run and a 180-tick run over the same distanc
 [Across the pier](freight-limit.jpg) · [At payroll](mill-limit.jpg)
 
 A turn across the lane revealed that the original cargo row could clip the nose and bell. Both rows now sit 16.14 m from the centreline. The mill moved back 1.1 m. The driving limits, jump ring at −84 m, pickup positions and damage radii stay fixed. The `pier` test measures the sweep of the chassis and the bell against both kinds of obstacle at all three detail levels.
+
+## Power station outage
+
+| Previous shutdown | Offline | Restart |
+| --- | --- | --- |
+| ![Residual lighting](residual.jpg) | ![No green reflection](off.jpg) | ![Restarted cooling tower](restart.jpg) |
+
+The steam and its green light share the same mission switch. The tower material now has a separate supply parameter from the working pier. Red navigation lights remain visible. The `critical_ass` suite checks the crossing, each circuit, resuming, retries and restoration. The `pier` suite checks normal operation including changes in wind.

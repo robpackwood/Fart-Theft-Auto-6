@@ -6,6 +6,7 @@ uniform sampler2D deck : source_color, filter_linear_mipmap_anisotropic, repeat_
 uniform sampler2D grain : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D casting : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 #include "res://scripts/wharf.gdshaderinc"
+uniform bool online=true;
 global uniform vec4 gas_sun;
 global uniform vec4 gas_front;
 varying vec3 local;
@@ -96,8 +97,8 @@ void fragment(){
 			// mouth. Both are emissive falloffs, no extra dynamic lights.
 			float pool=pow(.5+.5*cos(theta*8.),4.)*(1.-smoothstep(25.,73.,local.y));
 			float night=1.-smoothstep(.0,.58,gas_sun.w);
-			EMISSION=ALBEDO*(.052+art_color(vec3(1.,.854,.517))*pool*night*.69);
-			EMISSION+=art_color(vec3(.475,.93,.04))*edge*edge*(.101+night*.37);
+			EMISSION=ALBEDO*(.052+art_color(vec3(1.,.854,.517))*pool*night*(online?.69:.074));
+			if(online)EMISSION+=art_color(vec3(.475,.93,.04))*edge*edge*(.101+night*.37);
 		}else if(kind<15.5){
 			float flash=pow(.5+.5*sin(TIME*3.1+step(0.,local.x)*1.4),7.);
 			EMISSION=paint*(.48+2.17*flash);

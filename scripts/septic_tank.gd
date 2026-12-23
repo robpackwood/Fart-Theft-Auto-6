@@ -98,10 +98,18 @@ func setup(host:Node3D,layer:CanvasLayer)->void:
 class CoolingTowers extends MultiMeshInstance3D:
 	var game:Node3D
 	var steam:ShaderMaterial
+	var station:ShaderMaterial
 	var fresh:=Vector2.ZERO
 	var trail:=Vector2.ZERO
 
+	func sync_power()->void:
+		# The mission switches the steam off before the city blackout
+		# starts. Hiding an ancestor for a cut must not trip this circuit.
+		station.set_shader_parameter("online",visible)
+
 	func _ready()->void:
+		visibility_changed.connect(sync_power)
+		sync_power()
 		fresh=Vector2(game.wind.x,game.wind.z).limit_length(1.)
 		trail=fresh
 		_process(.0)
@@ -116,13 +124,14 @@ class CoolingTowers extends MultiMeshInstance3D:
 func _power_plant()->void:
 	var plant:=Parts.new()
 	plant.station()
-	var base:=plant.mount(g.city,finish,BASE+Vector3(106,-3.5,-181))
+	var base:=plant.mount(g.city,Parts.industrial(),BASE+Vector3(106,-3.5,-181))
 	base.name="Gas City Nuclear"
 	base.rotation.y=-.484
 	plant._sign(base,"GAS CITY   /   NUCLEAR POWER",Vector3(0,21,46.62),4.6,54.,T.MINT)
 	var steam:=CoolingTowers.new()
 	steam.name="Cooling Towers"
 	steam.game=g
+	steam.station=base.material_override
 	var billows:=MultiMesh.new()
 	billows.transform_format=MultiMesh.TRANSFORM_3D
 	billows.use_custom_data=true

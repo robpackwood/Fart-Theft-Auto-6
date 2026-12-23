@@ -61,10 +61,15 @@ func posters(shaded:bool)->bool:
 		if words.shaded!=shaded:return false
 	return true
 
+func supply(running:bool)->bool:
+	var plant:=tower_steam.get_parent() as MeshInstance3D
+	var material:=plant.material_override as ShaderMaterial
+	return tower_steam.visible==running and material.get_shader_parameter("online")==running
+
 func restored(street:Vector3,light:bool,fov:float,env:Environment)->void:
 	check(not j.host.active and not j.host.hero.guided and g.game_interface.gameplay.visible,"Exit hands back movement and HUD")
 	check(g.city.night==light and not j.grid.active and j.grid.energy==j.grid.NORMAL,"Power and street lighting restored")
-	check(tower_steam.is_visible_in_tree(),"Cooling towers run again on the street")
+	check(supply(true) and tower_steam.is_visible_in_tree(),"Cooling towers run again on the street")
 	check(posters(not light),"Street adverts restored on exit")
 	check(not j.crossing.lagoon.submerged and not j.course.water.visible and not j.course.water.registered,"Diving and wave overrides cleared")
 	check(g.player.position.distance_to(street)<.55,"Returned to the ferry gate")
@@ -90,7 +95,7 @@ func run()->void:
 	var fov:=56. if g.close_camera else 65.
 	var env:=g.camera.environment
 	tower_steam=g.city.get_node("Gas City Nuclear/Cooling Towers")
-	check(tower_steam.is_visible_in_tree(),"Station is online before the job")
+	check(supply(true) and tower_steam.is_visible_in_tree(),"Station is online before the job")
 	c.join("watt")
 	j=task.job
 	if not j:
@@ -123,7 +128,7 @@ func run()->void:
 		actors=actors and dolphin.body.mesh==preload("res://assets/missions/Bottlenose.res")
 		actors=actors and dolphin.get_bone_parent(4)==3 and dolphin.get_bone_parent(5)==0
 	check(actors and m.pod.pod[2].scale.x>m.pod.pod[1].scale.x,"Three skinned dolphins have separate tail and flipper poses")
-	check(not tower_steam.visible and tower_steam.get_parent().is_visible_in_tree(),"Plant stays visible without green fumes from North Pier")
+	check(supply(false) and tower_steam.get_parent().is_visible_in_tree(),"Plant stays visible without steam or green rim lighting")
 	check(task.active and task.deck.visible and task.hero.guided and j.stage==0 and channel.distance>300.,"The full hero reaches North Pier")
 	check(gate.distance_to(Vector3(218.5,.0,-607.24))<.14,"Correct nuclear ferry gate")
 	press(KEY_E)
@@ -155,7 +160,7 @@ func run()->void:
 	press(KEY_ESCAPE)
 	if g.paused:g._toggle_pause()
 	sail(217.)
-	check(not tower_steam.visible,"Both stacks stay clear during the dolphin crossing")
+	check(supply(false),"Both stacks stay clear during the dolphin crossing")
 	check(m.pod.age>4.4 and m.pod.answered,"The dolphin punchline follows the setup")
 	sail(309.)
 	check(m.count>=5 and m.ready,"Reached the ladder by swimming")
@@ -173,7 +178,7 @@ func run()->void:
 			else:press(JOY_BUTTON_B,true)
 		tick(41)
 		check(j.outage>.0 and j.grid.circuit==sector and j.grid.energy[sector+1]>.0,"Circuit %d restores the correct lighting"%sector)
-		check(not tower_steam.visible,"Partial supply on circuit %d keeps the towers off"%sector)
+		check(supply(false),"Partial supply on circuit %d keeps the towers off"%sector)
 		if sector==0:
 			var saved:=Story.new()
 			saved.read()
@@ -181,7 +186,7 @@ func run()->void:
 	tick(63)
 	check(task.finished and task.won and g.wallet.balance==money+1200 and c.logbook.best.has("watt"),"First payment and full-run time")
 	check(j.grid.energy==Vector4.ONE and c.logbook.messages.has("watt"),"Whole grid and phone follow-up")
-	check(tower_steam.is_visible_in_tree(),"Full power restores steam before leaving the mission")
+	check(supply(true) and tower_steam.is_visible_in_tree(),"Full power restores steam before leaving the mission")
 	check(posters(false),"All roadside type is lit when power returns")
 	check(g.bumper_stickers.WATT_STICKER in g.bumper_stickers.unlocked(g),"Wind power decal earned")
 	tick(24)
@@ -198,7 +203,7 @@ func run()->void:
 	sail(129.,false,false,false)
 	task.retry()
 	check(j.stage==2 and channel.along(m.pos)>channel.crossing.y,"Retry from open water")
-	check(not tower_steam.visible,"Retry keeps the plant offline")
+	check(supply(false),"Retry keeps the plant offline")
 	sail(309.,false,false,false)
 	press(KEY_E)
 	tick(126)
@@ -209,7 +214,7 @@ func run()->void:
 	restored(gate,night,fov,env)
 	c.join("watt")
 	check(j.stage==4 and j.grid.energy==Vector4(1.,1.,.0,.0),"Resume after deli with remaining circuits dark")
-	check(not tower_steam.visible,"No fumes when resuming a partial repair")
+	check(supply(false),"No fumes when resuming a partial repair")
 	c.hold()
 	if issues==0:print("PASS critical_ass")
 	g.sound.suspend()
