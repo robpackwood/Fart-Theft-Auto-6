@@ -99,7 +99,7 @@ func setup()->void:
 		var park:Vector3=LOTS[i]+Vector3.FORWARD*7.54+Vector3.RIGHT*1.25
 		# Keep the vehicle pickup outside the walk-in office trigger.
 		var door:=park+Vector3(.84,0,1.623)
-		var car:Node3D=g.make_car(g.POLICE_START,Color("edf0f4"),false,SERIES[id])
+		var car:Node3D=g.make_car(g.POLICE_START,Color("edf0f4"),false,SERIES[id],"PATROL")
 		g.cars.pop_back()
 		g.vehicle_obstacles.append(car)
 		car.name="AirPatrol"+str(i+1)

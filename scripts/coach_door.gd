@@ -46,10 +46,10 @@ static func sources(car:Node3D)->Array[MeshInstance3D]:
 static func path_for(id:int,s:float,k:int)->String:
 	return DATA+"%02d%s%d.res"%[id,"l" if s<0 else "r",k]
 
-# BEAN-01 keeps the sedan hinge and player pose, but has a separate
-# pair of pre-cut panels. Share the lining only.
+# Each workshop design has its own pre-cut skins. The hinge, driver
+# position and inner lining still belong to the physical chassis.
 static func panel_path(car:Node3D,s:float,k:int)->String:
-	return path_for(11 if car.has_meta("bean_01") else model(car),s,k)
+	return path_for(preload("res://scripts/fleet.gd").design(car),s,k)
 
 static func rest(car:Node3D,p:Node3D)->Transform3D:
 	return car.get_meta("spring_rest",{}).get(p.get_instance_id(),p.transform)

@@ -186,7 +186,7 @@ func setup(g:Node3D)->void:
 			unit.car=g.police
 			unit.flash=g.patrol_effects
 		else:
-			unit.car=g.make_car(g.POLICE_START,Color("e8eef6"),false,7 if id==1 else 1)
+			unit.car=g.make_car(g.POLICE_START,Color("e8eef6"),false,7 if id==1 else 1,"PATROL")
 			g.cars.pop_back()
 			g.vehicle_obstacles.append(unit.car)
 			unit.flash=Effects.new()

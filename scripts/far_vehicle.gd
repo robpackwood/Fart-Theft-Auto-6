@@ -119,7 +119,7 @@ func _build(car:Node3D,id:int)->ArrayMesh:
 
 func install(car:Node3D)->void:
 	var id:=-1 if car.has_meta("wagon") else int(car.get_meta("series"))
-	var key:=11 if car.has_meta("bean_01") else id
+	var key:=preload("res://scripts/fleet.gd").design(car)
 	if not models.has(key):models[key]=_build(car,id)
 	var far:=MeshInstance3D.new()
 	far.name="Horizon"

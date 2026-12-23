@@ -7,7 +7,6 @@ var motion_rate:=1.
 const Gait := preload("res://scripts/citizen_gait.gd")
 const Pose := preload("res://scripts/citizen_posture.gd")
 const PEDESTRIAN := preload("res://assets/pedestrian.glb")
-const BEAN := preload("res://assets/detail/bean01.res")
 const SEDAN := preload("res://assets/sedan.glb")
 var fleet:=preload("res://scripts/fleet.gd").new()
 var sedan_mesh: ArrayMesh
@@ -269,6 +268,7 @@ func _modern(parent:Node3D,id:int,color:Color,finish:int)->void:
 		if RenderingServer.get_current_rendering_method()=="forward_plus":
 			coach_trim.set_shader_parameter("brightwork",load("res://assets/detail/brightwork.res"))
 	var ratio:float=parent.get_meta("length_ratio",1.)
+	var special:=fleet.workshop(fleet.design(parent))
 	var custom:=parent.has_meta("bean_01")
 	var stripes:=1 if id==1 else (finish if id==0 else 0)
 	var high:=ShaderMaterial.new()
@@ -278,12 +278,15 @@ func _modern(parent:Node3D,id:int,color:Color,finish:int)->void:
 	stop.set_shader_parameter("imported_tail",true)
 	parent.set_meta("rear_lens",stop)
 	parent.set_meta("front_lens",high)
-	parent.set_meta("tailpipe",Vector3(.677,.218 if id in [1,2] else .293,2.33*ratio))
+	var mouth:=Vector3(.677,.218 if id in [1,2] else .293,2.33*ratio)
+	if special and special.has_meta("tailpipe"):
+		mouth=special.get_meta("tailpipe")
+	parent.set_meta("tailpipe",mouth)
 	var lacquer:=vehicle_paint(color,finish if id==0 else (2 if id==6 else 1),custom)
 	var mats:=[lacquer,car_glass,coach_trim,high,stop]
 	for close in [true,false]:
 		var panel:=MeshInstance3D.new()
-		panel.mesh=BEAN.get_meta("coach" if close else "street") if custom else fleet.coach(id,close)
+		panel.mesh=special.get_meta("coach" if close else "street") if special else fleet.coach(id,close)
 		panel.rotation.y=-PI*.5
 		panel.scale=Vector3(.94,.94,1.065)
 		if close:
@@ -365,7 +368,7 @@ func _wheels(parent:Node3D,id:int)->void:
 		pivot.position = Vector3(center.x * track, radius, center.z*float(parent.get_meta("length_ratio",1.)))
 		parent.add_child(pivot)
 		var wheel := MeshInstance3D.new()
-		wheel.mesh = rims.build(sedan_wheels[center],id,center.x,parent.has_meta("bean_01"))
+		wheel.mesh = rims.build(sedan_wheels[center],fleet.design(parent),center.x)
 		if id in [3,4]:
 			ObjectValues.write(wheel, "steel_age",.94 if id == 3 else .58)
 		wheel.scale = Vector3(1.32 if id in [1,2,6,9] else 1.23,1.065*scale_factor,1.065*scale_factor)

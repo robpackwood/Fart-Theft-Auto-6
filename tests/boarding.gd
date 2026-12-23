@@ -62,7 +62,7 @@ func run():
 	var steps:=0
 	var b:=g.boarding
 	for car in g.vehicle_obstacles:
-		var model:=11 if car==g.player_car else Door.model(car)
+		var model:=preload("res://scripts/fleet.gd").design(car)
 		if seen.has(model):continue
 		seen[model]=true
 		var old:bool=car.visible
@@ -105,7 +105,7 @@ func run():
 				expect(b.door.pivot.get_child_count()==0 and b.door.outer.get_child_count()==0,"Transient parts")
 		car.visible=old
 	print("Vehicle bodies ",seen.size()," frames ",steps," door halves ",b.door.library.size()," errors ",errors)
-	expect(seen.size()==12 and b.door.library.size()==28,"Model coverage")
+	expect(seen.size()==15 and b.door.library.size()==34,"Model coverage")
 	var car:Node3D=g.cars[0]
 	var p:=g.city.car_exit_point(car,g.vehicle_obstacles,g.people,true)
 	g.terrain.poses.erase(g.player)

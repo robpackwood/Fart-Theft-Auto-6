@@ -34,4 +34,4 @@ func run()->void:
 	g.queue_free()
 	await process_frame
 	await create_timer(.42).timeout
-	quit(0 if seen.size()==12 else 1)
+	quit(0 if seen.size()==15 else 1)

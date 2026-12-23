@@ -24,6 +24,26 @@ var coaches:Dictionary={}
 const Coachwork:=preload("res://scripts/coachwork.gd")
 const Sculpted:=preload("res://assets/detail/coachwork.res")
 
+# Physical series are also used for AI, camera, doors and save data.
+# The workshop key is for art caches only. Both precincts and active
+# pursuits use identical parts without replacing civilian vehicles.
+const PATROL := {0:12, 7:13, 1:14}
+const BEAN := 11
+
+static func design(car: Node3D) -> int:
+	if car.has_meta("bean_01"):
+		return BEAN
+	if car.has_meta("wagon"):
+		return 10
+	return car.get_meta("coach_index", car.get_meta("series", 0))
+
+static func workshop(index: int) -> Resource:
+	if index == BEAN:
+		return preload("res://assets/detail/bean01.res")
+	if index >= 12:
+		return preload("res://assets/detail/patrol.res").get_meta("model_%d"%index)
+	return null
+
 static func length_ratio(id:int)->float:
 	return LENGTH[id]
 

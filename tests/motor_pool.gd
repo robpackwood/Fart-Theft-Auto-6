@@ -10,6 +10,62 @@ func check(ok:bool,title:String)->void:
 		push_error(title)
 		failures+=1
 
+func check_fleet() -> void:
+	const Fleet := preload("res://scripts/fleet.gd")
+	const Door := preload("res://scripts/coach_door.gd")
+	var shells := {}
+	var horizons := {}
+	var variants := {}
+	var cabins_ok := true
+	var lights_ok := true
+	var patrol_count := 0
+	for car: Node3D in g.vehicle_obstacles:
+		var design := Fleet.design(car)
+		var shell: MeshInstance3D = car.get_meta("cabin_glass")
+		var far: MeshInstance3D = car.get_node("Horizon")
+		var marked: bool = car.get_meta("patrol",false)
+		if not marked and design not in [0,7,1]:
+			if design>=12:
+				check(false,"Civilian received a marked body")
+			continue
+		if design in shells:
+			check(shells[design] == shell.mesh and horizons[design] == far.mesh, "Reuse near and distant geometry on "+str(design))
+		else:
+			shells[design] = shell.mesh
+			horizons[design] = far.mesh
+		if not marked:
+			continue
+		var series: int = car.get_meta("series")
+		patrol_count += 1
+		variants[series] = design
+		var workshop := Fleet.workshop(design)
+		var street: MeshInstance3D = car.get_node("StreetBody")
+		var pilot: Node3D = car.get_node("Cockpit")
+		if not workshop:
+			check(false,"Missing patrol workshop")
+			return
+		var label: String = shell.mesh.resource_name
+		check(design == Fleet.PATROL[series] and Door.model(car) == series,label+" chassis")
+		check(shell.mesh == workshop.get_meta("coach") and street.mesh == workshop.get_meta("street"),label+" shell")
+		check(shell.mesh.get_surface_count() == 5 and street.mesh.get_surface_count() == 5,label+" layer count")
+		check(shell.mesh.get_aabb().size.distance_to(street.mesh.get_aabb().size) < .075,label+" close and street bounds")
+		check(car.get_meta("tailpipe") == workshop.get_meta("tailpipe"),label+" exhaust anchor")
+		for side: float in [-1.,1.]:
+			var liner: MeshInstance3D = pilot.liners[side]
+			cabins_ok = cabins_ok and (pilot.transform * liner.transform).is_equal_approx(Transform3D.IDENTITY)
+			cabins_ok = cabins_ok and Door.panel_path(car,side,0) == Door.path_for(design,side,0)
+		cabins_ok = cabins_ok and pilot.steering_rim.mesh == workshop.get_meta("Steering")
+		cabins_ok = cabins_ok and pilot.get_node("Cabin").mesh == workshop.get_meta("Cabin")
+		for body in [shell,street]:
+			lights_ok = lights_ok and body.get_active_material(3) == car.get_meta("front_lens")
+			lights_ok = lights_ok and body.get_active_material(4) == car.get_meta("rear_lens")
+	for series in [0,7,1]:
+		var key: int = Fleet.PATROL[series]
+		check(variants.has(series) and shells[series] != shells[key] and horizons[series] != horizons[key], "Distinct from civilian series "+str(series))
+	check(patrol_count == 7, "Seven marked active and reserve cars")
+	check(cabins_ok, "Police seats, live steering, sill alignment and pre-cut shells")
+	check(lights_ok, "Both shell distances share per-car lighting controls")
+
 func run()->void:
 	if not Driver.isolated_profile():
 		quit(2)
@@ -21,6 +77,7 @@ func run()->void:
 	g.campaign.live=true
 	g.campaign.logbook.start()
 	g.campaign.resume_streets()
+	check_fleet()
 	var p:=g.depot
 	var count:=g.vehicle_obstacles.size()
 	check(p.bays.size()==4 and p.lights.size()==7 and g.pursuit.team.size()==3,"Four parked cars and three rolling units")

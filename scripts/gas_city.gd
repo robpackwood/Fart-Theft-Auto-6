@@ -718,6 +718,8 @@ func make_car(pos: Vector3, color: Color, occupied: bool, series:=0, entrant:=""
 	if entrant=="PLAYER":
 		player_car=car
 		car.set_meta("bean_01",true)
+	elif entrant=="PATROL":
+		car.set_meta("coach_index",Fleet.PATROL[series])
 	if color==CORAL:series=0
 	car.set_meta("series",series)
 	car.set_meta("body_color",color)
@@ -953,7 +955,7 @@ func build_actors() -> void:
 	make_car(Vector3(-65.05, 0, 36), Color("889772"), false,3)
 	make_car(Vector3(95.95, 0, -56), CORAL, false)
 	make_car(Vector3(-88.05, 0, -59), Color("6aa2a8"), false,4)
-	police = make_car(POLICE_START, Color("edf0f4"), false)
+	police = make_car(POLICE_START, Color("edf0f4"), false, 0, "PATROL")
 	police.visible = false
 	police.add_child(patrol_effects)
 	_build_traffic()

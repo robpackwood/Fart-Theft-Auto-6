@@ -46,7 +46,7 @@ func wheel_models() -> void:
 	var mapped := true
 	for car: Node3D in g.vehicle_obstacles:
 		var id := 10 if car.has_meta("wagon") else int(car.get_meta("series"))
-		var model := 11 if car == g.player_car else id
+		var model := preload("res://scripts/fleet.gd").design(car)
 		var first := not variants.has(model)
 		variants[model] = true
 		var poses := {}
@@ -92,8 +92,8 @@ func wheel_models() -> void:
 					count += 1
 					mapped = mapped and int(uv.y) == id
 			mapped = mapped and count > 0
-	check(models.size()==24 and fitted and g.art.rims.cache.size()==24,"All vehicles reuse the correct pair of Blender castings")
-	check(aligned and rolling,"All 48 hubs face outward and spin independently of their brake saddles")
+	check(models.size()==30 and fitted and g.art.rims.cache.size()==30,"All vehicles reuse the correct pair of Blender castings")
+	check(aligned and rolling,"All 60 hubs face outward and spin independently of their brake saddles")
 	check(mapped,"Street and horizon wheels retain the correct face for every model")
 
 func personal_sedan()->void:
@@ -151,10 +151,11 @@ func run()->void:
 		var model:String=g.Fleet.SPECS[id].name
 		var paint:MeshInstance3D=car.get_meta("cabin_glass")
 		var distant:MeshInstance3D=car.get_node("StreetBody")
-		if checks.has(id):
-			if paint.mesh!=checks[id]:check(false,"Reuse body mesh on "+plate)
+		var design:=preload("res://scripts/fleet.gd").design(car)
+		if checks.has(design):
+			if paint.mesh!=checks[design]:check(false,"Reuse body mesh on "+plate)
 		else:
-			checks[id]=paint.mesh
+			checks[design]=paint.mesh
 			var dims:=paint.mesh.get_aabb().size*paint.scale
 			var other:=distant.mesh.get_aabb().size*distant.scale
 			check(dims.distance_to(other)<.075 and dims.x>4.2 and dims.x<5.52 and dims.y>1.32 and dims.y<2.1,model+" matching body shapes "+str(dims))
@@ -189,7 +190,7 @@ func run()->void:
 					g.current_car=null
 					g.player.show()
 	check(registration.size()==g.vehicle_obstacles.size(),"Distinct registrations for saved paint and stickers")
-	check(checks.size()==5,"All five new vehicles represented")
+	check(checks.size()==6 and checks.has(7) and checks.has(13) and checks[7]!=checks[13],"All five traffic models and a distinct patrol SUV")
 	g.queue_free()
 	await process_frame
 	await create_timer(.3).timeout

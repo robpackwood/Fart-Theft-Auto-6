@@ -47,10 +47,13 @@ def sheet(rows, direction, colour):
 
 def finish(name, hide=False):
     m = kit.mesh
+    # Ends of the A-pillars converge at the cowl. Collapse duplicate
+    # corners before shading so both the workshop and game have clean caps.
+    bmesh.ops.dissolve_degenerate(m, dist=1e-7, edges=list(m.edges))
     bmesh.ops.recalc_face_normals(m, faces=list(m.faces))
     m.normal_update()
     for f, axis in normals.items():
-        if f.normal.dot(axis) < 0:
+        if f.is_valid and f.normal.dot(axis) < 0:
             f.normal_flip()
     m.normal_update()
     for f in m.faces:
@@ -72,10 +75,13 @@ def finish(name, hide=False):
     colours = list(kit.colors)
     raw = []
     for tri in data.loop_triangles:
+        if tri.area <= 5e-11:
+            continue
         colour = rgb(colours[tri.material_index])
         for i in reversed(tri.loops[:]):
             x, y, z = data.vertices[data.loops[i].vertex_index].co
-            a, b, c = data.corner_normals[i].vector
+            normal = data.corner_normals[i].vector
+            a, b, c = normal if normal.length_squared > .98 else tri.normal
             raw.append((x, z, -y, a, c, -b, *colour))
     array = np.array(raw, dtype='<f4')
     assert len(raw) and np.isfinite(array).all()

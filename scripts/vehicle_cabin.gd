@@ -52,17 +52,20 @@ func mount(parent: Node3D, upholstery: ArrayMesh, parts: Dictionary) -> void:
 	if car.get_meta("wagon", false):
 		position = Vector3(0,0.033,0.368)
 		scale.z = 1.05
-	if car.has_meta("bean_01"):
-		const Bean := preload("res://assets/detail/bean01.res")
+	const Fleet := preload("res://scripts/fleet.gd")
+	var special := Fleet.workshop(Fleet.design(car))
+	if special:
 		var leather := upholstery.surface_get_material(0).duplicate() as ShaderMaterial
 		leather.set_shader_parameter("touring",true)
-		_add(Bean.get_meta("Touring"), leather, Vector3.ZERO).name = "Touring"
-		steering_rim = _add(Bean.get_meta("Steering"),leather,Vector3(-.434,1.023,-.526)+Riders.HUB)
+		var interior := "Touring" if car.has_meta("bean_01") else "Cabin"
+		_add(special.get_meta(interior), leather, Vector3.ZERO).name = interior
+		steering_rim = _add(special.get_meta("Steering"),leather,Vector3(-.434,1.023,-.526)+Riders.HUB)
 		steering_rim.name = "SteeringRim"
 		steering_rim.rotation.x = .868
 		for side:float in [-1.,1.]:
 			var door:Node3D=game.boarding.door
-			liners[side]=_add(door.trim_for(0,side)[0],door.lining,Vector3.ZERO)
+			liners[side]=_add(door.trim_for(id,side)[0],door.lining,Vector3.ZERO)
+			liners[side].transform=transform.affine_inverse()
 	else:
 		_add(upholstery, null, Vector3.ZERO)
 	if parts.is_empty():

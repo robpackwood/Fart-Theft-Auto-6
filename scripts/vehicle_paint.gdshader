@@ -227,6 +227,21 @@ void fragment() {
 			badge *= side;
 			label *= side;
 			motto *= side;
+		} else if (p.y>(tall?1.691:(sport?1.15:1.344)) && panel_normal.y>.66) {
+			// Unit number aft of the light bar, legible from bridges and the
+			// elevated camera. The coupe has the shortest strip of roof.
+			float center = tall?.881:(sport?.323:.388);
+			vec2 size = tall?vec2(.865,.63):(sport?vec2(.312,.183):vec2(.414,.292));
+			vec2 top = vec2(p.x,p.z-center);
+			float field = 1.-smoothstep(.52,.53+feather,max(abs(top.x/size.x),abs(top.y/size.y)));
+			base = mix(base,navy,field);
+			label = stencil(top,size,vec4(645.+286.*squad,324.,272.,210.),pixel);
+		} else if (p.z>1.8*chassis_ratio && !tall && panel_normal.y>.54) {
+			// Stencil on the short deck, forward of the spoiler supports.
+			vec2 at = vec2(p.x,p.z-(sport?1.61:1.917));
+			label = stencil(at,vec2(.714,sport?.115:.143),vec4(0.,0.,1536.,303.),pixel);
+		} else if (tall && p.z>2.36 && p.y<.702) {
+			label = stencil(vec2(p.x,.643-p.y),vec2(.591,.092),vec4(0.,0.,1536.,303.),pixel);
 		} else if (p.z < -1.14*chassis_ratio && panel_normal.y>.5) {
 			vec2 hood = vec2(-p.x,-p.z/chassis_ratio-1.63);
 			if (hood.y<.113) {

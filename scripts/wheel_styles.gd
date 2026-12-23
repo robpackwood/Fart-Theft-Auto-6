@@ -15,12 +15,12 @@ func _init() -> void:
 		casting.set_shader_parameter("lathe",load("res://assets/detail/burnish.res"))
 	casting.set_shader_parameter("finish_map",preload("res://scripts/material_grain.gd").grain())
 
-func build(donor: Mesh, id: int, side: float, personal := false) -> ArrayMesh:
-	var key := (11 if personal else id)*2 + int(side < 0.)
+func build(donor: Mesh, id: int, side: float) -> ArrayMesh:
+	var key := id*2 + int(side < 0.)
 	if cache.has(key):
 		return cache[key]
-	const Bean := preload("res://assets/detail/bean01.res")
-	var model: ArrayMesh = Bean.get_meta("left" if side < 0. else "right") if personal else LIBRARY.get_meta("wheels")[key]
+	var kit := preload("res://scripts/fleet.gd").workshop(id)
+	var model: ArrayMesh = kit.get_meta("left" if side < 0. else "right") if kit else LIBRARY.get_meta("wheels")[key]
 	var result := model.duplicate() as ArrayMesh
 	result.surface_set_material(0,casting)
 	if donor:
