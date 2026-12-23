@@ -497,8 +497,8 @@ def interior():
            (.023,.047,hide),(.023,.02,nickel),(.024,.017,blue),(.024,0,black)],32,axis='z')
     box((0,.139,0),(.016,.029,.032),'548bda',.006)
     wheel=finish('Steering')
-    wheel.location=(-.4256,.8084,.9185)
-    wheel.rotation_euler.x=.868
+    wheel.location=(-.4256,.755,.9185)
+    wheel.rotation_euler.x=-.362
 
 
 if __name__=='__main__':

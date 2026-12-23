@@ -15,8 +15,7 @@ var rims:=preload("res://scripts/wheel_styles.gd").new()
 var hardware: Dictionary = {}
 var sedan_distance := preload("res://scripts/vehicle_distance.gd").new()
 var sedan_trim := preload("res://scripts/vehicle_trim.gd").new()
-var cabin_mesh := ArrayMesh.new()
-var seats := SurfaceTool.new()
+var leather := ShaderMaterial.new()
 var cabin_parts := {}
 var wagon_body := preload("res://scripts/vehicle_wagon.gd").new()
 var car_glass := ShaderMaterial.new()
@@ -74,17 +73,12 @@ func _init(world: Node3D) -> void:
 		patch.shader = preload("res://scripts/actor_ground.gdshader")
 		patch.set_shader_parameter("actor_kind", kind)
 		ground_materials.append(patch)
-	seats.begin(Mesh.PRIMITIVE_TRIANGLES)
 	sedan_mesh = _combine_sedan()
-	var leather := ShaderMaterial.new()
 	leather.shader = preload("res://scripts/vehicle_leather.gdshader")
 	if RenderingServer.get_current_rendering_method()=="forward_plus":
 		leather.set_shader_parameter("seat_vents",load("res://assets/detail/vented.res"))
-	leather.set_shader_parameter("hide_map",preload("res://assets/materials/brown_leather_diff.jpg"))
 	leather.set_shader_parameter("relief",preload("res://assets/materials/brown_leather_nor_gl.jpg"))
-	seats.set_material(leather)
-	seats.commit(cabin_mesh)
-	seats = null
+	leather.set_shader_parameter("fabric_map",preload("res://assets/materials/poly_wool_herringbone_diff.jpg"))
 	sedan_distance.build(sedan_mesh)
 
 func _update_wheel_weather() -> void:
@@ -431,11 +425,8 @@ func _collect_sedan(node: Node3D, parent: Transform3D, surfaces: Dictionary) -> 
 			mesh_transform.origin -= center
 		for i in node.mesh.get_surface_count():
 			var material: Material = node.get_active_material(i)
-			# Bake once in chassis space. Both body styles use the same
-			# upholstered bucket seats, console, steering wheel and dashboard.
+			# Seats, instruments and steering are fitted to the chassis separately.
 			if material.resource_name == "interior" or part.begins_with("Steering"):
-				var to_car := Transform3D(Basis(Vector3.UP, -PI / 2.0).scaled(Vector3(1.065,0.94,0.94)),Vector3.ZERO)
-				seats.append_from(node.mesh,i,to_car*transform)
 				continue
 			if part.begins_with("Rear registration plate") or part.begins_with("Front license plate"):
 				continue
@@ -448,15 +439,16 @@ func _collect_sedan(node: Node3D, parent: Transform3D, surfaces: Dictionary) -> 
 		if child is Node3D:
 			_collect_sedan(child, transform, surfaces)
 
+func estate(parent: Node3D, material: Material) -> MeshInstance3D:
+	var body := MeshInstance3D.new()
+	body.mesh = wagon_body.windows if material==car_glass else wagon_body.shell
+	body.set_meta("deformable", true)
+	body.material_override = material
+	if material!=car_glass:ObjectValues.write(body, "wagon_body",true)
+	parent.add_child(body)
+	return body
+
 func shell(parent: Node3D, profiles: Array[Vector4], material: Material) -> MeshInstance3D:
-	if parent.get_meta("wagon",false) and material != car_glass:
-		var body := MeshInstance3D.new()
-		body.mesh = wagon_body.shell
-		body.set_meta("deformable", true)
-		body.material_override = material
-		ObjectValues.write(body, "wagon_body",true)
-		parent.add_child(body)
-		return body
 	# Profiles give lengthwise position, half-width, sill height and top height.
 	var rings: Array[PackedVector3Array] = []
 	for p in profiles:
@@ -480,8 +472,6 @@ func shell(parent: Node3D, profiles: Array[Vector4], material: Material) -> Mesh
 	surface.generate_normals()
 	var part := MeshInstance3D.new()
 	part.mesh = surface.commit()
-	if material == car_glass:
-		part.set_meta("deformable", true)
 	part.material_override = material
 	parent.add_child(part)
 	return part
@@ -505,7 +495,7 @@ func contact_shadow(parent: Node3D, size: Vector2) -> void:
 			for cap: GeometryInstance3D in close.get_children():
 				cap.visibility_range_end = minf(24.,cap.visibility_range_end) if cap.visibility_range_end > 0. else 24.
 	if parent.has_meta("cabin_glass"):
-		preload("res://scripts/vehicle_cabin.gd").new().mount(parent,cabin_mesh,cabin_parts)
+		preload("res://scripts/vehicle_cabin.gd").new().mount(parent,leather,cabin_parts)
 	var shadow := MeshInstance3D.new()
 	shadow.mesh = shadow_plane
 	shadow.position.y = 0.032

@@ -7,6 +7,7 @@ const AXLE := 1.29
 const WHEEL_Y := 0.37
 const RADIUS := 0.418
 var shell: ArrayMesh
+var windows := glazing()
 var rubber: ArrayMesh
 
 func _init() -> void:
@@ -38,6 +39,40 @@ func _init() -> void:
 	shell = body.commit()
 	rubber = _tire()
 
+# Fit separate panes between the roof, weatherstrips and window sill.
+# A closed hull here would also put a horizontal glass panel across the
+# instruments and both rows of seats. Bake the same panes into the doors.
+static func glazing() -> ArrayMesh:
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	surface.set_smooth_group(-1)
+	for side: float in [-1.,1.]:
+		var edges := [
+			[Vector3(side*.859,.922,-.947),Vector3(side*.851,.922,1.759)],
+			[Vector3(side*.812,1.034,-.814),Vector3(side*.812,1.034,1.612)],
+			[Vector3(side*.776,1.311,-.531),Vector3(side*.776,1.311,1.225)],
+			[Vector3(side*.564,1.427,-.416),Vector3(side*.564,1.427,1.077)]]
+		for i in range(1,edges.size()):
+			var low: Array = edges[i-1]
+			var high: Array = edges[i]
+			_pane(surface,low[0],low[1],high[1],high[0],Vector3.RIGHT*side)
+			for end in 2:
+				var lower: Vector3 = low[end]
+				var upper: Vector3 = high[end]
+				_pane(surface,lower,Vector3(0.,lower.y,lower.z),
+					Vector3(0.,upper.y,upper.z),upper,Vector3.FORWARD if not end else Vector3.BACK)
+	surface.generate_normals()
+	surface.index()
+	return surface.commit()
+
+static func _pane(surface: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, outside: Vector3) -> void:
+	if (b-a).cross(c-a).dot(outside)>0.:
+		var swap := b
+		b = d
+		d = swap
+	for p: Vector3 in [a,b,c,a,c,d]:
+		surface.add_vertex(p)
+
 func _profile(z: float) -> Array[Vector3]:
 	var end := smoothstep(1.72,2.18,absf(z))
 	var edge := smoothstep(1.94,2.08,absf(z))
@@ -57,16 +92,20 @@ func _profile(z: float) -> Array[Vector3]:
 		Vector2(width-0.055,deck-0.015),Vector2(width-0.084,deck-0.004),
 		Vector2(width-0.123,deck),Vector2(0.67,deck+0.008),Vector2(0.621,deck+0.002),
 		Vector2(0.565,deck+0.009),Vector2(0.3,deck+0.014)]
+	# Drop the inner deck behind the door inserts on both sides.
+	# Preserve the outside lip, wheel arches and load deck. Classify the
+	# row by topology to avoid an equality test on float32 coordinates.
+	var cabin := smoothstep(-.971,-.689,z)*(1.0-smoothstep(1.033,1.624,z))
+	half[11].x += .168*cabin
+	half[12].x += .197*cabin
+	for i in range(11,half.size()):
+		half[i].y -= cabin*.554
 	var row: Array[Vector3] = []
-	# Step the floor below the beltline, leaving a continuous hood and deck.
-	var cabin := smoothstep(-0.93,-0.63,z)*(1.0-smoothstep(1.41,1.735,z))
 	for point: Vector2 in half:
-		var drop := cabin*0.15 if point.x <= 0.67 else 0.0
-		row.append(Vector3(-point.x,point.y-drop,z))
+		row.append(Vector3(-point.x,point.y,z))
 	for i in range(half.size()-1,-1,-1):
 		var point: Vector2 = half[i]
-		var drop := cabin*0.15 if point.x <= 0.67 else 0.0
-		row.append(Vector3(point.x,point.y-drop,z))
+		row.append(Vector3(point.x,point.y,z))
 	return row
 
 func _tri(t: SurfaceTool, a: Vector3, b: Vector3, c: Vector3) -> void:

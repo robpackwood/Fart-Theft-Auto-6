@@ -1,11 +1,12 @@
 extends "res://scripts/tailored_clothes.gd"
 
-# Dimensions in the seated driver's frame. The imported steering rim
-# is a tilted ellipse. Fingers follow that ellipse instead of a flat disk.
-const HUB := Vector3(0.0084,-0.1045,-0.2824)
-const UP_RIM := Vector3(0.0,0.089,0.105)
-const ACROSS := Vector3(0.150,0,0)
-const TOWARD := Vector3(0,-0.763,0.646)
+# Dimensions in the driver's frame. Rake the top of the wheel towards the
+# windshield. Both hands begin on the ellipse and rotate with the column.
+const HUB := Vector3(.0084,-.1045,-.229)
+const TILT := -.362
+const UP_RIM := Vector3(.0,.138*cos(TILT),.138*sin(TILT))
+const ACROSS := Vector3(.15,0,0)
+const TOWARD := Vector3(.0,-sin(TILT),cos(TILT))
 const LINING := Color("241938")
 const SUEDE := Color("463050")
 const TRIM := Color("f5e9ca")
@@ -90,6 +91,7 @@ func _hand(s:float,wrist:Vector3,elbow:Vector3,driving:bool,detailed:=false)->vo
 		for j in rim.size():
 			var hand_id:int=mapped[rim[posmod(start+int(s)*j,rim.size())]]
 			positions[end+j]=positions[hand_id]
+			styles[end+j]=Vector2(SKIN,1.)
 			normals[end+j]=normals[hand_id]
 	for j in range(0,indices.size(),3):
 		triangles.append(mapped[indices[j]])
@@ -130,10 +132,16 @@ func short_sleeves(woman:bool)->ArrayMesh:
 		# Taper from the new sleeve cut to the existing wrist and wheel grip.
 		var upper:=.81 if woman else .858
 		var fore:=.81 if woman else .937
+		var sleeve_end:=positions.size()
 		curve([u,shoulder.lerp(elbow,.56),shoulder.lerp(elbow,.86),elbow,
 			elbow+dart*.22,elbow+dart*.4,elbow+dart*.68,elbow+dart*.78,wrist-dart.normalized()*.024],
 			[.061*upper,.054*upper,.047*lerpf(upper,fore,.5),.046*fore,.05*fore,.047*fore,
 			.037*fore,.033*(.81 if woman else .986),.027],HAND,.56,SKIN,40)
+		# Store the bend on the arm itself. Wrist and hand share a rigid
+		# ring and the elbow stays planted when the tilted wheel turns.
+		for j in range(sleeve_end,positions.size()):
+			var t:=clampf((positions[j]-elbow).dot(dart)/dart.length_squared(),0.,1.)
+			styles[j]=Vector2(SKIN,smoothstep(.02,.81,t))
 		_hand(s,wrist,elbow,true,true)
 		var hem:=.42 if woman else .704
 		curve([shoulder-Vector3(s*.059,.004,0),shoulder,shoulder.lerp(elbow,.26),
@@ -145,7 +153,7 @@ func short_sleeves(woman:bool)->ArrayMesh:
 			var band:=wrist-along*.031
 			var outer:=.033 if woman else .035
 			sweep([band-along*(width+.001),band-along*width,band+along*width,band+along*(width+.001)],
-				[.019,outer,outer-.001,.019],BRASS if woman else STRAP,.39,METAL if woman else LEATHER,32)
+				[.019,outer,outer-.001,.019],BRASS if woman else STRAP,1.,METAL if woman else LEATHER,32)
 		curve([Vector3(s*.1,-.463,.025),Vector3(s*.096,-.465,-.118),
 			Vector3(s*.129,-.426,-.321),Vector3(s*.138,-.434,-.362)],
 			[.097,.093,.079,.052],Color("252c39"),.52,THIGH,14)

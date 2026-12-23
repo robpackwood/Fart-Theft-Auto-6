@@ -13,26 +13,21 @@ varying vec3 rest;
 void vertex() {
 	rest = VERTEX;
 	// Follow the wheel, with a softer response toward the elbows.
-	vec3 hub = vec3(0.0084,-0.1045,-0.2824);
-	vec3 axis = normalize(vec3(0,-.105,.089));
+	vec3 hub = vec3(.0084,-.1045,-.229);
+	vec3 axis = vec3(0.,sin(.362),cos(.362));
 	float grip = (1.0-smoothstep(-0.208,-0.059,VERTEX.z))*smoothstep(-0.338,-0.188,VERTEX.y);
 	// Zero-weight leather is the belt over the separate, stationary tee.
 	// The watch and other leather pieces must still follow the wheel.
 	bool belt = UV.x==12. && UV.y==0.;
 	// The knuckles and fingers travel as one rigid grip, including the
 	// fingertips at the top of the rim. Ease the twist down the forearm.
-	if(UV.x==15.) grip=max(grip,1.-smoothstep(-.116,-.061,VERTEX.z));
+	if(UV.x==15. || ((UV.x==4. || UV.x==12.) && UV.y==1.)) grip=1.;
+	if(UV.x==13.) grip=UV.y;
 	float a = belt ? 0.0 : controls.x*grip;
 	vec3 offset = VERTEX-hub;
 	float c = cos(a);
 	float s = sin(a);
 	VERTEX = hub+offset*c+cross(axis,offset)*s+axis*dot(axis,offset)*(1.0-c);
-	// In the rim plane the two radii are 150 and 137.64 mm. Correct
-	// the circular path so the hands stay on the tilted ellipse.
-	vec3 up_rim=vec3(0.,axis.z,-axis.y);
-	float minor=length(vec2(.105,.089));
-	VERTEX+=(minor/.150-1.)*offset.x*s*up_rim;
-	VERTEX.x-=(.150/minor-1.)*dot(offset,up_rim)*s;
 	NORMAL = NORMAL*c+cross(axis,NORMAL)*s+axis*dot(axis,NORMAL)*(1.0-c);
 	if(!belt) VERTEX.z += controls.y*smoothstep(-0.30,-0.091,rest.y)*(1.0-grip);
 }

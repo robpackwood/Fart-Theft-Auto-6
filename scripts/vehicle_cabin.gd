@@ -9,6 +9,11 @@ const Hero := preload("res://scripts/cartoon_hero.gd")
 const Riders := preload("res://scripts/rider_clothes.gd")
 const DYES := ["337b7f","a54b35","405f83","9e703d","32514b","735476"]
 const GLASS_RANGE := 22.0
+const TRIMS := preload("res://assets/detail/traffic_cabins.res")
+const Units := preload("res://scripts/units.gd")
+var cluster: MeshInstance3D
+var live_panel := false
+var last_reading := Vector4.ZERO
 var driver: MeshInstance3D
 var head: MeshInstance3D
 var hair_drag:=Vector3.ZERO
@@ -34,7 +39,7 @@ var tee:MeshInstance3D
 var hat:MeshInstance3D
 var shades:MeshInstance3D
 
-func mount(parent: Node3D, upholstery: ArrayMesh, parts: Dictionary) -> void:
+func mount(parent: Node3D, upholstery: ShaderMaterial, parts: Dictionary) -> void:
 	name = "Cockpit"
 	outfits=parts
 	car = parent
@@ -53,28 +58,41 @@ func mount(parent: Node3D, upholstery: ArrayMesh, parts: Dictionary) -> void:
 		position = Vector3(0,0.033,0.368)
 		scale.z = 1.05
 	const Fleet := preload("res://scripts/fleet.gd")
-	var special := Fleet.workshop(Fleet.design(car))
-	if special:
-		var leather := upholstery.surface_get_material(0).duplicate() as ShaderMaterial
-		leather.set_shader_parameter("touring",true)
-		var interior := "Touring" if car.has_meta("bean_01") else "Cabin"
-		_add(special.get_meta(interior), leather, Vector3.ZERO).name = interior
-		steering_rim = _add(special.get_meta("Steering"),leather,Vector3(-.434,1.023,-.526)+Riders.HUB)
-		steering_rim.name = "SteeringRim"
-		steering_rim.rotation.x = .868
-		for side:float in [-1.,1.]:
-			var door:Node3D=game.boarding.door
-			liners[side]=_add(door.trim_for(id,side)[0],door.lining,Vector3.ZERO)
-			liners[side].transform=transform.affine_inverse()
-	else:
-		_add(upholstery, null, Vector3.ZERO)
+	var design := Fleet.design(car)
+	var special := Fleet.workshop(design)
+	var workshop: Resource = special if special else TRIMS.get_meta("design_%d"%design)
 	if parts.is_empty():
 		_build(parts)
 	var finish: Material = parts["finish"]
-	_add(parts["dash"],finish,Vector3.ZERO)
-	var trim := _add(preload("res://assets/detail/console.res"),parts["instruments"],Vector3.ZERO)
-	trim.name = "CenterStack"
-	trim.visibility_range_end = 11.
+	var interior := "Touring" if car.has_meta("bean_01") else "Cabin"
+	var leather := upholstery
+	if special:
+		_add(parts["dash"],finish,Vector3.ZERO)
+		cluster = _add(preload("res://assets/detail/console.res"),parts["instruments"],Vector3.ZERO)
+	else:
+		if not parts.has(design):
+			var seat := upholstery.duplicate() as ShaderMaterial
+			seat.set_shader_parameter("fabric",workshop.get_meta("fabric"))
+			seat.set_shader_parameter("accent",workshop.get_meta("light"))
+			var panel := ShaderMaterial.new()
+			panel.shader = preload("res://scripts/instrument_cluster.gdshader")
+			panel.set_shader_parameter("deck",workshop.get_meta("deck"))
+			panel.set_shader_parameter("backlight",workshop.get_meta("light"))
+			parts[design] = [seat,panel]
+		leather = parts[design][0]
+		cluster = _add(workshop.get_meta("Instruments"),parts[design][1],Vector3.ZERO)
+		live_panel = true
+	cluster.name = "CenterStack"
+	cluster.visibility_range_end = 11.
+	_add(workshop.get_meta(interior),leather,Vector3.ZERO).name = interior
+	steering_rim = _add(workshop.get_meta("Steering"),leather,Vector3(-.434,1.023,-.526)+Riders.HUB)
+	steering_rim.name = "SteeringRim"
+	steering_rim.rotation.x = Riders.TILT
+	steering_rim.visibility_range_end = 13.
+	var door: Node3D = game.boarding.door
+	for side: float in [-1.,1.]:
+		liners[side] = _add(door.trim_for(door.model(car),side)[0],door.lining,Vector3.ZERO)
+		liners[side].transform = transform.affine_inverse()
 	var at := Vector3(-0.434,1.023,-0.526)
 	driver = _add(parts["driver"],parts["lead_jacket"],at)
 	ObjectValues.write(driver, "garment_tint",Hero.PURPLE)
@@ -84,7 +102,7 @@ func mount(parent: Node3D, upholstery: ArrayMesh, parts: Dictionary) -> void:
 	ObjectValues.write(passenger, "garment_tint",Color(DYES[posmod(car.get_index(),DYES.size())]))
 	traffic_body = parts["traffic"]
 	passenger.visible = car.get_meta("occupied", false)
-	freshener = _add(parts["pine"],finish,Vector3(0,1.204,-0.763))
+	freshener = _add(parts["pine"],finish,Vector3(0,1.204,-.719 if live_panel else -.763))
 	# The passenger rides the body transform, including the move into
 	# the driver's seat on AI cars. The player's head follows steering.
 	var face_id:=car.get_index()
@@ -213,11 +231,33 @@ func assign_patrol(parts:Dictionary,officer:Node3D)->void:
 	rider.finish.set_shader_parameter("smile",.015)
 	set_process(false)
 
+func _gauges(speed: float, rpm: float, gear: int, on: bool) -> void:
+	if not live_panel:return
+	var reading := Vector4(Units.mph(speed),clampf(rpm/7000.,0.,1.),float(gear),1.) if on else Vector4.ZERO
+	if last_reading.is_equal_approx(reading):return
+	last_reading = reading
+	ObjectValues.write(cluster, "readings",reading)
+
+func _hands(actor: MeshInstance3D, angle: float, pitch: float) -> void:
+	steering_rim.basis = Basis(Vector3.RIGHT,Riders.TILT)*Basis(Vector3.BACK,angle)
+	ObjectValues.write(actor, "controls",Vector2(angle,pitch))
+
+# Called by traffic only inside the cabin's visible range. The body,
+# wheel, driver's gaze and display all use the same simulation step.
+func traffic_pose(turn: float, speed: float, dt: float) -> void:
+	var look := clampf(turn,-1.,1.)
+	steering = lerpf(steering,look,1.-exp(-dt*10.))
+	_hands(passenger,steering*.46,0.)
+	rider.rotation = Vector3(.034,PI-.26*steering,.054*steering)
+	freshener.rotation.z = -.27*steering
+	_gauges(speed,960.+absf(speed)*241.,1,true)
+
 func race_pose(turn:float,brake:float,hit:float,dt:float)->void:
 	steering=lerpf(steering,clampf(turn,-1.,1.),1.-exp(-dt*11.))
 	response=lerpf(response,clampf(.24*brake+hit,.0,1.),1.-exp(-dt*17.))
 	var t:=float(game.game_time)
-	ObjectValues.write(passenger, "controls",Vector2(steering*.46,-response*.016))
+	_hands(passenger,steering*.46,-response*.016)
+	_gauges(car.get_meta("speed",0.),1500.+absf(float(car.get_meta("speed",0.)))*91.,1,true)
 	rider.rotation=Vector3(.065+.12*response+.018*sin(3.3*t),PI-.42*steering,.072*steering)
 	rider.position=Vector3(.016*steering,.006-response*.017,-.036-response*.038)
 	var blink:=pow(maxf(0.,cos(2.33*t+float(car.get_index()))),420.)
@@ -231,7 +271,7 @@ func patrol_pose(turn:float,cough:float,dt:float)->void:
 	var exertion:=(.38+.62*pow(maxf(.0,sin((2.27-cough)*13.)),2.))*smoothstep(.0,.3,cough)
 	response=lerpf(response,exertion,1.-exp(-dt*17.))
 	if response<.001:response=0.
-	ObjectValues.write(passenger, "controls",Vector2(steering*.46,-response*.016))
+	_hands(passenger,steering*.46,-response*.016)
 	rider.rotation=Vector3(.04+.229*response,PI-.253*steering,.063*steering-.075*response)
 	rider.position=Vector3(0,.006-response*.017,-.036-response*.012)
 	var face:=Vector3(.08*response,clampf(response*1.4,0.,1.),.0)
@@ -273,14 +313,20 @@ func _process(dt: float) -> void:
 			opened = next
 			ObjectValues.write(glass, "window_travel",opened)
 	if not driving:
+		if last_reading.w>.0:
+			_gauges(.0,.0,0,false)
 		return
+	var speed: float = car.get_meta("speed",.0)
+	var motor: RefCounted = game.sound.motor
+	if motor.vehicle==car:
+		_gauges(speed,motor.rpm,motor.gear,true)
+	else:
+		_gauges(speed,960.,-1 if speed<-.2 else 1,true)
 	var yaw: float = clampf(car.get_meta("yaw_rate",0.0),-1.0,1.0)
 	var tilt: float = car.get_meta("body_pitch",0.0)
 	var pulse := sin(float(game.game_time)*2.0)
 	steering = lerpf(steering,yaw*0.47,1.0-exp(-dt*9.0))
-	if steering_rim:
-		steering_rim.basis = Basis(Vector3.RIGHT,.868)*Basis(Vector3.BACK,steering)
-	ObjectValues.write(driver, "controls",Vector2(steering,clampf(tilt*0.19,-0.014,0.014)+pulse*0.002))
+	_hands(driver,steering,clampf(tilt*0.19,-0.014,0.014)+pulse*0.002)
 	if head:
 		head.basis = Basis.from_euler(Vector3(0.06-tilt*0.68+pulse*0.015,0.28*yaw,0.10*yaw)) * Basis(Vector3.UP,PI).scaled(avatar.face.scale*.965)
 		if avatar.lead_id==2:

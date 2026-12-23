@@ -63,15 +63,15 @@ func cuffs(shell:ArrayMesh,tee:MeshInstance3D)->void:
 	var left:=0
 	var right:=0
 	for k in points.size():
-		if roundi(style[k].x)==Riders.SKIN:skin[points[k]]=true
+		if roundi(style[k].x)==Riders.SKIN:skin[points[k]]=is_equal_approx(style[k].y,1.)
 	for k in points.size():
 		if roundi(style[k].x)!=Riders.PALM:continue
 		hands+=1
-		if not skin.has(points[k]):continue
+		if not skin.get(points[k],false):continue
 		if points[k].x<0.:left+=1
 		else:right+=1
 	check(hands>2400 and left==40 and right==40,
-		"Both wrists share the complete edge with the gripping hands")
+		"Both wrist rings and the gripping hands share all vertices and steering weights")
 	# Probe the whole width of the belt over the chest against the actual
 	# fitted mesh, including its seated depth compression.
 	# Work in centimetres so dense triangles and short test segments stay

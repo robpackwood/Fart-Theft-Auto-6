@@ -484,8 +484,8 @@ def build(profile,index):
             offset = [(0,0,0),(0,.255,.067),(0,-.11,.123)][index]
             size = Vector((1,.918,.849) if body.fast else (1,1,1))
             mount(cabin,offset,size)
-            mount(steering,Vector(offset)+Vector((-.4256,.9185,-.8084))*size,size)
-            steering.rotation_euler.x=.868
+            mount(steering,Vector(offset)+Vector((-.4256,.9185,-.755))*size,size)
+            steering.rotation_euler.x=-.362
 
 
 if __name__=='__main__':

@@ -753,16 +753,8 @@ func make_car(pos: Vector3, color: Color, occupied: bool, series:=0, entrant:=""
 	var paint := art.vehicle_paint(color)
 	var wagon := color == CORAL
 	car.set_meta("wagon", wagon)
-	art.shell(car, [
-		Vector4(-2.12, 0.79, 0.42, 0.74), Vector4(-1.90, 0.97, 0.39, 0.86),
-		Vector4(-0.86, 1.02, 0.38, 0.94), Vector4(0.82, 1.01, 0.38, 0.95),
-		Vector4(1.91, 0.94, 0.40, 0.86), Vector4(2.11, 0.81, 0.42, 0.76)
-	], paint)
-	var cabin := art.shell(car, [
-		Vector4(-0.94, 0.91, 0.89, 0.94), Vector4(-0.42, 0.81, 0.91, 1.43),
-		Vector4(1.08 if wagon else 0.62, 0.81, 0.91, 1.43),
-		Vector4(1.75 if wagon else 1.45, 0.88, 0.89, 0.96)
-	], art.car_glass)
+	art.estate(car,paint)
+	var cabin := art.estate(car,art.car_glass)
 	ObjectValues.write(cabin, "rear_defroster", true)
 	car.set_meta("cabin_glass", cabin)
 	box(car, Vector3(0, 1.433, 0.34), Vector3(1.13, 0.06, 1.52), color.darkened(0.24)).material_override = paint
@@ -4429,7 +4421,10 @@ func _update_traffic(frame_time: float) -> void:
 		if displacement.length_squared() < advance*advance*0.5:
 			pace = minf(pace,displacement.length()/maxf(delta,0.001))
 		car.set_meta("road_speed",pace)
-		_animate_wheels(car,displacement.dot(forward),clampf(-turn*1.9,-1.0,1.0),delta)
+		var steer := clampf(-turn*1.9,-1.0,1.0)
+		_animate_wheels(car,displacement.dot(forward),steer,delta)
+		if nearby and car.has_node("Cockpit"):
+			car.get_node("Cockpit").traffic_pose(-steer,pace,delta)
 		vehicle_effects.brake_lamps(car,not clear or pace < before_speed-0.008 or queue_room < 0.5)
 		if delta > 0.0:
 			car.set_meta("wake_velocity",displacement/delta)

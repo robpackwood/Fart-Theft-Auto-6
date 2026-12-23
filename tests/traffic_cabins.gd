@@ -1,0 +1,128 @@
+extends SceneTree
+
+const Driver := preload("res://tests/test_driver.gd")
+const Rider := preload("res://scripts/rider_clothes.gd")
+const Fleet := preload("res://scripts/fleet.gd")
+const Values := preload("res://scripts/object_values.gd")
+const Units := preload("res://scripts/units.gd")
+const Cabin := preload("res://scripts/vehicle_cabin.gd")
+const Door := preload("res://scripts/coach_door.gd")
+var failures := 0
+
+func _initialize() -> void:
+	call_deferred("run")
+
+func check(ok: bool, what: String) -> void:
+	if not ok:
+		failures += 1
+		push_error("FAIL "+what)
+
+func check_rim(cab: Cabin, actor: MeshInstance3D) -> void:
+	var grip: Vector2 = Values.read(actor,"controls")
+	var hub := Vector3(-.434,1.023,-.526)+Rider.HUB
+	var rim := cab.steering_rim
+	check(rim.position.is_equal_approx(hub),"Wheel centre")
+	check((rim.basis*Vector3.UP).z<-.265,"Wheel leans toward the windshield")
+	for side: float in [-1.,1.]:
+		var p := Rider.ACROSS*side*cos(.44)+Rider.UP_RIM*sin(.44)
+		var touched := hub+p.rotated(Rider.TOWARD,grip.x)
+		var local := Vector3(.15*side*cos(.44),.138*sin(.44),.0)
+		check(touched.distance_to(rim.transform*local)<.00001,"Both hand grips turn with the rim")
+
+func inspect_wagon(car: Node3D) -> void:
+	var sources := Door.sources(car)
+	check(sources.size()==3,"Body, window and garnish")
+	var window: MeshInstance3D = car.get_meta("cabin_glass")
+	var glass := window.mesh.get_faces()
+	var clear := true
+	for i in range(0,glass.size(),3):
+		var seat := Vector3(.28,1.09,-.196)
+		if Geometry3D.segment_intersects_triangle(seat,seat+Vector3.DOWN*.33,
+				glass[i],glass[i+1],glass[i+2])!=null:clear=false
+	check(clear,"No horizontal window blocking the seats")
+	for source in sources:
+		var triangles := source.mesh.get_faces()
+		for i in range(0,triangles.size(),3):
+			for x: float in [-.63,-.18,.18,.63]:
+				var at := Vector3(x,1.054,-.16)
+				if Geometry3D.segment_intersects_triangle(at,at+Vector3.DOWN*.539,
+						triangles[i],triangles[i+1],triangles[i+2])!=null:clear=false
+	check(clear,"Luggage shelf, glass and steel clear the dash")
+	for s: float in [-1.,1.]:
+		for i in sources.size():
+			var recut := Door.generate(sources[i].mesh,sources[i].transform,10,s)
+			var saved := load(Door.path_for(10,s,i)) as ArrayMesh
+			check(recut.get_faces()==saved.get_faces() and
+				recut.get_meta("panel").get_faces()==saved.get_meta("panel").get_faces(),
+				"The open estate keeps the original clearances")
+
+func run() -> void:
+	if not Driver.isolated_profile():
+		quit(2)
+		return
+	var g := Driver.new()
+	root.add_child(g)
+	g.set_process(false)
+	var models := {}
+	var forms := {}
+	var wheels := {}
+	var instruments := {}
+	for car in g.vehicle_obstacles:
+		var id := Fleet.design(car)
+		if models.has(id):continue
+		models[id]=car
+		var cab := car.get_node("Cockpit") as Cabin
+		check(cab.liners.size()==2 and cab.steering_rim!=null,"Driver and passenger door trim")
+		for s: float in [-1.,1.]:
+			var liner: MeshInstance3D = cab.liners[s]
+			check(liner.mesh==g.boarding.door.trim_for(Door.model(car),s)[0]
+				and (cab.transform * liner.transform).is_equal_approx(Transform3D.IDENTITY),
+				"Closed lining stays in its own chassis")
+		if id==10:inspect_wagon(car)
+		if id>10:continue
+		var style := Cabin.TRIMS.get_meta("design_%d"%id) as Resource
+		var cushion := cab.get_node("Cabin") as MeshInstance3D
+		forms[cushion.mesh]=true
+		wheels[cab.steering_rim.mesh]=true
+		instruments[cab.cluster.mesh]=true
+		check(cushion.mesh==style.get_meta("Cabin") and cushion.visibility_range_end==Cabin.GLASS_RANGE,
+			"Seat clearance and range")
+		check(cab.cluster.mesh==style.get_meta("Instruments") and cab.cluster.visibility_range_end==11.,
+			"Vehicle-specific instrument set")
+		cab.traffic_pose(.75,6.1,.33)
+		check_rim(cab,cab.passenger)
+		var active: Vector4 = Values.read(cab.cluster,"readings")
+		check(active.x>13. and active.x<14. and active.w==1.,"Traffic driver powers the gauges")
+	check(models.size()==15 and forms.size()==11 and wheels.size()==11 and instruments.size()==11,
+		"Unique seating, wheels and gauges across all civilian models")
+	var first: Node3D = models[2]
+	var copy := g.make_car(Vector3(3,0,37),Color.RED,false,2)
+	var cab: Cabin = first.get_node("Cockpit")
+	var other: Cabin = copy.get_node("Cockpit")
+	check(cab.cluster.material_override==other.cluster.material_override,"Reuse the same finish across cars")
+	g.current_car=first
+	first.set_meta("speed",21.2)
+	first.set_meta("yaw_rate",-.82)
+	var motor := g.sound.motor
+	motor.vehicle=first
+	motor.gear=3
+	motor.rpm=4123.
+	cab._process(.62)
+	check_rim(cab,cab.driver)
+	var active: Vector4 = Values.read(cab.cluster,"readings")
+	check(active.is_equal_approx(Vector4(Units.mph(21.2),4123./7000.,3.,1.)) and other.last_reading==Vector4.ZERO,
+		"Only the player's gauges reflect actual speed, RPM and gear")
+	first.set_meta("speed",-3.)
+	motor.gear=-1
+	cab._process(.1)
+	check(cab.last_reading.z==-1. and cab.last_reading.x>6.,"Reverse lights the correct symbol")
+	g.current_car=null
+	motor.vehicle=null
+	cab._process(.1)
+	check(cab.last_reading==Vector4.ZERO,"Instruments switch off on exit")
+	g.sound.suspend()
+	g.queue_free()
+	await process_frame
+	await create_timer(.4).timeout
+	if not failures:print("PASS traffic_cabins")
+	quit(int(failures>0))

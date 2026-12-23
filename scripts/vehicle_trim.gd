@@ -126,7 +126,12 @@ func _wagon_trim() -> void:
 		_box(Vector3(s*0.421,0.42,2.098),Vector3(0.772,0.088,0.018),DARK)
 		_box(Vector3(s*0.788,0.355,2.109),Vector3(0.165,0.024,0.012),RED)
 		_box(Vector3(s*1.019,0.512,0.05),Vector3(0.033,0.012,1.635),brushed)
-	_box(Vector3(0,0.879,0.39),Vector3(1.66,0.06,2.405),DARK)
+	# Preserve a low carpet and a separate parcel shelf. The old one-piece
+	# tray passed through both seat backs and the steering column.
+	_box(Vector3(0,.393,.195),Vector3(1.38,.032,1.536),DARK)
+	_box(Vector3(0,.879,1.432),Vector3(1.431,.06,.338),DARK)
+	for side: float in [-1.,1.]:
+		_box(Vector3(side*.777,.891,.39),Vector3(.133,.034,2.405),DARK)
 	_box(Vector3(0,0.383,-2.069),Vector3(1.773,0.12,0.089),DARK)
 	_box(Vector3(0,0.369,2.068),Vector3(1.721,0.113,0.087),DARK)
 	_box(Vector3(0,1.439,1.122),Vector3(1.257,0.055,0.178),DARK)

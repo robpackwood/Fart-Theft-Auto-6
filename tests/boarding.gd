@@ -98,8 +98,7 @@ func run():
 						expect(absf(match_ankle.dot(joint.quaternion))>.99999,"Shaft follows the ankle pivot")
 					steps+=1
 				if model in [2,11] and enter:check_lights(b.door,mesh,s,model)
-				if model==11:
-					expect(car.get_node("Cockpit").liners[s].visible,"Restore the closed door's interior")
+				expect(car.get_node("Cockpit").liners[s].visible,"Restore the closed door's interior")
 				expect(not b.active and opened>.973 and moved and b.closed and b.clicked,"Incomplete "+str(model))
 				expect(mesh.visible and not g.player.get_meta("cartoon_hero").guided and g.player.visible!=enter and original.is_equal_approx(g.camera.transform),"Visibility or camera after "+str(model))
 				expect(b.door.pivot.get_child_count()==0 and b.door.outer.get_child_count()==0,"Transient parts")
