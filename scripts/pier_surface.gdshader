@@ -5,6 +5,7 @@ uniform sampler2D enamel : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D deck : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D grain : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D casting : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform vec4 apron = vec4(10.9125,19.05,-103.3875,14.54);
 global uniform vec4 gas_sun;
 global uniform vec4 gas_front;
 varying vec3 local;
@@ -66,6 +67,13 @@ void fragment(){
 			float edge=1.-smoothstep(.0,1.5,abs(abs(p.x)-14.32));
 			ALBEDO=mix(paint,stone,.78)*(1.-.16*damp-.12*tracks-.19*edge);
 			ROUGHNESS=.82-.25*damp;
+			// Fixed pool below each inward-aimed double head. One extra
+			// term on the deck, independent of the number of posts.
+			float light_z=clamp(apron.x+round((p.y-apron.x)/apron.y)*apron.y,apron.z,apron.x);
+			vec2 span=vec2(abs(p.x)-apron.w,p.y-light_z)/vec2(7.4,9.19);
+			float pool=pow(max(.0,1.-dot(span,span)),2.);
+			float night=1.-smoothstep(.014,.57,gas_sun.w);
+			EMISSION+=ALBEDO*art_color(vec3(1.,.848,.573))*night*pool*1.62;
 			vec2 slope=(texture(grain,tc).rg*2.-1.)*.48;
 			NORMAL=normalize(n+mat3(VIEW_MATRIX)*vec3(slope.x,0.,slope.y));
 		}else if(kind<13.5){

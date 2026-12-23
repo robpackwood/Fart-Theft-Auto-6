@@ -156,3 +156,21 @@ godot --headless --path . --script res://docs/graphics/import.gd -- MillBay Mill
 ```
 
 The isolated `pier` suite checks every pivot and mesh, a partial hit, total loss of power, mission completion, payout and replay.
+
+## North Pier lighting and safety gear
+
+| Original lighting | New pair of nine-lens heads |
+| --- | --- |
+| ![Old light](lamp-before.jpg) | ![Galvanised mast and floodlights](lamp.jpg) |
+
+[Quay at night](quay.jpg) · [Mooring bitts](bitts.jpg) · [Beacon and reflector](beacon.jpg) · [Windows 11 material check](windows-beacon.jpg)
+
+The [harbour fittings](../quay.py) form three batches. Each side has forty sloped concrete barriers, fourteen rubber fenders with mooring bitts and navigation beacons, and seven masts with paired optics. Light pools align to the mast spacing on the deck. They use the existing material without extra dynamic lights. The nearest overhang is more than fifteen metres from the centre of the driving lane.
+
+```sh
+python3 docs/graphics/quay.py
+godot --headless --path . --script res://docs/graphics/import.gd -- PierKerb PierFender PierLight
+godot --path . --script res://tests/pier_apron.gd
+```
+
+The isolated `pier` suite verifies the mounting locations. The standalone device test compares all 122 transforms and tints to live instance buffers. Both Mac Metal and Windows OpenGL passed.

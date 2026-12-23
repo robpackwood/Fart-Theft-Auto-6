@@ -7,6 +7,7 @@ const Units := preload("res://scripts/units.gd")
 # The tuba is a horn. Damage is the landing shock from the whole vehicle.
 const T:=preload("res://scripts/air_type.gd")
 const Crawler:=preload("res://scripts/pier_crawler.gd")
+const Apron:=preload("res://scripts/pier_lights.gd")
 const Parts:=preload("res://scripts/pier_parts.gd")
 const FERRY:=Vector3(230,0,-601)
 const BASE:=Vector3(230.,2.4,-797.)
@@ -149,7 +150,9 @@ func _build()->void:
 	built=true
 	var dock:=Parts.new()
 	dock.dock()
+	finish.set_shader_parameter("apron",Apron.apron())
 	dock.mount(self,finish)
+	add_child(Apron.new())
 	add_child(preload("res://scripts/freight_cases.gd").new(true))
 	hull=Crawler.new()
 	truck.add_child(hull)

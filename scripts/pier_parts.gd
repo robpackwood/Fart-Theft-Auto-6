@@ -138,21 +138,8 @@ func dock()->void:
 			var at:=Vector3(i*5.42,-.09,9.5-j*5.51)
 			_box(at,Vector3(5.386,.18,5.485),Color("726f70").lightened(.016*posmod(i*17-j*39,7)),DECK)
 	for side in [-1.,1.]:
-		_box(Vector3(18.41*side,.44,-51.),Vector3(1.,1.18,127.),GOLD)
 		_box(Vector3(19.1*side,-1.,-51.),Vector3(.71,2.34,128.),IRON)
 		_box(Vector3(16.55*side,.006,-51.),Vector3(.17,.012,125.),WHITE)
-		for n in range(40):
-			var p:=Vector3(18.41*side,.501,10.41-n*3.145)
-			_box(p,Vector3(1.03,1.103,1.79),CHARCOAL)
-			if n%3==0:
-				cap(p+Vector3(0,.56,0),.292,.235,RED,LAMP,12)
-				cap(p+Vector3(side*.69,-5.,0),.75,4.91,IRON,MAT,12)
-			if n%6==0:
-				var q:=p+Vector3(0,8.,0)
-				_bar(p,q,.089,STEEL)
-				_bar(q,q-Vector3.RIGHT*side*1.56,.077,STEEL)
-				_box(q-Vector3.RIGHT*side*1.56,Vector3(1.47,.264,1.05),GRAY)
-				_box(q-Vector3(side*1.56,.145,0),Vector3(1.309,.063,.912),WHITE,LAMP)
 		for n in 28:
 			_box(Vector3(side*7.9,.006,8.-n*4.23),Vector3(.164,.012,2.532),WHITE)
 	_box(Vector3(0,.6,-113.5),Vector3(37.,1.5,1.5),PAPRIKA)

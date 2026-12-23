@@ -110,6 +110,14 @@ func freight(tank:Node3D)->void:
 		readable=readable and labels.has(yard.CONTAINER_LABELS[i]) and labels.has("CARGO "+"ABC"[i])
 	check(readable,"All three manifests, cargo numbers and inspection stamps remain live")
 
+func apron(tank:Node3D)->void:
+	const Lights:=preload("res://scripts/pier_lights.gd")
+	var row:=tank.get_node_or_null("Apron") as Node3D
+	check(row!=null and row.get_child_count()==3,"Quay fittings share three static batches")
+	if not row:return
+	check(preload("res://tests/pier_apron.gd").fitted(row) and tank.finish.get_shader_parameter("apron")==Lights.apron(),
+		"Floodlights face the road, share barrier anchors and leave the drive clear")
+
 func mill(tank:Node3D)->void:
 	var intact:bool=tank.chunks.size()==20
 	var types:={}
@@ -164,6 +172,7 @@ func run()->void:
 	check(tank.active and not game.player.visible and tank.counter==0,"Board the ferry")
 	running_gear(tank)
 	freight(tank)
+	apron(tank)
 	mill(tank)
 	var matched:bool=tank.cans.size()==3
 	for i in tank.cans.size():
