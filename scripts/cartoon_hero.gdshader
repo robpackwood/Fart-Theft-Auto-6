@@ -9,6 +9,7 @@ uniform float shirt = 0.;
 uniform int lead_id=0;
 uniform vec4 complexion : source_color = vec4(.84,.62,.52,1.);
 #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+uniform sampler2D ink_surface : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D knit_tile : filter_linear_mipmap_anisotropic, repeat_enable;
 #endif
 uniform sampler2D arm_skin:filter_linear_mipmap_anisotropic,repeat_enable;
@@ -679,6 +680,12 @@ void fragment() {
 				// retain the letters and mip away the pinholes.
 				vec3 weather=texture(rumple,tex*.63+vec2(.21,.14)).rgb;
 				float scuff=weather.g*thread_fade;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+				vec3 press=texture(ink_surface,tex*1.74).rgb;
+				scuff=clamp(scuff+.56*press.r*thread_fade,.0,.87);
+				ink*=1.+thread_fade*dot(press.gb-.5,vec2(.15,.11));
+				seam_height+=.000137*logo.a*(press.g-.5)*thread_fade;
+#endif
 				color=mix(color,ink*(1.+.16*cloth_relief),logo.a*(1.-.73*scuff));
 				seam_height+=.00018*logo.a*(1.-scuff);
 			}

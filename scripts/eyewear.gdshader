@@ -58,10 +58,10 @@ void fragment() {
 	if(glass){
 		float top=smoothstep(-.641,.847,p.y);
 		float lower=smoothstep(-.977,-.142,p.y);
-		vec3 film=mix(vec3(.842,.661,.561),vec3(.569,.821,1.),top);
+		vec3 film=mix(vec3(.842,.661,.561),vec3(.652,.778,.906),top);
 		float flare=smoothstep(.0,.6,max(view.r,max(view.g,view.b)));
 		// Smoked aviators keep a dark lower lens and a bright horizon.
-		float smoke=.026+.146*top+.073*edge+.179*flare;
+		float smoke=.016+.048*top+.098*edge+.097*flare;
 		vec3 glare=view*smoke*film;
 		float bead=1.-smoothstep(.0,.317+width,length(drops.xy-vec2(-.32,.41)));
 		glare+=vec3(.907,.991,1.)*bead*clamp(drops.z,.0,1.)*.167;
@@ -71,7 +71,7 @@ void fragment() {
 		ALBEDO=art_color(vec3(.036,.027,.053));
 		ROUGHNESS=.138;
 		SPECULAR=.052;
-		EMISSION=glare*(.371+.629*lower)+vec3(.0048,.0027,.0053)+warm*caustic*.015;
+		EMISSION=glare*(.288+.712*lower)+vec3(.0048,.0027,.0053)+warm*caustic*.015;
 	}else{
 		vec3 tint=art_color(COLOR.rgb);
 		ALBEDO=tint*(.53+.28*lines.b-.23*lines.g);

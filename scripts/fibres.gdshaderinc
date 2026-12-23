@@ -1,5 +1,10 @@
 // Soft variations in dye sit beneath a fine diagonal twill. Filtering the
 // stitching and the twill separately keeps distant clothing from shimmering.
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+uniform sampler2D slub : repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D indigo_grain : repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D nappa : repeat_enable, filter_linear_mipmap_anisotropic;
+#endif
 uniform sampler2D fibre_color : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D fibre_normal : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform float fibre_balance = 0.45;
@@ -55,6 +60,26 @@ float dress_surface(vec3 rest, vec3 point, inout vec3 normal, bool hide, bool co
 	float footprint=max(length(dFdx(cloth)),length(dFdy(cloth)));
 	float weave_mask=1.0-smoothstep(0.00062,0.0024,footprint);
 	float slub_mask=1.0-smoothstep(0.002,0.009,footprint);
+	#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+	// The grain follows the unposed panel on every actor, including the
+	// driver. Keep the larger changes in dye after the threads fade out.
+	if(slub_mask>0.){
+		vec2 base=cloth*vec2(5.7,5.1);
+		if(hide){
+			vec3 grain=texture(nappa,base*.72).rgb-vec3(.686,.504,.192);
+			slope+=vec2(grain.x*.32,-.21*grain.z)*weave_mask;
+			value+=(.061*grain.y-.038*grain.z+.042*grain.x)*slub_mask;
+		}else if(!coat){
+			vec3 twill=texture(indigo_grain,base*1.48).rgb-vec3(.5,.147,.504);
+			slope+=vec2(.346,-.231)*twill.r*weave_mask;
+			value+=vec3(.136*twill.b+.164*twill.g)*slub_mask;
+		}else{
+			vec3 loops=texture(slub,base).rgb-vec3(.5,.057,.5);
+			slope+=loops.rg*vec2(.24,.33)*weave_mask;
+			value+=(.125*loops.b+.14*loops.g)*slub_mask;
+		}
+	}
+#endif
 	if (!hide && slub_mask>0.0) {
 		// Loop direction follows the unposed panel. Dye has the widest
 		// footprint. The fine nap disappears before the knit itself.

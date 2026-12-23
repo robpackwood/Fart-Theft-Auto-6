@@ -58,6 +58,12 @@ func players(face:Portrait)->void:
 	mat.set_shader_parameter("reaction",Vector3.ZERO)
 	for id in [1,2]:
 		face.cast_lead(id==2)
+		if RenderingServer.get_current_rendering_method()=="forward_plus":
+			var name:="singer" if id==2 else "finger"
+			var tile:=load("res://assets/detail/"+name+"_light.res")
+			check(mat.get_shader_parameter("head_light")==tile,name+" uses its own skin light bake")
+			for field in ["vellus","lip_map","strand_map","iris_structure"]:
+				check(mat.get_shader_parameter(field) is Texture2D,name+" binds "+field)
 		mat.set_shader_parameter("effort",Vector4.ZERO)
 		mat.set_shader_parameter("speech",Vector4.ZERO)
 		mat.set_shader_parameter("pose_time",.65)

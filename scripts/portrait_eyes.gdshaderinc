@@ -59,6 +59,14 @@ void shade_eye(vec3 p, float blink, float shade, vec3 view, vec3 surface, vec3 e
 		+.48*cos(39.*angle-12.*r+sin(19.*angle))
 		+.36*sin(99.*angle+sin(4.*wave)+phase*9.))*sharpness;
 	float spoke=(.54*sin(wave)+.44*sin(28.*angle+cos(wave)*.87))*(1.-smoothstep(.072,.21,pixel));
+	#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+	// The polar seam is periodic. Select a level from the iris footprint,
+	// independent of the discontinuity at plus/minus pi.
+	vec3 fibres=textureLod(iris_structure,vec2(angle/TAU+phase,r*.77),
+		log2(max(1.,pixel*316.))).rgb-vec3(.495,.228,.517);
+	grain=.61*grain+sharpness*(2.3*fibres.r-.85*fibres.g);
+	spoke+=.82*fibres.b*(1.-smoothstep(.072,.21,pixel));
+#endif
 	float ring=1.-smoothstep(.77-fuzz*.5,.978,r+.023*spoke);
 	float corona=1.-smoothstep(pupil,.68,r-.049*spoke);
 	float scatter=.95+.32*smoothstep(-.09,.76,-iris.y);

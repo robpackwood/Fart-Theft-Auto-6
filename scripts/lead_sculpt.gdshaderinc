@@ -17,17 +17,17 @@ void facial_planes(vec3 p, int region, float grin, inout vec3 v, inout vec3 n) {
 	if(region==0 || region==7){
 		float jaw=oval(f,vec2(.057,.031),vec2(.026,.034))*smoothstep(-.004,.038,p.z);
 		float chin=oval(f,vec2(.0,.013),vec2(.026,.012))*mask;
-		float breadth=lead_id==1?-.00094:(lead_id==2?-.002:.0026*nuance.x);
+		float breadth=lead_id==1?-.00094:(lead_id==2?.0:.0026*nuance.x);
 		v.x+=side*jaw*breadth;
-		v.y-=chin*(lead_id==1?.0005:.0012);
-		v.z+=chin*((lead_id==2?-.0017:.0004)+.0009*nuance.y);
+		v.y-=chin*(lead_id==1?.0005:(lead_id==2?.0:.0012));
+		v.z+=chin*((lead_id==2?.0:.0004)+.0009*nuance.y);
 		float mandible=oval(f,vec2(.033,.018),vec2(.023,.016))*mask;
 		v.x+=side*mandible*(lead_id==1?.0016:.0009);
 		v.y+=mandible*(lead_id==1?.001:.0001);
 		// The arch turns into the temple before the ear. Keep the high
 		// point of the cheek inside that arc when the smile lifts it.
 		float arch=oval(f,vec2(.062,.081),vec2(.019,.025))*mask;
-		v.x-=side*arch*(lead_id==1?.0008:(lead_id==2?.0025:.0016));
+		v.x-=side*arch*(lead_id==1?.0008:(lead_id==2?.00052:.0016));
 		float cheek=oval(f,vec2(.043,.081),vec2(.021,.016))*mask;
 		float hollow=oval(f,vec2(.052,.052),vec2(.017,.018))*mask;
 		float expression_gain=clamp(grin*(1.-speech.y),0.,1.);

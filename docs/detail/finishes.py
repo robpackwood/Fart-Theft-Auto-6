@@ -1,0 +1,226 @@
+"""Repeatable Cycles data tiles. Run with a collection or one or more tile names."""
+from pathlib import Path
+import sys
+import bpy
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'surfaces'))
+import bake as b
+from bake import op, mask, noise, weight, cycle, level, material
+
+b.WORK = b.ROOT/'.build-tools'/'detail'/'tiles'
+b.WORK.mkdir(exist_ok=True,parents=True)
+b.scene.cycles.seed = 3825
+
+
+def mul(a,c):
+    return op('MULTIPLY',a,c)
+
+
+def add(a,c):
+    return op('ADD',a,c)
+
+
+def diff(a,c):
+    return op('SUBTRACT',a,c)
+
+
+def absval(a):
+    return op('ABSOLUTE',a)
+
+
+def cells(label,scale,aspect=1.,randomness=.9,second=False):
+    """Periodic Voronoi on paired circles, matching both derivatives at the edges."""
+    xyz = b.node('CombineXYZ','Cell spacing',-580,0)
+    for k in range(3):
+        b.wire(mul(b.circles[k],aspect if k==2 else 1.),xyz.inputs[k])
+    v = b.node('TexVoronoi',label,-240,0)
+    v.voronoi_dimensions = '4D'
+    v.feature = 'F2' if second else 'F1'
+    v.distance = 'EUCLIDEAN'
+    b.wire(xyz.outputs[0],v.inputs['Vector'])
+    b.wire(mul(b.fourth,aspect),v.inputs['W'])
+    v.inputs['Scale'].default_value = scale
+    v.inputs['Randomness'].default_value = randomness
+    return v.outputs['Distance']
+
+
+def finish(name,channels,size=1024):
+    b.bake(name,channels,size)
+    # Store one self-contained, editable material per .blend, even when
+    # rendering the whole collection in one invocation.
+    mat = b.plane.data.materials[0]
+    b.plane.data.materials.clear()
+    bpy.data.materials.remove(mat)
+    bpy.data.images.remove(bpy.data.images[name])
+
+
+def cuticle():
+    material('Hair • fibre groups / cuticle normal / colour along the shaft')
+    wave = noise('Comb travel',2.3,2.7,.39,.16,(.63,.27))
+    bundle = noise('Neighbouring locks',6.1,2.1,.52,.21,(1.62,.18))
+    drift = add(mul(wave,16.),mul(bundle,2.4))
+    shafts = cycle(0,158,drift)
+    sheen = cycle(0,158,add(drift,1.5708))
+    kink = cycle(0,71,add(mul(wave,8.),mul(bundle,5.7)))
+    streak = noise('Cortex pigment',23.,2.3,.39,.18,(1.25,.076))
+    polish = noise('Broken reflections',9.,2.8,.43,.29,(.54,.89))
+    finish('cuticle',[level(weight(streak,bundle,.54),3.33),
+        add(.5,mul(weight(sheen,kink,.39),.49)),
+        weight(level(polish,2.5),add(.5,mul(shafts,.48)),.42)])
+
+
+def vermilion():
+    material('Lip • furrows / moisture beads / pigment variation')
+    arcs = noise('Converging grooves',3.2,2.7,.46,.44,(2.38,.54))
+    ridges = noise('Branching',9.8,2.32,.37,.56,(2.55,.42))
+    part = absval(diff(weight(arcs,ridges,.56),.509))
+    lines = mask(part,.031,-.05)
+    film = noise('Wet patches',6.2,3.3,.55,.48,(.91,1.74))
+    fine = cells('Droplets',11.7,1.14)
+    blood = noise('Capillaries',3.1,3.2,.58,.42)
+    finish('vermilion',[lines,weight(mask(fine,.38,-.26),level(film,2.2),.68),
+        level(weight(arcs,blood,.81),2.48)],512)
+
+
+def stroma():
+    material('Iris • radial fibres / crypts / stromal pigment')
+    ray = noise('Iris fibres',10.9,2.7,.57,.16,(2.02,.23))
+    broad = noise('Collarette',3.72,2.4,.42,.25,(1.7,.36))
+    crypts = cells('Crypts',7.1,.44,.98)
+    rim = cycle(0,87,add(mul(ray,4.9),mul(broad,6.)))
+    finish('stroma',[weight(level(ray,3.2),add(.5,mul(rim,.48)),.36),
+        mask(crypts,.46,-.29),level(broad,2.89)],512)
+
+
+def vellus():
+    material('Skin • hair follicles / fine furrows / capillary beds')
+    seeds = cells('Pores',8.7,1.12,.93)
+    patches = noise('Pore size',6.4,3.,.47,.44)
+    pore = mask(add(seeds,mul(patches,.23)),.437,-.25)
+    lines = noise('Langer lines',18.7,2.36,.4,.76,(.66,1.47))
+    fine = mask(absval(diff(lines,.486)),.029,-.054)
+    tone = noise('Warmth',2.84,3.05,.48,.52)
+    pigment = noise('Subsurface colour',8.,4.2,.57,.2)
+    finish('vellus',[pore,fine,level(weight(tone,pigment,.37),3.46)])
+
+
+def indigo():
+    material('Selvedge • right hand twill / abrasion / indigo depth')
+    blank = noise('Faded stripe',4.4,3.5,.52,.35,(1.68,.33))
+    nap = noise('Raised ends',31.5,1.9,.38,.16,(1.31,.79))
+    warp = cycle(0,115,mul(blank,2.7))
+    fill = cycle(1,91,mul(nap,1.35))
+    seam = cycle(0,77,add(mul(b.axes.outputs[1],6.283185307*57),mul(blank,3.4)))
+    lift = add(.5,mul(weight(seam,weight(warp,fill,.38),.41),.45))
+    wash = noise('Friction',5.82,3.47,.56,.61,(.52,1.63))
+    tip = mask(weight(wash,nap,.41),.583,.186)
+    finish('indigo',[lift,tip,level(weight(blank,wash,.29),3.47)])
+
+
+def nappa():
+    material('Leather • pebbled grain / glazed areas / bend marks')
+    pits = cells('Grain',12.8,.81)
+    neighbor = cells('Grain rim',12.8,.81,second=True)
+    groove = mask(diff(neighbor,pits),.058,.136)
+    fleck = noise('Wear',19.4,2.41,.43,.33)
+    oil = noise('Rubbed smooth',3.22,3.74,.52,.39)
+    bend = noise('Soft creases',5.43,2.66,.44,.42,(.46,1.52))
+    line = mask(absval(diff(bend,.48)),.021,-.041)
+    finish('nappa',[weight(groove,fleck,.25),level(oil,2.69),line])
+
+
+def slub():
+    material('Jersey • loop relief / running thread / uneven dye')
+    dye = noise('Pigment',2.47,3.74,.58,.24)
+    wash = noise('Drape',4.37,2.8,.42,.57,(.62,1.24))
+    pulled = noise('Slubs',13.6,2.8,.46,.48,(.22,2.15))
+    columns = cycle(0,68,mul(wash,4.16))
+    hooks = cycle(1,91,add(mul(columns,2.71),mul(dye,2.5)))
+    chain = mul(hooks,cycle(0,136,mul(wash,8.32)))
+    lint = mask(pulled,.646,.164)
+    finish('slub',[add(.5,mul(chain,.48)),lint,level(weight(dye,wash,.38),3.1)])
+
+
+def plastisol():
+    material('Screen print • missing flakes / ink thickness / fabric grain')
+    warp = noise('Print distortion',8.8,3.7,.62,.26)
+    flakes = cells('Flex',5.68,1.27)
+    cracks = diff(cells('Flex rim',5.68,1.27,second=True),flakes)
+    breaks = mask(add(cracks,mul(warp,.098)),.067,-.034)
+    worn = noise('Washed print',6.62,3.83,.63,.69)
+    damage = mul(breaks,mask(worn,.576,.21))
+    bubbles = mask(noise('Pinholes',41.3,1.51,.49,.16),.696,.121)
+    thickness = noise('Rubber ink',5.42,3.25,.53,.49,(.37,1.67))
+    finish('plastisol',[op('MAXIMUM',damage,bubbles),level(thickness,2.87),level(warp,3.25)])
+
+
+def chipseal():
+    material('Chip seal • crushed stone / open pores / tar flecks')
+    gravel = cells('Washed aggregate',7.62,.89)
+    other = cells('Adjacent chips',7.62,.89,second=True)
+    tooth = noise('Broken edges',29.9,2.5,.52,.49)
+    gap = mask(add(diff(other,gravel),mul(tooth,.119)),.149,.17)
+    exposed = noise('Fresh fractures',10.2,4.1,.59,.45)
+    voids = mul(diff(1.,gap),mask(exposed,.501,.21))
+    resin = noise('Binder',2.74,3.91,.56,.69)
+    fleck = mask(weight(resin,tooth,.47),.55,.22)
+    finish('chipseal',[weight(gap,level(tooth,2.74),.47),voids,fleck])
+
+
+def squeegee():
+    material('Street • brushed sealer / oxidised patches / water retention')
+    pull = noise('Scraped pitch',6.51,3.24,.61,.56,(2.81,.23))
+    rain = noise('Low spots',2.26,3.3,.64,.38,(1.3,.81))
+    ties = noise('Patch perimeter',1.87,3.71,.57,.33)
+    clear = mask(ties,.592,.056)
+    rubber = noise('Rolling marks',2.7,4.22,.51,.46,(4.91,.11))
+    old = weight(clear,level(rubber,2.71),.68)
+    finish('squeegee',[level(pull,3.16),old,level(weight(rain,ties,.29),3.11)])
+
+
+def stripe():
+    material('Thermoplastic • glass spheres / torn edges / roller striae')
+    beads = mask(cells('Retroreflectors',24.,1.06),.387,-.28)
+    chip = noise('Lost paint',7.8,3.,.58,.56)
+    tear = cells('Worn through',4.41,.79)
+    under = mask(add(tear,mul(chip,1.52)),1.024,-.221)
+    drag = noise('Extrusion lines',13.9,3.1,.48,.31,(1.94,.11))
+    finish('stripe',[beads,under,level(drag,3.16)])
+
+
+def spall():
+    material('Formed concrete • chipped edges / silica / cement paste')
+    edge = cells('Gravel',6.91,.93)
+    wear = noise('Blowholes',16.24,3.04,.52,.42)
+    grain = mask(add(edge,mul(wear,.42)),.527,-.25)
+    bubbles = noise('Trapped air',12.1,1.93,.42,.55)
+    air = mask(weight(bubbles,wear,.27),.68,.119)
+    surface = noise('Efflorescence',2.71,4.44,.61,.37)
+    sand = noise('Fines',33.,2.21,.51,.35)
+    finish('spall',[grain,air,level(weight(surface,sand,.42),3.62)])
+
+
+def rainwash():
+    material('Runoff • broken film / splash halos / ripples')
+    lens = cells('Water beads',7.27,1.28,.97)
+    weight_map = noise('Depth',3.93,3.47,.53,.38)
+    soft = mask(add(lens,mul(weight_map,.28)),.561,-.31)
+    ring = mask(absval(diff(lens,.426)),.052,-.08)
+    drips = noise('Wipe',8.87,3.2,.42,.37,(2.14,.24))
+    finish('rainwash',[soft,mul(ring,weight_map),level(drips,2.72)])
+
+
+COLLECTIONS = {
+    'street': [chipseal,squeegee,stripe,spall,rainwash],
+    'wardrobe': [indigo,nappa,slub,plastisol],
+    'cast': [cuticle,vermilion,stroma,vellus],
+}
+
+
+if __name__=='__main__':
+    tiles = {f.__name__:f for group in COLLECTIONS.values() for f in group}
+    for name in sys.argv[1:] or COLLECTIONS:
+        if name in COLLECTIONS:
+            for job in COLLECTIONS[name]:
+                job()
+        else:
+            tiles[name]()

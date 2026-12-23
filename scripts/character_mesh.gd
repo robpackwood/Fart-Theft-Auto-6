@@ -23,6 +23,10 @@ static func dress(surface: ShaderMaterial, fabric: int) -> void:
 		preload("res://assets/materials/ribbed_corduroy_nor_gl.jpg"),
 		preload("res://assets/materials/rough_linen_nor_gl.jpg"),
 		preload("res://assets/materials/poly_wool_herringbone_nor_gl.jpg")]
+	if RenderingServer.get_current_rendering_method()=="forward_plus":
+		surface.set_shader_parameter("slub",preload("res://assets/detail/slub.res"))
+		surface.set_shader_parameter("indigo_grain",preload("res://assets/detail/indigo.res"))
+		surface.set_shader_parameter("nappa",preload("res://assets/detail/nappa.res"))
 	surface.set_shader_parameter("fibre_color", base_color[fabric])
 	surface.set_shader_parameter("rumple", preload("res://assets/materials/rumple.res"))
 	surface.set_shader_parameter("weave", preload("res://assets/materials/jersey.res"))

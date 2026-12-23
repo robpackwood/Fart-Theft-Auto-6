@@ -322,7 +322,7 @@ func _build(parts: Dictionary) -> void:
 		var outfit := ShaderMaterial.new()
 		outfit.shader = preload("res://scripts/rider_clothes.gdshader")
 		outfit.set_shader_parameter("sports_jacket",lead)
-		outfit.set_shader_parameter("complexion_field",preload("res://assets/portraits/complexion_field.res"))
+		preload("res://scripts/surface_library.gd").skin(outfit)
 		outfit.set_shader_parameter("hands_map",preload("res://assets/portraits/palm_color.res"))
 		Parts.dress(outfit,3 if lead else 2)
 		parts["lead_jacket" if lead else "daily_jacket"] = outfit

@@ -2,6 +2,11 @@ extends RefCounted
 
 # These are linear data maps. Load them once and let every instance of
 # a material share the same texture and mip chain.
+static func skin(material:ShaderMaterial) -> void:
+	material.set_shader_parameter("complexion_field",preload("res://assets/portraits/complexion_field.res"))
+	if RenderingServer.get_current_rendering_method()=="forward_plus":
+		material.set_shader_parameter("vellus",preload("res://assets/detail/vellus.res"))
+
 static func stone(material:ShaderMaterial) -> void:
 	material.set_shader_parameter("runoff_map",preload("res://assets/materials/weathering.res"))
 	material.set_shader_parameter("mineral_map",preload("res://assets/materials/mineral.res"))

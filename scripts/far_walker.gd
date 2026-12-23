@@ -55,7 +55,7 @@ func _bake()->void:
 	mesh=ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data)
 	material.shader=preload("res://scripts/far_walker.gdshader")
-	material.set_shader_parameter("complexion_field",preload("res://assets/portraits/complexion_field.res"))
+	preload("res://scripts/surface_library.gd").skin(material)
 	mesh.surface_set_material(0,material)
 
 func install(person:Node3D,forward:bool,variant:=0,limit:=LIMIT)->void:

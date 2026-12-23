@@ -60,6 +60,10 @@ func attach(anchor: Node3D, clothing: ShaderMaterial, variant: int, kind: int) -
 	var hair: String = mesh.get_meta("hair")
 	finish.shader = preload("res://scripts/portrait.gdshader")
 	finish.set_shader_parameter("cast_relief",preload("res://assets/detail/relief.res"))
+	if RenderingServer.get_current_rendering_method()=="forward_plus":
+		finish.set_shader_parameter("strand_map",preload("res://assets/detail/cuticle.res"))
+		finish.set_shader_parameter("lip_map",preload("res://assets/detail/vermilion.res"))
+		finish.set_shader_parameter("iris_structure",preload("res://assets/detail/stroma.res"))
 	var face_map := "mature" if label == "sailor" else atlas
 	var relief := "mature" if atlas.contains("african") else "sunwarm"
 	finish.set_shader_parameter("skin_map", load(ART+face_map+".res"))
@@ -75,7 +79,7 @@ func attach(anchor: Node3D, clothing: ShaderMaterial, variant: int, kind: int) -
 	if lead:finish.set_shader_parameter("dye",Color("261811"))
 	finish.set_shader_parameter("fibers",preload("res://assets/portraits/fibers.res"))
 	finish.set_shader_parameter("irises", preload("res://assets/portraits/irises.res"))
-	finish.set_shader_parameter("complexion_field",preload("res://assets/portraits/complexion_field.res"))
+	preload("res://scripts/surface_library.gd").skin(finish)
 	finish.set_shader_parameter("epidermis", preload("res://assets/portraits/epidermis.res"))
 	finish.set_shader_parameter("whiskers",preload("res://assets/portraits/beard.res"))
 	finish.set_shader_parameter("enamel", preload("res://assets/portraits/enamel.res"))
@@ -148,6 +152,8 @@ func cast_lead(woman:bool)->void:
 	finish.set_shader_parameter("complexion_detail", preload("res://assets/portraits/sunwarm.res") if woman else preload("res://assets/portraits/duo.png"))
 	finish.set_shader_parameter("player_skin",preload("res://assets/portraits/players_front.res"))
 	finish.set_shader_parameter("follicles",preload("res://assets/detail/follicle.res"))
+	if RenderingServer.get_current_rendering_method()=="forward_plus":
+		finish.set_shader_parameter("head_light",load("res://assets/detail/"+label+"_light.res"))
 	finish.set_shader_parameter("lead_id",2 if woman else 1)
 	finish.set_shader_parameter("long_style",woman)
 	finish.set_shader_parameter("crop",not woman)
@@ -159,7 +165,7 @@ func cast_lead(woman:bool)->void:
 	finish.set_shader_parameter("stubble",.0 if woman else .226)
 	finish.set_shader_parameter("age",.185 if woman else .60)
 	finish.set_shader_parameter("relief_gain",.245 if woman else .422)
-	finish.set_shader_parameter("smile",.468 if woman else .207)
+	finish.set_shader_parameter("smile",.446 if woman else .207)
 	finish.set_shader_parameter("mouth_height",.0468 if woman else .0395)
 	finish.set_shader_parameter("beard_shape",0 if woman else 1)
 	finish.set_shader_parameter("beard_length",.0 if woman else .00148)

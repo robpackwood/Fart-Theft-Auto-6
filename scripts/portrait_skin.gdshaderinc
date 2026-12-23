@@ -130,7 +130,7 @@ void skin_folds(vec2 f,float face,float fine,float pore,float grain,vec3 dx,vec3
 // across the face independently of the complexion during speech and turns.
 void dermis(vec2 f,float face,float cheek,float nose,float ear,float lip,
 		float socket,float throat,float grain,float pore,float near_skin,float beard,
-		vec3 n,vec3 eye,mat3 camera,inout vec3 pigment,inout vec3 indirect,inout float finish) {
+		vec3 n,vec3 eye,mat3 camera,vec2 skin_uv,inout vec3 pigment,inout vec3 indirect,inout float finish) {
 	float bone=oval(f,vec2(.046,.084),vec2(.024,.016))*face;
 	float orbit=oval(f,vec2(iris_center,.115),vec2(.021,.009))*face;
 	float hollow=oval(f,vec2(.049,.05),vec2(.021,.017))*face;
@@ -151,7 +151,20 @@ void dermis(vec2 f,float face,float cheek,float nose,float ear,float lip,
 	}
 	// The two spare blend components carry the baked cosine integral
 	// and thin-tissue transmission. These are per head, including the ears.
-	float occluded=skin_transport.x*(1.-.58*lip*jaw_open);
+	float occluded=skin_transport.x;
+	float transmission=skin_transport.y;
+	if(lead_id>0){
+		// Matched Cycles rays on the final lift and jaw contour replace
+		// the coarser vertex lighting up close. Release the creases at
+		// the moving eyelids and soften the edge beside the nostril.
+		vec3 light=1.-texture(head_light,skin_uv,.84).rgb;
+		float influence=near_skin*(1.-.73*closure*socket)*(1.-.72*throat);
+		float cavity_light=clamp(.32*light.r+.68*light.g,.0,.76);
+		occluded=mix(occluded,cavity_light,.64*influence);
+		transmission=mix(transmission,light.b,.71*influence);
+		finish+=influence*(.057*light.r-.037*light.b);
+	}
+	occluded*=1.-.58*lip*jaw_open;
 	if(lead_id==2){
 		float eyelid=oval(f,vec2(iris_center,.108),vec2(.024,.015));
 		occluded*=1.-.55*eyelid;
@@ -202,7 +215,7 @@ void dermis(vec2 f,float face,float cheek,float nose,float ear,float lip,
 	}
 	indirect+=(fill+sheen_light*(.29+.71*sun))*protect*cavity;
 	indirect+=street_reflection(n,eye,camera,sun,reaction.z)*protect*cavity*(.64+.27*ear);
-	float through=skin_transport.y*(.14+ear+.28*nose+.25*lip);
+	float through=transmission*(.14+ear+.28*nose+.25*lip);
 	float backlight=max(.0,-dot(eye,camera*gas_sun.xyz));
 	indirect+=vec3(.245,.048,.016)*sun*through*backlight;
 	indirect+=pigment*vec3(.16,.098,.067)*throat*(.41+.59*sun);

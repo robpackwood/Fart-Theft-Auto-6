@@ -1,6 +1,8 @@
 # Fart Theft Auto 6: Gas City
 ## Next Blender production plan
 
+[Heartbreaker and city materials • nine-hour work plan](Blender-Night.md)
+
 **Proposed work following [3.8.24](graphics/Progress.md).** Keep the game name, current cast, existing saves, controls and Mac launcher. Target 2560 × 1440 on Metal at High + RT. Leave automatic resolution available during play.
 
 [First session](#first-work-session) · [Delivery order](#delivery) · [Performance checks](#performance-criteria-for-each-review)

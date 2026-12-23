@@ -34,7 +34,11 @@ def sculpt(controls, part, woman):
     if woman:
         # Keep the cheeks soft and the jaw continuous. The grin key
         # supplies the lift, so the bind shape rests with relaxed corners.
-        dx += side*face*(.46*arch - 2.25*area(52,32,22,23) - 1.62*corner)
+        # The underlying likeness includes the forward bulge and inward
+        # turn of the cheek in the smiling cover pose. Relax the lower
+        # part in the bind shape. The live smile can now lift it once.
+        dx += side*face*(.88*arch + .64*area(51,39,24,27) - 1.62*corner)
+        dz -= face*(4.22*area(39,56,24,24)+1.86*area(31,78,24,18))
         dy += face*(.52*arch + .27*side*corner + .67*area(0,10,29,16))
         dz += face*(.48*arch + .95*hollow + .65*dimple + .62*lip
                     - 1.21*area(2,12,20,12))
@@ -95,14 +99,17 @@ def sculpt(controls, part, woman):
         # Let the cheeks turn gradually into the jaw. Bring the point
         # of the chin under the lower lip in the three-quarter view.
         dx += face*side*(1.68*area(51,50,18,26) + .8*area(25,20,14,12))
-        dz += face*(4.85*area(0,16,28,17) + 2.23*area(37,41,22,18)
+        dz += face*(3.51*area(0,16,24,15) + 2.61*area(37,41,22,18)
                     + 1.98*area(43,75,22,18))
-        dy += mouth*(1.96*area(25,46,17,13) - .67*area(0,44,15,10))
+        dy += mouth*(1.32*area(25,46,17,13) - .28*area(0,44,15,10))
         # Follow the cheekbones into a softer oval below the mouth.
         # Round the point of the chin without moving the jaw hinge.
         jaw = (part==0)*smooth(7,54,z)*smooth(15,37,u)
-        dx -= jaw*side*(2.68*area(49,37,22,26)+1.43*area(34,22,15,20))
-        dy += face*(1.76*area(0,11,25,16)+.83*area(31,18,21,16))
+        dx -= jaw*side*(1.54*area(49,37,22,26)+.41*area(34,22,15,20))
+        # Roll the chin from its centre under the lower lip up into the
+        # jaw. Spread the turn over the underside as well as the front.
+        dy += face*(-.48*area(0,11,21,14)+.87*area(30,15,20,21))
+        dz += face*(3.01*area(0,30,21,10)-.68*area(21,20,15,11))
         dz += face*(1.4*area(34,57,23,16)+1.22*area(45,83,20,16))
         # The upper cheek supports the lower lid. Shape the two together
         # to keep the lid margin touching the eye as it closes.
@@ -114,7 +121,7 @@ def sculpt(controls, part, woman):
         # The jaw key remains free to lower the centre on a vowel.
         dy += mouth*(1.84*corner+.64*area(14,47,21,11))
         dx += mouth*side*.93*corner
-        dz += face*(1.21*area(4,53,16,5)+1.21*area(8,42,16,5))
+        dz += face*(.63*area(4,53,16,5)+.57*area(8,42,16,5))
     else:
         dz += face*(6.6*area(0,77,10,11) + 1.71*area(0,92,10,19)
                     - 3.1*area(13,73,6.8,9) - 1.43*area(8,55,22,12))
@@ -152,12 +159,12 @@ def sculpt(controls, part, woman):
         dx += side*socket*(.043*(u-31))
         dy -= eyes*(.91*area(26,130,17,8)+.43*area(43,131,10,7))
         dy += mouth*(.74*corner+.08*lip+.22*corner*side)
-        dx += side*mouth*(1.46*corner+.56*lip)
+        dx += side*mouth*(.64*corner+.16*lip)
         dz += face*(.34*area(6,51,9,4)+.41*area(1,41,11,5)
-                    +.91*area(0,62,5.4,7)-.55*dimple+.87*arch)
+                    +.91*area(0,62,5.4,7)-.21*dimple+1.17*arch)
         dx -= side*face*(.76*area(51,51,19,21)+.72*area(45,33,17,16))
-        dy += face*(.86*area(3,75,12,9)+.61*area(12,73,9,9))
-        dz -= face*(1.74*area(3,78,12,11)+.91*area(42,48,16,16))
+        dy -= face*(.18*area(3,75,12,9)+.25*area(12,73,9,9))
+        dz -= face*(1.82*area(2,78,9,11)+.63*area(42,48,16,16))
     else:
         dx -= side*face*(2.24*area(50,43,19,20)+1.12*area(29,22,16,12))
         dz += face*(1.61*area(3,18,24,13)-1.63*area(47,53,20,20)
@@ -177,7 +184,7 @@ def sculpt(controls, part, woman):
         # Round the turn under the eyes and move the chin back under the
         # lips. Break the mirrored upward hook at the mouth corners.
         dx += side*face*(1.36*area(42,47,20,23)-.47*area(10,74,6.7,10))
-        dy += mouth*((-.97+.39*side)*corner+.35*area(1,45,13,8))
+        dy += mouth*((-.21+.07*side)*corner+.12*area(1,45,13,8))
         dz += face*(1.49*area(41,84,20,18)+1.24*area(32,60,18,18)
                     -1.61*area(0,19,24,15)-.66*area(4,77,9,11))
         dy += face*(.72*area(0,71,10,8)-1.41*area(8,18,23,15))
@@ -198,7 +205,7 @@ def sculpt(controls, part, woman):
     if woman:
         dy += eyes*(.53*lower_lid - .81*outer_lid + .26*mid)
         dz += eyes*(.74*lower_lid - .33*area(30,118,15,4))
-        dy += mouth*(.61*area(15,47,10,9) - (.93+.39*side)*corner)
+        dy += mouth*(.67*area(15,47,10,9) - (.35+.52*side)*corner)
         dx -= side*mouth*.92*corner
         dz += face*(.65*area(29,48,8,7)+.74*area(39,90,20,10))
     else:
@@ -288,6 +295,60 @@ def sculpt(controls, part, woman):
     return p + np.column_stack((dx,dy,dz))*.001
 
 
+def finish_singer(base, normals, tris, keys):
+    """Relax the lower face in mesh space, preserving the lip and eyelid rims."""
+    from scipy.sparse import csr_matrix
+    x, y, z = base.T*1000.
+    u = abs(x)
+    def patch(a,b,w,h):
+        return np.exp(-((u-a)/w)**2 - ((y-b)/h)**2)
+    # Separate adjacent folds by walking along the actual mesh. A spatial
+    # blur here would weld the two lips and pull the lower lid into the eye.
+    i, j = tris.ravel(), np.roll(tris,-1,axis=1).ravel()
+    weight = 1./np.maximum(.00025,np.linalg.norm(base[i]-base[j],axis=1))
+    graph = csr_matrix((weight,(i,j)),shape=(len(base),len(base)))
+    graph = graph+graph.T
+    density = np.asarray(graph.sum(axis=1))
+    def mean(a):
+        return (graph@a)/np.maximum(1.,density)
+    jaw = smooth(18.,67.,z)*smooth(-2.,15.,y)*smooth(73.,31.,y)
+    cheeks = patch(39,57,25,30)*smooth(43.,79.,z)
+    tip = patch(4,79,14,10)*smooth(103.,113.,z)
+    protect = smooth(18.,36.,u)+smooth(7.,16.,abs(y-48))
+    mask = np.maximum(.81*jaw,.71*cheeks)*np.minimum(1.,protect)
+    mask *= smooth(95.,82.,y)*(1.-patch(8,70,12,7))
+    mask = np.maximum(mask,.48*tip)
+    def relax(points):
+        out = points.copy()
+        for _ in range(20):
+            out += .48*mask[:,None]*(mean(out)-out)
+        return out
+    finished = relax(base)
+    actions = [relax(base+delta)-finished for delta in keys]
+    # A smile changes the shape of the pad under the cheekbone as well
+    # as the corners. The lip centre and lower jaw retain their seal.
+    grin = actions[1]
+    side = np.tanh(x/12.)
+    lift = patch(36,65,19,18)*smooth(58.,91.,z)
+    corner = patch(27,49,12,12)*smooth(85.,98.,z)
+    grin[:,0] -= .00107*side*corner
+    grin[:,1] += .00145*lift+(.00148+.00043*side)*corner
+    grin[:,2] += .00092*lift+.00042*corner
+    # Re-evaluate the normal at the polished surface, using the same
+    # winding as the packed normal offsets for blink, smile and speech.
+    a,b,c = finished[tris].transpose(1,0,2)
+    area = np.cross(c-a,b-a)
+    n = np.zeros_like(base)
+    for index in tris.T:
+        np.add.at(n,index,area)
+    n = unit(n)
+    n = unit(.67*n+.33*mean(n))
+    blend = np.clip(mask*1.76,0.,1.)[:,None]
+    normal = unit(normals*(1.-blend)+n*blend)
+    assert np.isfinite(normal).all() and np.max(abs(finished-base)) < .004
+    return finished, normal, actions
+
+
 def hairline(actor):
     """Short, fine ribbons. Project their roots onto the final forehead."""
     from scipy.interpolate import LinearNDInterpolator
@@ -299,7 +360,7 @@ def hairline(actor):
     rng = np.random.default_rng(721 if woman else 376)
     # A few close strands share a growth direction. The fine hairs
     # nearest the brows are shorter, with a smaller radius at both ends.
-    groups, steps = 173, 9
+    groups, steps = (253 if woman else 173), 9
     count = groups*3
     def cluster(lo,hi):
         return rng.uniform(lo,hi,(groups,1)).repeat(3,axis=0)
@@ -309,6 +370,9 @@ def hairline(actor):
     if woman:
         height = np.interp(root, np.arange(-60.,61.,10.),
             [129,140,149,157,162,166,169,170,168,164,156,144,130])
+        # Small locks depart from the hairline at different heights
+        # and follow a single asymmetrical parting.
+        height += 1.53*np.sin(.154*root+.48) + .56*np.cos(.33*root)
         direction = np.tanh((root-15.)*.41)
         sweep = direction*cluster(4.,12.)
         lift = cluster(6.,14.)
@@ -321,6 +385,9 @@ def hairline(actor):
     t = np.broadcast_to(np.linspace(0.,1.,steps),(count,steps))
     fine = spread(0.,1.)**3
     offset = cluster(-2.4,1.9)+spread(-1.6,1.4)-2.1*fine
+    if woman:
+        offset += cluster(-1.85,.7)-fine*1.4
+        sweep *= .81+.61*spread(0.,1.)
     bend = np.sin(np.pi*t)
     x = root + (sweep+spread(-1.5,1.5))*t**1.35 + bend*cluster(-1.1,1.3)
     y = height + offset + lift*(1.-.34*fine)*t + bend*cluster(.0,2.4)
@@ -337,6 +404,7 @@ def hairline(actor):
     normal = n.reshape(-1,3)
     lateral = unit(np.cross(normal,axis))
     radius = spread(.056,.179)*(1.-.42*fine)*(.38+.62*bend**.46)*(1.-.96*t**4)
+    if woman: radius *= .81
     ends = line.reshape(-1,1,3) + (radius[valid].reshape(-1,1)*lateral)[:,None,:]*np.array([-1.,1.])[None,:,None]
     shade = spread(.0,1.)+.0*t
     v = np.zeros((len(axis)*2,10),dtype='<f4')
@@ -352,6 +420,36 @@ def hairline(actor):
     tris = (base[:,None]+np.array([0,2,1,1,2,3])).reshape(-1,3)
     print(actor,'hairline',valid.sum(),'root guides')
     return v,tris,tangents
+
+
+def arrange_singer(p, v, field, groom):
+    """Part the thirteen swept guide sections at the shoulder."""
+    # Each solid lock has 51 rings of 11 points. The groom follows the
+    # same order with 11 two-sided ribbons per lock. Move whole sections.
+    section = (field[:,3]<0) & (v[:,8]==(8 if groom else 3))
+    shape = (13,11,51,2) if groom else (13,1,51,11)
+    ids = np.flatnonzero(section).reshape(shape)
+    assert np.allclose(v[ids,7],np.linspace(0.,1.,51)[None,None,:,None])
+    # The five middle locks are rooted in front of the ear. Their tips
+    # lie on the shirt. Keep the other eight on the rear shoulder.
+    front = ids[5:10]
+    field[front,3] = -2.
+    t = v[front,7]
+    wave = np.sin(14.*t+np.arange(5)[:,None,None,None]*.41)
+    contact = smooth(.34,.82,t)
+    ends = smooth(.63,1.,t)
+    path = p[front].copy()
+    path[...,0] += .013*wave*smooth(.17,.49,t)-.005*contact
+    path[...,1] += (.019+.013*wave)*ends
+    path[...,2] += contact*(.019+.006*wave)
+    # Taper the outer third of each section around its moving centreline.
+    mid = path.mean((1,3),keepdims=True)
+    path = mid + (path-mid)*(1.-.58*ends[...,None])
+    tangent = unit(np.gradient(path,axis=2))
+    reverse = np.sum(field[front,:3]*tangent,axis=-1)<0
+    tangent[reverse]*=-1
+    field[front,:3] = tangent
+    p[front] = path
 
 
 def comb(p, v, channels, woman):
@@ -413,5 +511,7 @@ if __name__=='__main__':
     likeness.OUT.mkdir(exist_ok=True,parents=True)
     for name in ('finger','singer'):
         for groom in (False,True):
-            likeness.build(name,groom,sculpt,comb,hairline)
+            likeness.build(name,groom,sculpt,comb,hairline,
+                           polish=finish_singer if name=='singer' else None,
+                           arrange_hair=arrange_singer if name=='singer' else None)
     bpy.ops.wm.save_as_mainfile(filepath=str(likeness.OUT/'Leads.blend'),compress=True)

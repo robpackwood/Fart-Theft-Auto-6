@@ -95,7 +95,7 @@ func person(root: Node3D, jacket: Color, variant: int, district := "", groom := 
 	var mesh: MeshInstance3D = model.find_children("*", "MeshInstance3D", true, false)[0]
 	var clothing := ShaderMaterial.new()
 	clothing.shader = preload("res://scripts/clothing.gdshader")
-	clothing.set_shader_parameter("complexion_field",preload("res://assets/portraits/complexion_field.res"))
+	preload("res://scripts/surface_library.gd").skin(clothing)
 	clothing.set_shader_parameter("skin_grain",preload("res://assets/portraits/epidermis.res"))
 	clothing.set_shader_parameter("hands_map",preload("res://assets/portraits/palm_color.res"))
 	clothing.set_shader_parameter("body_hair",preload("res://assets/portraits/beard.res"))

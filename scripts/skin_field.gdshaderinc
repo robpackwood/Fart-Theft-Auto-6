@@ -2,13 +2,28 @@
 // The offsets are stable per person and never depend on camera or time.
 uniform sampler2D complexion_field : repeat_enable, filter_linear_mipmap_anisotropic;
 
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+uniform sampler2D vellus : repeat_enable, filter_linear_mipmap;
+#endif
+
 vec3 skin_field(vec3 p, float phase_seed) {
 	vec2 origin=vec2(phase_seed,.49*phase_seed);
 	vec2 front=vec2(p.x+.38*p.z,p.y-.46*p.z);
 	vec2 side=vec2(p.z-.62*p.x,p.y+.32*p.x);
 	vec3 a=texture(complexion_field,front*6.25+origin).rgb;
 	vec3 b=texture(complexion_field,side*8.39+origin.yx+.39).rgb;
-	return vec3(a.r*.65+b.r*.35-.5,max(a.g,.59*b.g),a.b*.72+b.b*.55-.635);
+	vec3 field=vec3(a.r*.65+b.r*.35-.5,max(a.g,.59*b.g),a.b*.72+b.b*.55-.635);
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+	// Match the pore scale and local warmth across the neck, arms, hands
+	// and face. The two projections follow the bind pose through a stride.
+	vec2 tile=(front*.77+side*.23)*17.5+origin;
+	float pixel=max(length(dFdx(tile)),length(dFdy(tile)));
+	if(pixel<.064){
+		vec3 fine=textureLod(vellus,tile,max(.0,log2(max(.0001,pixel)*1024.))).rgb-vec3(.07,.25,.5);
+		field+=vec3(.57*fine.b,.094*fine.r,-.33*fine.r-.095*fine.g)*(1.-smoothstep(.014,.064,pixel));
+	}
+#endif
+	return field;
 }
 
 vec3 skin_tint(vec3 field, float strength) {

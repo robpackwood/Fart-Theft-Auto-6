@@ -12,6 +12,11 @@ const TILES:=[
 	"complexion_field","jersey","weathering","mineral","walnut","terrazzo","boucle",
 	"slate","glazing","lawn","macadam","fissures","concrete","enamel",
 	"spindrift","tideline","shoal","rumple","griddle","awning","pressed","clinker","catseye","down","vapor"]
+const FINISHES:={
+	512:["stroma","vermilion"],
+	1024:["cuticle","vellus","indigo","nappa","slub","plastisol"],
+	1536:["finger_light","singer_light"],
+}
 var failures:=0
 
 func check(ok:bool,what:String)->void:
@@ -86,6 +91,11 @@ func _initialize()->void:
 		return
 	light_cubes()
 	for label in TILES:tile(label)
+	for dimension in FINISHES:
+		for label in FINISHES[dimension]:
+			var detail:=load("res://assets/detail/"+str(label)+".res") as Texture2D
+			check(detail!=null,str(label)+" Cycles data exists")
+			if detail:channels(label,detail.get_image(),[dimension])
 	for label in ["follicle","twill","touring","limestone","pinnae","tar"]:
 		var tile_map:=load("res://assets/detail/"+label+".res") as Texture2D
 		check(tile_map!=null,label+" detail texture exists")

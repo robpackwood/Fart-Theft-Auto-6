@@ -57,7 +57,7 @@ static func palm_material() -> ShaderMaterial:
 	var skin := ShaderMaterial.new()
 	skin.shader = preload("res://scripts/hand.gdshader")
 	skin.set_shader_parameter("palm",preload("res://assets/portraits/palm_color.res"))
-	skin.set_shader_parameter("complexion_field",preload("res://assets/portraits/complexion_field.res"))
+	preload("res://scripts/surface_library.gd").skin(skin)
 	skin.set_shader_parameter("pores",preload("res://assets/portraits/epidermis.res"))
 	return skin
 
@@ -92,7 +92,7 @@ func finish(color: Color) -> ShaderMaterial:
 		var surface := ShaderMaterial.new()
 		surface.shader = FINISH
 		Parts.dress(surface, 3)
-		surface.set_shader_parameter("complexion_field",preload("res://assets/portraits/complexion_field.res"))
+		preload("res://scripts/surface_library.gd").skin(surface)
 		surface.set_shader_parameter("patches",preload("res://assets/type/locals.res"))
 		finishes[color] = surface
 	return finishes[color]
@@ -147,6 +147,8 @@ func choose_lead(id:int)->void:
 	var material:=finish(PURPLE)
 	material.set_shader_parameter("lead_id",id)
 	material.set_shader_parameter("knit_tile",preload("res://assets/detail/twill.res"))
+	if RenderingServer.get_current_rendering_method()=="forward_plus":
+		material.set_shader_parameter("ink_surface",preload("res://assets/detail/plastisol.res"))
 	material.set_shader_parameter("arm_skin",preload("res://assets/portraits/epidermis.res"))
 	fingers.set_shader_parameter("bare_arm",true)
 	material.set_shader_parameter("screen_print",preload("res://assets/type/hearts.res") if woman else preload("res://assets/type/finger.res"))

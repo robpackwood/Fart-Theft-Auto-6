@@ -71,7 +71,7 @@ vec3 act(int region, float dental_slot, vec3 p, vec3 blink_delta, vec3 grin_delt
 	// Distinguish a spoken vowel from surprise. Round vowels need less
 	// vertical travel and the lower cheek follows the moving mandible.
 	if(lead_id>0)open=max(max(laugh,breath)*(1.-squeeze),
-		speech.x*(.82+.09*speech.x-.16*speech.y)*(1.-.42*alarm));
+		speech.x*((lead_id==2?.736:.82)+.09*speech.x-.16*speech.y)*(1.-.42*alarm));
 	float opening=max(alarm,open);
 	float lower=1.-smoothstep(.057,.09,p.y);
 	position+=blink_delta*close_lids + grin_delta*smiling + alarm_delta*max(alarm,open*lower);
@@ -156,8 +156,8 @@ vec3 act(int region, float dental_slot, vec3 p, vec3 blink_delta, vec3 grin_delt
 			// Lift the corners with the cheek, leaving the centre of the
 			// lips sealed. The speech envelope releases both together.
 			if(lead_id==2){
-				position.y+=.0036*grin_weight*dimple;
-				position.z+=.00092*dimple*(1.-grin_weight);
+				position.y+=.00112*grin_weight*dimple;
+				position.z+=.00046*dimple*(1.-grin_weight);
 			}
 			vec2 pad=(f-vec2(.039,.092))*vec2(54.,101.);
 			float rise=face*exp(-dot(pad,pad))*smiling;

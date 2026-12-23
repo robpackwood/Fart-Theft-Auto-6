@@ -33,6 +33,17 @@ func run() -> void:
 		check(hero.jersey.mesh==load(ART+who+"_tee.res"),who+" cloth on lead change")
 		binding(hero.jersey.material_override,"knit_tile","twill")
 		binding(hero.face.finish,"follicles","follicle")
+		if id==2:
+			for part in [hero.face.mesh,hero.face.get_node("Groom").mesh]:
+				# The shell and individual ribbons share five shoulder
+				# sections. Avoid a detached strand when the LOD switches.
+				var hair:Array=part.surface_get_arrays(0)
+				var directions:PackedFloat32Array=hair[Mesh.ARRAY_CUSTOM0]
+				var front:=0
+				for index in range(3,directions.size(),4):
+					if directions[index] < -1.5:front+=1
+				var points_per_ring:=22 if part!=hero.face.mesh else 11
+				check(front==5*51*points_per_ring,"Five complete front locks on "+part.resource_path)
 		var mesh: ArrayMesh = hero.jersey.mesh
 		var flat := preload("res://scripts/player_tee.gd").new().shirt(id==2,true)
 		var pattern := flat.surface_get_arrays(0)

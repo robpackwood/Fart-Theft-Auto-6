@@ -164,7 +164,7 @@ def keys(name, p, faces, uv, shaped, actions):
     return out
 
 
-def build(actor, groom, shape=fit, comb=None, hairline=None):
+def build(actor, groom, shape=fit, comb=None, hairline=None, polish=None, arrange_hair=None):
     name = actor + ('_groom' if groom else '')
     woman = actor=='singer'
     src = RAW/('style' if woman and not groom else 'cover')
@@ -204,12 +204,24 @@ def build(actor, groom, shape=fit, comb=None, hairline=None):
         welded = np.full(len(v),-1)
         welded[skin] = index
         tris = welded[faces[skin[faces].all(axis=1)]]
+        if polish is not None:
+            # Work on a welded copy so UV splits cannot pull apart. Match
+            # the shape keys in the .blend and the packed animation channels.
+            base, normals, poses = polish(shaped[skin][first], v[skin,3:6][first], tris,
+                                           [a[skin][first] for a in actions])
+            shaped[skin] = base[index]
+            v[skin,3:6] = normals[index]
+            for action, channel, pose in zip(actions, channels, poses):
+                action[skin] = pose[index]
+                channel[skin,:3] = action[skin]
         changes = pose_normals(shaped[skin][first],tris,[a[skin][first] for a in actions])
         extra = read('channel3',4)
         extra[skin] = changes[index]
         channels.append(extra)
     if groom and comb is not None:
         comb(shaped,v,channels,woman)
+    if arrange_hair is not None:
+        arrange_hair(shaped,v,channels[0],groom)
     if groom and hairline is not None:
         # Hairline guides are grown on the fitted skull, in the same
         # coordinate space as the evaluated comb. Preserve old indices.

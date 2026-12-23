@@ -187,6 +187,9 @@ func optics(id:int,aviator:=false)->void:
 # Lens dimensions in millimetres. Tilt each curved lens back towards the
 # ear and cheek. Its analytic normal keeps reflections smooth across strips.
 func _lens_vertex(p:Vector2,side:float)->void:
+	# Size from the nose bridge and top bar. Clear the cheek on a smile.
+	p.x=7.3+(p.x-7.3)*.951
+	p.y=127.8+(p.y-127.8)*.911
 	var d:=p-Vector2(35,106)
 	var depth:=109.1-.321*d.x-.0061*d.x*d.x+.078*d.y-.0027*d.y*d.y
 	# Leave the nose pads and hinge seated. Ease the lower rim forward
@@ -238,13 +241,13 @@ func _aviators()->void:
 					triangles.append_array(PackedInt32Array([c,a,b,c,b,d,c,b,a,c,d,b]))
 				if row==2:
 					ring.append(positions[a])
-					radius.append(.00094)
+					radius.append(.00078)
 		ring.append(ring[0])
 		radius.append(radius[0])
 		sweep(ring,radius,brass,.51,PLATED,8)
 		# Pivot, temple wire and a small return behind the ear.
-		var hinge:=Vector3(side*.0616,.109,.0965)
-		var pivot:=Vector3(side*.067,.1095,.093)
+		var hinge:=Vector3(side*.05894,.1107,.0981)
+		var pivot:=Vector3(side*.0655,.1107,.093)
 		sweep([hinge,pivot,Vector3(side*.07,.11,.085),Vector3(side*.078,.116,.044),
 			Vector3(.078*side,.116,.01),Vector3(.077*side,.104,-.008)],
 			[.0013,.0014,.0011,.001,.0013,.0017],brass,.4,PLATED,10)
