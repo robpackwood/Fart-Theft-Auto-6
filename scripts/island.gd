@@ -46,6 +46,7 @@ var _roof_stamps:Dictionary[Vector2,Vector2]={}
 var _cube := BoxMesh.new()
 var suburbs:=preload("res://scripts/neighborhoods.gd").new()
 var courts:=preload("res://scripts/courtyards.gd").new()
+var crowns:=preload("res://scripts/sky_crowns.gd").new()
 var upper_floors:=preload("res://scripts/upper_floors.gd").new()
 var _trim := ShaderMaterial.new()
 var _solar:=ShaderMaterial.new()
@@ -175,7 +176,7 @@ func _instance(kind: StringName, at: Vector3, size: Vector3, data: Color, yaw :=
 	# palm fronds switching detail as one. Architecture keeps broad sectors.
 	var span:=57.5 if kind in [&"Grass",&"SeaOats",&"Fronds",&"Towels",&"GardenFern",&"GardenLaurel",&"HouseCoolers"] or kind in suburbs.FITTINGS else 115.
 	var sector:=Vector2i(floori(at.x/span),floori(at.z/span))
-	if kind in upper_floors.CROWNS:
+	if kind in upper_floors.CROWNS or kind in crowns.TYPES:
 		sector=Vector2i(floori(at.x/345.)+150,floori(at.z/345.))
 	if span<100.:sector.x+=100
 	if not _groups.has(sector): _groups[sector] = {}
@@ -234,7 +235,7 @@ func _batch(parent: Node3D, kind: StringName, entries: Array, finish: Material, 
 	part.visibility_range_begin = start
 	if distance > 0.0 and start == 0.0 and kind != &"Fronds":
 		part.visibility_range_end_margin = 15.0
-	if start > 0.0 or upper_floors.meshes.has(kind) or kind in [&"Trim",&"AirHandlers",&"SolarRacks",&"SeaOats",&"OatShade",&"Grass",&"HouseCoolers"]: part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if start > 0.0 or crowns.shapes.has(kind) or upper_floors.meshes.has(kind) or kind in [&"Trim",&"AirHandlers",&"SolarRacks",&"SeaOats",&"OatShade",&"Grass",&"HouseCoolers"]: part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(part)
 	if kind in suburbs.FITTINGS or kind==&"Fronds":
 		# Keep each caster on the coarse silhouette even at the front step.
@@ -384,7 +385,8 @@ func _parcel(tile: Vector2i, center: Vector2, zone: int, beach: float) -> void:
 			_instance(&"Trim",core,Vector3(2.23,height-2.88,2.06),frame)
 			_instance(&"Trim",core+Vector3(-flip*0.94,0,1.07),Vector3(0.19,height-2.9,0.18),pale)
 	_instance(&"Trim",roof,upper+Vector3(0.58,0.36,0.58),frame if form in [2,4,6] else pale)
-	if tall:
+	if tall:ornamental=crowns.mount(self,tile,style,roof,upper,height,tint)
+	if tall and not ornamental:
 		if crown==0:
 			# A broad projecting roof over a dark, recessed mechanical floor.
 			_instance(&"Trim",roof+Vector3.UP*0.98,upper*0.87+Vector3.UP*1.87,Color("39474d"))
@@ -596,6 +598,9 @@ func build(city: Node3D) -> void:
 				continue
 			if suburbs.models.has(key):
 				_batch(block,key,group[key],suburbs.paint,suburbs.models[key],.0 if key in suburbs.BASES else 177.)
+				continue
+			if crowns.shapes.has(key):
+				_batch(block,key,group[key],crowns.finish,crowns.shapes[key],0.)
 				continue
 			if upper_floors.meshes.has(key):
 				_batch(block,key,group[key],upper_floors.material,upper_floors.meshes[key],upper_floors.REACH[key])

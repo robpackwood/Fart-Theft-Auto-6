@@ -49,6 +49,39 @@ func upper_facades(city:Node3D)->void:
 	check(valid and total>8000 and tiers>city.island.lots.size(),"Facade directions, stepped floors and roof kits agree across sectors")
 	check(kit.REACH[&"BriseSoleil"]>=300. and kit.REACH[&"ClockTowers"]==0.,"Landmarks remain visible beyond shop detail")
 
+func roof_lights(city:Node3D)->void:
+	var island=city.island
+	var kit=island.crowns
+	var expected:={}
+	var found:={}
+	var aligned:=true
+	var count:=0
+	var calls:=0
+	for tile:Vector2i in island.plates:
+		var slab:Dictionary=island.plates[tile]
+		var id:int=kit.family(tile,slab.style,slab.floors*3.08)
+		if id<0:continue
+		var key:StringName=kit.TYPES[id]
+		expected[key]=expected.get(key,0)+1
+		var shape:ArrayMesh=kit.shapes[key]
+		var bounds:=shape.get_aabb()
+		aligned=aligned and bounds.position.x>=-4. and bounds.end.x<=4. and bounds.position.z>=-4. and bounds.end.z<=4.
+		aligned=aligned and absf(bounds.position.y)<.01 and bounds.end.y>6.
+		var counts:PackedInt32Array=shape.get_meta("indices")
+		aligned=aligned and counts.size()==3 and counts[0]>counts[1] and counts[1]>counts[2]
+		aligned=aligned and counts[2]<=1800 and slab.tower and slab.style>0
+	for batch:MultiMeshInstance3D in city.get_node("GulfOfGas").find_children("*","MultiMeshInstance3D",true,false):
+		if not kit.shapes.has(batch.name):continue
+		var data:=batch.multimesh
+		aligned=aligned and data.mesh==kit.shapes[batch.name] and batch.material_override==kit.finish
+		aligned=aligned and data.use_custom_data and is_zero_approx(batch.visibility_range_end)
+		found[batch.name]=found.get(batch.name,0)+data.instance_count
+		count+=data.instance_count
+		calls+=1
+	print("DATA crown distribution ",found," instances ",count," batches ",calls)
+	check(aligned and count>40 and calls<count and expected.size()==kit.TYPES.size() and expected==found and found==kit.counts,
+		"Matched, continuously visible Blender crowns fit the parapets for all five designs")
+
 func gardens(city:Node3D)->void:
 	var street:={}
 	var crowns:={}
@@ -167,6 +200,7 @@ func test() -> void:
 		"Gasworks grass covers both strips and skips the central road")
 	apartments(world,g.stores.registry)
 	upper_facades(city)
+	roof_lights(city)
 	check(preload("res://tests/house_fronts.gd").verify(city,g.stores.registry),"House batches have matching shadow meshes, fans and directory numbers")
 	gardens(city)
 	back_streets(city)

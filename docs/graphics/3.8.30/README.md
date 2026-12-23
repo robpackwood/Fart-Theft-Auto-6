@@ -48,3 +48,20 @@ godot --headless --path . --script res://docs/surfaces/compile.gd -- --detail co
 ```
 
 Blender writes the two texture node graphs in `.build-tools/detail/tiles`. Copies of the authored graphs are included in [sources](../sources). The isolated `pier` test covers the closed track path, independent steering, horn, pressure gauge, pause, checkpoint, shadow, jump, mission completion and replay. The comparison camera follows the North Pier sequence in [the trailer camera script](../../overnight/film/action.gd) at frames 42 and 115. The previously released trailer has not been changed.
+
+## Five rooftop silhouettes
+
+| Glass crown at night | Same camera during a blackout |
+| --- | --- |
+| ![Lit rooms under the raked screens](glass-crown.jpg) | ![Reflections on the dark roof](blackout.jpg) |
+
+The [rooftop library](../rooftops.py) replaces generic equipment or trim on 121 buildings. The island groups these roofs into 33 batches by shape and location. There are 27 [stepped lanterns](spire.jpg), 20 split glass screens, 16 [observation decks](belvedere.jpg), 32 paired service towers and 26 [roof terraces](terrace.jpg).
+
+The model is fitted to the upper plate after setbacks. Each design has three levels of detail and keeps its silhouette in the long view. The 256 m small-prop cutoff does not apply to these assemblies. All five families use city power for their interior lamps, trim and beacons. Rooms use the shared Cycles interiors, and decorative crowns add no occupiable floors.
+
+```sh
+python3 docs/graphics/rooftops.py
+godot --headless --path . --script res://docs/graphics/import.gd -- Summit FoldedGlass Belvedere Stacks Terrace
+```
+
+The isolated `island` suite checks address coverage, each mesh's bounding box, the batched materials, continuous visibility and model budgets. It also verifies the existing street facade, roof equipment, apartments and skyline photo mission.
