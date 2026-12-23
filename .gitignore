@@ -9,3 +9,5 @@ obj/
 /.devnotes/
 /.claude/settings.local.json
 /.claude/worktrees/
+.DS_Store
+__pycache__/

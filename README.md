@@ -1,6 +1,15 @@
 # Fart Theft Auto 6 · Gas City
 
-[**Next Blender plan**](docs/Blender-Plan.md) · Start at Port Puff, then compare six playable stages across the city. [First work session](docs/Blender-Plan.md#first-work-session)
+## Run from source on Windows or Mac
+
+1. Clone the game with `git clone https://github.com/robpackwood/Fart-Theft-Auto-6.git`. The first download includes several gigabytes of art and audio.
+2. Install the standard **Godot 4.7.2** editor. On Windows, extract the editor and run the 64-bit executable. On macOS, move **Godot.app** to Applications and open it.
+3. In the Project Manager, choose **Import**, select [project.godot](project.godot), then open the project. Let the first asset import finish.
+4. Click **Run Project** or press **F5**. On a Mac with media keys, press **fn+F5**. Choose **Play Story** to begin.
+
+The game runs with the included models and textures. Blender is optional for editing them. Links under `dist/` refer to locally built apps, videos and archives outside the Git repository. See [Edit and export](#edit-and-export) for the launch scripts.
+
+[**Next Blender plan**](docs/Blender-Plan.md#next-round) · Compare both leads at the counter and in a car, then take a rainy drive through Port Puff. [First work session](docs/Blender-Plan.md#first-work-session)
 
 [Completed graphics plan](docs/Graphics-Plan.md) · City and rail stability, rain performance, dolphins, mission props, cast and the trailer
 

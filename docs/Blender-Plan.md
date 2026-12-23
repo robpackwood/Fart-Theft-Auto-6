@@ -1,15 +1,28 @@
 # Fart Theft Auto 6: Gas City
 ## Next Blender production plan
 
-**Proposed work following [3.8.23](graphics/Progress.md).** Keep the game name, current cast, existing saves, controls and Mac launcher. Target 2560 × 1440 on Metal at High + RT. Leave automatic resolution available during play.
+**Proposed work following [3.8.24](graphics/Progress.md).** Keep the game name, current cast, existing saves, controls and Mac launcher. Target 2560 × 1440 on Metal at High + RT. Leave automatic resolution available during play.
 
 [First session](#first-work-session) · [Delivery order](#delivery) · [Performance checks](#performance-criteria-for-each-review)
+
+### Next round
+
+Use the new [Pizza Butt storefront](graphics/views/pizzaRoad0.jpg), [night approach](graphics/views/pizzaNight.jpg) and [counter](graphics/views/pizzaBooths.jpg) as fixed locations for the next character review. Keep the city and cars on the opening screen. The back-to-back artwork is a modeling reference in the source tree. Use current in-game shots for comparisons, with Slider Palace, Taco Hut and Pizza Butt signage.
+
+| Pass | What to build in Blender | What to check in motion |
+| --- | --- | --- |
+| 1. Eyes and expressions | Compare [The Finger](graphics/views/fingerDayFront.jpg) and [Heartbreaker](graphics/views/heartsDayFront.jpg) against their new player cards. Fit the lids to the eyeballs and shape a blink, cheek lift and restrained smile. Keep his dark blue irises and her aviators. | At the counter, glance from the menu to the cashier, speak, then turn away. Watch for eye drift, oversized teeth, lens intersections and frozen cheeks. |
+| 2. Hairlines and skin | Sculpt his swept part and temple transitions. Break up her dark hairline with finer strands. Bake scalp shadow and ear detail and balance face, neck and forearm color in the same light. | Match a front view, a three-quarter view and a side view under sun, warm indoor light and rain. Inspect the moving silhouette for flicker. |
+| 3. Shirts and seated poses | Give the sleeve and hem real thickness. Add corrective shapes for reaching, stepping into a car and sitting behind the wheel. Match the jeans waistband to the legs. | Compare the [shirt hem](graphics/views/fingerDayHem.jpg) and [driver view](graphics/views/heartsDayCab.jpg) against the same action in both outfits. Check the belt line for gaps and the shoulder for pinching. |
+| 4. Restaurant and road | Reuse the [two-tier roof](graphics/sources/Pizza%20Butt.blend) and build a pass-through, a hinged pizza carton and a tray. Carry the handoff into one sedan, then fit it to the other chains. | Drive up during rain, refill, park and order inside. Watch the hand, glass, roof seams and reflections during the change from driving to walking. |
+
+Save the paired clips, frame times and editable models for each pass. Review the first two passes before extending the rig changes to pedestrians.
 
 **Start with a playable block.** Pull up to the [Port Puff Slider Palace](graphics/index.html#portPuffRoad) in the rain, order at the curb, step through the door and head back out in a different car. This short route puts glass, pavement, people, food, car interiors and lighting within reach of the camera. Make it look right through a moving windshield and on foot. Use those same parts in the rest of the city.
 
 | Current game | What to improve first |
 | --- | --- |
-| [![Port Puff branch](graphics/views/portPuffRoad.jpg)](graphics/index.html#portPuffRoad) | **A corner with its own identity.** The three new restaurants have the same architecture. Keep their blue signs and rooftop sliders, then distinguish the blocks through landscaping, wear, lighting and street furniture. |
+| [![Port Puff branch](graphics/views/portPuffRoad.jpg)](graphics/index.html#portPuffRoad) | **A corner with its own identity.** The three roadside Slider Palaces share a design. Keep their blue signs and rooftop sliders, then distinguish the blocks through landscaping, wear, lighting and street furniture. |
 | [![Street in the rain](graphics/views/avenuerainwalk.jpg)](graphics/index.html#avenuerainwalk) | **The road at eye level.** Tie pavement repairs, tire spray, reflections, footprints, curb joints, and storm drains to the same surface. |
 | [![Cabin view](graphics/views/heartsDayCab.jpg)](graphics/index.html#heartsDayCab) | **A driver inside a working car.** Start with the wheel, hands, instruments, seat contact, glass and mirrors. Check the passenger and rear-seat views as well. |
 
@@ -51,7 +64,7 @@ Start from the existing window reveals, roof edges, balconies, planters and sola
 | Back alleys and utilities | Baled cardboard, meter banks, fire stairs, service doors, tagged junction boxes, chain links, dumpsters, steam grates, rooftop ducts and cable sags. | Look down the alley at night. Replace subpixel mesh wires with filtered materials before they shimmer. |
 | Industrial river edge | Brick infill, crane tracks, freight sheds, dock offices, tanks, safety cages, industrial catwalks and working warning lamps. | Frame both shores under the bridge. Watch which pieces become silhouettes and which can become baked detail. |
 
-Roll out the restaurant kit across the **18 Slider Palaces and 14 Taco Huts**. Keep the purple-and-gold Hut identity. Preserve all 115 single-location businesses, 25 carts, 2,160 entrances and mission keys. Use deterministic, address-based variation so a saved street keeps its identity.
+Roll out the restaurant kit across the **18 Slider Palaces, 14 Taco Huts and three Pizza Butt locations**. Keep the purple-and-gold Hut identity. Preserve all 115 single-location businesses, 25 carts, 2,160 entrances and mission keys. Use deterministic, address-based variation so a saved street keeps its identity.
 
 <a id="vehicles"></a>
 
@@ -103,7 +116,7 @@ Start from the [17 editable models](graphics/sources/). For each scene, pick the
 
 ### 6 · Make occupied rooms feel different
 
-Build one fully furnished example of each of the **24 room types** before distributing parts across the 10,514 upper floors. Start with the restaurant, apartment, office and garage. Give each a daytime and after-hours appearance. Load detailed contents only for visible rooms and the next transition.
+Build one fully furnished example of each of the **24 room types** before distributing parts across the 10,511 upper floors. Start with the restaurant, apartment, office and garage. Give each a daytime and after-hours appearance. Load detailed contents only for visible rooms and the next transition.
 
 - **At the threshold** — Align storefront glass, door frames, mats, handles and light direction with the room inside. Test from inside looking back toward the sidewalk. Keep doors clear in both directions.
 - **At home** — Combine fitted kitchens, window blinds, cushion dents, mismatched chairs, laundry, half-finished breakfast and recognizable personal collections. Let one household keep the same belongings across visits.
@@ -166,7 +179,7 @@ Each row is a proposed playable review. Finish and measure one row before extend
 | --- | --- | --- |
 | A · Highest priority | **Port Puff in daylight and rain** with one sedan, both leads, one cashier and a curb-to-counter exchange | Compare fixed street, windshield, doorway and handoff views. Check glass, lighting and first-entry stalls. |
 | B · Everyday driving | **Three contrasting cars**, then the remaining eight types, patrol versions, damage and repair | Drive through the same rain at night, enter both sides, collide and repair. Check cabin cost, reflections and attachment drift. |
-| C · Streets and interiors | **Three distinctive outer branches**, then the two chains, homes, offices and shop variants | Compare the three approaches side by side. Check repeated patterns, door transitions and indoor memory. |
+| C · Streets and interiors | **Three distinctive outer branches**, then all three chains, homes, offices and shop variants | Compare the three approaches side by side. Check repeated patterns, door transitions and indoor memory. |
 | D · People and jokes | **Both leads and nearby crowds** in the deli, house, wedding, fair and remaining staged scenes | Inspect one close-up, one full-body view and one crowded replay per scene. Check contact, expression timing and mission resets. |
 | E · Cross-city travel | **Train ride, bridge drive, boat landing and dolphin swim** through changing weather | Match street, rail, air and water views. Check distant detail, skyline stability and the plant before and after shutdown. |
 | F · Release review | **Signed Mac build**, editable source catalog, matched gallery, short comparison clips and measurements | Check saves, controls, all routes, mission completion, cold launch and a long uninterrupted drive. Keep the prior signed build available for comparison. |
@@ -183,7 +196,8 @@ The [3.8.23 measurements](graphics/3.8.23-routes.txt) are a reference run. Day, 
 
 #### First work session
 
-- [ ] Record the four Port Puff views and baseline timings before editing.
+- [ ] Capture both leads at the Pizza Butt counter and in the sedan. Match the Port Puff street cameras and collect baseline timings.
+- [ ] Test the blink, gaze and smile shapes, then compare the hairlines and skin across the three lighting setups.
 - [ ] Build the canopy, service hatch, curb drain and counter as one reusable collection.
 - [ ] Add the tray handoff and one wet sedan approach. Test both leads.
 - [ ] Measure the cost of glass, lights and animated people separately. Keep the visible improvements that pass.
