@@ -18,7 +18,9 @@ class Freight(Machine):
     def pressed(self, name, center, width, height, waves, depth, angle=0., axis=Y):
         """Brake-formed sheet. Retain the ends of every fold in the middle mesh."""
         start = len(self.parts)
-        if not self.lod:
+        # The side walls fill much of the chase camera even in the lowest
+        # mesh. Preserve the folded profile there to avoid a flat flash.
+        if not self.lod and name!='Folded steel':
             self.bar(name, (0,0,-depth*.47), (width,height,depth), BORDER)
         else:
             profile = []
@@ -161,8 +163,10 @@ class Freight(Machine):
             self.bar('Enamel sign',(0.,.12,.045),(3.496,1.089,.018),'174552',INK,.009)
             for sign in (-1,1):
                 self.bar('Pinstripe',(0.,.121+sign*.429,.058),(3.29,.028,.009),STRIPE,PAPER)
+            # Keep the bright wordmark at distance. The low-resolution
+            # curves already reduce to a handful of edges per letter.
+            self.stencil('GAS CITY',(-.045,.167,.069),2.842,.553,CREAM)
             if self.lod:
-                self.stencil('GAS CITY',(-.045,.167,.069),2.842,.553,CREAM)
                 self.stencil('FREIGHT',(.063,-.215,.069),1.24,.126,STRIPE)
                 for sign in (-1,1):
                     for y in (-.364,.621):

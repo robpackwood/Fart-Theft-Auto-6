@@ -126,7 +126,7 @@ The isolated `island` suite reconstructs each placement, checks the shop and roo
 
 [Inspection stamp](audit.jpg) · [Rain at the freight yard](freight-rain.jpg)
 
-The [short and long boxes](../freight.py) have separate fold spacing and share the same hardware sizes. The ten long containers at North Pier form one batch. The three short containers in the yard form another and keep their existing labels, inspection sensors and stamps. The two loading lights sit above the labels so the instructions stay visible. The models reduce to 852 and 720 triangles respectively at a distance.
+The [short and long boxes](../freight.py) have separate fold spacing and share the same hardware sizes. The ten long containers at North Pier form one batch. The three short containers in the yard form another and keep their existing labels, inspection sensors and stamps. The two loading lights sit above the labels so the instructions stay visible. At a distance both boxes keep their folded sides and the long box retains the Gas City wordmark. The long and short models reduce to 1,820 and 1,104 triangles respectively.
 
 The [Cycles corrosion material](../salt.py) packs galvanised relief, rust and rain tracks into a single tile. The shader adds oxide along the lower edges and under the fittings. Paint and weathering vary between boxes.
 

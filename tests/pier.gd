@@ -89,7 +89,7 @@ func freight(tank:Node3D)->void:
 		fitted=fitted and group.instance_count==(10 if long else 3) and group.use_custom_data
 		fitted=fitted and model==(Cases.LONG if long else Cases.SHORT)
 		var tiers:PackedInt32Array=model.get_meta("indices")
-		fitted=fitted and tiers.size()==3 and tiers[0]>tiers[1] and tiers[1]>tiers[2] and tiers[2]<3000
+		fitted=fitted and tiers.size()==3 and tiers[0]>tiers[1] and tiers[1]>tiers[2] and tiers[2]<(5700 if long else 3600)
 		fitted=fitted and finish.shader==preload("res://scripts/container_steel.gdshader")
 		fitted=fitted and finish.get_shader_parameter("oxide")==preload("res://assets/detail/quay_rust.res")
 		var half:float=finish.get_shader_parameter("half_length")
