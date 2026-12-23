@@ -14,9 +14,13 @@ const POLES:=[0,6,8,11,12]
 const Storefront := preload("res://scripts/storefront_assembly.gd")
 var shells:={}
 var exterior:ShaderMaterial
-# Window set indices match docs/surfaces/window_sets.py. A shop uses
-# the same display on its front, side and rear elevations.
-const STOCK:=[13,14,10,12,11,8,1,4,5,7,8,4,6,8,11,11,11,15,11]
+# The first sixteen sets come from windows.gd and the original displays.
+# venues.py adds the restaurant kitchens and six specialist shops. Keep
+# the front, sides and the glass in a swinging door on the same set.
+const DISPLAY_COUNT:=28
+const SECOND_BAY:={16:25,17:26,18:27}
+const STOCK:=[13,14,10,12,19,24,22,4,5,20,8,4,6,21,16,17,23,15,18]
+const LATE_DISPLAYS:=[11,12,15,16,17,18,19,20,22,23,25,26,27]
 const MAX_CASHIERS:=8
 var dill:=preload("res://scripts/deli_mascot.gd").new()
 var rooms:={}
@@ -40,7 +44,9 @@ func put(city:Node3D,lot:Node3D,style:int,title:String)->void:
 	lot.add_child(front_mesh)
 	for side in [-1.,1.]:
 		var pane=city.block(lot,Vector3(side*2.6,1.32,4.514),Vector3(3.2,1.69,.045),city.GLASS,false)
-		pane.material_override=city.shop_glass[STOCK[style]]
+		var display:int=STOCK[style]
+		if side<0:display=SECOND_BAY.get(display,display)
+		pane.material_override=city.shop_glass[display]
 	if style!=16:
 		var off:=.46 if style in [2,3,4,5,7,10,13,14] else -.42 if style==1 else .0
 		var high:=style in [8,11,12]
@@ -62,7 +68,9 @@ func put(city:Node3D,lot:Node3D,style:int,title:String)->void:
 	var pivot:=MeshInstance3D.new()
 	pivot.position=Vector3(-.81,.16,4.52)
 	pivot.name="SwingDoor"
-	entrances.mount(pivot,float(STOCK[style]),true)
+	# Look down the pickup aisle through the door. Keep the oven in one bay.
+	var entrance:int=SECOND_BAY.get(STOCK[style],STOCK[style])
+	entrances.mount(pivot,float(entrance),true)
 	lot.add_child(pivot)
 	var marker=city._sign(lot,"OPEN",Vector3(-1.64,1.31,4.605),42,TRIM[style])
 	marker.pixel_size=.0043

@@ -1,5 +1,5 @@
 """Cycles shop bays. Dimensions are in metres with the pavement at y=0.
-Keep the existing 32-layer texture and the distant windows' sampler budget.
+These are the first sixteen sets. venues.py supplies the remaining twelve.
 """
 from math import sin, cos, pi, tau, exp, sqrt, atan2
 from pathlib import Path

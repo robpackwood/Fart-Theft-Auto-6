@@ -122,7 +122,7 @@ func _initialize()->void:
 	for label in ["Mallard","Duckling","Font"]:model(label,FLOCK,7)
 	for label in ["Dill","Hero","Service"]:model(label,DELI,7)
 	for label in ["chair","palm","pillow","quilt"]:model(label)
-	check(WINDOWS.get_layers()==32 and WINDOWS.has_mipmaps(),"Sixteen two-plane display sets")
+	check(WINDOWS.get_layers()==2*preload("res://scripts/shopfront_set.gd").DISPLAY_COUNT and WINDOWS.has_mipmaps(),"Twenty-eight two-plane display sets")
 	for i in WINDOWS.get_layers():
 		var view:=WINDOWS.get_layer_data(i)
 		if not view:
@@ -149,6 +149,6 @@ func _initialize()->void:
 				contrast+=day.get_pixel(x,y).get_luminance()-night.get_pixel(x,y).get_luminance()
 		check(day.get_size()==Vector2i(1280,720) and contrast>1.,"Day and night exposures %d"%i)
 	if failures==0:
-		print("%d Cycles maps, 10 models, 32 display planes, eight garden views and 12 reflection faces"%(TILES.size()+8+detail_count))
+		print("%d Cycles maps, 10 models, 56 display planes, eight garden views and 12 reflection faces"%(TILES.size()+8+detail_count))
 		print("PASS surfaces")
 	quit(1 if failures else 0)

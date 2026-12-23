@@ -79,6 +79,18 @@ func run() -> void:
 	window.material_override = surface
 	scene.add_child(window)
 	var dinner := await picture("kitchen")
+	var brands:Array[Image]=[dinner]
+	for style in [14,15,18]:
+		var set_id:int=preload("res://scripts/shopfront_set.gd").STOCK[style]
+		surface.set_shader_parameter("stock_layout",float(set_id))
+		var image:=await picture("restaurant"+str(style))
+		for other in brands:
+			check(compare(image,other,Rect2i(66,61,296,158))>.019,"Distinct display at trade "+str(style))
+		brands.append(image)
+		var second:int=preload("res://scripts/shopfront_set.gd").SECOND_BAY[set_id]
+		surface.set_shader_parameter("stock_layout",float(second))
+		var counter:=await picture("second-bay"+str(style))
+		check(compare(counter,image,Rect2i(66,61,296,158))>.019,"Different views on either side of the restaurant door")
 	surface.set_shader_parameter("stock_layout",9.)
 	surface.set_shader_parameter("open_at_night",false)
 	var shop := await picture("shelves")

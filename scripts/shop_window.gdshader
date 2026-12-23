@@ -36,7 +36,7 @@ void fragment() {
 	vec2 meter=opening_size;
 	vec3 film=glass_condition(glass_uv*meter+pane_origin.xz,min(glass_uv,1.-glass_uv)*meter,wet?1.:.0,distance(street_at,CAMERA_POSITION_WORLD));
 	float stock=stock_layout;
-	// All sixteen Cycles stages use a 4 x 3 m orthographic camera.
+	// All Cycles stages use a 4 x 3 m orthographic camera.
 	// Shorter panes reveal less of the same scene at a lower eye line.
 	float center=mix(.435,.464,smoothstep(1.075,1.69,meter.y));
 	vec2 start=vec2(.5,center)+(glass_uv-.5)*meter*vec2(.25,-.333333);

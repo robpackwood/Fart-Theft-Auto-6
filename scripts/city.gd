@@ -282,13 +282,13 @@ func build() -> void:
 	park_grass.set_shader_parameter("paving", preload("res://assets/materials/leafy_grass_diff.jpg"))
 	park_grass.set_shader_parameter("paving_normal",preload("res://assets/materials/leafy_grass_nor_gl.jpg"))
 	park_grass.set_shader_parameter("soil", preload("res://assets/materials/brown_mud_leaves_01_diff.jpg"))
-	for stock in 16:
+	for stock in shopfronts.DISPLAY_COUNT:
 		var display := ShaderMaterial.new()
 		display.shader = preload("res://scripts/shop_window.gdshader")
 		preload("res://scripts/surface_library.gd").rooms(display)
 		preload("res://scripts/surface_library.gd").glass(display)
 		display.set_shader_parameter("stock_layout", float(stock))
-		display.set_shader_parameter("open_at_night", stock==11 or stock==12 or stock==15)
+		display.set_shader_parameter("open_at_night", stock in shopfronts.LATE_DISPLAYS)
 		shop_glass.append(display)
 	_glass.shader = preload("res://scripts/window_glass.gdshader")
 	preload("res://scripts/surface_library.gd").rooms(_glass)
@@ -798,7 +798,9 @@ func _build_lot(x: int, z: int) -> void:
 				block(facade, Vector3(bay, height_at, 4.51), Vector3(frame_width, 1.22, 0.08), TRIM, false)
 				var pane := block(facade, Vector3(bay, height_at, 4.57), Vector3(frame_width - 0.16, 1.075, 0.05), GLASS, false)
 				if display:
-					pane.material_override=shop_glass[stock_id]
+					var stock:=stock_id
+					if bay<.0:stock=shopfronts.SECOND_BAY.get(stock,stock)
+					pane.material_override=shop_glass[stock]
 				elif tower:
 					pane.material_override = tower_glass[tile]
 				block(facade, Vector3(bay, height_at, 4.61), Vector3(0.07, 1.03, 0.04), TRIM, false)
