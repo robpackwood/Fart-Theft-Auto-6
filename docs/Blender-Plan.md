@@ -1,9 +1,13 @@
 # Fart Theft Auto 6: Gas City
 ## Next Blender production plan
 
-[Heartbreaker and city materials • nine-hour work plan](Blender-Night.md)
+[Heartbreaker and city materials · 3.8.25 results and matched views](Blender-Night.md)
 
-**Proposed work following [3.8.24](graphics/Progress.md).** Keep the game name, current cast, existing saves, controls and Mac launcher. Target 2560 × 1440 on Metal at High + RT. Leave automatic resolution available during play.
+The 3.8.25 pass covered the facial sculpt and expression lighting, the shoulder hair, the aviators, clothing materials, vehicles, architecture, street details, rooms and moving effects. The wider plan below remains a backlog. The seated clothing corrections, handoffs and additional mission interactions remain future work.
+
+### Reference settings
+
+Keep the game name, current cast, existing saves, controls and Mac launcher. Target 2560 × 1440 on Metal at High + RT. Leave automatic resolution available during play.
 
 [First session](#first-work-session) · [Delivery order](#delivery) · [Performance checks](#performance-criteria-for-each-review)
 

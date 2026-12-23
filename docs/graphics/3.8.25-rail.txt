@@ -1,0 +1,14 @@
+near     change  40   (x 1190 y 666)     peak 63.28    median 34.49
+near     flash   40   (x 1180 y 662)     peak 58.09    median 30.94
+far      change  06   (x  292 y 580)     peak 56.60    median 30.93
+far      flash   40   (x  104 y 662)     peak 32.30    median 23.59
+cross    change  14   (x   42 y 136)     peak 172.80    median 91.49
+cross    flash   56   (x  150 y 536)     peak 114.39    median 67.34
+along    change  30   (x   30 y 316)     peak 78.94    median 22.23
+along    flash   30   (x   32 y 316)     peak 75.42    median 19.18
+bridge   change  40   (x 1220 y  88)     peak 179.15    median 120.50
+bridge   flash   22   (x 1238 y 156)     peak 156.03    median 80.48
+reverse  change  32   (x  960 y 686)     peak  4.31    median  0.35
+reverse  flash   15   (x   54 y 324)     peak  0.91    median  0.11
+wet      change  49   (x  722 y 576)     peak 86.53    median 49.79
+wet      flash   49   (x  720 y 578)     peak 84.86    median 43.52

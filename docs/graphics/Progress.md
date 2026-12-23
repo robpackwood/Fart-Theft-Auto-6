@@ -3,6 +3,33 @@
 
 [Plan](../Graphics-Plan.md) · [In-game captures](index.html) · [Editable models](sources/)
 
+### Heartbreaker and city materials · 3.8.25 build 48
+
+[Matched views](../Blender-Night.md#matched-views) · [Local gallery](../../dist/Gas%20City%20-%20Blender%203.8.25/index.html) · [Route results](3.8.25-routes.txt) · [Rail review](3.8.25-rail.txt)
+
+Heartbreaker’s new cheek and jaw contours follow the existing facial animation. Compare her smile, lips, nose, hairline and gold aviators at the same angle and expression. Both leads blend light maps for rest, speech and smiling. Blender produced 93 maps and 44 window layers for this release. All 137 are in the game pack. Its size grew from 3,475,031,192 to 3,730,877,136 bytes, about 244 MiB. The 116 editable Blender projects are separate from the game. All reopened in Blender 4.5.18 LTS.
+
+The full headless run passed 93 of 93 suites. Thirteen affected suites also passed after the last material changes. Nine rendering tests passed on Metal. Ten camera scripts ran against the packaged game. The rail test captured 420 frames at 1280 × 720. In the adjacent frames inspected around brightness peaks, cables, posts, passing lights and the edge of a tower moved through view. No building vanished in those samples. The review covers selected transitions.
+
+The installed universal Mac app passed strict signature verification and the 132-file release check. It launched on Metal with an isolated profile and exited cleanly after 120 frames. This launch used `--skip-warmup` and dummy audio. The opening sequence was checked separately by the title test. Windows packaging remains unchanged.
+
+#### Frame timing on Apple M5 Max
+
+The measurements use Metal, High + RT, VSync and fixed 2560 × 1440 rendering. Each run uses the same six routes of six seconds each. The averages below include every recorded interval. The earlier build has one reference run. The new build has two runs, each in a separate profile.
+
+| Average fps | 3.8.24 reference | 3.8.25 first | 3.8.25 repeat |
+| --- | ---: | ---: | ---: |
+| Street in daylight | 80.95 | 80.19 | 81.54 |
+| Street at sunset | 77.07 | 73.41 | 73.61 |
+| Street in rain | 78.99 | 74.91 | 66.21 |
+| Rail in daylight | 114.83 | 114.10 | 111.73 |
+| Rail at sunset | 115.72 | 108.23 | 111.96 |
+| Rail in rain | 99.20 | 108.00 | 102.17 |
+
+One 400 ms interval during the first daytime drive dropped the 1% low to 9.62 fps. The longest interval in the repeat was 33.4 ms. A development build also had a 419 ms pause elsewhere on this route. Its cause remains open. Rain on the street was slower in both runs. These short samples do not predict sustained performance on another machine.
+
+The Mac OpenGL Compatibility renderer still reports a 4,096 entry limit for per-instance shader data when the full city loads. This reproduced on 3.8.24. Use Metal on this Mac. The Windows build was not tested in this pass.
+
 ### Pizza Butt and the city opening · 3.8.24 build 47
 
 [South Breeze](views/pizzaRoad0.jpg) · [Port Puff at night](views/pizzaNight.jpg) · [Inside](views/pizzaBooths.jpg) · [Blender source](sources/Pizza%20Butt.blend)
