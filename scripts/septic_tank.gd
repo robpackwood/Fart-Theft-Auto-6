@@ -149,6 +149,7 @@ func _build()->void:
 	var dock:=Parts.new()
 	dock.dock()
 	dock.mount(self,finish)
+	add_child(preload("res://scripts/freight_cases.gd").new(true))
 	hull=Crawler.new()
 	truck.add_child(hull)
 	g.art.contact_shadow(truck,Vector2(4.56,5.62))

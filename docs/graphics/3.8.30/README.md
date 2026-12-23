@@ -117,3 +117,24 @@ godot --headless --path . --script res://docs/graphics/import.gd -- FlutedPier S
 ```
 
 The isolated `island` suite reconstructs each placement, checks the shop and rooftop clearances, and reconciles the resulting counts against the in-game batches.
+
+## North Pier and the freight audit
+
+| Previous container | New lock bars and pressed steel |
+| --- | --- |
+| ![Original pier freight](freight-before.jpg) | ![Gas City Freight at the pier](freight.jpg) |
+
+[Inspection stamp](audit.jpg) · [Rain at the freight yard](freight-rain.jpg)
+
+The [short and long boxes](../freight.py) have separate fold spacing and share the same hardware sizes. The ten long containers at North Pier form one batch. The three short containers in the yard form another and keep their existing labels, inspection sensors and stamps. The two loading lights sit above the labels so the instructions stay visible. The models reduce to 852 and 720 triangles respectively at a distance.
+
+The [Cycles corrosion material](../salt.py) packs galvanised relief, rust and rain tracks into a single tile. The shader adds oxide along the lower edges and under the fittings. Paint and weathering vary between boxes.
+
+```sh
+python3 docs/graphics/salt.py quay_rust
+python3 docs/graphics/freight.py
+godot --headless --path . --script res://docs/surfaces/compile.gd -- --detail quay_rust
+godot --headless --path . --script res://docs/graphics/import.gd -- CargoShort CargoLong
+```
+
+The isolated `pier` suite checks the number, position and size of each stack, plus clearance around the signs.

@@ -33,7 +33,7 @@ var scan_stencils: Array[Label3D] = []
 var scan_lamps: Array[MeshInstance3D] = []
 var scan_lamp_materials: Array[Material] = []
 var sound_displays: Array[Label3D] = []
-var palette: Dictionary = {}
+var freight:=preload("res://scripts/freight_cases.gd").new(false)
 var wind_sock: Node3D
 var pavement: MeshInstance3D
 var inspection_stamps: Array[Label3D] = []
@@ -59,9 +59,10 @@ func build(city: Node3D) -> void:
 		for z: float in [-5.85, 5.85]:
 			var stripe: MeshInstance3D = city._road_paint(self, Vector3(x, 0.191, z), Vector3(0.94, 0.015, 0.11), yellow)
 			stripe.rotation.y = 0.42 * signf(x * z)
-	_box(city, Vector3(-4.25, 1.22, -1.8), Color("92604b"), "A", CONTAINER_LABELS[0])
-	_box(city, Vector3(-4.25, 3.52, -1.8), Color("557876"), "B", CONTAINER_LABELS[1])
-	_box(city, Vector3(4.25, 1.22, 1.8), Color("685d73"), "C", CONTAINER_LABELS[2])
+	add_child(freight)
+	_box(city, Vector3(-4.25, 1.22, -1.8), Color("92604b"), 0)
+	_box(city, Vector3(-4.25, 3.52, -1.8), Color("557876"), 1)
+	_box(city, Vector3(4.25, 1.22, 1.8), Color("685d73"), 2)
 	_add_stamp(city, Vector3(4.25, 1.13, 4.025), "DECLARATION\nAMENDED")
 	_add_stamp(city, Vector3(-4.25, 3.43, 0.425), "KEEP\nUPRIGHT")
 	var company_panel := Vector3(-2.878, 3.53, -1.28)
@@ -81,8 +82,8 @@ func build(city: Node3D) -> void:
 	fan_audio.max_distance = 19.0
 	add_child(fan_audio)
 	_build_fan(city)
-	_add_loading_light(city, Vector3(-4.25, 4.10, 0.44), Vector3(-1.0, 0.0, -1.0))
-	_add_loading_light(city, Vector3(4.25, 2.45, 3.98), Vector3(2.1, 0.0, 2.1))
+	_add_loading_light(city, Vector3(-4.25, 4.597, 0.443), Vector3(-1.0, 0.0, -1.0))
+	_add_loading_light(city, Vector3(4.25, 2.297, 4.043), Vector3(2.1, 0.0, 2.1))
 
 	inspection = Label3D.new()
 	inspection.text = "FREIGHT AUDIT [G]"
@@ -380,44 +381,24 @@ func _add_stamp(city: Node3D, at: Vector3, words: String) -> void:
 	stamp.visibility_range_end = 26.0
 	inspection_stamps.append(stamp)
 
-func _box(city: Node3D, center: Vector3, color: Color, number: String, cargo: String) -> void:
+func _box(city: Node3D, center: Vector3, color: Color, index: int) -> void:
+	var number: String = "ABC"[index]
+	var cargo: String = CONTAINER_LABELS[index]
 	var size := Vector3(2.72, 2.29, 4.25)
 	var bounds_center := center + Vector3.BACK * 0.05
 	var bounds_size := size + Vector3.BACK * 0.10
 	city.register_camera_prop(self, bounds_center, bounds_size)
 	if center.y < 2.0:
 		city.obstacle(self, bounds_center, Vector2(bounds_size.x, bounds_size.z))
-	if not palette.has(color):
-		var metal := ShaderMaterial.new()
-		metal.shader = preload("res://scripts/container_steel.gdshader")
-		metal.set_shader_parameter("paint", color)
-		metal.set_shader_parameter("surface_grit", preload("res://assets/asphalt_07_Diffuse.jpg"))
-		palette[color] = metal
-	city.block(self, center, size, color).material_override = palette[color]
-	var frame := Color("a29a86")
-	var dark := Color("413d37")
-	city.block(self, center + Vector3(0, 0, 2.13), Vector3(0.032, 2.18, 0.018), dark)
-	for rail: float in [-1.09, 1.09]:
-		city.block(self, center + Vector3(0, rail, 2.148), Vector3(2.68, 0.11, 0.060), dark).material_override = city._street_enamel(dark)
-	for side: float in [-1.0, 1.0]:
-		city.block(self, center + Vector3(side * 1.29, 0, 2.14), Vector3(0.10, 2.24, 0.10), frame)
-		city.block(self, center + Vector3(side * 0.44, 0, 2.17), Vector3(0.049, 1.81, 0.05), frame)
-		city.block(self, center + Vector3(side * 0.44, -0.21, 2.18), Vector3(0.28, 0.065, 0.05), frame)
-		for hinge: float in [-0.79, 0.76]:
-			city.block(self, center + Vector3(side * 1.13, hinge, 2.16), Vector3(0.28, 0.11, 0.065), frame).material_override = city._street_enamel(frame)
-		for corner: float in [-1.05, 1.05]:
-			city.block(self, center + Vector3(side * 1.26, corner, 2.18), Vector3(0.19, 0.16, 0.059), frame)
-			city.block(self, center + Vector3(side * 1.26, corner, 2.212), Vector3(0.084, 0.052, 0.008), dark)
+	freight.install(index, center, color)
 	var cargo_at := center + Vector3(0, 0.52, 2.155)
-	var enamel := Color("353a33")
-	city.block(self, cargo_at, Vector3(0.77, 0.46, 0.052), enamel).material_override = city._street_enamel(enamel)
 	var heading: Label3D = city._sign(self, "CARGO %s" % number, cargo_at + Vector3(0, 0.136, 0.031), 24, Color("ebbf79"))
 	heading.pixel_size = 0.0032
 	heading.outline_size = 0
 	var manifest: Label3D = city._sign(self, cargo, cargo_at + Vector3(0, -0.064, 0.031), 25, Color("f2e2bb"))
 	manifest.pixel_size = 0.0039
 	manifest.outline_size = 0
-	var placard: Label3D = city._sign(self, "MAX GROSS\nASK ACCOUNTING", center + Vector3(0.82, -0.50, 2.17), 18, Color("e5d4ad"))
+	var placard: Label3D = city._sign(self, "MAX GROSS\nASK ACCOUNTING", center + Vector3(0.747, -0.50, 2.175), 18, Color("e5d4ad"))
 	placard.pixel_size = 0.0025
 	placard.outline_size = 0
 

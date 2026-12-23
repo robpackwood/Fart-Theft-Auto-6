@@ -3308,8 +3308,6 @@ func _rain_flag(camera:Camera3D,raining:bool)->void:
 		canvas.set_shader_parameter("wet", wet)
 	for valance: ShaderMaterial in awning_valances.values():
 		valance.set_shader_parameter("wet", wet)
-	for steel: ShaderMaterial in freight_yard.palette.values():
-		steel.set_shader_parameter("wet", wet)
 	streetlight_finish.set_shader_parameter("wet",wet)
 	fittings.weather(wet)
 	for enamel: ShaderMaterial in street_enamels.values():

@@ -156,14 +156,6 @@ func dock()->void:
 				_box(q-Vector3(side*1.56,.145,0),Vector3(1.309,.063,.912),WHITE,LAMP)
 		for n in 28:
 			_box(Vector3(side*7.9,.006,8.-n*4.23),Vector3(.164,.012,2.532),WHITE)
-		for n in 5:
-			var p:=Vector3(14.32*side,1.74,-21.*n)
-			_box(p,Vector3(3.11,3.459,8.),PAPRIKA if n%2 else TEAL)
-			for i in 18:
-				_box(p+Vector3(-side*1.59,0,(i-8.5)*.427),Vector3(.121,3.21,.271),DEEP if n%2==0 else COCOA)
-			for k in [-1.,1.]:
-				_box(p+Vector3(k*1.36,0,4.033),Vector3(.107,3.44,.13),STEEL,STEELWORK)
-				_box(p+Vector3(k*.45,0,4.039),Vector3(.056,3.3,.094),STEEL,STEELWORK)
 	_box(Vector3(0,.6,-113.5),Vector3(37.,1.5,1.5),PAPRIKA)
 
 func pickup_ring()->void:

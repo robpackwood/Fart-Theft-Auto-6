@@ -1,42 +1,88 @@
 shader_type spatial;
+#include "res://scripts/palette.gdshaderinc"
+global uniform vec4 gas_front;
+global uniform vec4 gas_sun;
+uniform sampler2D oxide : repeat_enable,filter_linear_mipmap_anisotropic;
+uniform sampler2D enamel : repeat_enable,filter_linear_mipmap_anisotropic;
+uniform float half_height;
+uniform float half_length;
 
-uniform vec4 paint : source_color;
-uniform bool wet = false;
-uniform sampler2D surface_grit : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
-varying vec3 world_at;
-varying vec3 world_normal;
-varying vec3 panel_at;
+varying flat vec4 ink;
+varying vec3 panel;
+varying vec3 face;
 
-void vertex() {
-	world_at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	world_normal = normalize(MODEL_NORMAL_MATRIX * NORMAL);
-	panel_at = VERTEX;
+void vertex(){
+	ink=INSTANCE_CUSTOM;
+	panel=VERTEX;
+	face=NORMAL;
 }
 
-void fragment() {
-	vec3 face = normalize(world_normal);
-	vec3 rib_axis = abs(face.x) > 0.5 ? vec3(0, 0, 1) : vec3(1, 0, 0);
-	vec2 p = vec2(dot(rib_axis, world_at), world_at.y);
-	float phase = p.x * 26.0;
-	float wall = 1.0 - abs(face.y);
-	float rib_detail = 1.0 - smoothstep(0.45, 1.7, fwidth(phase));
-	float ridge = cos(phase);
-	float rib = mix(0.42, smoothstep(-0.2, 0.65, ridge), rib_detail) * wall;
-	float run = sin(p.x * 71.0 + sin(p.x * 8.0)) * 0.42 + sin(p.x * 21.0 + p.y * 2.18) * 0.58;
-	float drainage = 0.19 * sin(p.x * 34.0 + sin(p.x * 3.0)) + 0.18 * sin(p.y * 7.3);
-	float rust = smoothstep(0.50, 1.20, run + drainage);
-	float foot_wear = wall * (1.0 - smoothstep(0.02, 0.25, panel_at.y + 0.5));
-	vec2 texture_at = mix(p, world_at.xz, abs(face.y));
-	float grit = texture(surface_grit, texture_at * 2.9).r;
-	float streak = texture(surface_grit, p * vec2(3.5, 0.41)).r;
-	float runoff = wall * smoothstep(0.27, 0.57, streak) * (0.35 + 0.65 * foot_wear);
-	float chips = smoothstep(0.77, 1.12, run + foot_wear * 0.36) * wall * rib_detail;
-	rust = max(rust, smoothstep(0.34, 0.60, grit + runoff * 0.28) * (0.19 + 0.53 * foot_wear));
-	float moisture = wet ? max(abs(face.y) * (0.62 + grit * 0.38), wall * (0.27 + runoff * 0.66)) : 0.0;
-	vec3 corrugated = normalize(face + rib_axis * sin(phase) * smoothstep(-0.55, 0.15, ridge) * wall * rib_detail * 0.54);
-	NORMAL = normalize(mat3(VIEW_MATRIX) * corrugated);
-	ALBEDO = mix(paint.rgb * (0.70 + rib * 0.35 + grit * 0.16 - runoff * 0.17), vec3(0.22, 0.096, 0.047), rust * 0.61);
-	ALBEDO = mix(ALBEDO, vec3(0.11, 0.096, 0.083), chips * 0.55) * (1.0 - moisture * 0.19);
-	METALLIC = mix(0.42, 0.12, rust);
-	ROUGHNESS = 0.57 + rust * 0.30 - moisture * (0.25 - rust * 0.10);
+void fragment(){
+	int finish=int(UV2.x+.5);
+	vec3 n=normalize(face);
+	float wet=gas_front.y;
+	float night=1.-smoothstep(.04,.63,gas_sun.w);
+	float run=abs(n.x)>.563?panel.z:panel.x;
+	vec2 plane=(abs(n.y)>.72?panel.xz:vec2(run,-panel.y));
+	vec2 cell=plane*vec2(.378,.284)+vec2(ink.w,ink.w*2.01);
+	vec3 rust=texture(oxide,cell).rgb;
+	vec3 coat=texture(enamel,plane*.843+ink.aa).rgb;
+	float edge=1.-smoothstep(.027,.239,half_length-abs(panel.z));
+	float shoe=1.-smoothstep(.023,.371,half_height+panel.y);
+	float rim=1.-smoothstep(.0,.147,half_height-panel.y);
+	float drip=smoothstep(.54,.889,rust.b);
+	float crust=clamp(.12+.457*edge+.568*shoe+.17*rim,.0,1.);
+	float chips=clamp(rust.g*(.51+1.17*crust)+coat.g*.81,.0,1.);
+	float grit=(rust.r-.5)*.14+(coat.r-.5)*.094;
+	float stain=(.129+.293*crust)*drip;
+	float foot=.58+.42*smoothstep(.0,.317,half_height+panel.y);
+	vec3 albedo=art_color(COLOR.rgb);
+	float rough=.487;
+	float metal=.264;
+	vec3 light=vec3(0.);
+	if(finish==1){
+		// Hairline salt runs start under the door catches and header.
+		float latch=min(abs(abs(panel.x)-.456),abs(abs(panel.x)-(half_length>3.?1.178:1.06)));
+		float streak=(1.-smoothstep(.0,.153,latch))*step(half_length-.2,panel.z);
+		stain+=streak*(.083+.27*drip);
+		vec3 color=albedo*art_color(ink.rgb);
+		color*=1.333+.358*(coat.b-.47)+grit;
+		vec3 patina=art_color(mix(vec3(.24,.128,.076),vec3(.735,.347,.148),rust.r));
+		albedo=mix(color,patina,clamp(chips+.27*stain,.0,1.));
+		albedo*=1.-.23*shoe-.116*crust-stain*.57;
+		albedo+=art_color(vec3(.32,.278,.201))*.126*(1.-drip)*rim;
+		rough=.532+.26*chips+.089*rust.r;
+		metal=.363-.27*chips;
+	}else if(finish==3){
+		metal=.778-.273*chips;
+		rough=.328+.25*rust.g;
+		albedo*=1.-stain*.733-.298*coat.g+grit*.83;
+	}else if(finish==4){
+		metal=.008;
+		rough=.863;
+	}else if(finish==7 || finish==14){
+		metal=.062;
+		rough=.411;
+		albedo*=1.-.513*chips-.493*stain;
+		light=albedo*(.014+.089*night);
+	}else{
+		rough=.522+.17*rust.b;
+		metal=.462;
+		albedo*=1.+grit;
+	}
+	// The stamped folds and planar locks supply the main normals. Salt
+	// relief uses screen derivatives only while a chip resolves cleanly.
+	float px=max(.0001,length(fwidth(plane)));
+	float lift=.0019*(rust.r-.5)+.0011*coat.r-.0018*chips;
+	vec3 u=cross(dFdy(VERTEX),NORMAL);
+	vec3 v=cross(NORMAL,dFdx(VERTEX));
+	float det=dot(u,dFdx(VERTEX));
+	vec3 slope=sign(det)*(u*dFdx(lift)+v*dFdy(lift))/max(.000001,abs(det));
+	float gain=1.-smoothstep(.012,.05,px);
+	NORMAL=normalize(NORMAL-slope*gain*inversesqrt(1.+dot(slope,slope)*2.));
+	ALBEDO=albedo*foot*(1.-wet*.229);
+	ROUGHNESS=clamp(rough-.243*wet+.076*grit,.156,.912);
+	METALLIC=metal;
+	SPECULAR=.390;
+	EMISSION=light+albedo*night*.033;
 }

@@ -73,6 +73,43 @@ func running_gear(tank:Node3D)->void:
 	check(rig.travel==Vector2.ZERO and rig.body.transform==Transform3D.IDENTITY and rig.honk==.0,
 		"Ferry restart restores the suspension and running gear")
 
+func freight(tank:Node3D)->void:
+	var yard=game.city.freight_yard
+	var audit:=yard.get_node_or_null("AuditFreight") as MultiMeshInstance3D
+	var loadout:=tank.get_node_or_null("DockFreight") as MultiMeshInstance3D
+	check(audit!=null and loadout!=null,"Both freight locations have a complete container batch")
+	if not audit or not loadout:return
+	const Cases:=preload("res://scripts/freight_cases.gd")
+	var fitted:=true
+	for batch:MultiMeshInstance3D in [audit,loadout]:
+		var long:=batch==loadout
+		var group:=batch.multimesh
+		var model:=group.mesh as ArrayMesh
+		var finish:=batch.material_override as ShaderMaterial
+		fitted=fitted and group.instance_count==(10 if long else 3) and group.use_custom_data
+		fitted=fitted and model==(Cases.LONG if long else Cases.SHORT)
+		var tiers:PackedInt32Array=model.get_meta("indices")
+		fitted=fitted and tiers.size()==3 and tiers[0]>tiers[1] and tiers[1]>tiers[2] and tiers[2]<3000
+		fitted=fitted and finish.shader==preload("res://scripts/container_steel.gdshader")
+		fitted=fitted and finish.get_shader_parameter("oxide")==preload("res://assets/detail/quay_rust.res")
+		var half:float=finish.get_shader_parameter("half_length")
+		var height:float=finish.get_shader_parameter("half_height")
+		var bounds:=model.get_aabb()
+		fitted=fitted and absf(bounds.end.y-height)<.002 and absf(bounds.position.y+height)<.002
+		fitted=fitted and absf(bounds.position.z+half)<.014 and bounds.end.z-half<.113
+		fitted=fitted and bounds.size.x<(3.31 if long else 2.78)
+	check(fitted,"Corrugated short and long containers fit the yard gates and pier apron at all three detail levels")
+	var labels:={}
+	for label:Label3D in yard.find_children("*","Label3D",true,false):
+		labels[label.text]=true
+	var readable:bool=yard.inspection_stamps.size()==2
+	for lamp:SpotLight3D in yard.loading_lights:
+		var label_y:=4.04 if lamp.position.x<0. else 1.74
+		readable=readable and lamp.position.y>label_y+.32
+	for i in 3:
+		readable=readable and labels.has(yard.CONTAINER_LABELS[i]) and labels.has("CARGO "+"ABC"[i])
+	check(readable,"All three manifests, cargo numbers and inspection stamps remain live")
+
 func run()->void:
 	if not Driver.isolated_profile():
 		quit(2)
@@ -105,6 +142,7 @@ func run()->void:
 	story.join("tank")
 	check(tank.active and not game.player.visible and tank.counter==0,"Board the ferry")
 	running_gear(tank)
+	freight(tank)
 	var matched:bool=tank.cans.size()==3
 	for i in tank.cans.size():
 		var can:MeshInstance3D=tank.cans[i]
