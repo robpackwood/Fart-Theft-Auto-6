@@ -105,6 +105,9 @@ func project(g: Node3D) -> void:
 	if not subject or g.boxing.card.visible or g.campaign.alibi.active or g.midway.fight.active or g.backlot.job.active:
 		tag.hide()
 		return
+	if not rival and not g.stores.nearby.is_empty() and not g.stores.facing_vehicle(subject):
+		tag.hide()
+		return
 	pointer = subject.position + Vector3.UP * (2.03 if rival else 2.34)
 	if g.camera.is_position_behind(pointer):
 		tag.hide()

@@ -2140,7 +2140,7 @@ func interact() -> void:
 	if backlot.job.active:
 		_street_action(backlot.job.pick)
 		return
-	if midway.trip.enter() or metro.ride.enter() or stores.enter():return
+	if midway.trip.enter() or metro.ride.enter() or stores.enter(false, true):return
 	_street_action(_change_vehicle)
 
 var street_keys:=preload("res://scripts/street_keys.gd").new()

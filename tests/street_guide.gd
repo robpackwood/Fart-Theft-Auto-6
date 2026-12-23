@@ -40,6 +40,36 @@ func step(t: float) -> void:
 	for i in roundi(t * 60.0):
 		g._process(1.0 / 60.0)
 
+func test_deli() -> void:
+	g.campaign.live = true
+	g.campaign.logbook.start()
+	g.replay_delivery = -1
+	g.stick = false
+	g.current_car = null
+	g.boarding.finish()
+	g.player.show()
+	g.player.position = Vector3(102.212, 0, 117.631)
+	var shop: Dictionary = g.stores._near()
+	check(shop.get("title") == "SILENT BUT DELI", "Inside the deli doorway's interaction range")
+	var out: Vector3 = shop.get("normal", Vector3.FORWARD)
+	var car := g.player_car
+	car.position = g.player.position + out * 2.45
+	car.rotation.y = PI * .5
+	car.show()
+	g.player.look_at(car.position)
+	g.stores.outside(.03)
+	check(g.nearby_car() == car and g.stores.facing_vehicle(car), "Facing a reachable car outside the deli")
+	press(KEY_E)
+	check(g.current_car == car and not g.stores.inside, "E boards the car at the deli door")
+	g.boarding.finish()
+	g.current_car = null
+	g.player.show()
+	g.player.position = Vector3(102.212, 0, 117.631)
+	g.player.look_at(g.player.position - out)
+	check(g.nearby_car() == car and not g.stores.facing_vehicle(car), "Same parked car remains reachable while facing the deli")
+	button(JOY_BUTTON_Y)
+	check(g.stores.inside and not g.current_car, "Turn back to the deli and Triangle enters the shop")
+
 func run() -> void:
 	if not Driver.isolated_profile():
 		quit(1)
@@ -149,6 +179,7 @@ func run() -> void:
 	g.stick = true
 	button(JOY_BUTTON_LEFT_STICK)
 	check(not guide.horn_car, "A mission horn does not arm a chase")
+	test_deli()
 	g.queue_free()
 	await process_frame
 	await create_timer(0.3).timeout

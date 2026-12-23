@@ -369,11 +369,20 @@ func walk_in()->void:
 	if g.campaign.frozen() or g.wrecks.dead or g.paused or g.game_interface.choice_overlay.visible:return
 	enter(true)
 
-func enter(walked:=false)->bool:
+# Only E / Triangle competes with boarding. Walking through the sill
+# and the dedicated shop action still go straight to the counter.
+func facing_vehicle(car:Node3D)->bool:
+	if not car:return false
+	var offset:Vector3=car.position-g.player.position
+	offset.y=0.
+	return -g.player.basis.z.dot(offset.normalized())>.5
+
+func enter(walked:=false,check_vehicle:=false)->bool:
 	passage.finish()
 	if inside:return false
 	var shop:=_near()
 	if shop.is_empty():return false
+	if check_vehicle and facing_vehicle(g.nearby_car()):return false
 	var reason:=Jobs.blocking(g)
 	if reason!="":
 		g.message(reason,2.)
