@@ -33,7 +33,7 @@ const FINISHES:={
 		"fireclay","travertine","leaching","lichen","gravelroof",
 		"chipseal","squeegee","stripe","spall","rainwash",
 		"cuticle","vellus","indigo","nappa","slub","plastisol"],
-	1536:["finger_light","singer_light"],
+	1536:["finger_light","singer_light","billow","soot","condensate"],
 }
 var failures:=0
 
@@ -63,6 +63,26 @@ func channels(label:String,data:Image,sizes:=[1536,2048])->void:
 			high=high.max(ink)
 	var span:=high-low
 	check(span[span.min_axis_index()]>.032,label+" contains detail in all three channels")
+
+func volume_sequence(label:String,data:Image)->void:
+	if not data or data.get_size()!=Vector2i(1536,1536):return
+	# Neighbouring frames evolve continuously, including changes of row.
+	var prior:=PackedFloat32Array()
+	for frame in 36:
+		var current:=PackedFloat32Array()
+		var opacity:=.0
+		var motion:=.0
+		for y in range(4,256,8):
+			for x in range(4,256,8):
+				var sample:=data.get_pixel(x+(frame%6)*256,y+floori(frame/6.)*256).r
+				if frame>0:motion+=absf(sample-prior[current.size()])
+				current.append(sample)
+				opacity+=sample
+		opacity/=current.size()
+		motion/=current.size()
+		check(opacity>.12 and opacity<.36,label+" has a visible core and clear boundary at %d"%frame)
+		if frame>0:check(motion>.002 and motion<.05,label+" evolves continuously at %d"%frame)
+		prior=current
 
 func model(label:String,library:ArrayMesh=PIECES,max_role:=2)->void:
 	var slot:=library.surface_find_by_name(label)
@@ -166,7 +186,10 @@ func run()->void:
 		for label in FINISHES[dimension]:
 			var detail:=load("res://assets/detail/"+str(label)+".res") as Texture2D
 			check(detail!=null,str(label)+" Cycles data exists")
-			if detail:channels(label,detail.get_image(),[dimension])
+			if detail:
+				var data:=detail.get_image()
+				channels(label,data,[dimension])
+				if label in ["billow","condensate","soot"]:volume_sequence(label,data)
 	for label in ["follicle","twill","touring","limestone","pinnae","tar"]:
 		var tile_map:=load("res://assets/detail/"+label+".res") as Texture2D
 		check(tile_map!=null,label+" detail texture exists")

@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;
 #include "res://scripts/palette.gdshaderinc"
+#include "res://scripts/particle_volume.gdshaderinc"
 #include "res://scripts/surface_grain.gdshaderinc"
 
 varying flat vec4 parcel;
@@ -24,6 +25,11 @@ void fragment() {
 	float detail = mineral_field(p*7.1+flow*3.4);
 	float mist = (0.48*eddy + 0.32*curl + 0.20*detail);
 	float dense = 1.0 - smoothstep(0.035,0.49,length(d)+0.27*(0.5-mist));
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+	vec3 volume=volume_at(vec2(d.x*(fract(parcel.y)<.5?-1.:1.),d.y)+.5,parcel.z);
+	dense=mix(dense,volume.r,.47);
+	mist+=volume.b*.184+.22*(volume.g-.34);
+#endif
 	vec3 lit = mix(vec3(0.47,0.53,0.59),vec3(0.98,0.98,0.97),smoothstep(0.08,0.92,mist-d.y*0.75));
 	ALBEDO = art_color(lit*(night?vec3(0.54,0.62,0.74):vec3(1.0)));
 	ALPHA = parcel.x*dense*smoothstep(0.11,0.73,mist)*smoothstep(0.54,2.35,-VERTEX.z);

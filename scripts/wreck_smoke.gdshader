@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;
 #include "res://scripts/palette.gdshaderinc"
+#include "res://scripts/particle_volume.gdshaderinc"
 
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
 uniform vec4 burn;
@@ -34,6 +35,11 @@ void fragment(){
 	float density=soft*smoothstep(.025,.38,.42-r+(cloud-.54)*.71);
 	float light=dot(UV-.5,lighting)*.49+smoothstep(.18,.76,cloud)*.36;
 	light+=.21*smoothstep(.14,.44,r);
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+	vec3 volume=volume_at(billow+.5+flow*.073,age);
+	density=mix(density,volume.r,.48);
+	light=clamp(light+.31*(volume.g-.326)+.22*volume.b,.0,1.);
+#endif
 	vec3 coal=art_color(mix(vec3(.058,.051,.063),vec3(.418,.383,.386),clamp(light,0.,1.)));
 	vec3 ash=art_color(mix(vec3(.246,.255,.29),vec3(.658,.682,.687),light));
 	float cool=smoothstep(.09,.97,age);

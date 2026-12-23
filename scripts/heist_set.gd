@@ -87,7 +87,7 @@ func build(game:Node3D,map:Plan,number:="3195")->void:
 		cloud.mesh=QuadMesh.new()
 		var gas:=ShaderMaterial.new()
 		gas.shader=preload("res://scripts/gas_plume.gdshader")
-		gas.set_shader_parameter("wisps",preload("res://assets/materials/vapor.res"))
+		preload("res://scripts/gas_plume.gd").bind_cloud(gas)
 		gas.set_shader_parameter("phase",3.71*i)
 		gas.set_shader_parameter("face_viewer",true)
 		gas.set_shader_parameter("strength",.78)

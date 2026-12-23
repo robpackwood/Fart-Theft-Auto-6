@@ -24,6 +24,8 @@ func _setup(game: Node3D) -> void:
 	var mesh := QuadMesh.new()
 	material = ShaderMaterial.new()
 	material.shader = preload("res://scripts/radiator_steam.gdshader")
+	if RenderingServer.get_current_rendering_method()=="forward_plus":
+		material.set_shader_parameter("particle_volume",load("res://assets/detail/condensate.res"))
 	mesh.material = material
 	batch = MultiMesh.new()
 	batch.transform_format = MultiMesh.TRANSFORM_3D

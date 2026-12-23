@@ -97,7 +97,7 @@ func _puff(g:Node3D,origin:Vector3,heading:float,side:float,i:int)->void:
 	var mist:=MeshInstance3D.new()
 	var mat:=ShaderMaterial.new()
 	mat.shader=preload("res://scripts/gas_plume.gdshader")
-	mat.set_shader_parameter("wisps",preload("res://assets/materials/vapor.res"))
+	preload("res://scripts/gas_plume.gd").bind_cloud(mat)
 	mat.set_shader_parameter("phase",.822+side*1.54+float(i)*3.13)
 	mat.set_shader_parameter("face_viewer",true)
 	mat.set_shader_parameter("strength",1.16-float(i)*.131)

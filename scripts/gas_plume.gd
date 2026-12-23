@@ -15,6 +15,11 @@ var eddy := Vector3.ZERO
 var strength := 1.0
 var puffs: Array[MeshInstance3D] = []
 
+static func bind_cloud(surface:ShaderMaterial)->void:
+	surface.set_shader_parameter("wisps",preload("res://assets/materials/vapor.res"))
+	if RenderingServer.get_current_rendering_method()=="forward_plus":
+		surface.set_shader_parameter("particle_volume",load("res://assets/detail/billow.res"))
+
 func _ready() -> void:
 	for i in 7:
 		var puff := MeshInstance3D.new()
@@ -22,7 +27,7 @@ func _ready() -> void:
 		puff.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var surface := ShaderMaterial.new()
 		surface.shader = SHADER
-		surface.set_shader_parameter("wisps",preload("res://assets/materials/vapor.res"))
+		bind_cloud(surface)
 		surface.set_shader_parameter("phase", float(i) * 13.12)
 		surface.set_shader_parameter("strength", strength)
 		puff.material_override = surface

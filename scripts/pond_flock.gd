@@ -95,7 +95,7 @@ func build(city:Node3D,drake:Node3D)->void:
 	var fog:=ShaderMaterial.new()
 	fog.shader=preload("res://scripts/gas_plume.gdshader")
 	fog.set_shader_parameter("face_viewer",true)
-	fog.set_shader_parameter("wisps",preload("res://assets/materials/vapor.res"))
+	preload("res://scripts/gas_plume.gd").bind_cloud(fog)
 	puff.material_override=fog
 	brood.add_child(puff)
 	puff.hide()

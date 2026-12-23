@@ -53,6 +53,8 @@ func setup(loop:AudioStream,scale_m:=1.,variant:=0)->void:
 	fire.set_shader_parameter("radius",radius)
 	fire.render_priority=3
 	soot.shader=preload("res://scripts/wreck_smoke.gdshader")
+	if RenderingServer.get_current_rendering_method()=="forward_plus":
+		soot.set_shader_parameter("particle_volume",load("res://assets/detail/soot.res"))
 	soot.render_priority=2
 	_make(contact,fire,17+EMBERS,Vector3.ONE*7.*radius)
 	_make(column,soot,MAX_SOOT,Vector3(55,28,55)*radius)

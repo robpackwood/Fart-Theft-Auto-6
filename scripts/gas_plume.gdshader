@@ -10,6 +10,7 @@ uniform vec2 airflow = vec2(0.0);
 uniform vec2 light_direction = vec2(-0.2, -0.8);
 uniform vec4 light_tint : source_color = vec4(1.0, 0.94, 0.82, 1.0);
 #include "res://scripts/palette.gdshaderinc"
+#include "res://scripts/particle_volume.gdshaderinc"
 uniform float daylight = 1.0;
 
 float random_at(vec2 p) {
@@ -54,6 +55,12 @@ void fragment() {
 	swirl+=curl;
 	float edge = length(shape) + (0.52-swirl)*(0.566+age*0.59);
 	float mask = 1.0-smoothstep(0.445-age*0.28,0.738+age*0.139,edge);
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+	vec3 volume=volume_at(q*.487+.5+flow*.045,age);
+	float plume=volume.r*(.79+.45*volume.g)+.26*volume.b;
+	mask=mix(mask,clamp(plume,.0,1.),.53);
+	swirl+=.31*(volume.g-.366)+.24*(volume.b-.113);
+#endif
 	vec2 sun = normalize(light_direction + vec2(-0.26,-0.49));
 	vec3 normal = normalize(vec3(shape, sqrt(max(0.01,0.53-edge*edge))));
 	float lit = dot(normal, vec3(sun*0.92,0.35))*0.45+0.46;
