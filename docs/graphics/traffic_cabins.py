@@ -9,7 +9,7 @@ from math import cos, sin, tau, pi, atan2
 
 import bean
 from bean import (bpy, kit, begin, finish, box, beam, lathe, loft, cushion, sheet,
-                  steps, Vector, sides, black, nickel, rubber, smoke)
+                  steps, Vector, sides, black, nickel, rubber, smoke, FRONT_BACK)
 from cabins import bucket
 from motor_body import band, SEAL, INK, STEEL, SILVER
 
@@ -124,30 +124,35 @@ def monocoque(x,z,style):
 
 def front(style,s):
     x=s*.434
+    z=FRONT_BACK
     if style.style in ('sport','shell'):
-        monocoque(x,-.356,style)
+        monocoque(x,z-.017,style)
     else:
-        bucket(x,-.329,style.palette,.098 if style.style=='club' else .082)
+        bucket(x,z,style.palette,.098 if style.style=='club' else .082)
         if style.fabric in ('work','cloth'):
             for level in range(6):
                 t=level/5.
-                rib(x,-.459+.055*t,.676+.274*t,.123,style.shell)
+                rib(x,z-.13+.055*t,.676+.274*t,.123,style.shell)
         # Accordion pocket, bound welt and reinforcing tabs.
-        box((x,.762,-.252),(.305,.201,.042),style.shell,.018,segments=2)
-        box((x,.752,-.222),(.273,.166,.033),style.foam,.012,segments=2)
-        box((x,.829,-.203),(.272,.011,.012),style.accent,.005)
+        box((x,.762,z+.077),(.305,.201,.042),style.shell,.018,segments=2)
+        box((x,.752,z+.107),(.273,.166,.033),style.foam,.012,segments=2)
+        box((x,.829,z+.126),(.272,.011,.012),style.accent,.005)
         for k in range(16):
-            box((x-.115+.0155*k,.812,-.204),(.009,.002,.002),style.shell)
+            box((x-.115+.0155*k,.812,z+.125),(.009,.002,.002),style.shell)
         if style.style=='classic':
             for k in range(5):
-                box((x-.092+.046*k,.799,-.463),(.004,.209,.009),style.foam,.001)
+                # Let the vertical tuck follow the reclined lumbar pad.
+                # A straight rib at the lower edge crosses the shirt.
+                u=x-.092+.046*k
+                band([(u,.695,z-.134),(u,.722,z-.133),(u,.826,z-.111),
+                      (u,.903,z-.094)],.003,style.foam,5)
     for offset in (-.126,.126):
-        box((x+offset,.431,-.531),(.041,.056,.51),STEEL,.008)
-        box((x+offset,.457,-.511),(.03,.037,.411),SEAL,.007)
+        box((x+offset,.431,z-.202),(.041,.056,.51),STEEL,.008)
+        box((x+offset,.457,z-.182),(.03,.037,.411),SEAL,.007)
     # Inboard seat belt latch.
     if style.style in ('sport','shell'):
-        box((x-s*.254,.567,-.536),(.037,.118,.052),black,.009)
-        box((x-s*.254,.625,-.536),(.024,.01,.039),'bf3735',.004)
+        box((x-s*.254,.567,z-.207),(.037,.118,.052),black,.009)
+        box((x-s*.254,.625,z-.207),(.024,.01,.039),'bf3735',.004)
 
 
 def cargo(style):
@@ -423,7 +428,7 @@ def cabin(style,far):
     lining(style,far)
     if far:
         for s in sides:
-            compact_seat(s*.434,-.328,style,False)
+            compact_seat(s*.434,FRONT_BACK,style,False)
             if style.style not in ('shell','sport','pickup','delivery'):
                 compact_seat(s*.405,.594 if style.style=='estate' else .779,style,True)
         box((0,.642,-.37),(.29,.139,.603),pad,.034)
@@ -432,7 +437,7 @@ def cabin(style,far):
         box((-.418,.91,-.917),(.308,.154,.127),black,.034)
     else:
         if style.style=='bench':
-            couch(0,-.321,.687,style,False)
+            couch(0,FRONT_BACK,.687,style,False)
         else:
             for s in sides:
                 front(style,s)

@@ -3,7 +3,7 @@ frame with the seat track on each chassis and turns the wheel at its hub.
 """
 from math import pi, tau, sin, cos
 from bean import (cushion, begin, finish, box, beam, lathe, loft, steps,
-                  Vector, sides, black, smoke, nickel, rubber)
+                  Vector, sides, black, smoke, nickel, rubber, FRONT_BACK)
 from motor_body import band, SEAL, INK, STEEL
 
 
@@ -67,7 +67,7 @@ def wheel(name,base,accent,sport=False):
 def base_cabin(colours, sport=False, wagon=False, police=False):
     base,cloth,accent=colours
     for s in sides:
-        bucket(s*.434,-.304,colours,.108 if sport else .082)
+        bucket(s*.434,FRONT_BACK,colours,.108 if sport else .082)
         if not sport:
             bucket(s*.434,.827,colours,.074,True)
         # Rear quarter liner is fixed. Front liners are the live door

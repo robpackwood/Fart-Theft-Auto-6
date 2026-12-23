@@ -85,7 +85,7 @@ func mount(parent: Node3D, upholstery: ShaderMaterial, parts: Dictionary) -> voi
 	cluster.name = "CenterStack"
 	cluster.visibility_range_end = 11.
 	_add(workshop.get_meta(interior),leather,Vector3.ZERO).name = interior
-	steering_rim = _add(workshop.get_meta("Steering"),leather,Vector3(-.434,1.023,-.526)+Riders.HUB)
+	steering_rim = _add(workshop.get_meta("Steering"),leather,Riders.MOUNT+Riders.HUB)
 	steering_rim.name = "SteeringRim"
 	steering_rim.rotation.x = Riders.TILT
 	steering_rim.visibility_range_end = 13.
@@ -93,7 +93,7 @@ func mount(parent: Node3D, upholstery: ShaderMaterial, parts: Dictionary) -> voi
 	for side: float in [-1.,1.]:
 		liners[side] = _add(door.trim_for(door.model(car),side)[0],door.lining,Vector3.ZERO)
 		liners[side].transform = transform.affine_inverse()
-	var at := Vector3(-0.434,1.023,-0.526)
+	var at := Riders.MOUNT
 	driver = _add(parts["driver"],parts["lead_jacket"],at)
 	ObjectValues.write(driver, "garment_tint",Hero.PURPLE)
 	ObjectValues.write(driver, "complexion",Hero.SKIN)
@@ -156,6 +156,7 @@ func fit_driver()->void:
 	seated_outfit=avatar.outfit_serial
 	if seated_look!=id:
 		seated_look=id
+		ObjectValues.write(driver,"driver_fit",id)
 		head.mesh=face.mesh
 		head.lod_bias=face.lod_bias
 		head.material_override=face.material_override
@@ -185,7 +186,7 @@ func fit_driver()->void:
 	if id>0:
 		var stamp:Variant=avatar.finish(Hero.PURPLE).get_shader_parameter("shirt")
 		var shirt:=int(stamp) if stamp!=null else 0
-		var tint:Color=Color("111724" if id==2 else "132939")
+		var tint:Color=Color("1a1c27" if id==2 else "1b202b")
 		if shirt>0:tint=[Color(.94,.475,.122),Color(.062,.53,.49),Color(.925,.153,.216)][shirt-1]
 		ObjectValues.write(driver, "garment_tint",tint)
 	hat=_wear(hat,face.get_node_or_null("Hat") as MeshInstance3D)
@@ -369,7 +370,7 @@ func _build(parts: Dictionary) -> void:
 		# The front beltline moves with the door. Only the rear padding
 		# is fixed, behind the seat and B-pillar.
 		panel.sweep([Vector3(.794*side,.909,.511),Vector3(.794*side,.921,1.123)],[.044,.052],black)
-		for z: float in [-0.30,0.827]:
+		for z: float in [-.126,.827]:
 			var center := Vector3(0.434*side,1.11,z)
 			panel.curve([center+Vector3(-0.129,0,0),center+Vector3(-0.086,0.069,0),
 				center+Vector3(0.086,0.069,0),center+Vector3(0.129,0,0)],[0.004,0.004,0.004,0.004],Color("edb579"),0,0,5)
@@ -389,6 +390,13 @@ func _build(parts: Dictionary) -> void:
 		var outfit := ShaderMaterial.new()
 		outfit.shader = preload("res://scripts/rider_clothes.gdshader")
 		outfit.set_shader_parameter("sports_jacket",lead)
+		outfit.set_shader_parameter("pin",Riders.HUB)
+		outfit.set_shader_parameter("grip_start",Riders.new().wrist_point(1.)-Riders.HUB)
+		outfit.set_shader_parameter("arm_skin",preload("res://assets/portraits/epidermis.res"))
+		outfit.set_shader_parameter("inkwork",preload("res://assets/type/inkwork.res"))
+		if RenderingServer.get_current_rendering_method()=="forward_plus":
+			outfit.set_shader_parameter("knit_tile",preload("res://assets/detail/twill.res"))
+			outfit.set_shader_parameter("dial_tile",preload("res://assets/detail/timepiece.res"))
 		preload("res://scripts/surface_library.gd").skin(outfit)
 		outfit.set_shader_parameter("hands_map",preload("res://assets/portraits/palm_color.res"))
 		Parts.dress(outfit,3 if lead else 2)

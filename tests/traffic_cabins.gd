@@ -19,15 +19,30 @@ func check(ok: bool, what: String) -> void:
 
 func check_rim(cab: Cabin, actor: MeshInstance3D) -> void:
 	var grip: Vector2 = Values.read(actor,"controls")
-	var hub := Vector3(-.434,1.023,-.526)+Rider.HUB
+	var hub := Vector3(-.4256,.9185,-.755)
 	var rim := cab.steering_rim
 	check(rim.position.is_equal_approx(hub),"Wheel centre")
 	check((rim.basis*Vector3.UP).z<-.265,"Wheel leans toward the windshield")
 	for side: float in [-1.,1.]:
-		var p := Rider.ACROSS*side*cos(.44)+Rider.UP_RIM*sin(.44)
+		var p := Rider.ACROSS*side*cos(Rider.GRIP)+Rider.UP_RIM*sin(Rider.GRIP)
 		var touched := hub+p.rotated(Rider.TOWARD,grip.x)
-		var local := Vector3(.15*side*cos(.44),.138*sin(.44),.0)
+		var local := Vector3(.15*side*cos(Rider.GRIP),.138*sin(Rider.GRIP),.0)
 		check(touched.distance_to(rim.transform*local)<.00001,"Both hand grips turn with the rim")
+
+func inspect_seat(cab:Cabin,id:int)->void:
+	var seat:MeshInstance3D=cab.get_node("Touring" if id==11 else "Cabin")
+	var shell:=seat.mesh.get_faces()
+	check(cab.driver.position.is_equal_approx(Rider.MOUNT),"Shared front track datum")
+	check(cab.steering_rim.position.distance_to(cab.driver.position)>.45,"Driver reach at least 45 cm")
+	for side:float in [-1.,1.]:
+		var chest:=Vector3(side*.434,.89,Rider.MOUNT.z)
+		var gap:=INF
+		for i in range(0,shell.size(),3):
+			var p:Variant=Geometry3D.segment_intersects_triangle(chest,chest+Vector3.BACK*.307,
+					shell[i],shell[i+1],shell[i+2])
+			if p!=null:gap=minf(gap,p.z-chest.z)
+		print("Seat ",id," side ",side," backrest ",gap)
+		check(gap>.048 and gap<.198,"Back support behind the shirt %d side %.1f"%[id,side])
 
 func inspect_intake(car: Node3D, side: float, liner: MeshInstance3D) -> void:
 	# Compare the back half of the door insert to the actual V12
@@ -98,6 +113,7 @@ func run() -> void:
 			check(liner.mesh==g.boarding.door.trim_for(Door.model(car),s)[0]
 				and (cab.transform * liner.transform).is_equal_approx(Transform3D.IDENTITY),
 				"Closed lining stays in its own chassis")
+		inspect_seat(cab,id)
 		if id==10:inspect_wagon(car)
 		if id>10:continue
 		var style := Cabin.TRIMS.get_meta("design_%d"%id) as Resource

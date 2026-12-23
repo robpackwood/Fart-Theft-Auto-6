@@ -20,6 +20,9 @@ blue, black, grille, rubber, nickel, smoke = '1166ea', '121822', '090d12', '2227
 drl, bulb, reverse = 'ff0000', '00ff00', '0000ff'
 coach.BASE = blue
 sides = (-1, 1)
+# Upright at the middle of the front seat tracks. The shirt rests against
+# the lumbar pad. Keep the head restraint behind the driver’s hair.
+FRONT_BACK = -.126
 
 
 def begin():
@@ -440,7 +443,7 @@ def interior():
     thread='80b9ec'
     for s in sides:
         x=.434*s
-        for z in (-.304,.795):
+        for z in (FRONT_BACK,.795):
             # A continuous inset with raised shoulder and thigh bolsters.
             cushion(x,z,[(.454,.181,.155,-.188),(.47,.218,.215,-.18),(.513,.244,.245,-.194),
                           (.552,.24,.25,-.198),(.578,.202,.232,-.201),(.584,.165,.221,-.2)],hide)
