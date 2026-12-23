@@ -13,13 +13,18 @@ float lid_stroke(float progress, float release) {
 vec3 act(int region, float dental_slot, vec3 p, vec3 blink_delta, vec3 grin_delta, vec3 alarm_delta, float time,
 		inout vec3 position) {
 	float tick = mod(time + phase*6.91,3.87+phase*1.54);
-	float blink = 1.0-smoothstep(0.014,0.119,abs(tick-0.125));
-	float second = (1.0-smoothstep(0.012,0.11,abs(tick-0.44)))*smoothstep(0.5,0.79,phase);
+	// Offset residents' blinks and vary the interval from one cycle to
+	// the next. The second stroke only follows an occasional full seal.
+	float cycle_index=floor((time+phase*6.91)/(3.87+phase*1.54));
+	float variation=sin(3.67*cycle_index+8.21*phase);
+	float elapsed=tick-.82-.61*variation;
+	float blink=lid_stroke(elapsed,.225+.041*phase);
+	float second=.94*lid_stroke(elapsed-.31,.209)*smoothstep(.78,.97,variation);
 	if(lead_id>0){
 		float cycle=floor(time/4.23);
-		float variation=sin(2.63*cycle+phase*3.);
+		variation=sin(2.63*cycle+phase*3.);
 		float event_time=(lead_id==1?2.45:3.19)+.57*variation;
-		float elapsed=mod(time,4.23)-event_time;
+		elapsed=mod(time,4.23)-event_time;
 		blink=lid_stroke(elapsed,.241+.025*variation);
 		second=cycle>0. && variation<-.79 ? .91*lid_stroke(elapsed-.32,.206) : .0;
 	}
@@ -31,7 +36,10 @@ vec3 act(int region, float dental_slot, vec3 p, vec3 blink_delta, vec3 grin_delt
 	float side=smoothstep(-.019,.02,p.x);
 	float half_smile=smile*(.76+.13*sin(time*1.35+phase*4.1)+.109*sin(time*2.09));
 	half_smile*=1.-max(work*.75,focus);
-	float grin=mix(half_smile,1.13,laughter);
+	// Speech and a resting half-smile should not both pull the
+	// corners up. Release a wide grin as the lips form a vowel.
+	half_smile*=1.-.84*clamp(speech.x+speech.y,.0,1.);
+	float grin=mix(half_smile,.76,laughter);
 	float smiling=grin*(1.-max(alarm,squeeze))*(.84+side*.29);
 	// Keep a quiet closed smile at rest. The leads' speech and laughter
 	// use separate cues. Relax the lip corners while forming syllables.
@@ -45,12 +53,10 @@ vec3 act(int region, float dental_slot, vec3 p, vec3 blink_delta, vec3 grin_delt
 		smiling*=1.-.67*articulation;
 	}
 	float squint=.033+.022*phase+.034*smiling+.069*focus+.051*laughter;
-#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
 	// At rest the upper lid covers the top of the iris. The outer cheek
 	// pushes the lower lid up with a smile. Leave surprise and blinks free
 	// to use the full range of the original expression targets.
 	squint+=.018*smiling-(lead_id==0?.006:.027);
-#endif
 	// The relaxed upper lid meets the iris even before the cheek rises.
 	if(lead_id>0){
 		float follow=clamp(-attention.y*42.,-.049,.128);
@@ -58,9 +64,19 @@ vec3 act(int region, float dental_slot, vec3 p, vec3 blink_delta, vec3 grin_delt
 		squint+=follow;
 		squint+=.035*focus+.012*sin(.89*time+phase*3.);
 	}
+	if(lead_id==0){
+		float gaze=clamp(-attention.y*34.,-.043,.091);
+		squint+=.026+.028*smiling+gaze;
+		if(long_style && !tied)squint+=.094;
+	}else if(lead_id==1){
+		// Allow the smile to raise the lower lid. Leave the outer
+		// canthus in place on the blink key.
+		squint+=.037+.016*smiling;
+	}
 	float close_lids = max(max(blink,second),max(squint,squeeze*.99))*(1.-.91*alarm);
 	float breath=work*(.16+.047*sin(time*10.68));
 	float laugh=laughter*(.418+.054*cos(time*18.67));
+	if(lead_id==0)laugh*=.74*(1.-clamp(speech.x+speech.y,.0,1.));
 	if(lead_id==1)laugh*=smoothstep(.46,.96,laughter)*.64;
 	if(lead_id==2){
 		// The resting lip seal stays closed. Release it gradually on a
@@ -81,8 +97,12 @@ vec3 act(int region, float dental_slot, vec3 p, vec3 blink_delta, vec3 grin_delt
 		float inner=abs(abs(p.x)-iris_center);
 		float lid=smoothstep(.109,.114,p.y)*(1.-smoothstep(.116,.124,p.y));
 		lid*=smoothstep(.084,.102,p.z)*(1.-smoothstep(.007,.019,inner));
-		float lift=(lead_id==1?.00186-.00016*side:.00093+.00107*nuance.w)*lid*(1.-close_lids)*(1.-alarm);
-#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+		float resting_lift=lead_id==1?.00163-.00014*side:.00093+.00107*nuance.w;
+		if(lead_id==0){
+			resting_lift=.00111+.00049*nuance.w;
+			if(long_style && !tied)resting_lift=-.00026;
+		}
+		float lift=resting_lift*lid*(1.-close_lids)*(1.-alarm);
 		lift*=lead_id==2?.892:1.19;
 		if(lead_id>0){
 			float outer=smoothstep(.029,.046,abs(p.x));
@@ -96,7 +116,6 @@ vec3 act(int region, float dental_slot, vec3 p, vec3 blink_delta, vec3 grin_delt
 		float pad=smoothstep(.097,.105,p.y)*(1.-smoothstep(.107,.111,p.y));
 		pad*=smoothstep(.078,.096,p.z)*(1.-smoothstep(.008,.022,inner));
 		position.y+=(.00018+.00054*smiling)*pad*(1.-close_lids)*(1.-alarm);
-#endif
 		position.y+=lift;
 		position.z-=.12*lift;
 		if(lead_id!=2){
@@ -125,7 +144,9 @@ vec3 act(int region, float dental_slot, vec3 p, vec3 blink_delta, vec3 grin_delt
 		float inner=1.-smoothstep(.01,.047,f.x);
 		float brow=face*smoothstep(.116,.123,f.y)*(1.-smoothstep(.13,.15,f.y));
 		float arch=sin(time*1.41+phase*5.3);
-		float lift=.0014*max(0.,arch)*side+.0021*laughter*(.5+side)+.0026*speech.w;
+		float interest=smoothstep(.41,.98,arch)*(.37+.43*side);
+		float lift=.00069*interest+.00152*laughter*(.54+side)+.00213*speech.w;
+		lift+=.13*max(.0,attention.y)-.00043*blink;
 		if(lead_id>0){
 			float beat=smoothstep(.2,.97,arch);
 			float tail=smoothstep(.021,.044,f.x);
@@ -144,6 +165,19 @@ vec3 act(int region, float dental_slot, vec3 p, vec3 blink_delta, vec3 grin_delt
 		position.z-=.0018*dimple*smiling;
 		// A smile lifts the cheek pad as the outer corner moves up.
 		// The fold settles back when the jaw starts forming a word.
+		if(lead_id==0 && region==0){
+			float grin_weight=smiling*(1.-speech.y);
+			vec2 pad=(f-vec2(.041,.078))*vec2(54.,62.);
+			float apple=face*exp(-dot(pad,pad))*grin_weight;
+			position.y+=.00225*apple-.00118*dimple*speech.x;
+			position.z+=.00176*apple;
+			if(long_style && !tied){
+				// The fitted smile is stronger than the generic crowd key.
+				// Relax the corners and keep the centre of the mouth sealed.
+				position.y-=dimple*(.00141+.00153*grin_weight);
+				position.x-=sign(p.x)*dimple*(.00111+.00116*grin_weight);
+			}
+		}
 		if(lead_id>0 && region==0) {
 			float grin_weight=smiling*(1.-clamp(speech.x+speech.y,.0,1.))*(lead_id==2?.82:1.);
 			vec2 q=(f-vec2(.042,.076))*vec2(48.,59.);

@@ -23,13 +23,16 @@ func measurements(anchor: Node3D) -> void:
 		walker.attach(anchor,jacket,id,-1)
 		var passenger := Portrait.new()
 		passenger.attach(anchor,null,id,-1)
+		var label:String=Portrait.CAST[posmod(id,Portrait.CAST.size())]
+		var fit:Vector2=walker.finish.get_shader_parameter("socket_offset")
+		if fit!=Portrait.EYE_FIT[label]*.001:matching=false
 		var shape: Vector4 = walker.finish.get_shader_parameter("structure")
 		shapes[shape]=true
 		tones[walker.complexion]=true
 		meshes[walker.mesh.resource_path]=true
 		if walker.finish.get_shader_parameter("beard_shape")!=null:
 			beards[walker.finish.get_shader_parameter("beard_shape")]=true
-		for key in ["structure","features","nuance","skin_gain","resident_tone","mouth_height","brow_density","beard_shape","beard_length","recession","cut_lift","age","stubble","freckles","silver","dye","iris_tone"]:
+		for key in ["structure","features","nuance","skin_gain","resident_tone","mouth_height","socket_offset","brow_density","beard_shape","beard_length","recession","cut_lift","age","stubble","freckles","silver","dye","iris_tone"]:
 			if passenger.finish.get_shader_parameter(key)!=walker.finish.get_shader_parameter(key):
 				repeatable=false
 		if walker.mesh!=passenger.mesh or walker.complexion!=passenger.complexion or (

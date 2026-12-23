@@ -3,6 +3,7 @@
 global uniform vec4 gas_sun;
 uniform vec4 iris_tone : source_color = vec4(.38,.25,.12,1.);
 uniform float convergence;
+uniform vec2 socket_offset = vec2(.0);
 
 void shade_eye(vec3 p, float blink, float shade, vec3 view, vec3 surface, vec3 eye_view,
 		out vec3 pigment, out vec3 light) {
@@ -12,20 +13,21 @@ void shade_eye(vec3 p, float blink, float shade, vec3 view, vec3 surface, vec3 e
 	// leaving fast, smooth transitions between successive targets.
 	if(lead_id>0)t+=.134*sin(1.77*t)+.079*sin(.759*t);
 	float fixation=floor(t)+smoothstep(.925,1.,fract(t));
-	vec2 aim=vec2((lead_id>0?.00044:.00093)*sin(4.17*fixation),-.0012+.00019*cos(5.51*fixation));
+	vec2 aim=vec2((lead_id>0?.00038:.00054)*sin(4.17*fixation),-.0012+.00018*cos(5.51*fixation));
+	// A slow drift between fixations follows the same point with both
+	// eyes. Keep the motion below a fifth of a millimetre at the cornea.
+	aim+=vec2(.000091*sin(t*7.11),.000069*cos(t*5.16))*(1.-blink);
 	aim+=(attention-vec2(side*convergence,0.))*(1.-blink)*(1.-reaction.x);
 	if(lead_id==1){
 		aim.y-=(.00056+.00029*smoothstep(.0,.0015,attention.y)-.00007*side)*(1.-blink);
 		aim.x+=.00014*side*(1.-blink);
 	}
 	if(lead_id>0)aim.y+=(lead_id==2?.00198:-.00016)*(1.-blink);
-#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
-	// Compensate the two different eyelid fits before moving the iris.
+	// Both renderers use the same aperture and globe registration.
 	// Keep a small amount of natural convergence at conversational range.
 	aim.y+=(lead_id==1?-.00016:(lead_id==2?-.00030:.00007))*(1.-blink);
 	aim.x-=side*(lead_id>0?.00016:.00012)*(1.-blink);
-#endif
-	vec2 center=vec2(side*iris_center,.1127);
+	vec2 center=vec2(side*(iris_center+socket_offset.x),.1127+socket_offset.y);
 	vec2 local=(p.xy-center)/.00586;
 	vec2 iris=(p.xy-center-aim-vec2(0.,.00027))/(lead_id==1?.00592:(lead_id==0?.00606+.00022*nuance.z:.00615));
 	// Slight foreshortening when the disc turns toward a target.
@@ -42,7 +44,7 @@ void shade_eye(vec3 p, float blink, float shade, vec3 view, vec3 surface, vec3 e
 	vec3 iris_scan=texture(irises,tile+iris_uv*iris).rgb;
 	vec2 outward=local/max(length(local),.001);
 	vec3 white_scan=texture(irises,tile+iris_uv*outward*clamp(length(local),1.15,2.31)).rgb;
-	float pupil=.438-.089*clamp(gas_sun.w,.0,1.);
+	float pupil=.417-.097*clamp(gas_sun.w,.0,1.);
 	if(lead_id==1)pupil+=.027;
 	if(lead_id>0)pupil+=.017*sin(t*2.36)+convergence*27.;
 #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
@@ -102,12 +104,12 @@ void shade_eye(vec3 p, float blink, float shade, vec3 view, vec3 surface, vec3 e
 	float across=side*local.x;
 	float corner=smoothstep(1.19,2.49,abs(across));
 	float inner=smoothstep(1.51,2.36,-across);
-	float arch=(lead_id==1?.485:.635)-.118*across*across+.058*across;
+	float arch=(lead_id==1?.376:.54)-.116*across*across+.052*across;
 	float rim=-.818+.042*(across-.25)*(across-.25);
 	arch=mix(arch+.265*reaction.x,rim,blink);
 	float upper=smoothstep(-.86,.12,local.y-arch);
 	float lower_lid=1.-smoothstep(-.08,.28+fuzz,local.y-rim);
-	float contact=shade*(.945-.391*upper-.162*lower_lid)*(1.-.27*corner-.129*inner);
+	float contact=shade*(.948-.429*upper-.171*lower_lid)*(1.-.27*corner-.129*inner);
 	if(lead_id==2)contact*=1.18;
 	if(lead_id>0){
 		// A narrow lid contact and a wider lash shadow move down the
@@ -116,7 +118,7 @@ void shade_eye(vec3 p, float blink, float shade, vec3 view, vec3 surface, vec3 e
 		contact*=1.-.25*(1.-smoothstep(-.26,.63,depth))-.11*exp(-abs(depth)*4.);
 	}
 	vec3 white=mix(art_color(vec3(.751,.742,.728)),white_scan,.142);
-	if(lead_id==1)white*=art_color(vec3(.944,.917,.912));
+	if(lead_id==1)white*=art_color(vec3(.877,.854,.849));
 	white=mix(white,art_color(vec3(.729,.552,.481)),.29*corner+.42*inner);
 	white*=1.-.064*skin_depth;
 	pigment=mix(white,disk,inside)*contact;
@@ -136,14 +138,17 @@ void shade_eye(vec3 p, float blink, float shade, vec3 view, vec3 surface, vec3 e
 	// Sky reflected on the convex cornea. The broad, dim window and a
 	// tiny bright point move together as the view slides across the eye.
 	vec2 glint=iris+view.xy*.29-vec2(.236,.194);
-	if(lead_id>0){
+	if(lead_id==0){
+		glint=iris-eye_view.xy*.55+aim*31.-vec2(.219,.153);
+		glint.y+=.18*glint.x*glint.x;
+	}else{
 		// Approximate the convex cap with its centre behind the iris.
 		// A highlight travels across the pigment as the observer moves.
 		vec2 reflected=eye_view.xy*.63-aim*37.;
-		glint=iris-reflected-vec2(.235,.157);
+		glint=iris-reflected-vec2(.295,.197);
 		glint.y+=.21*glint.x*glint.x;
 	}
-	float bead=1.-smoothstep(.035,.139+fuzz*.57,length(glint));
+	float bead=1.-smoothstep(.023,.113+fuzz*.47,length(glint*vec2(.94,1.15)));
 	float sparkle=1.-smoothstep(.079,.324,pixel);
 	vec2 pane_area=abs((glint-vec2(.064,.037))*vec2(1.,1.79));
 	float window=1.-smoothstep(.134,.322+fuzz,max(pane_area.x,pane_area.y));
@@ -164,7 +169,7 @@ void shade_eye(vec3 p, float blink, float shade, vec3 view, vec3 surface, vec3 e
 		sky_band*=.54;
 	}
 	float visible=1.-smoothstep(-.16,.115,local.y-arch);
-	float flash=bead*sparkle*(lead_id==1?.643:(lead_id==2?.84:.411));
+	float flash=bead*sparkle*(lead_id==1?.481:(lead_id==2?.67:.48));
 	vec3 reflections=sky*((flash+.072*window+.024*sky_band)*visible
 		+.116*tear*sparkle+.036*curve*curve);
 	light=reflections*(1.-blink)*(.75+.25*clamp(gas_sun.w,.0,1.));
@@ -185,13 +190,21 @@ void shade_eye(vec3 p, float blink, float shade, vec3 view, vec3 surface, vec3 e
 		// Filter a single corneal highlight by its projected area. The
 		// horizon stays below the upper lid when seen from street level.
 		float footprint=clamp(pixel,.016,.54);
-		vec2 reflection=glint+vec2(.028,.127);
-		float spot=exp(-dot(reflection,reflection)/(.0102+.42*footprint*footprint));
-		float coverage=.0102/(.0102+.42*footprint*footprint);
+		vec2 reflection=glint+vec2(.018,.081);
+		float spot=exp(-dot(reflection,reflection)/(.0072+.42*footprint*footprint));
+		float coverage=.0072/(.0072+.42*footprint*footprint);
 		float aperture=1.-smoothstep(-.019,.135,local.y-arch);
-		light+=sky*((lead_id==2?.27:.225)*bead+.019*water)*visible*sparkle*(1.-blink);
+		light+=sky*((lead_id==2?.26:.192)*bead+.016*water)*visible*sparkle*(1.-blink);
 		light+=sky*spot*coverage*inside*aperture*(1.-blink)*(.36+.59*clamp(gas_sun.w,0.,1.));
-	}else light*=.71;
+	}else{
+		// Filter the corneal point across a street view. The iris stays
+		// readable when a glint spans less than one screen pixel.
+		float area=.008+.43*pixel*pixel;
+		vec2 reflection=glint+vec2(.037,.084);
+		float spot=exp(-dot(reflection,reflection)/area)*.008/area;
+		light*=.78;
+		light+=sky*spot*inside*visible*(1.-blink)*(.27+.6*clamp(gas_sun.w,.0,1.));
+	}
 	// Dampen the second point near the edge of a foreshortened iris.
 	if(lead_id>0)highlight*=visible*inside;
 	light+=sky*(1.-blink)*sparkle*((lead_id==2?.158:.094)*highlight+.038*window+.031*tear);

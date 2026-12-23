@@ -559,9 +559,7 @@ void vertex() {
 		}
 	}
 	if(lead_id>0 && !short_root && !((part==3 || part==8) && CUSTOM0.w<0.))fit_lead_hair(rest,part,UV,VERTEX,NORMAL);
-#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
 	facial_planes(rest,part,expression,VERTEX,NORMAL);
-#endif
 	// Pull the front of the dense cut just above the rows of fine
 	// roots. Work after comb and wind offsets so no edge floats loose.
 	root_depth=.03;
@@ -572,6 +570,15 @@ void vertex() {
 		VERTEX.y+=.00158*base;
 		VERTEX.z-=.00191*base;
 		root_depth=mix(.03,brow_fringe(VERTEX),front);
+	}
+	// The backing behind residents' molars is a separate curved mesh.
+	// Keep its low corners inside narrow jaws through speech and laughter.
+	if(lead_id==0 && part==5 && UV2.y>2.5 && UV2.y<3.5){
+		float lower_edge=1.-smoothstep(.0,.39,UV.y);
+		float tuck_corner=smoothstep(.011,.03,abs(rest.x))*lower_edge;
+		VERTEX.x*=1.-.36*tuck_corner;
+		VERTEX.y+=.0049*tuck_corner;
+		VERTEX.z-=.0054*lower_edge;
 	}
 	// The dark rear wall must cover the full width of both smiles. Turn
 	// its ends forward behind the molars for views across an open mouth.

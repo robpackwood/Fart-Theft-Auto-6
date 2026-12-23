@@ -5,7 +5,6 @@ float oval(vec2 p, vec2 centre, vec2 radius) {
 	return exp(-dot(delta,delta));
 }
 
-#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
 // Shape the soft tissue on the live mesh, after the performance and
 // individual bone proportions. All offsets are in head-local metres.
 // Keep the margins of the eye, the teeth and the collar on their anchors.
@@ -14,6 +13,8 @@ void facial_planes(vec3 p, int region, float grin, inout vec3 v, inout vec3 n) {
 	vec2 f=vec2(abs(p.x),p.y);
 	float mask=smoothstep(.026,.084,p.z);
 	float female=lead_id==2?1.:0.;
+
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
 	if(region==0 || region==7){
 		float jaw=oval(f,vec2(.057,.031),vec2(.026,.034))*smoothstep(-.004,.038,p.z);
 		float chin=oval(f,vec2(.0,.013),vec2(.026,.012))*mask;
@@ -49,6 +50,8 @@ void facial_planes(vec3 p, int region, float grin, inout vec3 v, inout vec3 n) {
 			-slope*(f.x-fold_x)/.004+.22*bridge*f.x/.008),
 			.19*cheek*(f.y-.081)/.016-.16*hollow*(f.y-.052)/.018-.12*chin,0.));
 	}
+#endif
+	// Match the orbit on Forward+ and Compatibility.
 	// Keep lashes attached and the eyes deep in their sockets. The brow,
 	// lid, sclera and iris have to move together to avoid exposed seams.
 	if(region==0 || region==1 || region==2 || region==4){
@@ -64,7 +67,6 @@ void facial_planes(vec3 p, int region, float grin, inout vec3 v, inout vec3 n) {
 		v.y-=brow*(.0005+.0004*female);
 	}
 }
-#endif
 
 void fit_finger(vec3 p, int region, vec2 pose, inout vec3 v, inout vec3 normal) {
 	float x=abs(p.x);

@@ -16,6 +16,17 @@ const IRIS := {
 	"coach":"585948", "reporter":"68828a", "bartender":"76674a",
 	"baker":"8799a3", "mayor":"726a56", "sailor":"683d25"
 }
+# Corrections measured at the open lid margins in head-local millimetres.
+# The same socket needs a different centre with Heartbreaker's lid fit.
+# Keep the facial landmarks used for the brow and the tear trough fixed.
+const EYE_FIT := {
+	"lead":Vector2(.93,-.57), "porter":Vector2(1.01,-.62),
+	"driver":Vector2(.85,-1.), "clerk":Vector2(.82,.28),
+	"baker":Vector2(.11,.51), "reporter":Vector2(.12,.41),
+	"mayor":Vector2(.34,.07), "sailor":Vector2(.92,-1.01),
+	"bartender":Vector2(.67,-1.54), "dancer":Vector2(.32,.67),
+	"coach":Vector2(.33,.52), "singer":Vector2(.11,2.12)
+}
 const SKIN := {
 	"young_caucasian_male":"d79f84", "middleage_caucasian_male":"d1977e",
 	"young_asian_male":"c58c69", "young_african_male":"855440",
@@ -95,7 +106,8 @@ func attach(anchor: Node3D, clothing: ShaderMaterial, variant: int, kind: int) -
 	finish.set_shader_parameter("long_style",flowing)
 	finish.set_shader_parameter("tied",hair=="ponytail01")
 	finish.set_shader_parameter("iris_center",0.0297 if atlas.ends_with("_female") else 0.0312)
-	finish.set_shader_parameter("smile",0.76 if lead else 0.08+0.56*fposmod(variant*0.313,1.0))
+	finish.set_shader_parameter("socket_offset",EYE_FIT[label]*.001)
+	finish.set_shader_parameter("smile",.76 if lead else .05+.34*fposmod(variant*.313,1.))
 	finish.set_shader_parameter("phase", fposmod(0.57+variant*0.618034, 1.0))
 	finish.set_shader_parameter("cap", kind in [0,4,6])
 	complexion=Color(SKIN[atlas])
@@ -168,6 +180,7 @@ func cast_lead(woman:bool)->void:
 	finish.set_shader_parameter("silver",.0 if woman else .245)
 	finish.set_shader_parameter("iris_tone",Color("543927") if woman else Color("203d5d"))
 	finish.set_shader_parameter("iris_center",.03065 if woman else .0317)
+	finish.set_shader_parameter("socket_offset",Vector2(-.00049,.00106) if woman else Vector2(.00123,.00023))
 	finish.set_shader_parameter("stubble",.0 if woman else .226)
 	finish.set_shader_parameter("age",.185 if woman else .60)
 	finish.set_shader_parameter("relief_gain",.245 if woman else .422)
