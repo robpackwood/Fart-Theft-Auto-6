@@ -278,6 +278,7 @@ func reset(step:int)->void:
 	wide=false
 	hull.reset(truck,pressure)
 	for can in cans:can.visible=step==0
+	_pickup_contacts()
 	receipts.hide()
 	for spark in sparks:spark.hide()
 	for puff in plume:puff.hide()
@@ -288,6 +289,12 @@ func reset(step:int)->void:
 	signboard.show()
 	_post("LEN     /     The city ordered a septic tank. There was a typo.",2.67)
 	step_frame(.0)
+
+func _pickup_contacts()->void:
+	var points:=PackedVector2Array()
+	for can in cans:
+		points.append(Vector2(can.position.x,can.position.z) if can.visible else Vector2(1000.,1000.))
+	finish.set_shader_parameter("supply",points)
 
 func _post(words:String,seconds:float)->void:
 	post=words
@@ -386,6 +393,7 @@ func _drive(dt:float)->void:
 		cans[i].rotation.y=sin(clock*2.+i)*.411
 		if cans[i].position.distance_to(p)<3.61:
 			cans[i].hide()
+			_pickup_contacts()
 			counter+=1
 			g.sound.token(counter)
 			pressure=counter/3.
@@ -518,6 +526,9 @@ func step_frame(dt:float)->void:
 			return
 	else:_drive(minf(.08,dt))
 	hull.advance(truck,dt,clock,speed,spin,pressure,air>0.)
+	var forward:=-truck.basis.z
+	finish.set_shader_parameter("crawler",Vector4(truck.position.x,truck.position.z,forward.x,forward.z))
+	finish.set_shader_parameter("suspension",Vector2(hull.position.y,hull.brake))
 	ring.visible=rumble>0.
 	if ring.visible:ring.scale=Vector3.ONE*(.041+(.58-rumble)*32.)
 	circle.visible=air>0.

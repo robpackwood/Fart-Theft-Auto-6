@@ -5,7 +5,7 @@ uniform sampler2D enamel : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D deck : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D grain : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D casting : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform vec4 apron = vec4(10.9125,19.05,-103.3875,14.54);
+#include "res://scripts/wharf.gdshaderinc"
 global uniform vec4 gas_sun;
 global uniform vec4 gas_front;
 varying vec3 local;
@@ -59,23 +59,21 @@ void fragment(){
 		SPECULAR=.25;
 		EMISSION=paint*.048;
 		if(kind<11.5){
-			vec2 p=local.xz;
-			vec2 tc=p*.287;
-			vec3 stone=texture(deck,tc).rgb;
-			float damp=smoothstep(.3,.62,texture(grain,p*.04).g);
-			float tracks=1.-smoothstep(.27,.52,abs(abs(p.x)-1.38));
-			float edge=1.-smoothstep(.0,1.5,abs(abs(p.x)-14.32));
-			ALBEDO=mix(paint,stone,.78)*(1.-.16*damp-.12*tracks-.19*edge);
-			ROUGHNESS=.82-.25*damp;
-			// Fixed pool below each inward-aimed double head. One extra
-			// term on the deck, independent of the number of posts.
-			float light_z=clamp(apron.x+round((p.y-apron.x)/apron.y)*apron.y,apron.z,apron.x);
-			vec2 span=vec2(abs(p.x)-apron.w,p.y-light_z)/vec2(7.4,9.19);
-			float pool=pow(max(.0,1.-dot(span,span)),2.);
+			vec2 slope;
 			float night=1.-smoothstep(.014,.57,gas_sun.w);
-			EMISSION+=ALBEDO*art_color(vec3(1.,.848,.573))*night*pool*1.62;
-			vec2 slope=(texture(grain,tc).rg*2.-1.)*.48;
+			wharf_surface(local.xz,paint,gas_front.y,night,ALBEDO,ROUGHNESS,slope,EMISSION);
 			NORMAL=normalize(n+mat3(VIEW_MATRIX)*vec3(slope.x,0.,slope.y));
+		}else if(kind<12.5){
+			vec3 salt=texture(tideline,wall*.428).rgb;
+			vec3 stone=texture(casting,wall*.183).rgb;
+			float band=1.-smoothstep(-2.13,-.41,local.y+.53*salt.y);
+			float seam=abs(mod(wall.x+1.58,3.175)-1.58);
+			float grout=1.-smoothstep(.0,.038,seam);
+			ALBEDO=paint*(.52+.964*stone)*(1.-.37*grout);
+			ALBEDO=mix(ALBEDO,art_color(vec3(.137,.213,.161)),salt.g*band);
+			ALBEDO+=art_color(vec3(.741,.699,.513))*salt.b*.241;
+			ROUGHNESS=.783-.38*band;
+			EMISSION=ALBEDO*.038;
 		}else if(kind<13.5){
 			vec2 uv=wall*.088;
 			if(length(local.xz)>1. && local.y>8. && abs(face.y)<.6){

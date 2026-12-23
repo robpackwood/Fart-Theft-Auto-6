@@ -1,11 +1,12 @@
 extends "res://scripts/studio_parts.gd"
-enum { DECK=11, CASTING=13, SHELL, BEACON, BREAKWATER }
+enum { DECK=11, SEA_WALL, CASTING, SHELL, BEACON, BREAKWATER }
 static func industrial()->ShaderMaterial:
 	var mat:=ShaderMaterial.new()
 	mat.shader=preload("res://scripts/pier_surface.gdshader")
 	mat.set_shader_parameter("tideline",preload("res://assets/materials/tideline.res"))
 	mat.set_shader_parameter("enamel",preload("res://assets/materials/enamel.res"))
 	mat.set_shader_parameter("deck",preload("res://assets/materials/gravel_concrete_03_diff.jpg"))
+	mat.set_shader_parameter("wharf",preload("res://assets/detail/wharf.res"))
 	mat.set_shader_parameter("grain",preload("res://assets/materials/gravel_concrete_03_nor_gl.jpg"))
 	mat.set_shader_parameter("casting",preload("res://assets/materials/precast_concrete_wall_diff.jpg"))
 	return mat
@@ -132,16 +133,11 @@ func _quay()->void:
 		_bar(Vector3(side*6.14,9.38,43.),Vector3(side*6.14,18.,43.),.71,IRON)
 
 func dock()->void:
-	_box(Vector3(0,-1.96,-51.),Vector3(38.,3.88,127.),IRON)
-	for i in range(-3,4):
-		for j in range(23):
-			var at:=Vector3(i*5.42,-.09,9.5-j*5.51)
-			_box(at,Vector3(5.386,.18,5.485),Color("726f70").lightened(.016*posmod(i*17-j*39,7)),DECK)
+	_box(Vector3(0,-1.96,-51.),Vector3(38.,3.88,127.),IRON,SEA_WALL)
+	# Slab cuts and paint now share a single filtered surface.
+	_box(Vector3(0,-.09,-51.),Vector3(37.99,.18,126.99),Color("817e7e"),DECK)
 	for side in [-1.,1.]:
-		_box(Vector3(19.1*side,-1.,-51.),Vector3(.71,2.34,128.),IRON)
-		_box(Vector3(16.55*side,.006,-51.),Vector3(.17,.012,125.),WHITE)
-		for n in 28:
-			_box(Vector3(side*7.9,.006,8.-n*4.23),Vector3(.164,.012,2.532),WHITE)
+		_box(Vector3(19.1*side,-1.,-51.),Vector3(.71,2.34,127.),Color("798185"),SEA_WALL)
 	_box(Vector3(0,.6,-113.5),Vector3(37.,1.5,1.5),PAPRIKA)
 
 func pickup_ring()->void:

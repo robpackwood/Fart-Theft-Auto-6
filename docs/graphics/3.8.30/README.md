@@ -189,3 +189,20 @@ The standalone [device test](../../../tests/freight_render.gd) samples the print
 godot --path . --script res://tests/freight_render.gd
 godot --path . --rendering-method gl_compatibility --script res://tests/freight_render.gd
 ```
+
+## Working apron
+
+| Old lane geometry | Painted concrete |
+| --- | --- |
+| ![Original raised strips](deck-before.jpg) | ![Filtered markings](deck.jpg) |
+
+[Worn paint](lane-paint.jpg) · [Rain](lane-storm.jpg) · [Moving headlamps](tank-beam.jpg)
+
+The [Cycles tile](../salt.py) combines broom strokes, aggregate, spalled paint and drainage patterns at 1,536 pixels. The [surface shader](../../../scripts/wharf.gdshaderinc) uses it to break up the concrete and its wet reflections. A continuous deck replaces 161 individual slabs and 58 raised paint strips. Filtered joints follow the old spacing. The hazard stripes, dashed lines and container bays share the surface at every distance.
+
+The tank projects light onto the deck from its current pose, including the jump height and the rear brake light state. Each of the three pickup rings casts a small pool of light at night and each can has contact shading. The `pier` test verifies the pose, map dimensions and removal of pickup lighting.
+
+```sh
+python3 docs/graphics/salt.py wharf
+godot --headless --path . --script res://docs/surfaces/compile.gd -- --detail wharf
+```

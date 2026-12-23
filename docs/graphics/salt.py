@@ -22,7 +22,28 @@ def quay_rust():
     finish('quay_rust', [relief, oxide, level(stain, 3.15)], 1024)
 
 
+def wharf():
+    material('Wharf • brushed cement / chips / wet patches')
+    frost = noise('Concrete pores', 54., 2.84, .535, .172)
+    rake = noise('Broom finish', 47., 3.25, .567, .086, (.043, 2.19))
+    gravel = cells('Ground gravel', 52., 1.18)
+    pits = mask(gravel, .192, -.117)
+    grit = noise('Scuffed paint', 13.51, 4.12, .626, .463)
+    cracks = diff(cells('Fracture returns', 7.19, 1.22, .93, True),
+                  cells('Fracture edges', 7.19, 1.22, .93))
+    hair = mul(mask(cracks, .042, -.038), mask(grit, .471, .153))
+    dry = level(weight(frost, rake, .48), 2.05)
+    fault = add(mul(hair,.51),mul(pits,.423))
+    scab = noise('Pavement patches', 4.92, 4.82, .588, .813)
+    tread = weight(scab,grit,.382)
+    peel = mask(weight(tread,frost,.29), .551,.103)
+    film = noise('Mineral oil', 2.418, 5.03, .551, .832)
+    runoff = noise('Flow', 8., 4.3, .612, .471, (.23,1.08))
+    mark = level(weight(film,runoff,.218), 2.72)
+    finish('wharf', [diff(dry,fault),add(peel,fault),mark], 1536)
+
+
 if __name__ == '__main__':
-    for job in (quay_rust,):
+    for job in (quay_rust,wharf):
         if len(sys.argv)==1 or job.__name__ in sys.argv[1:]:
             job()

@@ -57,6 +57,10 @@ func running_gear(tank:Node3D)->void:
 	var right:=wrapf(rig.travel.y,-Rig.LENGTH*.5,Rig.LENGTH*.5)
 	check(left>.01 and right<-.01 and absf(left+right)<.0001 and tank.truck.position==start.origin,
 		"Pivot on opposite tracks with zero net travel")
+	var beams:Vector4=tank.finish.get_shader_parameter("crawler")
+	var forward:Vector3=-tank.truck.basis.z
+	check(absf(beams.z)>.01 and Vector2(beams.z,beams.w).is_equal_approx(Vector2(forward.x,forward.z)),
+		"The projected headlamps follow the hull through a pivot")
 	tank.reset(0)
 	game.keys=[KEY_S]
 	for i in 14:game._process(.02)
@@ -117,6 +121,9 @@ func apron(tank:Node3D)->void:
 	if not row:return
 	check(preload("res://tests/pier_apron.gd").fitted(row) and tank.finish.get_shader_parameter("apron")==Lights.apron(),
 		"Floodlights face the road, share barrier anchors and leave the drive clear")
+	var coat:Texture2D=tank.finish.get_shader_parameter("wharf")
+	check(coat==preload("res://assets/detail/wharf.res") and coat.get_size()==Vector2(1536,1536),
+		"Pier concrete uses the baked weather and aggregate layers")
 
 func mill(tank:Node3D)->void:
 	var intact:bool=tank.chunks.size()==20
@@ -189,6 +196,9 @@ func run()->void:
 	for i in 80:game._process(.02)
 	game.keys.clear()
 	check(tank.counter==1 and tank.speed>10.,"Roll over first can")
+	var pickups:PackedVector2Array=tank.finish.get_shader_parameter("supply")
+	check(pickups.size()==3 and pickups[0].x>50. and pickups[1]==Vector2(-5,-38),
+		"Only collected supplies lose their contact shadow and glow")
 	for p in tank.PICKUPS:
 		tank.truck.position=p
 		game._process(.02)
@@ -216,6 +226,9 @@ func run()->void:
 	game._input(button)
 	for i in 35:game._process(.02)
 	check(is_equal_approx(tank.hull.shadow.get_instance_shader_parameter(&"airborne"),tank.hull.position.y),"The belt shadow softens under a jump")
+	var beam_state:Vector2=tank.finish.get_shader_parameter("suspension")
+	check(is_equal_approx(beam_state.x,tank.hull.position.y) and is_equal_approx(beam_state.y,tank.hull.brake),
+		"Deck lighting follows the jump and rear light state")
 	check(tank.hull.position.y>3.5 and tank.hull.paint.get_shader_parameter("air_line").x==0.,"Controller launch drains the pressure dial")
 	for i in 60:game._process(.02)
 	check(tank.health==0 and tank.receipts.visible and not tank.stripe.visible,"Blast and invoice shower")
