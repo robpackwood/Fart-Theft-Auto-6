@@ -1,4 +1,7 @@
 shader_type spatial;
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+#define PACKED_BUILDING
+#endif
 #include "res://scripts/palette.gdshaderinc"
 #include "res://scripts/power_grid.gdshaderinc"
 uniform sampler2DArray drapery:source_color,repeat_disable,filter_linear_mipmap_anisotropic;
@@ -6,7 +9,9 @@ uniform sampler2DArray drapery:source_color,repeat_disable,filter_linear_mipmap_
 #include "res://scripts/interior.gdshaderinc"
 #include "res://scripts/glass_finish.gdshaderinc"
 #include "res://scripts/stone_finish.gdshaderinc"
+#ifndef PACKED_BUILDING
 uniform sampler2D walnut:filter_linear_mipmap_anisotropic,repeat_enable;
+#endif
 #include "res://scripts/slate_finish.gdshaderinc"
 uniform sampler2D pantiles:filter_linear_mipmap_anisotropic,repeat_enable;
 #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
@@ -74,7 +79,7 @@ void fragment(){
 		if(id==13){
 			float row=local.y*6.42;
 			float lip=slot(row,.035,aa*4.);
-			vec3 grain=textureGrad(walnut,wall*vec2(.643,1.189)+vec2(.381,.712)*floor(row),dFdx(wall)*vec2(.643,1.189),dFdy(wall)*vec2(.643,1.189)).rgb;
+			vec3 grain=building_grad(walnut,wall*vec2(.643,1.189)+vec2(.381,.712)*floor(row),dFdx(wall)*vec2(.643,1.189),dFdy(wall)*vec2(.643,1.189)).rgb;
 			float detail=1.-smoothstep(.057,.18,aa);
 			float ledge=pow(fract(row),6.);
 			tint*=mix(1.,(1.047+.157*(grain.r-.5)-.117*grain.b)*(1.-.31*ledge-.55*lip),detail);
@@ -187,7 +192,7 @@ void fragment(){
 		vec2 paving=local.xz*1.6;
 		float joint=max(slot(paving.x,.008,aa),slot(paving.y,.008,aa));
 		float bevel=max(slot(paving.x,.02,aa),slot(paving.y,.02,aa));
-		vec3 grit_stone=texture(mineral_map,paving*.79).rgb;
+		vec3 grit_stone=building_sample(mineral_map,paving*.79).rgb;
 		tint*=(.49+.69*grit)*(.83+.169*room_lottery(floor(paving))+.41*(grit_stone.r-.5)-.5*grit_stone.g);
 		tint*=1.-near*(.54*joint+.14*bevel);
 		float wall_ao=smoothstep(4.016,4.58,local.z);
@@ -197,7 +202,7 @@ void fragment(){
 		relief=.00123*grit_stone.r-.00174*grit_stone.g-.0047*bevel;
 		gloss=.721-.57*rain;
 	}else if(id==27){
-		vec3 grain=texture(walnut,wall.yx*vec2(.62,1.32)).rgb;
+		vec3 grain=building_sample(walnut,wall.yx*vec2(.62,1.32)).rgb;
 		tint*=.817+.44*grain.r-.219*grain.g-.21*grain.b;
 		relief=.00054*grain.r-.00043*grain.b;
 		gloss=.401+.22*grain.b;

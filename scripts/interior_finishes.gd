@@ -18,9 +18,12 @@ static func dress(mat:ShaderMaterial)->void:
 		mat.set_shader_parameter("plaster_pores",load("res://assets/detail/acoustic.res"))
 		mat.set_shader_parameter("oak_rays",load("res://assets/detail/quartersawn.res"))
 		mat.set_shader_parameter("seat_grain",load("res://assets/detail/nappa.res"))
-	mat.set_shader_parameter("walnut",preload("res://assets/materials/walnut.res"))
-	mat.set_shader_parameter("terrazzo",preload("res://assets/materials/terrazzo.res"))
-	mat.set_shader_parameter("boucle",preload("res://assets/materials/boucle.res"))
+	if RenderingServer.get_current_rendering_method()=="gl_compatibility":
+		preload("res://scripts/surface_library.gd").building_layers(mat)
+	else:
+		preload("res://scripts/surface_library.gd").timber(mat)
+		mat.set_shader_parameter("terrazzo",preload("res://assets/materials/terrazzo.res"))
+		mat.set_shader_parameter("boucle",preload("res://assets/materials/boucle.res"))
 	mat.set_shader_parameter("swatches",SWATCHES)
 	mat.set_shader_parameter("botanical",FOLIAGE)
 	mat.set_shader_parameter("prints",PRINTS)

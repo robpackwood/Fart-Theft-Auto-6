@@ -5,9 +5,12 @@ uniform sampler2D lime_runs : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D clay_skin : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D stone_cut : repeat_enable, filter_linear_mipmap_anisotropic;
 #endif
+#include "res://scripts/building_layers.gdshaderinc"
+#ifndef PACKED_BUILDING
 uniform sampler2D runoff_map : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D kiln : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D mineral_map : repeat_enable, filter_linear_mipmap_anisotropic;
+#endif
 
 // Reuse the derivatives of the undistorted wall even for chipped patches
 // that cross the LOD boundary. Height changes are in metres.
@@ -20,8 +23,8 @@ vec3 stone_finish(vec3 paint, vec2 plane, vec2 dx, vec2 dy, vec2 lot,
 	vec2 origin=fract(lot*vec2(.341,.562));
 	vec2 a=vec2(.249,.193);
 	vec2 b=vec2(.671,.58);
-	vec3 flow=textureGrad(runoff_map,plane*a+origin,dx*a,dy*a).rgb;
-	vec3 flake=textureGrad(runoff_map,plane*b+origin.yx,dx*b,dy*b).rgb;
+	vec3 flow=building_grad(runoff_map,plane*a+origin,dx*a,dy*a).rgb;
+	vec3 flake=building_grad(runoff_map,plane*b+origin.yx,dx*b,dy*b).rgb;
 	float mask=far_fade*age;
 	float salt=mask*absorb*flow.g*(.52+.64*flake.r)*(1.-.72*damp);
 	float chalk=mask*flake.b*(.16+.84*absorb);
@@ -47,11 +50,11 @@ vec3 stone_finish(vec3 paint, vec2 plane, vec2 dx, vec2 dy, vec2 lot,
 	float detail=1.-smoothstep(.0032,.028,pixel);
 	if(detail>.001){
 		vec2 coord=plane*2.68+origin;
-		vec3 grains=textureGrad(mineral_map,coord,dx*2.68,dy*2.68).rgb;
+		vec3 grains=building_grad(mineral_map,coord,dx*2.68,dy*2.68).rgb;
 		// A coarse, partly vitrified face with a much finer scatter of
 		// quartz. Hard patches resist both damp and surface abrasion.
 		vec2 cut=vec2(.672,1.027);
-		vec3 fired=textureGrad(kiln,plane*cut+origin.yx,dx*cut,dy*cut).rgb;
+		vec3 fired=building_grad(kiln,plane*cut+origin.yx,dx*cut,dy*cut).rgb;
 		float baked=detail*absorb*(1.-.74*limestone);
 		float quartz=fired.b-.655;
 		float clay=fired.r-.487;

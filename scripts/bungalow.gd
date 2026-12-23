@@ -73,7 +73,8 @@ func _furnish()->void:
 	preload("res://scripts/interior_finishes.gd").dress(finish)
 	finish.set_shader_parameter("residence",true)
 	finish.set_shader_parameter("yard_view",preload("res://assets/interiors/yard.res"))
-	preload("res://scripts/surface_library.gd").glass(finish)
+	if RenderingServer.get_current_rendering_method()!="gl_compatibility":
+		preload("res://scripts/surface_library.gd").glass(finish)
 	preload("res://scripts/interior_finishes.gd").contacts(finish,BOUNDS)
 	finish.set_shader_parameter("cover",preload("res://assets/materials/rough_linen_diff.jpg"))
 	var part:=Decor.new()

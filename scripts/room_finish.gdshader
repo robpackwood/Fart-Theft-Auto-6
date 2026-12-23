@@ -1,4 +1,7 @@
 shader_type spatial;
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+#define PACKED_BUILDING
+#endif
 #include "res://scripts/palette.gdshaderinc"
 #include "res://scripts/millwork.gdshaderinc"
 
@@ -234,7 +237,7 @@ void fragment(){
 		if(tiles>.5)pl+=vec2(1.946,.661)*plank;
 		vec3 veneer=stock(pl*vec2(.49,1.13)+.015*coarse,vec2(.0));
 		float ring=balanced(veneer,vec3(.532,.317,.206));
-		vec3 oak=textureGrad(walnut,pl*vec2(.487,1.24),dFdx(pl)*vec2(.487,1.24),dFdy(pl)*vec2(.487,1.24)).rgb;
+		vec3 oak=building_grad(walnut,pl*vec2(.487,1.24),dFdx(pl)*vec2(.487,1.24),dFdy(pl)*vec2(.487,1.24)).rgb;
 		float grain_tone=.67+.79*oak.r-.19*oak.g-.48*oak.b;
 		paint*=mix(1.,ring,.38)*grain_tone;
 		paint*=mix(vec3(.932,.838,.721),vec3(1.044,1.084,1.135),oak.r);
@@ -272,7 +275,7 @@ void fragment(){
 		}
 #endif
 		if(aggregate){
-			vec3 chip=texture(terrazzo,local*1.39).rgb;
+			vec3 chip=building_sample(terrazzo,local*1.39).rgb;
 			vec3 body=paint*(.83+.28*chip.b);
 			vec3 chalk=mix(vec3(.075,.058,.042),vec3(.818,.729,.581),smoothstep(.2,.89,chip.r));
 			paint=mix(body,chalk,.64*chip.r);
@@ -321,7 +324,7 @@ void fragment(){
 		gloss=.159;
 	}
 	if(mark(16.,UV.x)+mark(7.,UV.x)>.5||(UV.x>34.5&&UV.x<41.5)){
-		vec3 weave=texture(boucle,local*2.19).rgb;
+		vec3 weave=building_sample(boucle,local*2.19).rgb;
 		paint*=.68+.42*weave.r+.19*weave.g;
 		paint+=.052*rim*sqrt(paint)*(.42+weave.b);
 		relief+=.00014*weave.r+.00066*weave.g+.00024*weave.b;

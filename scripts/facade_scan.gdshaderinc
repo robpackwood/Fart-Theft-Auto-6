@@ -7,10 +7,14 @@ uniform sampler2D tile_photo : source_color, repeat_enable, filter_linear_mipmap
 uniform sampler2D cement_photo : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D render_photo : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D brick_detail : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
+// The GL driver allocates texture units even for declarations whose lookups
+// were optimized away. Keep the array below in range on 16-unit devices.
+#if CURRENT_RENDERER != RENDERER_COMPATIBILITY
 uniform sampler2D clay_detail : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D tile_detail : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D cement_detail : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D render_detail : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
+#endif
 uniform sampler2DArray facade_relief : repeat_enable, filter_linear_mipmap_anisotropic;
 
 // Layers in docs/pack-terrain.gd. Center the response on each source scan
@@ -45,8 +49,7 @@ vec3 pigment(sampler2D photo, sampler2D relief, vec2 q, vec2 dx, vec2 dy, out ve
 }
 
 #if CURRENT_RENDERER == RENDERER_COMPATIBILITY
-// macOS OpenGL provides 16 fragment image units, including the engine
-// lighting. Derive tile, render and cement relief from their registered
+// Derive clay, tile, render and cement relief from their registered
 // photographs. Retain the scanned brick normal on the oldest blocks.
 vec3 relief_from_photo(sampler2D photo,vec2 p,vec2 dx,vec2 dy,out vec2 bump){
 	vec3 neutral=max(textureLod(photo,vec2(.5),16.).rgb,vec3(.015));

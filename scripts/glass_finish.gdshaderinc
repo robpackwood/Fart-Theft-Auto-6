@@ -3,11 +3,14 @@
 #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
 uniform sampler2D rain_tracks : repeat_enable, filter_linear_mipmap_anisotropic;
 #endif
+#include "res://scripts/building_layers.gdshaderinc"
+#ifndef PACKED_BUILDING
 uniform sampler2D glass_film : repeat_enable, filter_linear_mipmap_anisotropic;
+#endif
 
 vec3 glass_condition(vec2 at, vec2 margin, float wetness, float distance_m){
 	float fade=1.-smoothstep(34.,102.,distance_m);
-	vec3 film=texture(glass_film,at*vec2(.468,.526)).rgb;
+	vec3 film=building_sample(glass_film,at*vec2(.468,.526)).rgb;
 	float sill=1.-smoothstep(.0,.18,margin.y);
 	float edge=1.-smoothstep(.0,.064,min(margin.x,margin.y));
 	float dust_film=film.b*(.066+.33*edge+.19*sill)*(1.-.57*wetness);

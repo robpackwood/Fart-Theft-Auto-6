@@ -54,6 +54,7 @@ python docs/surfaces/bake.py rumple griddle awning clinker
 python docs/surfaces/bake.py pressed catseye down vapor
 godot --windowed --path . --script res://docs/surfaces/pack.gd -- heritage patina linoleum
 godot --headless --path . --script res://docs/surfaces/compile.gd -- spindrift tideline shoal rumple griddle awning clinker pressed catseye down vapor
+godot --windowed --path . --script res://docs/surfaces/pack_buildings.gd
 python docs/surfaces/deli.py
 python docs/surfaces/ducks.py
 godot --headless --path . --script res://docs/surfaces/fittings.gd -- --deli
@@ -67,6 +68,18 @@ python docs/surfaces/studio.py
 ```
 
 The raw tiles, per-recipe scenes, room layers and intermediate meshes stay in `.build-tools/surfaces`. Pass a room number to `window_sets.py` for rooms 0–7 or `docs/overnight/shops.py` for rooms 8–15. Run the packing command after updating any room. The foreground images need alpha coverage, and the rear layers are opaque. The shader moves the fabric from the Blender render inside the stationary washer seals. OpenGL uses a reduced set of independent texture samplers for distant walls and secondary ground detail.
+
+## OpenGL building materials
+
+On a 16-unit OpenGL device the city uses up to 13 texture slots per building shader. The remaining slots cover engine lighting and reflections. Unused sampler declarations can still occupy a slot. The tower shader derives four normals from the wall photos and binds a separate normal map only for brick.
+
+Homes and furnished rooms share the seven 1024 × 1024 linear maps in `assets/materials/gl_buildings.res`. Rebuild that array after changing walnut, glazing, terrazzo, boucle, weathering, mineral or clinker. The packer reads the compiled maps and checks each saved mip chain. Forward+ keeps the individual full-resolution bakes.
+
+Verify the bindings and draw all three materials with a graphics device.
+
+```sh
+godot --windowed --path . --rendering-method gl_compatibility --script res://tests/skyline_render.gd -- --expected-renderer=gl_compatibility
+```
 
 ## Puff Street reflections
 

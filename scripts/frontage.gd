@@ -50,10 +50,11 @@ func skin_skyline(material: ShaderMaterial) -> void:
 	material.set_shader_parameter("clay_photo", preload("res://assets/brick_wall_001_Diffuse.jpg"))
 	material.set_shader_parameter("tile_photo", preload("res://assets/concrete_tile_facade_Diffuse.jpg"))
 	material.set_shader_parameter("brick_detail", preload("res://assets/materials/factory_brick_nor_gl.jpg"))
-	material.set_shader_parameter("cement_detail", preload("res://assets/materials/precast_concrete_wall_nor_gl.jpg"))
-	material.set_shader_parameter("render_detail", preload("res://assets/materials/white_stucco_02_nor_gl.jpg"))
-	material.set_shader_parameter("clay_detail", preload("res://assets/brick_wall_001_nor_gl.jpg"))
-	material.set_shader_parameter("tile_detail", preload("res://assets/concrete_tile_facade_nor_gl.jpg"))
+	if RenderingServer.get_current_rendering_method()!="gl_compatibility":
+		material.set_shader_parameter("cement_detail", preload("res://assets/materials/precast_concrete_wall_nor_gl.jpg"))
+		material.set_shader_parameter("render_detail", preload("res://assets/materials/white_stucco_02_nor_gl.jpg"))
+		material.set_shader_parameter("clay_detail", preload("res://assets/brick_wall_001_nor_gl.jpg"))
+		material.set_shader_parameter("tile_detail", preload("res://assets/concrete_tile_facade_nor_gl.jpg"))
 	material.set_shader_parameter("facade_relief", preload("res://assets/materials/facade_relief.res"))
 
 func style(tile: Vector2i, downtown: bool, industrial: bool, restaurant: bool) -> int:

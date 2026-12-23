@@ -60,6 +60,38 @@ func run():
 		quit(1)
 		return
 	print("OK ",method," rendered distinct walls and window frames")
+	if method=="gl_compatibility":
+		var homes:=preload("res://scripts/neighborhoods.gd").new()
+		homes.prepare()
+		var room:=ShaderMaterial.new()
+		room.shader=preload("res://scripts/room_finish.gdshader")
+		preload("res://scripts/interior_finishes.gd").dress(room)
+		var layers:=room.get_shader_parameter("building_layers") as Texture2DArray
+		if not layers or layers!=homes.paint.get_shader_parameter("building_layers") or layers.get_layers()!=7 or not layers.has_mipmaps():
+			push_error("Missing shared GL building detail layers")
+			quit(1)
+			return
+		for material:ShaderMaterial in [mat,homes.paint,room]:
+			# Count declarations, including unused ones. A driver can bind an
+			# out-of-range texture without reporting a shader compile failure.
+			# The two outdoor shaders also use the global gas_grid sampler,
+			# which is excluded from the per-material uniform list.
+			var slots:=0 if material==room else 1
+			for item in material.shader.get_shader_uniform_list():
+				if item.type==TYPE_OBJECT:slots+=1
+			print(material.shader.resource_path," texture slots ",slots)
+			if slots<1 or slots>13:
+				push_error("Building material exceeds the GL texture budget")
+				quit(1)
+				return
+			towers.material_override=material
+			for i in 5:await RenderingServer.frame_post_draw
+			var sample:=root.get_texture().get_image()
+			if sample.get_pixel(sample.get_width()/2,sample.get_height()/2).is_equal_approx(sample.get_pixel(0,0)):
+				push_error("Invisible building material "+material.shader.resource_path)
+				quit(1)
+				return
+		towers.material_override=mat
 	var env:=world.environment
 	if method=="forward_plus":env.ssr_enabled=true
 	var grid:=Image.create(96,288,false,Image.FORMAT_RGBAF)

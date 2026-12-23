@@ -192,12 +192,15 @@ static func _towers(city: Node3D, check: Callable) -> void:
 					shades[Vector3i((Vector3(c.x,c.y,c.z)*15.0).round())] = true
 		check.call(shades.size() >= 10, "Island buildings bind 16 varied finishes for " + String(slot))
 
-	var paired := true
+	var finishes_ok := true
+	var gl := RenderingServer.get_current_rendering_method()=="gl_compatibility"
 	for surface in ["brick", "clay", "tile", "cement", "render"]:
 		var rgb := city.skyline_buildings.get_shader_parameter(surface + "_photo") as Texture2D
-		var normal := city.skyline_buildings.get_shader_parameter(surface + "_detail") as Texture2D
-		paired = paired and rgb != null and normal != null and rgb.get_size() == normal.get_size() and rgb.get_width() >= 2048
-	check.call(paired, "Five paired high-resolution wall color and normal maps")
+		finishes_ok = finishes_ok and rgb != null and rgb.get_width() >= 2048
+		if not gl or surface=="brick":
+			var normal := city.skyline_buildings.get_shader_parameter(surface + "_detail") as Texture2D
+			finishes_ok = finishes_ok and normal != null and rgb.get_size()==normal.get_size()
+	check.call(finishes_ok, "Five high-resolution wall scans and all normal maps used by this renderer")
 	if RenderingServer.get_current_rendering_method()=="forward_plus":
 		var sections:=city.skyline_buildings.get_shader_parameter("bay_profiles") as Texture2DArray
 		var edges:=city.island._trim.get_shader_parameter("edge_strips") as Texture2DArray
