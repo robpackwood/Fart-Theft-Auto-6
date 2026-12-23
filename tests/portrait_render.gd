@@ -64,7 +64,11 @@ func players(face:Portrait)->void:
 			check(mat.get_shader_parameter("head_light")==tile,name+" uses its own skin light bake")
 			var worn=load("res://assets/detail/singer_frame.res") if id==2 else null
 			check(mat.get_shader_parameter("frame_light")==worn,"Only Heartbreaker has the fixed aviator shadow")
-			for field in ["vellus","lip_map","strand_map","iris_structure","smile_light","voice_light"]:
+			if id==2:
+				var lens:=preload("res://scripts/block_light.gd").eyewear()
+				for field in ["solar_film","rolled_gold"]:
+					check(lens.get_shader_parameter(field) is Texture2D,"Aviators bind "+field)
+			for field in ["vellus","lip_map","dental_layer","strand_map","iris_structure","smile_light","voice_light"]:
 				check(mat.get_shader_parameter(field) is Texture2D,name+" binds "+field)
 		mat.set_shader_parameter("effort",Vector4.ZERO)
 		mat.set_shader_parameter("speech",Vector4.ZERO)

@@ -88,6 +88,14 @@ var applause: AudioStreamPlayer3D
 var crowd_clips: Array[AudioStreamWAV] = []
 var vocal_clips: Array[AudioStreamWAV] = []
 
+func _velvet(shade:Color)->ShaderMaterial:
+	var cloth:=ShaderMaterial.new()
+	cloth.shader=preload("res://scripts/stage_velvet.gdshader")
+	cloth.set_shader_parameter("fabric",shade)
+	if RenderingServer.get_current_rendering_method()=="forward_plus":
+		cloth.set_shader_parameter("velour",load("res://assets/detail/velour.res"))
+	return cloth
+
 func build() -> void:
 	var brick := Color("76564c")
 	var wood := Color("534138")
@@ -99,9 +107,7 @@ func build() -> void:
 		city.block(self, Vector3((index - 8) * 0.72, 0.086, 0), Vector3(0.024, 0.009, 13.5), metal, false)
 	var masonry: Material = city.masonry_material(brick, false)
 	add_solid(Vector3(0, 1.4, -5.94), Vector3(12.5, 2.8, 0.49), brick).material_override = masonry
-	var upholstery := ShaderMaterial.new()
-	upholstery.shader = preload("res://scripts/stage_velvet.gdshader")
-	upholstery.set_shader_parameter("fabric", velvet)
+	var upholstery := _velvet(velvet)
 	var walnut: Material = city.timber(wood)
 	for side: float in [-1.0, 1.0]:
 		add_solid(Vector3(side * 6.1, 1.0, -2.26), Vector3(0.38, 2.0, 7.34), brick).material_override = masonry
@@ -115,9 +121,7 @@ func build() -> void:
 		var binding := Color("a16a51")
 		city.block(self, Vector3(side * 2.74, 0.093, -1.3), Vector3(0.035, 0.008, 5.86), binding, false)
 		city.block(self, Vector3(0, 0.093, -1.3 + side * 2.93), Vector3(5.52, 0.008, 0.035), binding, false)
-	var curtain := ShaderMaterial.new()
-	curtain.shader = preload("res://scripts/stage_velvet.gdshader")
-	curtain.set_shader_parameter("fabric", velvet)
+	var curtain := _velvet(velvet)
 	for i in range(-8, 9):
 		city.block(self, Vector3(i * 0.43, 1.23, -5.57), Vector3(0.30, 2.1, 0.12), velvet).material_override = curtain
 	var marquee := Vector3(0, 2.42, -5.49)
@@ -232,9 +236,7 @@ func _build_entrance(velvet: Color, metal: Color) -> void:
 		post.material_override = city._street_enamel(metal)
 		for height: float in [0.42, 2.51]:
 			city.block(self, Vector3(foot.x, height, GATE_Z), Vector3(0.27, 0.11, 0.27), Color("ad845c"))
-	var canvas := ShaderMaterial.new()
-	canvas.shader = preload("res://scripts/stage_velvet.gdshader")
-	canvas.set_shader_parameter("fabric", velvet)
+	var canvas := _velvet(velvet)
 	for panel in range(-5, 6):
 		var strip: MeshInstance3D = city.block(self, Vector3(panel * 0.49, 2.87, GATE_Z - 0.18), Vector3(0.482, 0.09, 1.12), velvet)
 		strip.rotation.x = 0.13

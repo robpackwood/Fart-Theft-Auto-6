@@ -1,5 +1,8 @@
 shader_type spatial;
 render_mode cull_disabled;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+uniform sampler2D mitt:repeat_enable,filter_linear_mipmap_anisotropic;
+#endif
 #include "res://scripts/palette.gdshaderinc"
 
 uniform sampler2D grain:repeat_enable, filter_linear_mipmap;
@@ -16,4 +19,11 @@ void fragment(){
 	ALBEDO=COLOR.rgb*(1.+pores*.26+creases);
 	SPECULAR=.46;
 	ROUGHNESS=.421+.24*pores+.12*creases+step(2.5,UV.x)*.27;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+	vec3 leather=texture(mitt,uv*6.71).rgb;
+	float bent=leather.r-.603;
+	float worn=leather.b-.5;
+	ALBEDO*=1.+.126*bent+.19*(leather.g-.67)-.097*worn;
+	ROUGHNESS=clamp(ROUGHNESS+.131*bent-.233*worn,.198,.84);
+#endif
 }

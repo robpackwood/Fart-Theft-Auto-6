@@ -28,6 +28,8 @@ var slot:=PackedInt32Array()
 func _print(plate:int,streaming:=false,edge:=0.)->ShaderMaterial:
 	var mat:=ShaderMaterial.new()
 	mat.shader=FABRIC
+	if RenderingServer.get_current_rendering_method()=="forward_plus":
+		mat.set_shader_parameter("ripstop",load("res://assets/detail/ripstop.res"))
 	mat.set_shader_parameter("print_map",PRINT[plate])
 	mat.set_shader_parameter("streaming",1. if streaming else 0.)
 	mat.set_shader_parameter("edge",edge)

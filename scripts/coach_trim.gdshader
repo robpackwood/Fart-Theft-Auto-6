@@ -1,5 +1,8 @@
 shader_type spatial;
 render_mode cull_disabled;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+uniform sampler2D brightwork:repeat_enable,filter_linear_mipmap_anisotropic;
+#endif
 global uniform vec4 gas_sun;
 #include "res://scripts/bodywork.gdshaderinc"
 #include "res://scripts/palette.gdshaderinc"
@@ -26,6 +29,15 @@ void fragment(){
 	ALBEDO=art_color(dye)*(1.+weave)+art_color(vec3(.118,.135,.146))*intake*rim_mask*detail;
 	ROUGHNESS=mix(.49,.17,polish)-.08*rim;
 	METALLIC=.14+.69*polish;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+	vec2 sheet=vec2(chassis.x+.72*chassis.z,chassis.y-.182*chassis.z);
+	vec3 alloy=texture(brightwork,sheet*1.638).rgb;
+	float dirt=(1.-alloy.g)*(.273+.727*grille);
+	float brush=alloy.r-.49;
+	float film=alloy.b-.5;
+	ALBEDO*=1.+.24*brush*polish-.299*dirt-.117*film;
+	ROUGHNESS=clamp(ROUGHNESS+.11*film+.082*brush+.28*dirt,.086,.85);
+#endif
 	float sky=1.-smoothstep(.012,.16,abs(ray.y-.235));
 	float bright=smoothstep(.24,.79,ray.y);
 	float high=pow(max(0.,dot(ray,gas_sun.xyz)),64.);

@@ -13,4 +13,7 @@ static func eyewear()->ShaderMaterial:
 	lens.shader=preload("res://scripts/eyewear.gdshader")
 	apply(lens)
 	lens.set_shader_parameter("polishing",preload("res://assets/materials/enamel.res"))
+	if RenderingServer.get_current_rendering_method()=="forward_plus":
+		lens.set_shader_parameter("solar_film",load("res://assets/detail/laminate.res"))
+		lens.set_shader_parameter("rolled_gold",load("res://assets/detail/gilding.res"))
 	return lens

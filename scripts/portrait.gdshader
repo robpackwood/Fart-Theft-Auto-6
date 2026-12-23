@@ -5,6 +5,7 @@ render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
 #include "res://scripts/palette.gdshaderinc"
 
 #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+uniform sampler2D dental_layer : filter_linear_mipmap, repeat_disable;
 uniform sampler2D smile_light : filter_linear_mipmap, repeat_disable;
 uniform sampler2D voice_light : filter_linear_mipmap, repeat_disable;
 uniform sampler2D frame_light : filter_linear_mipmap, repeat_disable;
@@ -1378,13 +1379,24 @@ void fragment() {
 				shadow*=1.-.09*margin-.13*edge*margin-.18*side;
 				ivory*=.966+.031*exp(-pow(abs(UV.x-.52)*5.,2.));
 			}
-			ivory*=vec3(1.16,1.02,.896)+edge*vec3(-.04,.006,.072);
+			// Each leading tooth has its own UV island. Roll the colour
+			// around the enamel instead of shading the row as one plate.
+			vec3 layer=texture(dental_layer,vec2(UV.x,1.-UV.y)).rgb;
+			float warmth=layer.r-.56;
+			ivory*=vec3(1.112,1.018,.934)+vec3(.163,.082,-.043)*warmth;
+			ivory*=1.+.078*(layer.g-.51);
+			ivory=mix(ivory,ivory*vec3(.81,.898,1.042),layer.b);
+			shadow*=1.+.209*warmth-.083*contact*layer.b;
 #endif
 			color=ivory*shadow;
 			bounce=color*art_color(vec3(.48,.44,.41));
 			if(lead_id>0)bounce+=color*vec3(.107,.097,.09)*upper*exposure;
 			rough=.357;
 			shine=.31;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+			rough+=.095*(layer.g-.51)-.068*layer.b;
+			shine+=.048*layer.b;
+#endif
 		}
 #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
 		if(UV2.y>3.5)bounce+=color*(.19+.24*UV.y);

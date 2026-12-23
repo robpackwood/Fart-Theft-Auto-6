@@ -1,5 +1,8 @@
 shader_type spatial;
 render_mode cull_disabled;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+uniform sampler2D ripstop:repeat_enable,filter_linear_mipmap_anisotropic;
+#endif
 
 uniform sampler2D print_map : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform float streaming = 0.0;
@@ -28,4 +31,13 @@ void fragment() {
 	EMISSION = dye * glow * fold;
 	ROUGHNESS = .66;
 	SPECULAR = .29;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+	// Square reinforcement threads travel with the flexing panel.
+	vec3 yarn=texture(ripstop,UV*vec2(3.,11.)).rgb;
+	float rib=yarn.r-.227;
+	float fold_tone=.117*(yarn.g-.536)+.158*fold*(yarn.b-.5);
+	ALBEDO*=1.+fold_tone+.119*rib;
+	EMISSION*=1.+.61*fold_tone-.094*rib;
+	ROUGHNESS+=.114*rib;
+#endif
 }

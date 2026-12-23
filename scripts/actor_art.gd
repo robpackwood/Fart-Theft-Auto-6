@@ -261,7 +261,10 @@ func sedan(parent:Node3D,color:Color,finish:int=0)->void:
 	_wheels(parent,id)
 
 func _modern(parent:Node3D,id:int,color:Color,finish:int)->void:
-	if not coach_trim.shader:coach_trim.shader=preload("res://scripts/coach_trim.gdshader")
+	if not coach_trim.shader:
+		coach_trim.shader=preload("res://scripts/coach_trim.gdshader")
+		if RenderingServer.get_current_rendering_method()=="forward_plus":
+			coach_trim.set_shader_parameter("brightwork",load("res://assets/detail/brightwork.res"))
 	var ratio:float=parent.get_meta("length_ratio",1.)
 	var stripes:=1 if id==1 else (finish if id==0 else 0)
 	var high:=ShaderMaterial.new()

@@ -594,7 +594,77 @@ def suncloth():
         level(weight(wax,chalk,.18),3.1)],512)
 
 
+def incisor():
+    material('Enamel • scalloped optical depth, fine ridges and transmission')
+    # UV follows the crown from the biting edge to the gum. The narrow
+    # lower margin transmits more light between the three rounded lobes.
+    u,v=b.axes.outputs[0],b.axes.outputs[1]
+    edge=mul(2.,absval(diff(u,.5)))
+    body=diff(1.,mul(.46,op('POWER',edge,3.)))
+    ridges=noise('Growth bands',5.74,2.12,.46,.03,(.14,4.23))
+    flutes=noise('Enamel rods',6.43,2.4,.39,.1,(1.62,.08))
+    scallop=cycle(0,3,add(1.48,mul(flutes,.69)))
+    tip=diff(1.,mask(add(v,mul(scallop,.049)),.106,.158))
+    depth=mul(body,add(.63,mul(.37,mask(v,.181,.36))))
+    finish('incisor',[mul(depth,level(flutes,.47,.12)),level(weight(ridges,flutes,.43),3.2),tip],512)
+
+
+def laminate():
+    material('Aviator • dye gradient, deposited coating and edge thickness')
+    u,v=b.axes.outputs[0],b.axes.outputs[1]
+    x=diff(u,.5)
+    y=diff(v,.5)
+    radial=mul(4.,add(mul(x,x),mul(y,y)))
+    film=noise('Oxide deposition',2.5,2.42,.374,.21,(.91,.48))
+    top=mask(add(v,mul(.12,radial)),.574,.76)
+    rim=mask(radial,.694,.47)
+    finish('laminate',[top,level(film,2.74),rim],512)
+
+
+def gilding():
+    material('Rolled gold • buffing marks, polish and plating')
+    brush=noise('Drawn wire',15.,3.39,.48,.22,(.039,2.23))
+    wisps=cycle(1,174,mul(3.,noise('Buffing wheel',2.44,2.64,.54,.4)))
+    body=noise('Gold fill',3.61,3.21,.41,.15,(.56,.98))
+    finish('gilding',[level(brush,2.82),mask(add(brush,mul(wisps,.043)),.61,.121),level(body,2.91)],512)
+
+
+def velour():
+    material('Velvet • brushed nap, raised pile and crushed yarn')
+    nap=noise('Raking light',2.01,3.83,.54,.25,(1.06,.355))
+    tuft=cells('Tufts',21.65,1.16)
+    wear=noise('Crushed pile',12.1,3.27,.46,.26,(1.24,.49))
+    finish('velour',[level(nap,3.55),mask(tuft,.492,.598),mask(wear,.602,.213)],512)
+
+
+def ripstop():
+    material('Race banner • double yarn, tension and weave')
+    drift=mul(noise('Wind tension',2.94,3.14,.43,.18),1.28)
+    warp=mask(cycle(0,9,drift),.924,.117)
+    weft=mask(cycle(1,9,drift),.924,.117)
+    threads=add(cycle(0,127,drift),cycle(1,109,drift))
+    finish('ripstop',[op('MAXIMUM',warp,weft),mul(drift,.831),add(.5,mul(.235,threads))],512)
+
+
+def mitt():
+    material('Boxing glove • dyed cowhide, compressed grain and sweat')
+    fold=cells('Pull',5.3,1.94)
+    grain=cells('Small grain',24.8,.894)
+    damp=noise('Worn knuckles',2.43,3.6,.44,.14)
+    finish('mitt',[mask(fold,.503,.81),mask(grain,.475,.61),level(damp,2.76)],512)
+
+
+def brightwork():
+    material('Coach • extruded aluminium, road dust and buffing haze')
+    cut=noise('Extruded grooves',13.5,2.37,.46,.23,(.036,2.69))
+    dust=cells('Road dust',15.45,.847)
+    haze=noise('Rolling polish',4.1,3.07,.52,.21,(.294,1.633))
+    finish('brightwork',[level(cut,3.55),mask(dust,.247,.262),level(haze,3.13)],512)
+
+
 COLLECTIONS = {
+    'closeup': [incisor,laminate,gilding],
+    'events': [velour,ripstop,mitt,brightwork],
     'curbside': [mould_sand,spar_varnish,retroreflector,verdigris,suncloth],
     'transit': [creosote,mill_scale,brake_dust,grained_glass],
     'interiors': [quartersawn,crazing,calcite,woven_cane,acoustic],

@@ -62,6 +62,7 @@ func attach(anchor: Node3D, clothing: ShaderMaterial, variant: int, kind: int) -
 	finish.set_shader_parameter("cast_relief",preload("res://assets/detail/relief.res"))
 	if RenderingServer.get_current_rendering_method()=="forward_plus":
 		finish.set_shader_parameter("strand_map",load("res://assets/detail/cuticle.res"))
+		finish.set_shader_parameter("dental_layer",load("res://assets/detail/incisor.res"))
 		finish.set_shader_parameter("lip_map",load("res://assets/detail/vermilion.res"))
 		finish.set_shader_parameter("iris_structure",load("res://assets/detail/stroma.res"))
 	var face_map := "mature" if label == "sailor" else atlas

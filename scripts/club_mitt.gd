@@ -36,6 +36,8 @@ func make(color:Color)->ArrayMesh:
 	var mesh:=bake()
 	var leather:=ShaderMaterial.new()
 	leather.shader=preload("res://scripts/club_leather.gdshader")
+	if RenderingServer.get_current_rendering_method()=="forward_plus":
+		leather.set_shader_parameter("mitt",load("res://assets/detail/mitt.res"))
 	leather.set_shader_parameter("grain",preload("res://scripts/material_grain.gd").grain())
 	mesh.surface_set_material(0,leather)
 	return mesh

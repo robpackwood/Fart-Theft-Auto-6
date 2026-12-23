@@ -6,6 +6,10 @@ render_mode diffuse_burley,specular_schlick_ggx;
 global uniform vec4 gas_sun;
 global uniform vec4 gas_front;
 uniform sampler2D polishing:repeat_enable,filter_linear_mipmap_anisotropic;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+uniform sampler2D solar_film : filter_linear_mipmap,repeat_disable;
+uniform sampler2D rolled_gold : filter_linear_mipmap_anisotropic,repeat_enable;
+#endif
 varying vec3 local;
 
 vec3 droplets(vec2 p,float rain,float pixel){
@@ -62,6 +66,14 @@ void fragment() {
 		float flare=smoothstep(.0,.6,max(view.r,max(view.g,view.b)));
 		// Smoked aviators keep a dark lower lens and a bright horizon.
 		float smoke=.016+.048*top+.098*edge+.097*flare;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+		// Hold the gradient on the actual lenses through head turns.
+		// The lower lens reflects the cheek and the upper edge the sky.
+		vec3 coat=texture(solar_film,.5+vec2(.45,-.46)*p).rgb;
+		film=mix(vec3(.979,.749,.592),vec3(.707,.764,.815),coat.r);
+		film+=vec3(-.048,.012,.095)*(coat.g-.51);
+		smoke*=1.-.236*coat.b-.147*coat.r;
+#endif
 		vec3 glare=view*smoke*film;
 		float bead=1.-smoothstep(.0,.317+width,length(drops.xy-vec2(-.32,.41)));
 		glare+=vec3(.907,.991,1.)*bead*clamp(drops.z,.0,1.)*.167;
@@ -74,6 +86,12 @@ void fragment() {
 		EMISSION=glare*(.288+.712*lower)+vec3(.0048,.0027,.0053)+warm*caustic*.015;
 	}else{
 		vec3 tint=art_color(COLOR.rgb);
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+		vec2 wire=vec2(local.x+.87*local.z,local.y-.14*local.z);
+		vec3 plate=texture(rolled_gold,wire*38.).rgb;
+		lines=mix(lines,plate,.66);
+		tint*=1.+vec3(.173,.234,.324)*(plate.b-.5);
+#endif
 		ALBEDO=tint*(.53+.28*lines.b-.23*lines.g);
 		METALLIC=.73;
 		SPECULAR=.67;

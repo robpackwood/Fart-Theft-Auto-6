@@ -13,7 +13,8 @@ const TILES:=[
 	"slate","glazing","lawn","macadam","fissures","concrete","enamel",
 	"spindrift","tideline","shoal","rumple","griddle","awning","pressed","clinker","catseye","down","vapor"]
 const FINISHES:={
-	512:["lockstitch","outsole","timepiece",
+	512:["incisor","laminate","gilding","velour","ripstop","mitt","brightwork",
+		"lockstitch","outsole","timepiece",
 		"mould_sand","spar_varnish","retroreflector","verdigris","suncloth","diode_array",
 		"crimped","wire_rope",
 		"acoustic",
