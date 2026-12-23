@@ -87,7 +87,7 @@ func run() -> void:
 	var lots := g.find_children("WindowSurrounds","MultiMeshInstance3D",true,false)
 	check(lots.size()>0,"Street windows are dressed")
 	for frames in lots:
-		check(frames.multimesh.instance_count>0 and frames.visibility_range_end==51.,"Window instances and range")
+		check(frames.multimesh.instance_count>0 and frames.multimesh.use_colors and frames.visibility_range_end==51.,"Window instances and range")
 		binding(frames.material_override,"limestone","limestone")
 	var glaze:={}
 	for mat:ShaderMaterial in g.city._facade_materials.values():

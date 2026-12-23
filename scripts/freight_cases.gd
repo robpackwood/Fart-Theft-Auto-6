@@ -19,6 +19,8 @@ func _init(pier:bool)->void:
 	var group:=MultiMesh.new()
 	group.transform_format=MultiMesh.TRANSFORM_3D
 	group.use_custom_data=true
+	# Compatibility multiplies custom-data batches by the instance tint.
+	group.use_colors=true
 	group.mesh=LONG if pier else SHORT
 	group.instance_count=10 if pier else 3
 	multimesh=group
@@ -34,4 +36,5 @@ func _init(pier:bool)->void:
 
 func install(id:int,at:Vector3,ink:Color)->void:
 	multimesh.set_instance_transform(id,Transform3D(Basis.IDENTITY,at))
+	multimesh.set_instance_color(id,Color.WHITE)
 	multimesh.set_instance_custom_data(id,Color(ink,fposmod((id+1)*.618034,1.)))

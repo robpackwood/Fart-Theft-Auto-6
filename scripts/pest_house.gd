@@ -35,8 +35,10 @@ func _furnish(finish:ShaderMaterial)->void:
 func _batch(batch:MultiMesh,count:int,big:bool)->void:
 	batch.transform_format=MultiMesh.TRANSFORM_3D
 	batch.use_custom_data=true
+	batch.use_colors=true
 	batch.mesh=MONARCH if big else WORKER
 	batch.instance_count=count
+	for i in count:batch.set_instance_color(i,Color.WHITE)
 	batch.visible_instance_count=0
 	var draw:=MultiMeshInstance3D.new()
 	draw.name="Queen" if big else "Roaches"

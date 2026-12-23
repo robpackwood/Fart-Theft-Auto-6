@@ -121,6 +121,7 @@ func run()->void:
 	tick(4)
 	check(job.house.colony.visible_instance_count==63 and job.house.royal.visible_instance_count==0 and task.hero.guided,"House starts infested with the live lead")
 	check(job.house.colony.mesh.resource_name=="Roach" and job.house.royal.mesh.resource_name=="Queen","Instanced insects use the new meshes")
+	check(job.house.colony.use_colors and job.house.royal.use_colors,"Both insect batches preserve their Blender vertex paint on OpenGL")
 	var leg_pose:Color=job.house.colony.get_instance_custom_data(0)
 	await snap("house")
 	var old:float=job.time

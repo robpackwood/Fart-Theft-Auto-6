@@ -188,10 +188,12 @@ func display_windows(lot: Node3D, walls: Array[Node3D], style: int, taco: bool, 
 	var trim := MultiMesh.new()
 	trim.transform_format=MultiMesh.TRANSFORM_3D
 	trim.use_custom_data=true
+	trim.use_colors=true
 	trim.mesh=preload("res://assets/detail/surround.res")
 	trim.instance_count=bays.size()
 	for i in bays.size():
 		trim.set_instance_transform(i,bays[i])
+		trim.set_instance_color(i,Color.WHITE)
 		trim.set_instance_custom_data(i,Color(fposmod(i*.213,1.),fposmod(i*.561,1.),float(lot.position.x>46.),1.))
 	var frames := MultiMeshInstance3D.new()
 	frames.name="WindowSurrounds"

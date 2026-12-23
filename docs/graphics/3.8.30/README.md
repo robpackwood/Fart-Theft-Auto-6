@@ -174,3 +174,18 @@ godot --path . --script res://tests/pier_apron.gd
 ```
 
 The isolated `pier` suite verifies the mounting locations. The standalone device test compares all 122 transforms and tints to live instance buffers. Both Mac Metal and Windows OpenGL passed.
+
+## Vertex colours on Windows
+
+| OpenGL with no instance tint | Explicit white instance tint |
+| --- | --- |
+| ![Dark freight paint](windows-ink-before.jpg) | ![Restored freight artwork](windows-ink.jpg) |
+
+On Windows 11 under Parallels, an instanced mesh with a custom data channel and no tint channel lost its vertex colour. A neutral tint preserves the Blender pigment in both rendering methods. Freight units, window surrounds, all 288 garden flowers and both pest meshes now provide it.
+
+The standalone [device test](../../../tests/freight_render.gd) samples the printed area of the actual model under controlled lighting. The affected GL path changed from zero bright pixels to 7,604. The same region on Metal retained 7,604 bright pixels. The `detail`, `island`, `pest_control` and `pier` suites check the in-game placements and mission states.
+
+```sh
+godot --path . --script res://tests/freight_render.gd
+godot --path . --rendering-method gl_compatibility --script res://tests/freight_render.gd
+```

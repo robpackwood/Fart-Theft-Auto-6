@@ -2209,6 +2209,7 @@ func _garden_flowers(lot: Node3D, at: Vector3, blooms: Color, species: int) -> v
 	plants.mesh = seaside.wildflowers[species]
 	plants.transform_format = MultiMesh.TRANSFORM_3D
 	plants.use_custom_data = true
+	plants.use_colors = true
 	plants.instance_count = STEM_COUNT
 	for i in STEM_COUNT:
 		var offset := Vector3(float(i % 3 - 1) * 0.115, 0., (float(i) - 8.5) * 0.167)
@@ -2216,6 +2217,7 @@ func _garden_flowers(lot: Node3D, at: Vector3, blooms: Color, species: int) -> v
 		var size := .94 + .084 * sin(i * 3.71)
 		var basis := Basis(Vector3.UP, i * 2.4).scaled_local(Vector3(size, scale_y, size))
 		plants.set_instance_transform(i, Transform3D(basis, offset))
+		plants.set_instance_color(i, Color.WHITE)
 		plants.set_instance_custom_data(i, Color(blooms, .18 + .065 * float(i % 4)))
 	var bed := MultiMeshInstance3D.new()
 	bed.name = "GardenFlowers_%d_%d" % [roundi(at.x * 100), roundi(at.z * 100)]

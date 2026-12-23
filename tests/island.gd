@@ -177,7 +177,7 @@ func gardens(city:Node3D)->void:
 	var stems:=0
 	for bed:MultiMeshInstance3D in city.garden_flower_beds:
 		var kind:int=city.seaside.wildflowers.find(bed.multimesh.mesh)
-		if kind>=0 and bed.multimesh.use_custom_data and bed.material_override==city.seaside._foliage:
+		if kind>=0 and bed.multimesh.use_custom_data and bed.multimesh.use_colors and bed.material_override==city.seaside._foliage:
 			flowers[kind]=true
 			stems+=bed.multimesh.instance_count
 	print("DATA gardens ",street.size()," street, ",outside," backyards, ",stems," flowers")
