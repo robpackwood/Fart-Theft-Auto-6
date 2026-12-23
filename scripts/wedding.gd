@@ -36,6 +36,7 @@ var call_left := 0.0
 var beats_heard: Dictionary = {}
 var retries := 0
 var burst := 0.0
+var getaway_started := false
 var exhaust := preload("res://scripts/boost_trail.gd").new()
 var steer := 0.0
 var progress := 0
@@ -194,7 +195,6 @@ func restore(reason := "") -> void:
 			wedding_car.rotation = Vector3.ZERO
 			wedding_car.position = tour.restart_at(checkpoint)
 		wedding_car.set_meta("occupied", false)
-		wedding_car.set_meta("stolen", true)
 		game.current_car = wedding_car
 		game.passenger = true
 		game.player.visible = false
@@ -289,7 +289,7 @@ func _start_beat(finish_sentence := false) -> void:
 			_say(BRO, "Should I fish it out?")
 			_say(JULES, "Too late. Uncle Ray’s combing it with a fork.")
 		2:
-			game.heat = 3.5
+			getaway_started = false
 			game.route_timer = 0.0
 			_say(MOM, "A cop just clocked your fart at 94 miles an hour!")
 			_say(BRO, "But I was standing still!", true)
@@ -590,8 +590,13 @@ func tick(delta: float, drive_start: Vector3) -> void:
 			if in_car:
 				_next(500, false)
 		2:
-			if in_car and game.heat <= 0.0 and _speed() > 3.0:
-				_next(900)
+			# Start the scripted pursuit once, when the getaway is moving.
+			if in_car and _speed() > 3.0:
+				if not getaway_started:
+					getaway_started = true
+					game.heat = maxf(game.heat, 3.5)
+				elif game.heat <= 0.0:
+					_next(900)
 		3:
 			if _parked(PICKUP):
 				_next(500)

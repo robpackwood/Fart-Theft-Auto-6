@@ -19,8 +19,8 @@ const CLUB:=12
 const MODES:={
 	TOUR:["LIVE ON 97.3 FM","BATTLE OF THE BUNS","Fart into a live mic. Race to the next gig.\nPlay your first hit single with a horn and two cheeks."],
 	DASH:["109-YARD SPRINT","GAS DASH","Fart jump through seven golden toilet seats.\nMiss one and it costs you two seconds."],
-	FREE:["THE ISLAND IS YOURS","FREE ROAM","Face someone and tap X to fight. Steal a car with E\nor hold H at the wheel to start a police chase."],
-	CLASSIC:["TEN MISSIONS","CLASSIC RUN","Knock three people over with one fart. Steal a car.\nMake your getaway with the windows up."],
+	FREE:["THE ISLAND IS YOURS","FREE ROAM","Tap X to fight. E gets you into your blue car.\nSteal a traffic car or hold H at the wheel for a chase."],
+	CLASSIC:["TEN MISSIONS","CLASSIC RUN","Knock three people over. Get in your blue car.\nMake your getaway with the windows up."],
 	CONTINUE:["SAVED CHAPTER","WEDDING GETAWAY","Pick up where you and Jules left off.\nThe mic is still on. The bean dip is still working."],
 	STORY:["JULES’ STORY","TILL DEATH DO US FART","Jules wants out of her televised wedding.\nYou have a live mic and a gallon of bean dip."],
 	QUIT:["END SESSION","QUIT GAME","Close Gas City. Your saved progress stays put."],
@@ -99,7 +99,7 @@ func _describe()->void:
 	title.text=entry[1]
 	copy.text=entry[2]
 	if pad and mode==FREE:
-		copy.text="Face someone and tap R2 to fight. Steal a car with △\nor hold L3 at the wheel to start a police chase."
+		copy.text="Tap R2 to fight. △ gets you into your blue car.\nSteal a traffic car or hold L3 at the wheel for a chase."
 	_fit(title,60)
 	_fit(copy,22)
 	_fit(label,15)

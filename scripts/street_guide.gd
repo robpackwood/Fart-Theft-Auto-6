@@ -115,7 +115,7 @@ func project(g: Node3D) -> void:
 		return
 	tag.position = (at - Vector2(100,43)).round()
 	key.text = ("R2" if g.using_pad else "X") if rival else ("△" if g.using_pad else "E")
-	action.text = "FIGHT" if rival else "GET IN" if subject.has_meta("stolen") else "STEAL   +   CHASE" if (subject in g.traffic or subject.get_meta("occupied",false) or subject.has_meta("patrol")) else "STEAL"
+	action.text = "FIGHT" if rival else "GET IN" if subject == g.player_car or subject.has_meta("stolen") else "STEAL   +   CHASE" if (subject in g.traffic or subject.get_meta("occupied",false) or subject.has_meta("patrol")) else "STEAL"
 	plate.color = Press.MANGO if rival else Press.MINT
 	arrow.color = plate.color
 
@@ -167,6 +167,6 @@ func caption(g: Node3D) -> String:
 		if g.boxing.wins == 0:
 			return top + "\nFace a nearby pedestrian and tap %s to fight" % ("R2" if pad else "X")
 		if g.pursuit.escapes == 0:
-			return top + "\nSteal a parked car [%s] to start a police chase" % ("△" if pad else "E")
+			return top + "\nTake an occupied traffic car [%s] to start a chase" % ("△" if pad else "E")
 		return top
 	return "FREE ROAM    •    %d noses offended" % g.npc_ids.size()

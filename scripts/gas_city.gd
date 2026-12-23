@@ -423,6 +423,8 @@ const Plume:=preload("res://scripts/gas_plume.gd")
 const MAX_PLUMES:=18
 var _plume_pool:Array[Plume]=[]
 var police: Node3D
+# Identity survives a respray and mission resets, independent of the driver.
+var player_car: Node3D
 var current_car: Node3D
 var gas := 100.0
 var score := 0
@@ -711,6 +713,7 @@ func make_car(pos: Vector3, color: Color, occupied: bool, series:=0, entrant:=""
 	var car := Node3D.new()
 	car.position = pos
 	car.set_meta("occupied", occupied)
+	if entrant=="PLAYER":player_car=car
 	if color==CORAL:series=0
 	car.set_meta("series",series)
 	car.set_meta("body_color",color)
@@ -939,7 +942,7 @@ func build_actors() -> void:
 		resident.set_meta("sample_sign", sign)
 	_build_garden_walkers()
 	_build_quiet_park_ranger()
-	make_car(Vector3(2.55, 0, 5), Color("0f8dff"), true)
+	make_car(Vector3(2.55, 0, 5), Color("0f8dff"), true, 0, "PLAYER")
 	make_car(RAIL_PARKING[0], CORAL, false)
 	make_car(Vector3(26.95, 0, 11), Color("f1bb28"), false,2)
 	make_car(Vector3(49.95, 0, 79), Color("bdc8ca"), false,1).set_meta("handling", SPORT)
@@ -1536,7 +1539,6 @@ func _enter_island()->void:
 	var car:Node3D=cars[0]
 	car.position=Vector3(start.x,0,start.y)
 	car.rotation.y=atan2(start.x-ahead.x,start.y-ahead.y)
-	car.set_meta("stolen",true)
 	car.set_meta("occupied",false)
 	player.position=car.position
 	interact()
@@ -2067,7 +2069,7 @@ func expose(person: Node3D, source := Vector3.INF, direct := false) -> void:
 	person.set_meta("walk_velocity",impulse*(2.7 if direct else 1.35))
 	if not wedding.active and mission == 0 and npc_ids.size() >= 3:
 		mission = 1
-		message("Get in the blue car before the patrol arrives!", 3.0)
+		message("Get in your blue car by the start!", 3.0)
 
 func use_packet()->String:
 	if not running or paused or immersion.active or dash.active or club.active or campaign.finale.active or campaign.race.modal() or lunch.serving or lunch.active:
@@ -2198,7 +2200,7 @@ func _change_vehicle() -> void:
 		if job_car.position.distance_squared_to(player.position)<16. and city.clear_car_access(job_car.position,player.position,vehicle_obstacles,job_car):nearest=job_car
 	if campaign.alibi.active and campaign.alibi.entry_blocked(nearest):return
 	if nearest == null:
-		message("Can't reach the car from here. Try the other side." if door_blocked else "Get closer to a car. Triangle / E to steal.", 2.0)
+		message("Can't reach the car from here. Try the other side." if door_blocked else "Get closer to a car. Triangle / E to get in.", 2.0)
 		return
 	runner.reset()
 	current_car = nearest
@@ -2216,11 +2218,10 @@ func _change_vehicle() -> void:
 	player.visible = false
 	cabin = 0.0
 	windows_open = false
-	if wedding.active and nearest == cars[0]:
-		nearest.set_meta("stolen", true)
+	if wedding.active and nearest == player_car:
 		passenger = true
 		return
-	if not nearest.has_meta("stolen"):
+	if nearest != player_car and not nearest.has_meta("stolen"):
 		var patrol:=nearest.has_meta("patrol")
 		if nearest in traffic or patrol:street_keys.take(self,nearest)
 		else:
@@ -2997,9 +2998,10 @@ func update_hud() -> void:
 	var stage := "CROP DUSTER   Fart near 3 people  %d / 3" % mini(npc_ids.size(), 3)
 	match -1 if wedding.active else mission:
 		1:
-			stage = "GRAND THEFT GAS   Steal the blue car by the start"
+			stage = "DUTCH OVEN   Get in your blue car by the start"
 		2:
-			stage = "DUTCH OVEN   Fart in the car and drive  %.1f / 3 sec   •   Then lose the police" % minf(hot_box_time, 3.0)
+			stage = "DUTCH OVEN   Fart in the car and drive  %.1f / 3 sec" % minf(hot_box_time, 3.0)
+			if heat >= 0.4:stage += "   •   Lose the police"
 		3, 4, 6, 8:
 			var route: Dictionary = ROUTES[mission]
 			stage = "%s   Refill at a Slider Palace to start" % route.name
@@ -3165,8 +3167,6 @@ func _reset_cyan_car() -> void:
 	cars[0].rotation = Vector3.ZERO
 	cars[0].set_meta("speed", 0.0)
 	cars[0].set_meta("occupied", true)
-	if cars[0].has_meta("stolen"):
-		cars[0].remove_meta("stolen")
 	hot_box_time = 0.0
 	cabin = 0.0
 	mission = 1

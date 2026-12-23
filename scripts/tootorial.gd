@@ -43,7 +43,6 @@ func begin(game:Node3D)->void:
 	size=Vector2(1280,720)
 	mouse_filter=MOUSE_FILTER_IGNORE
 	car=g.cars[0]
-	car.set_meta("stolen",true)
 	car.set_meta("occupied",false)
 	# Give the first-time driver room to react on this two-block run.
 	var handling:Dictionary=g.SEDAN.duplicate()
@@ -204,7 +203,7 @@ func _prompt()->void:
 		JUMP:_cue(hand,"Try a jump-fart","It costs 16 gas. Your order comes with extra beans.")
 		BOARD:
 			if g.jump_time>0.:_cue(move,"Land by the blue car","Get close to a door to take the wheel.")
-			elif g.nearby_car()==car:_cue(use,"Get in the blue car","It’s a loaner. No cops on this delivery.")
+			elif g.nearby_car()==car:_cue(use,"Get in the blue car","This one’s yours. Take it for a spin.")
 			else:_cue(move,"Walk up to the blue car",foot)
 		VENT:_cue(_device("C","B","Circle"),"Open the windows","Let the air out. The pizzas need to breathe.")
 		PHONE:_cue(_device("Tab","View","Share"),"Check your phone","Read the delivery request, or open the map with "+_device("M","D-pad up")+".")

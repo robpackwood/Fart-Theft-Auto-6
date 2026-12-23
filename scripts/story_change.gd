@@ -74,7 +74,6 @@ static func arrive(g:Node3D,id:String,checkpoint:int)->void:
 		cyan.set_meta("road_speed",0.)
 		cyan.set_meta("wake_velocity",Vector3.ZERO)
 		cyan.remove_meta("tire_sample")
-		cyan.remove_meta("stolen")
 		cyan.show()
 	if g.campaign.odd_jobs.handles(id):
 		g.campaign.odd_jobs.enter(id,checkpoint)
@@ -133,9 +132,7 @@ static func _classic(g:Node3D,beat:int)->void:
 		g.player.position=car.position
 		g.player.hide()
 		g.passenger=beat==2
-		car.set_meta("stolen",true)
 		car.set_meta("occupied",false)
-		if beat==2:g.heat=1.2
 	match beat:
 		5:g._late_marker(g._nearest_downtown_sample(),"AIR SAMPLE")
 		7:g._late_marker(g.SURVEY_POINTS[0],g.SURVEY_SITES[0])

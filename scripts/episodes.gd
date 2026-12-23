@@ -154,7 +154,7 @@ const INFO := {
 	"wedding": {
 		"act":5, "name":"Till Death Do Us Fart", "from":"JULES", "place":"Puff Street", "type":"FAMILY",
 		"text":"PU Pay sponsored my wedding. I want Dev, not a live commercial. Get those cameras off us and I’ll get your song into the reception.",
-		"steps":["Clear the aisle","Borrow the car","Shake the patrol","Pick up Dev","Play the tune","Fog the cameras","Save the cake","Catch the bouquet","Race to the garage","Choose an ending"]
+		"steps":["Clear the aisle","Get in your car","Shake the patrol","Pick up Dev","Play the tune","Fog the cameras","Save the cake","Catch the bouquet","Race to the garage","Choose an ending"]
 	},
 	"tank": {
 		"act":5, "name":"Tanks for Nothing", "from":"LEN", "place":"North Pier", "type":"DEMOLITION",
@@ -164,7 +164,7 @@ const INFO := {
 	"classic": {
 		"act":5, "name":"Classic Run", "from":"DOT", "place":"Central Gas City", "type":"UNDERCOVER",
 		"text":"The air inspectors are hiring. Go undercover, get the survey out of their garage and tell me who decided my cooking counts as weather.",
-		"steps":["Fart near three people","Borrow the blue car","Hot box and escape","Crave Crate Express","Freight run","Get three samples","Crosstown delivery","Survey the gardens","Night Shift","Park in the garage"]
+		"steps":["Fart near three people","Get in your blue car","Hot box on the move","Crave Crate Express","Freight run","Get three samples","Crosstown delivery","Survey the gardens","Night Shift","Park in the garage"]
 	}
 }
 

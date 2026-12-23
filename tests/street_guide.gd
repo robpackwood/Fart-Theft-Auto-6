@@ -53,10 +53,14 @@ func run() -> void:
 	g._start_run(true)
 	step(0.3)
 	check(guide.tag.visible and guide.key.text == "E" and guide.subject == g.cars[0] and g.hud.text.contains("tap X"), "The opening view teaches both actions without pausing")
+	check(guide.action.text == "GET IN" and g.player_car == g.cars[0], "The starter car belongs to the player")
+	var score := g.score
 	press(KEY_E)
+	step(1.1)
+	check(g.current_car == g.player_car and not g.pursuit.active and not guide.tag.visible, "Driving your own car does not summon a patrol")
+	check(g.score == score and g.heat == 0.0 and not g.player_car.has_meta("stolen") and g.pursuit.pending == 0., "No theft points, witnesses or wanted level")
+	g.pursuit.report(g, 1.3)
 	step(0.3)
-	print("Opening chase ", g.pursuit.count, "  ", g.heat, "  ", g.pursuit.search)
-	check(g.current_car == g.cars[0] and g.pursuit.active and g.pursuit.count > 0 and not guide.tag.visible, "Stealing the highlighted car immediately dispatches a real unit")
 	check(g.pursuit.bearing.visible and g.pursuit.tag.text.contains(" yd ") and g.pursuit.search < 0.36,"The closest patrol shows its bearing and range")
 	check(ui.meter_labels[1].text.begins_with("FART") and g.pursuit.tag.text.ends_with("1 PATROL"), "Heat level and patrol count have distinct labels")
 	check(not ui.radio_card.get_rect().intersects(g.banner.get_rect()), "Radio and car notices have separate space")
@@ -136,8 +140,11 @@ func run() -> void:
 	g.heat = 0.0
 	g.player.position = g.cars[0].position + Vector3.LEFT * 2.1
 	step(0.15)
-	check(guide.action.text == "GET IN", "Borrowing the same car again does not promise a chase")
+	check(guide.action.text == "GET IN", "Your car is still yours after a reset")
+	g.heat = 1.75
 	button(JOY_BUTTON_Y)
+	check(g.current_car == g.player_car and g.heat == 1.75 and not g.player_car.has_meta("stolen"), "Controller entry preserves existing heat without adding theft")
+	g.heat = 0.
 	g.replay_delivery = g.SILENCE_ROUTE
 	g.stick = true
 	button(JOY_BUTTON_LEFT_STICK)

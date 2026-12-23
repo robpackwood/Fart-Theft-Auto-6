@@ -47,7 +47,6 @@ func begin(beat:int)->void:
 		meter.light(false)
 	var car:Node3D=g.cars[0]
 	car.set_meta("occupied",false)
-	car.set_meta("stolen",true)
 	var found:=false
 	for offset:float in [0.,-5.8,5.8,-12.,12.,-18.,18.]:
 		if Roadside.park(g,car,PARK[1 if at_deli else 0]+Vector3.RIGHT*offset,-PI*.5).is_finite():

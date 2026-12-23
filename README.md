@@ -181,7 +181,8 @@ You can also click the pot. Vent in the green to keep your streak or wait for th
 
 - **Learn upstairs.** Finish **Fondue or Die** to play **Fart Club** from your phone. Press **Enter / Cross** for the bell. Land two hits with **X / R2**, then **F / R1** for a finisher. Against Anita Breeze, guard with **Z / L2**, release after contact and swing to counter. Beat the Wind Bag for the Wind Champ sticker.
 - **Street fights.** With empty hands, face someone nearby and tap **X / R2**. If a wallet drops, **E / Triangle** takes the money. Nearby civilians can report you.
-- **Start a chase.** Try taking a slow or stopped car with **E / Triangle**. Already in a car in free roam? Hold **H / L3** to call in a complaint on yourself.
+- **Your blue BEAN-01.** Get in with **E / Triangle**. Entering your car never adds heat or earns theft points, even if you repaint it. The wedding getaway starts when you drive away.
+- **Start a chase.** Try taking a slow or stopped traffic car with **E / Triangle**. Already in a car in free roam? Hold **H / L3** to call in a complaint on yourself.
 - **Steal a cruiser.** The City map shows four Air Police bays. Use **E / Triangle** beside a car and **H / L3** for its siren. At close range on foot, **F / R1** can leave one officer gasping while you make a break for it.
 - **Survive a major crash.** Watch for slow motion, smoke and flames. If the car catches fire, use **E / Triangle** before the countdown runs out. A failed escape can send you back to a checkpoint.
 - **Escape.** The rating goes up to five burritos. Hold **T / R3** to look back. Break sight around corners and drive outside the search radius. Stay clear as the burritos drop off. If arrested, you lose your cash.
@@ -401,7 +402,7 @@ Use the mouse wheel to adjust camera distance and V to toggle the wide view. The
 
 ## Classic Run
 
-Fart near three different people, then steal the occupied blue car near the start. Drive while the cabin meter is above 12% for three seconds, and use the streets to break the patrol's line of sight. Vent before the cabin reaches 100% if you need to keep your passenger. Refill at a Slider Palace to start the timed delivery route. Follow the on-screen arrow to each stop and drive through the marker. Completing it unlocks the Freight District Run, a pedestrian challenge around the downtown marker, and a five-stop crosstown route. Then survey the three gardens on foot, refill for the timed Night Shift, and lose the patrol before parking inside the garage marker. Timed routes can be retried by refilling after the timer expires.
+Fart near three different people, then get in your blue car near the start. Drive while the cabin meter is above 12% for three seconds, and use the streets to break the patrol's line of sight. Vent before the cabin reaches 100% if you need to keep your passenger. Refill at a Slider Palace to start the timed delivery route. Follow the on-screen arrow to each stop and drive through the marker. Completing it unlocks the Freight District Run, a pedestrian challenge around the downtown marker, and a five-stop crosstown route. Then survey the three gardens on foot, refill for the timed Night Shift, and lose the patrol before parking inside the garage marker. Timed routes can be retried by refilling after the timer expires.
 
 ## Explore Gas City
 

@@ -22,7 +22,7 @@ const NOTES := {
 	"buns":["FLO","Did your butt get a bill?","copies",
 		"You won! Then PU Pay billed every listener $39.99 for your fart. I was in a soundproof booth. Check the meter on Puff Street. I want pictures."],
 	"copies":["LEN","A serial number, twice","express",
-		"Two meters. One serial number. The printer keeps a copy, but you’ll have to beat the other couriers to get it. Borrow my car. Don’t adjust the seat. It’s still airing out."],
+		"Two meters. One serial number. The printer keeps a copy, but you’ll have to beat the other couriers to get it. I parked your car. Check the seat. It’s still airing out."],
 	"express":["DOT","Three signatures","shift",
 		"Dot here, Dutch Oven. I know all three signatures on your invoice. Come run the stove. I’ll give you their orders, and the tongs with the long handles."],
 	"shift":["DOT","Two will do","fondue",

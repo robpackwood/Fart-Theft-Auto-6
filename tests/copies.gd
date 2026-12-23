@@ -120,7 +120,7 @@ func run()->void:
 	check(not lens.visible and job.index==1 and read().step_for("copies")==1 and g.mission==13,"First receipt saved and stage two restored")
 	input(KEY_E)
 	sim(.14)
-	check(g.current_car==g.cars[0] and g.heat==0. and g.destination_map.destination.z>105.,"Borrow the car without triggering a chase and set the next waypoint")
+	check(g.current_car==g.cars[0] and g.heat==0. and g.destination_map.destination.z>105.,"Get in your car without triggering a chase and set the next waypoint")
 	input(KEY_H)
 	sim(.2)
 	check(not job.printed,"Horn away from the meter does nothing")
