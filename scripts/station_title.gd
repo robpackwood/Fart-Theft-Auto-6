@@ -101,6 +101,7 @@ func setup(g:Node3D)->void:
 		Press.strip(page,Rect2(px,38,17,5),Color("061227ab"),2.)
 		track_markers.append(Press.strip(page,Rect2(px,38,17,5),Color("fff3da94"),2.))
 	play=_action("Play","PLAY STORY",g.game_interface.settings_panel.play_story)
+	_action("Tootorial","TOOT-ORIAL",g.start_tootorial)
 	_action("NewGame","NEW GAME",g.game_interface.settings_panel.confirm_reset)
 	_action("Preferences","SETTINGS",g.game_interface.settings_panel.settings)
 	_action("Quit","QUIT",func()->void:get_tree().quit())
@@ -131,7 +132,7 @@ func setup(g:Node3D)->void:
 	var slot:=position_bar.size.x/Episodes.ORDER.size()
 	for index in Episodes.ORDER.size():
 		progress.append(Press.strip(position_bar,Rect2(index*slot,0,slot-2.,5),T.MINT,2.))
-	issue=T.label(page,"",Rect2(62,573,358,61),16,T.SUN,T.BOLD)
+	issue=T.label(page,"",Rect2(462,477,706,61),16,T.SUN,T.BOLD,HORIZONTAL_ALIGNMENT_RIGHT)
 	issue.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	instructions=T.label(page,"",Rect2(64,655,435,38),17,T.PAPER,T.BODY)
 	station=T.label(page,"97.3    THE DRAFT",Rect2(512,655,256,38),18,T.MINT,T.NARROW,HORIZONTAL_ALIGNMENT_CENTER)
@@ -147,7 +148,7 @@ func setup(g:Node3D)->void:
 
 func _action(key:String,words:String,callback:Callable)->Button:
 	var i:=options.size()
-	var b:=T.inert_button(page,Rect2(64,303+i*66,356,57))
+	var b:=T.inert_button(page,Rect2(64,303+i*65,356,57))
 	b.name=key
 	b.focus_mode=Control.FOCUS_ALL
 	b.accessibility_name=words
@@ -201,14 +202,18 @@ func _select(idx:int)->void:
 				headline="DEAD AIR"
 				line.text="One fart. A $39.99 bill for every listener.\nFind out who’s charging by the cheek."
 		1:
+			tag.text="PRACTICE MISSION"
+			headline="HOT DROP"
+			line.text="Learn the controls on a lunch delivery.\nNo timer. Your story stays where it is."
+		2:
 			tag.text="BACK UP AND RESTART"
 			headline="NEW GAME"
 			line.text="Start at the first live show. Existing saves go into\na dated backup folder after you confirm."
-		2:
+		3:
 			tag.text="DISPLAY     /     SOUND     /     CONTROLS"
 			headline="SETTINGS"
 			line.text="Tune the game or play the Toot Booth."
-		3:
+		4:
 			tag.text="SIGN OFF"
 			headline="QUIT"
 			line.text="Your last checkpoint stays on file."

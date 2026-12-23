@@ -182,7 +182,20 @@ func controls(shortcut:=false) -> void:
 	_page("CONTROLS","controls",1090,664)
 	guide=Guide.new()
 	guide.build(panel, shortcuts)
-	_option("BACK","ESC / CIRCLE",596,back,Press.MANGO)
+	if game.tootorial:
+		_option("NEXT TOPIC","1 / 5",596,_next_topic,Press.MANGO)
+		guide.topic_changed.connect(_topic_caption)
+	else:
+		_option("BACK","ESC / CIRCLE",596,back,Press.MANGO)
+
+func _next_topic()->void:
+	if guide.index+1==guide.NAMES.size():close()
+	else:guide.select(guide.index+1)
+
+func _topic_caption(number:int)->void:
+	var count:int=guide.NAMES.size()
+	buttons[0].get_child(0).text="DONE" if number==count else "NEXT TOPIC"
+	buttons[0].get_child(1).text="%d / %d"%[number,count]
 
 func confirm_reset() -> void:
 	_page("START A NEW GAME?","new",1024,402)
@@ -287,7 +300,7 @@ func back() -> void:
 	elif page=="booth":
 		settings()
 		buttons[-2].grab_focus()
-	elif page=="controls" and not direct:settings()
+	elif page=="controls" and not direct and not game.tootorial:settings()
 	else:close()
 
 func close() -> void:

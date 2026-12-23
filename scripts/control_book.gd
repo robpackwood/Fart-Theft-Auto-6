@@ -1,5 +1,7 @@
 extends RefCounted
 
+signal topic_changed(number:int)
+
 const T:=preload("res://scripts/air_type.gd")
 const P:=preload("res://scripts/press.gd")
 const NAMES:=["ON FOOT","DRIVING","PHONE & GPS","AROUND TOWN","CAMERA"]
@@ -108,6 +110,7 @@ func select(tab:int)->void:
 	note.text="* If Share or Create is unavailable, open the phone from Pause." if index==2 else ""
 	if index in [0,4] and shortcuts.has("notes"):
 		note.text=shortcuts.notes+"    Capture this screen and write a note for Codex."
+	topic_changed.emit(index+1)
 
 func handle(event:InputEvent)->bool:
 	if not event.is_pressed() or event.is_echo():return false

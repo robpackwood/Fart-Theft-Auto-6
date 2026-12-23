@@ -3,6 +3,18 @@
 
 [Plan](../Graphics-Plan.md) · [In-game captures](index.html) · [Editable models](sources/)
 
+### Toot-orial
+
+After Hours 3.8.29 build 52 adds **Hot Drop**, an untimed pizza delivery. Select [Toot-orial on the main menu](3.8.29/main.jpg) for a practice run with a slower loaner car. Keyboard and controller prompts follow the last input you used.
+
+![The first step of Hot Drop, with the pizza pickup and the blue car in view](3.8.29/pickup.jpg)
+
+The [practice map](3.8.29/route.jpg) uses the normal street planner with one destination. You can pan, zoom, back out and confirm the route without switching story jobs. Park inside the ring, deliver the order and improvise a doorbell.
+
+Choose [All Controls](3.8.29/controls.jpg) from Pause or the finish screen to review on-foot actions, driving, phone and GPS, getting around town and camera controls. Each page shows keyboard, Xbox and PlayStation bindings. Choose **Play Again** to repeat the run, **Play Story** for a new campaign or **Continue** to resume your last checkpoint.
+
+The [practice test](../../tests/tootorial.gd) plays through the delivery, checks the five topics, compares the save files and verifies the return to a saved mission.
+
 ### Driving GPS
 
 After Hours 3.8.28 build 51 keeps the vehicle facing up at the center of the minimap. The pink route shows the same right turn on approach, partway around the corner and after the turn. These three views come from the packaged Mac game.

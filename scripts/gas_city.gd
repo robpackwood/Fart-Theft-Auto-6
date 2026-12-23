@@ -414,6 +414,7 @@ var carts:=preload("res://scripts/curb_dogs.gd").new()
 var stores:=preload("res://scripts/counter_service.gd").new()
 var campaign:=preload("res://scripts/story_director.gd").new()
 var game_interface := preload("res://scripts/game_interface.gd").new()
+var tootorial:Control
 var banner: Label
 var cars: Array[Node3D] = []
 var people: Array[Node3D] = []
@@ -595,6 +596,9 @@ func _ready() -> void:
 		var chosen:int=get_tree().get_meta("start_fresh_story")
 		get_tree().remove_meta("start_fresh_story")
 		campaign.start_as.call_deferred(chosen)
+	elif get_tree().has_meta("play_after_tootorial"):
+		get_tree().remove_meta("play_after_tootorial")
+		game_interface.settings_panel.play_story.call_deferred()
 	elif DisplayServer.get_name()!="headless":
 		_prepare_streets.call_deferred()
 
@@ -1237,6 +1241,9 @@ func _process(delta: float) -> void:
 		radio.update(self, delta, current_car != null, true)
 		pursuit.pause(true)
 		return
+	if tootorial:
+		tootorial.advance(delta)
+		return
 	if campaign.odd_jobs.active:
 		campaign.odd_jobs.step_frame(delta)
 		return
@@ -1543,6 +1550,14 @@ func _enter_island()->void:
 func _coast_step(delta:float) -> void:
 	coast_clock.tick(self,delta)
 
+func start_tootorial() -> void:
+	if running or leaving_run:return
+	tootorial=preload("res://scripts/tootorial.gd").new()
+	game_interface.gameplay.add_child(tootorial)
+	wallet.read_only=true
+	_start_run(true)
+	tootorial.begin(self)
+
 func _start_run(free_roam: bool, classic := false, resume := false) -> void:
 	city.flock.unfollow()
 	boarding.finish()
@@ -1673,6 +1688,12 @@ func _input(event: InputEvent) -> void:
 		using_pad = true
 	elif event is InputEventKey and event.pressed:
 		using_pad = false
+	if tootorial:
+		if game_interface.settings_panel.visible:
+			game_interface.settings_panel.handle(event)
+		elif tootorial.handle(event):
+			get_viewport().set_input_as_handled()
+		return
 	if stores.passage.active and (event is InputEventKey or event is InputEventJoypadButton) and event.is_pressed() and not event.is_echo():
 		var skip:bool=(event is InputEventKey and event.keycode in [KEY_E,KEY_ENTER,KEY_SPACE,KEY_ESCAPE]) or (event is InputEventJoypadButton and event.button_index in [JOY_BUTTON_A,JOY_BUTTON_Y,JOY_BUTTON_B])
 		if event is InputEventKey and event.keycode in [KEY_W,KEY_A,KEY_S,KEY_D,KEY_SHIFT]:return
@@ -1710,6 +1731,7 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 
 func _unhandled_input(event: InputEvent) -> void:
+	if tootorial:return
 	if wrecks.dead:return
 	if stores.inside or campaign.frozen():return
 	if destination_map.visible and destination_map.atlas and destination_map.atlas.visible:return
@@ -1963,6 +1985,7 @@ func _emit_gas(jumping:bool) -> void:
 		cloud.release_velocity *= 1.9
 	cloud.position = p if _street_visible(source.position, p) and city.clear_at(p, 0.0) else source.position
 	cloud.drift(0.0,Vector3.ZERO,city,camera)
+	if tootorial:return
 	if current_car != null:
 		if passenger:
 			cabin = minf(100.0, cabin + (18.0 if windows_open else 38.0))
@@ -3094,6 +3117,9 @@ func update_hud() -> void:
 		wedding.ui.call_card_visible(not showing_help and not destination_map.visible)
 
 func _toggle_pause() -> void:
+	if tootorial:
+		tootorial.toggle_pause()
+		return
 	paused = not paused
 	if metro.ride.active:metro.ride.layer.visible=not paused
 	if midway.trip.active:midway.trip.layer.visible=not paused
@@ -4156,6 +4182,7 @@ func _load_record() -> void:
 		best_score = maxi(0, int(record.get_value("records", "score", 0)))
 
 func _save_record() -> void:
+	if tootorial:return
 	if score <= best_score or record_timer > 0.0:
 		return
 	record_timer = 2.0
@@ -4170,6 +4197,7 @@ func _notification(what: int) -> void:
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		return
 	if what==NOTIFICATION_WM_CLOSE_REQUEST and has_meta("reset_in_progress"):return
+	if what==NOTIFICATION_WM_CLOSE_REQUEST and tootorial:return
 	if what == NOTIFICATION_WM_CLOSE_REQUEST and has_meta("render_benchmark"):
 		return
 	if what == NOTIFICATION_WM_CLOSE_REQUEST and is_node_ready():
@@ -6224,6 +6252,7 @@ func _side_progress() -> Dictionary:
 	}
 
 func _save_side_progress() -> void:
+	if tootorial:return
 	var values := _side_progress()
 	if values == saved_side_progress:
 		return
