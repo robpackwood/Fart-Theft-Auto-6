@@ -22,3 +22,29 @@ godot --headless --path . --script res://docs/graphics/import.gd -- Pepperoni Ga
 ```
 
 The isolated `tootorial` and `counters` suites check pickup, delivery, replay, changing businesses and the deep dish purchase.
+
+## North Pier
+
+![TOOT 01 in daylight](toot-01.jpg)
+
+| Trailer camera | New mission mesh |
+| --- | --- |
+| ![Original vehicle](pier-before.jpg) | ![New vehicle](pier.jpg) |
+| ![Original jump](launch-before.jpg) | ![New jump](launch.jpg) |
+
+The 112 track shoes follow the distance travelled by each side of the vehicle, including reverse and pivot turns. The four wheel types and both belts use five instanced batches. The suspension, horn, gauge and cloth respond to the mission clock and controls. The charge readout comes from the mission state. Collision, fuel, damage, steering, and rewards still use the original simulation.
+
+[Engine deck](engine.jpg) · [Windows 11 OpenGL view](windows-pier.jpg)
+
+The [chassis](../service_hull.py), [running gear](../running_gear.py) and [instrument](../brass.py) are separate Blender assemblies. [Cycles materials](../enamel.py) pack the enamel and casting response into two seamless mipmapped textures. To regenerate them, run these commands from the repository root.
+
+```sh
+python3 docs/graphics/service_hull.py
+python3 docs/graphics/running_gear.py
+python3 docs/graphics/brass.py
+python3 docs/graphics/enamel.py
+godot --headless --path . --script res://docs/graphics/import.gd -- NorthPier TrackShoe RoadWheel ReturnWheel Idler Sprocket Sousaphone PierFlag
+godot --headless --path . --script res://docs/surfaces/compile.gd -- --detail coach_enamel crawler_iron
+```
+
+Blender writes the two texture node graphs in `.build-tools/detail/tiles`. Copies of the authored graphs are included in [sources](../sources). The isolated `pier` test covers the closed track path, independent steering, horn, pressure gauge, pause, checkpoint, shadow, jump, mission completion and replay. The comparison camera follows the North Pier sequence in [the trailer camera script](../../overnight/film/action.gd) at frames 42 and 115. The previously released trailer has not been changed.

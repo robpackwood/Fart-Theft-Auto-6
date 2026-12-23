@@ -1,6 +1,7 @@
 extends SceneTree
 const Driver:=preload("res://tests/test_driver.gd")
 const Mail:=preload("res://scripts/station_mail.gd")
+const Rig:=preload("res://scripts/pier_crawler.gd")
 var game:Driver
 var failures:=0
 
@@ -35,6 +36,43 @@ func station()->void:
 	game.wind=old
 	plant._process(60.)
 
+func running_gear(tank:Node3D)->void:
+	var rig:Rig=tank.hull
+	check(rig.shoes.instance_count==112 and rig.wheels.size()==4 and rig.body.mesh.resource_name=="NorthPier",
+		"One chassis with batched track links and four kinds of running gear")
+	var closed:=true
+	for i in Rig.COUNT*3:
+		var d:=Rig.PITCH*i/3.
+		var m:=Rig.link(d,Rig.GAUGE)
+		var n:=Rig.link(d+Rig.PITCH,Rig.GAUGE)
+		var pitch:=m.origin.distance_to(n.origin)
+		closed=closed and is_equal_approx(m.basis.determinant(),1.) and m.origin.y>=.0779
+		closed=closed and absf(pitch-Rig.PITCH)<.0012 and m.origin.distance_to(Rig.link(d-Rig.LENGTH,Rig.GAUGE).origin)<.00001
+	check(closed,"Links wrap without gaps or stretching through both half-turns")
+	var start:Transform3D=tank.truck.transform
+	game.keys=[KEY_D]
+	for i in 12:game._process(.02)
+	game.keys.clear()
+	var left:=wrapf(rig.travel.x,-Rig.LENGTH*.5,Rig.LENGTH*.5)
+	var right:=wrapf(rig.travel.y,-Rig.LENGTH*.5,Rig.LENGTH*.5)
+	check(left>.01 and right<-.01 and absf(left+right)<.0001 and tank.truck.position==start.origin,
+		"Pivot on opposite tracks with zero net travel")
+	tank.reset(0)
+	game.keys=[KEY_S]
+	for i in 14:game._process(.02)
+	game.keys.clear()
+	check(tank.truck.position.z>.2 and absf(rig.travel.x-Rig.LENGTH+tank.truck.position.z)<.001 and
+		is_equal_approx(rig.travel.x,rig.travel.y),"Reverse advances both belts by the signed displacement")
+	var button:=InputEventKey.new()
+	button.keycode=KEY_H
+	button.pressed=true
+	tank.handle(button)
+	game._process(.02)
+	check(rig.paint.get_shader_parameter("air_line").y>.5,"The horn works the valves")
+	tank.reset(0)
+	check(rig.travel==Vector2.ZERO and rig.body.transform==Transform3D.IDENTITY and rig.honk==.0,
+		"Ferry restart restores the suspension and running gear")
+
 func run()->void:
 	if not Driver.isolated_profile():
 		quit(2)
@@ -66,6 +104,7 @@ func run()->void:
 	var balance:int=game.wallet.balance
 	story.join("tank")
 	check(tank.active and not game.player.visible and tank.counter==0,"Board the ferry")
+	running_gear(tank)
 	var matched:bool=tank.cans.size()==3
 	for i in tank.cans.size():
 		var can:MeshInstance3D=tank.cans[i]
@@ -87,12 +126,13 @@ func run()->void:
 	check(story.logbook.step_for("tank")==1 and tank.counter==3,"Charge saved")
 	story.open_phone()
 	var pos:Vector3=tank.truck.position
+	var belt:Vector2=tank.hull.travel
 	game._process(.1)
-	check(pos==tank.truck.position and tank.bed.stream_paused,"Freeze the tank")
+	check(pos==tank.truck.position and belt==tank.hull.travel and tank.bed.stream_paused,"Freeze the tank")
 	story.hold()
 	check(not tank.active and game.player.visible and not tank.bed.playing,"Ferry back")
 	story.join("tank")
-	check(tank.counter==3 and tank.health==100,"Reload fully charged")
+	check(tank.counter==3 and tank.health==100 and tank.hull.paint.get_shader_parameter("air_line").x==1. and tank.hull.travel==Vector2.ZERO,"Reload fully charged")
 	tank.truck.position.z=-76.
 	tank.leap()
 	for i in 61:game._process(.02)
@@ -104,7 +144,8 @@ func run()->void:
 	button.pressed=true
 	game._input(button)
 	for i in 35:game._process(.02)
-	check(tank.hull.position.y>3.5,"Controller launch")
+	check(is_equal_approx(tank.hull.shadow.get_instance_shader_parameter(&"airborne"),tank.hull.position.y),"The belt shadow softens under a jump")
+	check(tank.hull.position.y>3.5 and tank.hull.paint.get_shader_parameter("air_line").x==0.,"Controller launch drains the pressure dial")
 	for i in 60:game._process(.02)
 	check(tank.health==0 and tank.receipts.visible and not tank.stripe.visible,"Blast and invoice shower")
 	for i in 190:game._process(.02)

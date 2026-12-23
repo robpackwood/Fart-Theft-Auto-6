@@ -166,50 +166,6 @@ func dock()->void:
 				_box(p+Vector3(k*.45,0,4.039),Vector3(.056,3.3,.094),STEEL,STEELWORK)
 	_box(Vector3(0,.6,-113.5),Vector3(37.,1.5,1.5),PAPRIKA)
 
-func tractor()->void:
-	_box(Vector3(0,1.027,0),Vector3(2.81,.776,4.22),DEEP,STEELWORK)
-	_box(Vector3(0,1.47,0),Vector3(3.42,.365,4.76),TEAL)
-	for j in [-1.,1.]:
-		var x:float=j*1.372
-		_box(Vector3(x,.73,0),Vector3(.771,1.05,3.67),CHARCOAL)
-		for k in [-1.,1.]:
-			_box(Vector3(x,.75+k*.61,.0),Vector3(.869,.174,3.71),JET)
-			hub(Vector3(x,.735,k*1.752),.706,JET)
-			for i in 16:
-				_box(Vector3(x,.75+k*.672,(i-7.5)*.233),Vector3(.894,.109,.116),IRON,STEELWORK)
-		for i in 5:
-			var p:=Vector3(x,.735,(i-2)*.884)
-			for k in 2:
-				var radius:=.427 if i in [1,2,3] else .649
-				var at:=p+Vector3((.352+k*.04)*j,0,0)
-				hub(at,radius if k==0 else radius*.78,IRON if k==0 else TEAL)
-			hub(p+Vector3(j*.436,0,0),.163,GILT)
-		_box(Vector3(x,1.584,.211),Vector3(.739,.355,2.577),GILT,STEELWORK)
-		for n in 4:
-			_box(Vector3(x,1.66,.411+n*.407),Vector3(.781,.372,.36),TEAL)
-		_box(Vector3(x,1.451,-2.392),Vector3(.608,.231,.145),WHITE,LAMP)
-		_box(Vector3(x,1.451,2.392),Vector3(.608,.171,.145),RED,LAMP)
-		for n in 7:_box(Vector3(j*.417,1.68,1.521+.109*n),Vector3(.733,.065,.033),DARK)
-		var stack:=Vector3(j*1.239,1.651,1.988)
-		lathe(stack,[.0,.19,.42,.18,.56,.249,.638,.249,.674,.222,.658,.164,.527,.165],STEEL,STEELWORK,18)
-		cap(stack+Vector3.UP*.54,.195,.032,CHARCOAL)
-	lathe(Vector3.UP*1.56,[0,1.16,.14,1.31,.255,1.31,.314,1.177,.695,1.073,.813,.703,.816,0],TEAL,MAT,14)
-	cap(Vector3.UP*2.319,.774,.211,DEEP,STEELWORK,14)
-	cap(Vector3.UP*2.53,.617,.138,GOLD,STEELWORK,20)
-	cap(Vector3.UP*2.66,.53,.089,TEAL,MAT,20)
-	# A giant brass tuba for a turret.
-	lathe(Vector3(0,2.122,-.779),[0,.244,.48,.246,.547,.34,.662,.34,.76,.246,1.47,.196,1.68,.263,1.89,.42,2.03,.674,2.09,.702,2.15,.664,2.12,.581,1.98,.496,1.86,.312,1.65,.184,1.26,.137],GILT,STEELWORK,32,-PI*.5)
-	for k in 3:
-		cap(Vector3(.264,2.011,-1.65-k*.207),.076,.447,GILT,STEELWORK,12)
-		cap(Vector3(.264,2.49,-1.65-k*.207),.086,.061,WHITE,MAT,14)
-	_bar(Vector3(-.765,1.636,1.545),Vector3(-.864,3.373,1.77),.021,CHARCOAL)
-	_box(Vector3(-1.176,3.201,1.737),Vector3(.624,.351,.033),LIME)
-	_box(Vector3(0,1.114,2.21),Vector3(1.137,.349,.21),CHARCOAL)
-	cap(Vector3(0,2.743,0),.15,.15,AMBER,LAMP,16)
-
-func hub(p:Vector3,r:float,c:Color)->void:
-	shape([[0,.001,.001,0],[.0,r,r,0],[.045,r,r,0],[.06,.811*r,.811*r,0],[.061,.001,.001,0]],c,STEELWORK,0.,20,Transform3D(Basis(Vector3.BACK,-signf(p.x)*PI*.5),p))
-
 func pickup_ring()->void:
 	for i in range(18):
 		var a:=i*TAU/18.

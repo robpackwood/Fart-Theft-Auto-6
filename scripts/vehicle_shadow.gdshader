@@ -6,6 +6,7 @@ instance uniform float airborne = 0.0;
 instance uniform vec4 axle_centers = vec4(.85,-1.32,.85,1.32);
 instance uniform vec2 body_half = vec2(.966,2.16);
 instance uniform vec2 steering_pair = vec2(0.);
+instance uniform float tread_run = 0.0;
 varying vec2 ground;
 varying vec2 sun;
 varying flat float opacity;
@@ -37,6 +38,11 @@ void fragment() {
 	}
 	float contact=length(patch*vec2(1.15,.76));
 	float tire=1.-smoothstep(.056,.25,contact);
+	if(tread_run>0.){
+		// A continuous belt touches the deck between the end axles.
+		vec2 edge=abs(vec2(abs(ground.x)-axle.x,ground.y))-vec2(.277,tread_run);
+		tire=1.-smoothstep(.0,.215,length(max(vec2(.0),edge)));
+	}
 	float under=body(ground,body_half,.34+.23*airborne);
 	tire *= 1.0-smoothstep(0.0,0.35,airborne);
 	under *= 1.0-0.86*smoothstep(0.0,2.15,airborne);

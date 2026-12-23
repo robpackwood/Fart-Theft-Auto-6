@@ -6,6 +6,7 @@ const Units := preload("res://scripts/units.gd")
 # A night shift on the decommissioned mill platform off North Pier.
 # The tuba is a horn. Damage is the landing shock from the whole vehicle.
 const T:=preload("res://scripts/air_type.gd")
+const Crawler:=preload("res://scripts/pier_crawler.gd")
 const Parts:=preload("res://scripts/pier_parts.gd")
 const FERRY:=Vector3(230,0,-601)
 const BASE:=Vector3(230.,2.4,-797.)
@@ -17,7 +18,7 @@ var active:=false
 var built:=false
 var finish:=Parts.industrial()
 var truck:=Node3D.new()
-var hull:MeshInstance3D
+var hull:Crawler
 var signboard:MeshInstance3D
 var chunks:=[]
 var cans:Array[Node3D]=[]
@@ -148,11 +149,10 @@ func _build()->void:
 	var dock:=Parts.new()
 	dock.dock()
 	dock.mount(self,finish)
-	var body:=Parts.new()
-	body.tractor()
-	hull=body.mount(truck,finish)
-	body._sign(hull,"TOOT  •  01",Vector3(0,1.122,2.33),.221,1.004,T.PAPER)
+	hull=Crawler.new()
+	truck.add_child(hull)
 	g.art.contact_shadow(truck,Vector2(4.56,5.62))
+	hull.build(truck.get_meta("actor_shadow"))
 	var print_finish:=Prop.coating()
 	var marker:=Parts.new()
 	marker.pickup_ring()
@@ -262,7 +262,7 @@ func reset(step:int)->void:
 	rumble=.0
 	banner=0.
 	wide=false
-	hull.transform=Transform3D.IDENTITY
+	hull.reset(truck,pressure)
 	for can in cans:can.visible=step==0
 	receipts.hide()
 	for spark in sparks:spark.hide()
@@ -292,7 +292,9 @@ func handle(event:InputEvent)->void:
 	elif key in [KEY_SPACE,KEY_F] or pad in [JOY_BUTTON_A,JOY_BUTTON_RIGHT_SHOULDER]:
 		leap()
 	elif key==KEY_V or pad==JOY_BUTTON_RIGHT_STICK:wide=not wide
-	elif key==KEY_H or pad==JOY_BUTTON_LEFT_STICK:g.sound.horn()
+	elif key==KEY_H or pad==JOY_BUTTON_LEFT_STICK:
+		hull.honk=1.
+		g.sound.horn()
 
 func leap()->void:
 	if air>0. or fall>0.:return
@@ -310,6 +312,7 @@ func leap()->void:
 	banner=.0
 
 func _land()->void:
+	hull.landing=1.
 	var at:Vector3=truck.position
 	at.y=.0
 	var gap:=at.distance_to(stripe.position)
@@ -362,10 +365,7 @@ func _drive(dt:float)->void:
 		if air<=0.:
 			hull.position.y=0.
 			_land()
-	else:
-		hull.rotation.x=sin(clock*16.4)*.014*absf(speed)/14.
-		hull.rotation.z=lerpf(hull.rotation.z,-.003*speed*spin,minf(1.,8.*dt))
-		if counter==3:pressure=minf(1.,pressure+dt*.419)
+	elif counter==3:pressure=minf(1.,pressure+dt*.419)
 	for i in 3:
 		if not cans[i].visible:continue
 		cans[i].rotation.y=sin(clock*2.+i)*.411
@@ -501,6 +501,7 @@ func step_frame(dt:float)->void:
 			g.campaign.resume_streets()
 			return
 	else:_drive(minf(.08,dt))
+	hull.advance(truck,dt,clock,speed,spin,pressure,air>0.)
 	ring.visible=rumble>0.
 	if ring.visible:ring.scale=Vector3.ONE*(.041+(.58-rumble)*32.)
 	circle.visible=air>0.
