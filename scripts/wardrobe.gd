@@ -191,7 +191,7 @@ func _lens_vertex(p:Vector2,side:float)->void:
 	p.x=7.3+(p.x-7.3)*.951
 	p.y=127.8+(p.y-127.8)*.911
 	var d:=p-Vector2(35,106)
-	var depth:=109.1-.321*d.x-.0061*d.x*d.x+.078*d.y-.0027*d.y*d.y
+	var depth:=107.45-.321*d.x-.0061*d.x*d.x+.078*d.y-.0027*d.y*d.y
 	# Leave the nose pads and hinge seated. Ease the lower rim forward
 	# over a smiling cheek and carry the slope into the reflected view.
 	var lower:=maxf(.0,110.-p.y)
@@ -246,17 +246,18 @@ func _aviators()->void:
 		radius.append(radius[0])
 		sweep(ring,radius,brass,.51,PLATED,8)
 		# Pivot, temple wire and a small return behind the ear.
-		var hinge:=Vector3(side*.05894,.1107,.0981)
-		var pivot:=Vector3(side*.0655,.1107,.093)
-		sweep([hinge,pivot,Vector3(side*.07,.11,.085),Vector3(side*.078,.116,.044),
-			Vector3(.078*side,.116,.01),Vector3(.077*side,.104,-.008)],
-			[.0013,.0014,.0011,.001,.0013,.0017],brass,.4,PLATED,10)
+		var hinge:=Vector3(side*.05894,.1107,.09645)
+		var pivot:=Vector3(side*.0647,.1107,.09135)
+		sweep([hinge,pivot,Vector3(side*.068,.11,.084),Vector3(side*.076,.115,.044),
+			Vector3(.081*side,.12,.012),Vector3(.082*side,.121,.003),
+			Vector3(.082*side,.120,-.006),Vector3(.081*side,.116,-.014),Vector3(.079*side,.104,-.023)],
+			[.0013,.0014,.0011,.001,.00115,.00126,.0014,.0016,.0017],brass,.4,PLATED,10)
 		oval(pivot,Vector3(.0017,.0024,.0016),brass,.3,.0,PLATED,10)
 		oval(hinge+Vector3.BACK*.0006,Vector3(.0017,.0019,.0013),ALLOY,.3,.0,PLATED,10)
-		var pad:=Vector3(side*.011,.105,.106)
-		sweep([Vector3(side*.008,.11,.113),pad],[.00073,.00084],brass,.4,PLATED,8)
+		var pad:=Vector3(side*.0106,.104,.1033)
+		sweep([Vector3(side*.008,.11,.11135),pad],[.00073,.00084],brass,.4,PLATED,8)
 		oval(pad,Vector3(.0016,.0054,.002),Color("a98364"),.6,side*.39,PLATED,12)
-	curve([Vector3(-.0075,.116,.114),Vector3(-.005,.119,.115),Vector3(.0,.12,.1155),
-		Vector3(.005,.119,.115),Vector3(.0075,.116,.114)],[.001,.00092,.00084,.00092,.001],brass,.3,PLATED,10)
-	curve([Vector3(-.029,.1276,.1112),Vector3(0,.1284,.113),Vector3(.029,.1276,.1112)],
+	curve([Vector3(-.0075,.116,.11235),Vector3(-.005,.119,.11335),Vector3(.0,.12,.11385),
+		Vector3(.005,.119,.11335),Vector3(.0075,.116,.11235)],[.001,.00092,.00084,.00092,.001],brass,.3,PLATED,10)
+	curve([Vector3(-.029,.1276,.10955),Vector3(0,.1284,.11135),Vector3(.029,.1276,.10955)],
 		[.00084,.00076,.00084],brass,.3,PLATED,10)

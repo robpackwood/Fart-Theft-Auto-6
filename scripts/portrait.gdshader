@@ -7,6 +7,7 @@ render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
 #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
 uniform sampler2D smile_light : filter_linear_mipmap, repeat_disable;
 uniform sampler2D voice_light : filter_linear_mipmap, repeat_disable;
+uniform sampler2D frame_light : filter_linear_mipmap, repeat_disable;
 uniform sampler2D head_light : filter_linear_mipmap, repeat_disable;
 uniform sampler2D strand_map : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D iris_structure : filter_linear_mipmap, repeat_enable;

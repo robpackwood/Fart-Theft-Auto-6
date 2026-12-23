@@ -2,7 +2,7 @@
 
 Use the skin's original atlas so every sample travels with the expression.
 The occluder is the actual final head. Hair, teeth and glasses are excluded
-because they move independently and would leave a fixed shadow on the face.
+in the base pass. The separate aviator pass measures only her fixed eyewear.
 """
 from pathlib import Path
 import sys
@@ -21,13 +21,45 @@ b.scene.render.bake.margin_type = 'EXTEND'
 bpy.data.objects.remove(b.plane, do_unlink=True)
 
 
-def trace(label, distance, inside=False):
+def trace(label, distance, inside=False, local=True, up=False, samples=24):
     ao = b.node('AmbientOcclusion',label,0,0)
-    ao.samples = 24
-    ao.only_local = True
+    ao.samples = samples
+    ao.only_local = local
+    if up:
+        ao.inputs['Normal'].default_value = (.0,.863,.505)
     ao.inside = inside
     ao.inputs['Distance'].default_value = distance
     return ao.outputs['AO']
+
+
+def eyewear():
+    with (DETAIL/'players'/'aviators.bin').open('rb') as stream:
+        count=int.from_bytes(stream.read(4),'little')
+        frame=np.fromfile(stream,'<f4',3*count).reshape(-1,3)
+        idx=np.fromfile(stream,'<i4').reshape(-1,3)
+    # The inside and outside of each glass pane have identical triangles.
+    _, one=np.unique(np.sort(idx,axis=1),axis=0,return_index=True)
+    data=bpy.data.meshes.new('Gold aviators')
+    data.from_pydata(frame.tolist(),[],idx[one,::-1].tolist())
+    data.update()
+    pair=bpy.data.objects.new('Optical assembly',data)
+    bpy.context.collection.objects.link(pair)
+    pair.select_set(False)
+    return pair
+
+
+def frame_light():
+    # Paired visibility fields isolate the fixture. There is no additional
+    # darkening from the eye cavity, nose or face itself.
+    channels=[]
+    for label,radius,up in [('Pad contact',.019,False),('Diffuse sky',.047,False),
+                            ('Overhead',.067,True)]:
+        bare=trace(label+' bare',radius,local=True,up=up,samples=72)
+        worn=trace(label+' worn',radius,local=False,up=up,samples=72)
+        delta=b.op('SUBTRACT',bare,worn)
+        delta.node.use_clamp=True
+        channels.append(delta)
+    return channels
 
 
 def head(name, action):
@@ -45,7 +77,7 @@ def head(name, action):
     verts = src[skin]
     _, first, welded = np.unique(verts[:,:3].round(7),axis=0,
                                  return_index=True,return_inverse=True)
-    if action!='light':
+    if action not in ('light','frame'):
         # Same key weights, jaw falloff and smile/speech crossover as
         # portrait_pose. Weld before posing so UV islands stay identical.
         grin = (.657 if name=='singer' else .51) if action=='smiling' else .08
@@ -62,7 +94,7 @@ def head(name, action):
     chart[:,1] = 1.-chart[:,1]
     uv.data.foreach_set('uv',chart.ravel())
     mesh.update()
-    if action=='light':
+    if action in ('light','frame'):
         mesh.normals_split_custom_set_from_vertices(verts[first,3:6].tolist())
     obj = bpy.data.objects.new(name,mesh)
     bpy.context.collection.objects.link(obj)
@@ -74,10 +106,17 @@ def head(name, action):
     b.graph = mat.node_tree
     b.nodes = b.graph.nodes
     b.nodes.clear()
-    short = trace('Inner creases • 4 mm',.004)
-    wide = trace('Diffuse occlusion • 21 mm',.021)
-    return_light = trace('Thin surfaces • 7 mm',.007,True)
-    b.bake(label,[short,wide,return_light],1536 if action=='light' else 1024)
+    if action=='frame':
+        fixture=eyewear()
+        b.bake(label,frame_light(),1024)
+        data=fixture.data
+        bpy.data.objects.remove(fixture,do_unlink=True)
+        bpy.data.meshes.remove(data)
+    else:
+        short = trace('Inner creases • 4 mm',.004)
+        wide = trace('Diffuse occlusion • 21 mm',.021)
+        return_light = trace('Thin surfaces • 7 mm',.007,True)
+        b.bake(label,[short,wide,return_light],1536 if action=='light' else 1024)
     obj.select_set(False)
     # Keep each working file isolated when rendering several poses.
     bpy.data.objects.remove(obj,do_unlink=True)
@@ -90,5 +129,5 @@ if __name__=='__main__':
     for actor in sys.argv[1:] or ['singer','finger']:
         name,_,action = actor.partition('_')
         for pose in [action] if action else ['light','smiling','talking']:
-            assert name in ['singer','finger'] and pose in ['light','smiling','talking']
+            assert (name in ['singer','finger'] and pose in ['light','smiling','talking']) or (name,pose)==('singer','frame')
             head(name,pose)

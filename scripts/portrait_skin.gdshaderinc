@@ -177,6 +177,13 @@ void dermis(vec2 f,float face,float cheek,float nose,float ear,float lip,
 	if(lead_id==2){
 		float eyelid=oval(f,vec2(iris_center,.108),vec2(.024,.015));
 		occluded*=1.-.55*eyelid;
+		// This fixture follows her head in every outfit. The field contains
+		// only light blocked by the frame, after subtracting the bare face.
+		vec3 shade=texture(frame_light,skin_uv,1.47).rgb;
+		float overhead=clamp(gas_sun.w,.0,1.)*max(.0,gas_sun.y);
+		float pads=.37*shade.r+.26*shade.g+.21*overhead*shade.b;
+		occluded+=min(.42,pads)*near_skin;
+		finish+=.058*shade.g*near_skin;
 	}
 	float concave=max(.0,skin_curve);
 	pigment*=1.-vec3(.48,.63,.69)*occluded;
