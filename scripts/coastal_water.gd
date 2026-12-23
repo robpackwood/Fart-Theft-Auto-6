@@ -40,6 +40,9 @@ func build(root:Node3D,island:RefCounted)->void:
 	material.shader=preload("res://scripts/open_ocean.gdshader")
 	material.set_shader_parameter("shoal",preload("res://assets/materials/shoal.res"))
 	material.set_shader_parameter("spindrift",preload("res://assets/materials/spindrift.res"))
+	if RenderingServer.get_current_rendering_method()=="forward_plus":
+		material.set_shader_parameter("caustics",preload("res://assets/detail/sun_pool.res"))
+		material.set_shader_parameter("breakup",preload("res://assets/detail/sea_lace.res"))
 	material.set_shader_parameter("water_detail",preload("res://assets/materials/sea_field.png"))
 	shipping.prepare(root,island,material)
 	var stride:=RINGS+1

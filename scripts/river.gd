@@ -72,9 +72,14 @@ func build(city: Node3D) -> void:
 	quays.shader=preload("res://scripts/quay.gdshader")
 	Finish.stone(quays)
 	quays.set_shader_parameter("stone",preload("res://assets/materials/precast_concrete_wall_diff.jpg"))
+	if RenderingServer.get_current_rendering_method()=="forward_plus":
+		quays.set_shader_parameter("shore_life",preload("res://assets/detail/tidemark.res"))
 	quays.set_shader_parameter("relief",preload("res://assets/materials/precast_concrete_wall_nor_gl.jpg"))
 	current.shader=preload("res://scripts/river_water.gdshader")
 	current.set_shader_parameter("shoal",preload("res://assets/materials/shoal.res"))
+	if RenderingServer.get_current_rendering_method()=="forward_plus":
+		current.set_shader_parameter("caustics",preload("res://assets/detail/sun_pool.res"))
+		current.set_shader_parameter("breakup",preload("res://assets/detail/sea_lace.res"))
 	current.set_shader_parameter("ripples",preload("res://assets/materials/sea_field.png"))
 	_channel(bank)
 	for z:float in SPANS:

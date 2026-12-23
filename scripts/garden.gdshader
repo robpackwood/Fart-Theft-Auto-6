@@ -3,6 +3,10 @@ render_mode cull_disabled, diffuse_burley;
 #include "res://scripts/palette.gdshaderinc"
 
 global uniform float gas_portrait_time;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+uniform sampler2D ribs : repeat_enable,filter_linear_mipmap_anisotropic;
+uniform sampler2D petal_map : repeat_enable,filter_linear_mipmap_anisotropic;
+#endif
 uniform sampler2D photo : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D relief : hint_normal, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform bool rain;
@@ -37,6 +41,14 @@ void fragment() {
 	vec3 velour = COLOR.rgb * (.73+.22*UV.y+.11*edge+.056*grooves+.36*pixels.g);
 	ALBEDO = mix(mix(leaf,velour,petal),COLOR.rgb,stem)*weather;
 	NORMAL_MAP = texture(relief,atlas).rgb;
+	#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+	// Match both sides of a moving blade. The vein runs along V.
+	vec3 vein=texture(ribs,vec2(UV.x,1.-UV.y)).rgb;
+	vec3 fleck=texture(petal_map,UV).rgb-vec3(.5,.091,.5);
+	NORMAL_MAP.xy+=vec2(1.,-1.)*(vein.xy-.5)*(.64-.41*petal)*(1.-stem);
+	ALBEDO*=1.+(1.-stem)*(.225*vein.b+petal*(.23*fleck.r+.17*fleck.b));
+	ALBEDO+=petal*art_color(vec3(.363,.211,.051))*max(.0,fleck.g)*(1.-UV.y);
+#endif
 	NORMAL_MAP_DEPTH = (1.-stem)*(.56-.36*petal);
 	AO = .62+.38*deep;
 	ROUGHNESS = (rain ? .38 : .65)+.12*petal;

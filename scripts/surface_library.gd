@@ -36,6 +36,8 @@ static func membrane(material:ShaderMaterial) -> void:
 	material.set_shader_parameter("grit",preload("res://assets/asphalt_07_Diffuse.jpg"))
 
 static func gardens(material:ShaderMaterial) -> void:
+	if RenderingServer.get_current_rendering_method()=="forward_plus":
+		material.set_shader_parameter("blade_normals",preload("res://assets/detail/cutgrass.res"))
 	material.set_shader_parameter("sward",preload("res://assets/materials/lawn.res"))
 
 static func rooms(material:ShaderMaterial) -> void:

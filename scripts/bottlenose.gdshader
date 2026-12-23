@@ -2,6 +2,9 @@ shader_type spatial;
 #include "res://scripts/palette.gdshaderinc"
 
 instance uniform vec4 coat=vec4(1.,1.,1.,0.);
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+uniform sampler2D pigment : repeat_enable,filter_linear_mipmap_anisotropic;
+#endif
 uniform sampler2D surface:filter_linear_mipmap_anisotropic,repeat_enable;
 varying flat float finish;
 
@@ -27,6 +30,15 @@ void fragment(){
 	vec3 base=COLOR.rgb*(eye?vec3(1.):coat.rgb*(.81+.395*skin.a));
 	ALBEDO=base;
 	ROUGHNESS=eye?.102:skin.b;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+	vec3 mottles=texture(pigment,uv*vec2(2.3,1.52)).rgb;
+	if(!eye){
+		float focus=1.-smoothstep(4.,27.,length(VERTEX));
+		base*=1.+focus*((mottles.r-.5)*.348+.216*mottles.b);
+		ALBEDO=base;
+		ROUGHNESS=clamp(skin.b+focus*(.097*(mottles.r-.5)+.014*(mottles.g-.5)),.168,.51);
+	}
+#endif
 	SPECULAR=eye?.78:.545;
 	EMISSION=.096*base+vec3(.64,.86,.975)*(rim*.17+.057*pow(max(0.,1.-abs(ray.y-.51)),16.));
 }

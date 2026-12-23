@@ -1,6 +1,10 @@
 shader_type spatial;
 render_mode cull_disabled;
 #include "res://scripts/palette.gdshaderinc"
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+uniform sampler2D cork : repeat_enable,filter_linear_mipmap_anisotropic;
+uniform sampler2D leaf_cells : repeat_enable,filter_linear_mipmap_anisotropic;
+#endif
 uniform sampler2D bark : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D relief : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D lamina : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
@@ -80,6 +84,10 @@ void fragment() {
 		vec3 shaft = mix(dry,pigment,0.66)*(0.76+0.37*sin(UV.x*3.14));
 		ALBEDO = mix(pigment,shaft,stalk)*(wet?.89:1.);
 		NORMAL_MAP = texture(veins,fleshy).rgb;
+		#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+		vec3 cells=texture(leaf_cells,vec2(UV.x,UV.y*2.6)+vec2(phase,.37*phase)).rgb-vec3(.493,.037,.615);
+		ALBEDO*=1.+detail*(vec3(.39,.25,.125)*cells.r-vec3(.04,.41,.51)*cells.g+.13*cells.b);
+#endif
 		NORMAL_MAP_DEPTH = detail*0.212;
 		BACKLIGHT = ALBEDO*vec3(.97,.809,.482)*(.54+.295*UV.y);
 		AO = 0.57+0.43*smoothstep(0.17,1.85,length(local.xz));
@@ -91,6 +99,11 @@ void fragment() {
 		float shade = smoothstep(3.2,4.76,local.y);
 		ALBEDO = texture(bark,p).rgb*COLOR.rgb*vec3(1.09,1.,.877)*(.63+.445*root-.239*shade)*(wet?.671:1.);
 		NORMAL_MAP = texture(relief,p).rgb;
+		#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+		vec3 grain=texture(cork,p*vec2(1.64,2.47)).rgb-vec3(.435,.504,.134);
+		ALBEDO*=1.+.381*grain.g-.272*grain.r+vec3(.09,.19,.039)*grain.b;
+		NORMAL_MAP.xy+=vec2(grain.g,-grain.r)*.12;
+#endif
 		NORMAL_MAP_DEPTH = 0.92;
 		ROUGHNESS = wet?.653:.89;
 		AO = 0.56+0.43*root-shade*0.17;

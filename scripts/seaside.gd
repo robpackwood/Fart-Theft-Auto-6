@@ -37,6 +37,9 @@ func _init() -> void:
 	_garden.set_shader_parameter("grain", preload("res://assets/detail/limestone.res"))
 	_trim.shader = preload("res://scripts/seaside.gdshader")
 	_foliage.shader = preload("res://scripts/garden.gdshader")
+	if RenderingServer.get_current_rendering_method()=="forward_plus":
+		_foliage.set_shader_parameter("ribs",preload("res://assets/detail/leaf_ribs.res"))
+		_foliage.set_shader_parameter("petal_map",preload("res://assets/detail/pollen.res"))
 	_foliage.set_shader_parameter("photo",preload("res://assets/materials/island_tree_01_leaves_diff.jpg"))
 	_foliage.set_shader_parameter("relief",preload("res://assets/materials/island_tree_01_leaves_nor_gl.jpg"))
 	FINISH.stone(_trim)

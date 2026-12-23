@@ -254,6 +254,8 @@ func build() -> void:
 	newsprint.shader = preload("res://scripts/newsprint.gdshader")
 	tower_beacon.shader = preload("res://scripts/tower_beacon.gdshader")
 	bark.shader = preload("res://scripts/tree_bark.gdshader")
+	if RenderingServer.get_current_rendering_method()=="forward_plus":
+		bark.set_shader_parameter("cork",preload("res://assets/detail/bark_scales.res"))
 	bark.set_shader_parameter("grain", preload("res://assets/materials/bark_brown_02_diff.jpg"))
 	bark.set_shader_parameter("relief",preload("res://assets/materials/bark_brown_02_nor_gl.jpg"))
 	sidewalk.shader = preload("res://scripts/sidewalk.gdshader")
@@ -275,6 +277,8 @@ func build() -> void:
 	park_paving.set_shader_parameter("paving_arm", preload("res://assets/materials/concrete_tile_facade_arm.jpg"))
 	park_paving.set_shader_parameter("paving_height", preload("res://assets/materials/concrete_tile_facade_height.jpg"))
 	park_grass.set_shader_parameter("grass", true)
+	if RenderingServer.get_current_rendering_method()=="forward_plus":
+		park_grass.set_shader_parameter("blade_normals",preload("res://assets/detail/cutgrass.res"))
 	park_grass.set_shader_parameter("paving", preload("res://assets/materials/leafy_grass_diff.jpg"))
 	park_grass.set_shader_parameter("paving_normal",preload("res://assets/materials/leafy_grass_nor_gl.jpg"))
 	park_grass.set_shader_parameter("soil", preload("res://assets/materials/brown_mud_leaves_01_diff.jpg"))
@@ -313,6 +317,8 @@ func build() -> void:
 	preload("res://scripts/surface_library.gd").stone(tree_box)
 	preload("res://scripts/surface_library.gd").metal(tree_box)
 	planter_soil.shader = preload("res://scripts/planter_soil.gdshader")
+	if RenderingServer.get_current_rendering_method()=="forward_plus":
+		planter_soil.set_shader_parameter("chip_field",preload("res://assets/detail/woodchips.res"))
 	planter_soil.set_shader_parameter("aggregate", preload("res://assets/materials/brown_mud_leaves_01_diff.jpg"))
 	planter_soil.set_shader_parameter("soil_bump", preload("res://assets/materials/brown_mud_leaves_01_nor_gl.jpg"))
 	tree_box.set_shader_parameter("wet", wet)

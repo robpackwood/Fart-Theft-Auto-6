@@ -13,9 +13,12 @@ const TILES:=[
 	"slate","glazing","lawn","macadam","fissures","concrete","enamel",
 	"spindrift","tideline","shoal","rumple","griddle","awning","pressed","clinker","catseye","down","vapor"]
 const FINISHES:={
-	512:["lenticular","vented",
+	512:["leaf_ribs","lamella","pollen",
+		"lenticular","vented",
 		"stroma","vermilion"],
-	1024:["lacquer","burnish","silt","wipers","scale_rust","sidewall",
+	1024:["countershade","sea_lace","sun_pool","tidemark","scallops",
+		"cutgrass","woodchips","bark_scales",
+		"lacquer","burnish","silt","wipers","scale_rust","sidewall",
 		"fireclay","travertine","leaching","lichen","gravelroof",
 		"chipseal","squeegee","stripe","spall","rainwash",
 		"cuticle","vellus","indigo","nappa","slub","plastisol"],

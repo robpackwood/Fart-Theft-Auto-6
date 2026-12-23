@@ -43,6 +43,9 @@ func build(game:Node3D,water:ShaderMaterial)->void:
 	sand.set_shader_parameter("shoal",preload("res://assets/materials/shoal.res"))
 	sand.set_shader_parameter("silt",preload("res://assets/materials/sea_field.png"))
 	sand.set_shader_parameter("bottom",preload("res://assets/materials/sand_01_diff.jpg"))
+	if RenderingServer.get_current_rendering_method()=="forward_plus":
+		sand.set_shader_parameter("caustics",preload("res://assets/detail/sun_pool.res"))
+		sand.set_shader_parameter("seashells",preload("res://assets/detail/scallops.res"))
 	floor_mesh.material_override=sand
 	add_child(floor_mesh)
 	var school:=MultiMeshInstance3D.new()

@@ -2,6 +2,9 @@ shader_type spatial;
 render_mode cull_disabled;
 #include "res://scripts/palette.gdshaderinc"
 #include "res://scripts/stone_finish.gdshaderinc"
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+uniform sampler2D shore_life : repeat_enable,filter_linear_mipmap_anisotropic;
+#endif
 uniform sampler2D stone : source_color,filter_linear_mipmap_anisotropic,repeat_enable;
 uniform sampler2D relief : hint_normal,filter_linear_mipmap_anisotropic,repeat_enable;
 uniform bool storm=false;
@@ -38,6 +41,13 @@ void fragment(){
 	paint*=clamp(.416+2.12*grain+.59*(blocks-vec3(grain)),vec3(.27),vec3(1.59));
 	paint=stone_finish(paint,plane,dx,dy,vec2(.48,.62),1.,.832,.94,wet,.803,bump,rough);
 	paint*=mix(vec3(1.),vec3(.29,.46,.34),algae);
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+	vec3 tidal=texture(shore_life,plane*.749).rgb;
+	float colony=damp*(1.-post);
+	bump+=colony*.0042*(tidal.r+.54*tidal.b);
+	paint*=1.+colony*(tidal.b-.5)*.58;
+	paint=mix(paint,art_color(vec3(.58,.49,.378)),colony*(.45*tidal.g+.54*tidal.r));
+#endif
 	paint*=1.-.19*wet-.23*leak.r*leak.g;
 	if(post>.5){
 		paint=art_color(vec3(.188,.271,.341))*(.86+.35*grain)+.058*max(axis.y,.0);

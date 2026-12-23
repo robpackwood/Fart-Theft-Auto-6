@@ -1,3 +1,6 @@
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+uniform sampler2D blade_normals : repeat_enable,filter_linear_mipmap_anisotropic;
+#endif
 uniform sampler2D soil : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 
 // Interleave two orientations of the lawn with real earth and leaf litter.
@@ -19,6 +22,13 @@ vec3 lawn_cover(sampler2D leafy, sampler2D leafy_normal, vec2 ground_at,
 	green *= mix(vec3(0.39,0.98,0.53),vec3(0.72,0.90,0.44),straw);
 	// Break up the short cut underneath the blades, including beyond their fade.
 	float growth = mineral_field(ground_at*4.3+drift);
+	#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+	// Ground-level light between the individual grass meshes and around
+	// the verge comes from the same folded blades at every distance.
+	vec3 stubble=texture(blade_normals,ground_at*1.316+drift).rgb-vec3(.501,.501,.49);
+	bump.xy+=stubble.xy*.426*(1.-earth);
+	green*=1.+stubble.b*vec3(.583,.478,.253);
+#endif
 	green *= mix(0.72,1.19,growth);
 	green *= 0.91+0.17*shoots+0.23*drift.y;
 	return mix(green,loam,earth*0.91);

@@ -1,5 +1,8 @@
 shader_type spatial;
 
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+uniform sampler2D chip_field : repeat_enable,filter_linear_mipmap_anisotropic;
+#endif
 uniform sampler2D aggregate : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D soil_bump : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform bool wet = false;
@@ -32,6 +35,12 @@ void fragment() {
 	ALBEDO = mix(soil, mulch, bark * 0.82) * (1.0 - damp * 0.34);
 	ALBEDO=mix(ALBEDO,texture(aggregate,p*0.91).rgb,0.82)*(1.0-damp*0.38);
 	NORMAL_MAP=texture(soil_bump,p*0.91).rgb;
+	#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+	vec3 chips=texture(chip_field,p*1.32).rgb-vec3(.5,.5,.617);
+	NORMAL_MAP.xy+=chips.xy*.495;
+	ALBEDO*=1.+chips.z*vec3(.64,.471,.376);
+	AO=clamp(.88+.245*chips.z,.58,1.);
+#endif
 	NORMAL_MAP_DEPTH=0.84;
 	ROUGHNESS = mix(0.94, 0.59, damp);
 }

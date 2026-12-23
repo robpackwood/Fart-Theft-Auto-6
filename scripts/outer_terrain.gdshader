@@ -21,6 +21,9 @@ uniform sampler2DArray terrain_relief : repeat_enable, filter_linear_mipmap_anis
 uniform vec4 horizon : source_color;
 uniform bool wet=false;
 uniform bool night=false;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+uniform sampler2D seashells : repeat_enable,filter_linear_mipmap_anisotropic;
+#endif
 uniform sampler2D road : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D road_norm : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D paving : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
@@ -107,6 +110,13 @@ void fragment(){
 		ground *= mix(vec3(0.92,0.84,0.77),vec3(1.09,1.03,0.94),bleached);
 		ground *= 0.94+0.11*deposit+drift.y*0.14;
 		bump = mix(texture(sand_norm,strand).rgb,unrotate_grain(texture(sand_norm,dune).rgb),split);
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+		vec3 shells=textureGrad(seashells,p*.467+.13*drift,dx*.467,dy*.467).rgb;
+		float banks=smoothstep(.24,.71,deposit);
+		float fragments=banks*smoothstep(.419,.58,shells.z);
+		ground=mix(ground*(1.+.27*(shells.z-.284)),vec3(.79,.615,.427),.67*fragments);
+		bump.xy+=(shells.xy-.5)*(.275+.57*fragments);
+#endif
 		scan *= 1.0-0.84*split;
 	}
 	float gloss=0.90;

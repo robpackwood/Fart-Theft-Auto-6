@@ -58,6 +58,9 @@ func _init(parent: Node3D) -> void:
 	_stone_finish.shader = preload("res://scripts/window_surround.gdshader")
 	_stone_finish.set_shader_parameter("limestone", preload("res://assets/detail/limestone.res"))
 	_palm_finish.shader = preload("res://scripts/palm.gdshader")
+	if RenderingServer.get_current_rendering_method()=="forward_plus":
+		_palm_finish.set_shader_parameter("cork",preload("res://assets/detail/bark_scales.res"))
+		_palm_finish.set_shader_parameter("leaf_cells",preload("res://assets/detail/lamella.res"))
 	_palm_finish.set_shader_parameter("pinnae",preload("res://assets/detail/pinnae.res"))
 	_palm_finish.set_shader_parameter("bark",preload("res://assets/materials/palm_tree_bark_diff.jpg"))
 	_palm_finish.set_shader_parameter("relief",preload("res://assets/materials/palm_tree_bark_nor_gl.jpg"))

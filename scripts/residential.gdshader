@@ -9,6 +9,9 @@ uniform sampler2DArray drapery:source_color,repeat_disable,filter_linear_mipmap_
 uniform sampler2D walnut:filter_linear_mipmap_anisotropic,repeat_enable;
 #include "res://scripts/slate_finish.gdshaderinc"
 uniform sampler2D pantiles:filter_linear_mipmap_anisotropic,repeat_enable;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+uniform sampler2D blade_normals : repeat_enable,filter_linear_mipmap_anisotropic;
+#endif
 uniform sampler2D sward:filter_linear_mipmap_anisotropic,repeat_enable;
 
 uniform sampler2D stucco:source_color,filter_linear_mipmap_anisotropic,repeat_enable;
@@ -170,6 +173,11 @@ void fragment(){
 		tint*=.49+.51*smoothstep(.0,.95,max(abs(local.x)-5.3,abs(local.z)-4.));
 		tint*=1.-.54*(1.-smoothstep(.24,.89,abs(local.z-4.58)))*smoothstep(2.19,2.53,abs(local.x));
 		relief=.0087*grass.b+.0092*growth.r;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+		vec3 clipped=texture(blade_normals,pos*1.316).rgb-vec3(.501,.501,.49);
+		tint*=1.+clipped.b*vec3(.583,.478,.253);
+		relief+=.0017*clipped.b;
+#endif
 	}else if(id==20){
 		tint*=.67+1.16*texture(bark,map*vec2(.77,.27)).rgb;
 	}else if(id==21){

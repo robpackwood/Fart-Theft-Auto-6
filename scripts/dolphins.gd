@@ -14,6 +14,8 @@ func build(track:Course)->void:
 	var skin:=ShaderMaterial.new()
 	skin.shader=preload("res://scripts/bottlenose.gdshader")
 	skin.set_shader_parameter("surface",preload("res://assets/missions/Dermis.res"))
+	if RenderingServer.get_current_rendering_method()=="forward_plus":
+		skin.set_shader_parameter("pigment",preload("res://assets/detail/countershade.res"))
 	for i in 3:
 		var body:=Form.new()
 		body.scale=Vector3.ONE*[.864,.901,1.176][i]

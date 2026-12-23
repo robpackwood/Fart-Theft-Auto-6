@@ -8,6 +8,10 @@ render_mode unshaded, cull_disabled;
 #include "res://scripts/harbor_wake.gdshaderinc"
 uniform bool storm=false;
 // The moving wake is local to the job, with no cost in a street view.
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+uniform sampler2D caustics : repeat_enable,filter_linear_mipmap_anisotropic;
+uniform sampler2D breakup : repeat_enable,filter_linear_mipmap_anisotropic;
+#endif
 uniform sampler2D spindrift: repeat_enable,filter_linear_mipmap_anisotropic;
 uniform sampler2D shoal : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform bool underwater=false;
@@ -80,6 +84,11 @@ void fragment(){
 	if(near_mask>.0){
 		vec2 raft=p*.29+sheet*.042+vec2(.084,-.112)*(waves.xy-.5);
 		fizz=texture(spindrift,raft).rgb;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+		vec3 foam_cells=texture(breakup,raft.yx*vec2(1.64,1.84)+.058*micro.xy).rgb;
+		fizz.x+=.34*(foam_cells.r-.17)-.29*(foam_cells.g-.1);
+		fizz.y+=.64*(foam_cells.b-.5);
+#endif
 		froth*=1.+near_mask*(.534*(fizz.x-.724)+.691*(fizz.y-.502)+.199*(fizz.z-.498));
 	}
 	float line=surf+(.5-waves.a)*.64+.3*(detail.a-.5);
@@ -217,6 +226,10 @@ void fragment(){
 		float line_light=texture(shoal,uv.yx*.754+vec2(.12,.27)+sheet*.013).r;
 		float light=2.41*sand.x*line_light+.22*line_light;
 		beams+=.63*light+.244*(sand.g-.48);
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+		vec3 focus=texture(caustics,uv*1.26+sheet*.026+slope*.15).rgb;
+		beams+=.39*focus.x*(.26+line_light)+.053*focus.b;
+#endif
 	}
 	water+=art_color(vec3(.28,.82,.64))*hours*(1.-deep)*beams*.38*near_mask;
 	vec3 shelf=art_color(vec3(.50,.519,.437)*(.78+.4*bank))*(.24+.76*hours);

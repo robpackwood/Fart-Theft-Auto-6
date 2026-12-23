@@ -324,7 +324,85 @@ def scale_rust():
     finish('scale_rust',[primer,level(rust,3.37),pits])
 
 
+def bark_scales():
+    material('Trunk • splitting bark / sap wood / lichen')
+    old = noise('Bark',3.67,3.2,.46,.68,(1.81,.39))
+    rim = cells('Scale',3.89,.27,.94)
+    rim2 = cells('Scale edge',3.89,.27,.94,True)
+    cracking = mask(add(diff(rim2,rim),mul(old,.22)),.213,-.172)
+    fibre = noise('Fissures',8.37,3.46,.59,.34,(1.94,.24))
+    green = noise('Lichen',4.85,4.56,.59,.42)
+    finish('bark_scales',[cracking,level(weight(fibre,old,.31),2.97),mask(green,.58,.092)])
+
+
+def lamella():
+    material('Leaf • chlorophyll / margins / translucent cells')
+    sun = noise('Drying',2.16,3.46,.58,.48,(1.68,.76))
+    spots = mask(noise('Scars',7.67,2.98,.54,.91),.644,.131)
+    stain = cells('Leaf cells',15.62,.57,.85)
+    light = mask(stain,.536,.32)
+    finish('lamella',[level(sun,2.63),spots,light],512)
+
+
+def pollen():
+    material('Petal • fine radial striae / pollen / pigment')
+    red = noise('Veining',5.36,2.86,.52,.37,(2.48,.34))
+    fine = cycle(0,43,mul(red,5.2))
+    seed = cells('Grains',18.1)
+    pollen = mask(seed,.346,-.279)
+    dye = noise('Petal pigment',2.49,2.8,.42,.55)
+    finish('pollen',[weight(level(red,3.11),add(.5,mul(fine,.47)),.37),
+        pollen,level(weight(red,dye,.62),2.96)],512)
+
+
+def countershade():
+    material('Bottlenose • ventral pigment / fine skin ridges / mottling')
+    patches = noise('Patchy pigmentation',2.13,4.1,.51,.47,(.82,1.56))
+    mottles = noise('Fine mottling',9.,3.28,.46,.13,(.8,2.12))
+    flex = noise('Flex skin',4.1,2.77,.52,.49,(.87,2.58))
+    ridges = cycle(0,132,mul(flex,12.4))
+    specks = cells('Pigment loss',12.3,1.16)
+    finish('countershade',[level(weight(patches,mottles,.47),2.87),
+        add(.5,mul(ridges,.49)),mul(mask(specks,.295,-.23),mask(mottles,.502,.191))])
+
+
+def sea_lace():
+    material('Swash • bubble edges / cells / clusters')
+    large = cells('Bubbles',4.3,1.24)
+    rim = diff(cells('Pressed edges',4.3,1.24,second=True),large)
+    small = cells('Micro bubbles',13.6,.94)
+    edge = mask(absval(diff(small,.405)),.036,-.065)
+    foam = noise('Foam streaks',3.1,3.7,.58,.46,(.53,1.4))
+    finish('sea_lace',[mask(rim,.036,-.081),weight(mask(large,.387,-.21),edge,.46),
+        level(foam,3.04)])
+
+
+def sun_pool():
+    material('Shoal • crossing light / focus / caustic fringe')
+    jitter = noise('Refraction',2.33,2.2,.54,.53)
+    trough = cells('Surface trough',1.54,1.19)
+    contour = diff(cells('Convergence',1.54,1.19,second=True),trough)
+    band = mask(contour,.049,-.109)
+    pin = mask(contour,.013,-.055)
+    fringe = mask(absval(diff(contour,.093)),.023,-.067)
+    finish('sun_pool',[mul(weight(band,pin,.49),add(.34,mul(jitter,1.12))),
+        level(jitter,2.78),fringe])
+
+
+def tidemark():
+    material('Tide • clusters of limpets / calcite / marine algae')
+    colony = noise('Attachment',2.7,3.27,.51,.49,(.8,1.36))
+    cluster = mask(colony,.52,.16)
+    seed = cells('Barnacles',8.4,1.03)
+    rim = mask(absval(diff(seed,.257)),.106,-.138)
+    algae = noise('Filament growth',6.3,3.92,.52,.37,(1.71,.81))
+    finish('tidemark',[mul(cluster,rim),mul(cluster,mask(seed,.388,-.14)),
+        level(weight(algae,colony,.43),3.73)])
+
+
 COLLECTIONS = {
+    'coast': [countershade,sea_lace,sun_pool,tidemark],
+    'greenery': [bark_scales,lamella,pollen],
     'motors': [lacquer,burnish,silt,wipers,scale_rust],
     'facades': [fireclay,travertine,leaching,lichen,gravelroof],
     'street': [chipseal,squeegee,stripe,spall,rainwash],

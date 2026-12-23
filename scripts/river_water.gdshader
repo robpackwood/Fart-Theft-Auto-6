@@ -6,6 +6,10 @@ render_mode unshaded,cull_disabled;
 #include "res://scripts/surface_wake.gdshaderinc"
 
 uniform bool storm = false;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+uniform sampler2D caustics : repeat_enable,filter_linear_mipmap_anisotropic;
+uniform sampler2D breakup : repeat_enable,filter_linear_mipmap_anisotropic;
+#endif
 uniform sampler2D shoal : repeat_enable,filter_linear_mipmap_anisotropic;
 uniform sampler2D ripples : repeat_enable,filter_linear_mipmap_anisotropic;
 varying vec3 world;
@@ -85,6 +89,10 @@ void fragment(){
 	if(near>.0 && depth<.925){
 		vec3 glint=texture(shoal,p*.197+swell*.46+field.xy*.062).rgb;
 		caustic+=near*(glint.r*.574+glint.g*.231);
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+		vec3 pool=texture(caustics,(p+drift*.19)*.21+field.xy*.26).rgb;
+		caustic+=near*(.37*pool.r+.12*pool.b);
+#endif
 	}
 	vec3 surface=mix(under,reflection,clamp(fresnel+.23,.0,.89));
 	surface+=art_color(vec3(.18,.75,.65))*.18*caustic*day*(1.0-depth);
@@ -98,6 +106,10 @@ void fragment(){
 	float froth=(1.-smoothstep(.0,.13,abs(bank-.34-.21*bank_wave-.48*field.r)))*.32;
 	froth+=.25*(1.-smoothstep(.06,.42,bank+.4*field.g))+.31*max(.0,ring);
 	froth*=clamp(.95+1.9*capillary.g+chops.r,.0,1.0);
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+	vec3 foam_cells=texture(breakup,(p+drift*.31)*vec2(.8,.39)+chops*.105).rgb;
+	froth*=1.+near*(.56*foam_cells.r-.41*foam_cells.g+.69*(foam_cells.b-.58));
+#endif
 	float estuary=smoothstep(617.,643.,abs(p.y)+1.8*field.y);
 	vec3 saltwater=art_color(vec3(.068,.72,.68))*(.25+.69*day)*(.96+.08*field.g);
 	surface=mix(surface,saltwater+reflection*.15,estuary);
