@@ -4449,6 +4449,8 @@ func _build_collectibles() -> void:
 	medallion.radial_segments = 64
 	var metal := ShaderMaterial.new()
 	metal.shader = preload("res://scripts/token_brass.gdshader")
+	if RenderingServer.get_current_rendering_method()=="forward_plus":
+		metal.set_shader_parameter("finish_die_strike",load("res://assets/detail/die_strike.res"))
 	for i in TOKENS.size():
 		var token := Node3D.new()
 		token.position = TOKENS[i]

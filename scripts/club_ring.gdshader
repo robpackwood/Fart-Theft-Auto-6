@@ -1,5 +1,8 @@
 shader_type spatial;
 render_mode cull_disabled;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+uniform sampler2D finish_duck_canvas : repeat_enable,filter_linear_mipmap_anisotropic;
+#endif
 #include "res://scripts/palette.gdshaderinc"
 
 uniform sampler2D canvas:filter_linear_mipmap_anisotropic,repeat_enable;
@@ -63,5 +66,12 @@ void fragment() {
 		}
 	}
 	ALBEDO = base;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+	if(UV.x<.5){
+		vec3 fibre=texture(finish_duck_canvas,at.xz*3.12).rgb;
+		ALBEDO*=1.+.176*(fibre.r-.5)+.147*(fibre.g-.5)-.061*(1.-fibre.b);
+		ROUGHNESS=clamp(ROUGHNESS-.26*(fibre.g-.5)+.07*(1.-fibre.b),.32,.95);
+	}
+#endif
 	SPECULAR = .39+.18*shine;
 }

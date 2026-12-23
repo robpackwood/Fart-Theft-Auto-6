@@ -46,6 +46,8 @@ func _ready()->void:
 	deck.mesh=plane
 	var material:=ShaderMaterial.new()
 	material.shader=preload("res://scripts/showroom.gdshader")
+	if RenderingServer.get_current_rendering_method()=="forward_plus":
+		material.set_shader_parameter("finish_polished_floor",load("res://assets/detail/polished_floor.res"))
 	material.render_priority=-6
 	deck.material_override=material
 	deck.position.y=.006

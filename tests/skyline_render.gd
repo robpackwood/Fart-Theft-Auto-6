@@ -109,6 +109,17 @@ func run():
 	var rain:=piece(scene,Vector3(0,4,23),Vector3(28,17,.02),preload("res://scripts/rain.gdshader"))
 	rain.set_shader_parameter("strength",.3)
 	for i in 5:await RenderingServer.frame_post_draw
+	# Finish the second view as well. On a cold Metal shader cache, asking
+	# Godot to quit from the draw callback can race the last pipeline jobs.
+	var close_view:=root.get_texture().get_image()
+	if not close_view or close_view.is_empty():
+		push_error("Street readback failed")
+		quit(1)
+		return
+	scene.queue_free()
+	await process_frame
+	for i in 8:await RenderingServer.frame_post_draw
+	await create_timer(.52).timeout
 	print("PASS skyline_render")
 	quit()
 

@@ -118,6 +118,8 @@ func build(parent:Node3D) -> void:
 	_lighting()
 	surface=ShaderMaterial.new()
 	surface.shader=preload("res://scripts/club_ring.gdshader")
+	if RenderingServer.get_current_rendering_method()=="forward_plus":
+		surface.set_shader_parameter("finish_duck_canvas",load("res://assets/detail/duck_canvas.res"))
 	surface.set_shader_parameter("canvas",preload("res://scripts/material_grain.gd").grain())
 	surface.set_shader_parameter("stamp",preload("res://assets/dutch_stamp.res"))
 	var ring:=MeshInstance3D.new()

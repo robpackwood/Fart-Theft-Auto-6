@@ -1,5 +1,8 @@
 shader_type spatial;
 render_mode cull_disabled;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+uniform sampler2D finish_terracotta : repeat_enable,filter_linear_mipmap_anisotropic;
+#endif
 #include "res://scripts/palette.gdshaderinc"
 global uniform float gas_portrait_time;
 uniform sampler2D leaf : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
@@ -48,6 +51,15 @@ void fragment(){
 			rough=.394;
 		}else if(kind>1.5)rough=.941;
 		else rough=.695+.129*grit.g;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+		if(kind<.5){
+			vec3 wheel=texture(finish_terracotta,clay*1.37).rgb;
+			float salt=wheel.b*hem*(1.-.77*fall);
+			paint*=1.+.261*(wheel.r-.5)+.082*(wheel.g-.5);
+			paint=mix(paint,art_color(vec3(.765,.61,.499)),.211*salt);
+			rough=clamp(rough+.078*(wheel.g-.5)+.108*salt,.48,.96);
+		}
+#endif
 	}else{
 		if(kind>3.5 && kind<4.5){
 			float rib=1.-smoothstep(.0,.057,abs(UV.x-.5));

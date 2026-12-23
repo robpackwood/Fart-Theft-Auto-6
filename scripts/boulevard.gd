@@ -35,6 +35,8 @@ var _flight_time := 0.0
 func _init(parent: Node3D) -> void:
 	city = parent
 	cooling.shader = preload("res://scripts/condenser.gdshader")
+	if RenderingServer.get_current_rendering_method()=="forward_plus":
+		cooling.set_shader_parameter("finish_cooling_fins",load("res://assets/detail/cooling_fins.res"))
 	preload("res://scripts/surface_library.gd").metal(cooling)
 	cabinet_finish.shader = preload("res://scripts/shop_case.gdshader")
 	cabinet_finish.set_shader_parameter("limestone",preload("res://assets/detail/limestone.res"))
@@ -60,6 +62,8 @@ func _init(parent: Node3D) -> void:
 	_wrought.metallic = .63
 	_wrought.roughness = .41
 	_stone_finish.shader = preload("res://scripts/window_surround.gdshader")
+	if RenderingServer.get_current_rendering_method()=="forward_plus":
+		_stone_finish.set_shader_parameter("finish_mill_finish",load("res://assets/detail/mill_finish.res"))
 	_stone_finish.set_shader_parameter("limestone", preload("res://assets/detail/limestone.res"))
 	_palm_finish.shader = preload("res://scripts/palm.gdshader")
 	if RenderingServer.get_current_rendering_method()=="forward_plus":

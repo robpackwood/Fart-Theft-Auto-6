@@ -1,4 +1,7 @@
 shader_type spatial;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+uniform sampler2D finish_solar_cells : repeat_enable,filter_linear_mipmap_anisotropic;
+#endif
 #include "res://scripts/palette.gdshaderinc"
 global uniform vec4 gas_sun;
 global uniform vec4 gas_front;
@@ -29,6 +32,16 @@ void fragment(){
 		tint+=vec3(.035,.078,.127)*rim;
 		gloss=.212+.09*silver-.062*rain;
 		metal=.175;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+		// Fade the silver fingers into the mean of each cell before the
+		// panels shrink to a few pixels on the train approach.
+		vec3 cell_data=texture(finish_solar_cells,uv).rgb;
+		float cell_detail=1.-smoothstep(.044,.33,max(px.x,px.y));
+		float growth=cell_data.r-.186;
+		tint*=1.+cell_detail*(.238*(cell_data.b-.54)-.139*growth);
+		tint+=vec3(.064,.076,.097)*cell_detail*max(.0,cell_data.g-.165);
+		gloss+=.057*cell_detail*growth;
+#endif
 		CLEARCOAT=.66;
 		EMISSION=tint*(.39+.61*rim)*max(.13,gas_sun.w);
 	}else if(surface_id<4.){

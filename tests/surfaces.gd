@@ -13,7 +13,9 @@ const TILES:=[
 	"slate","glazing","lawn","macadam","fissures","concrete","enamel",
 	"spindrift","tideline","shoal","rumple","griddle","awning","pressed","clinker","catseye","down","vapor"]
 const FINISHES:={
-	512:["incisor","laminate","gilding","velour","ripstop","mitt","brightwork",
+	512:["solar_cells","mill_finish","cooling_fins","terracotta","sash",
+		"calcification","basin_light","die_strike","wingcase","latex","polished_floor","duck_canvas",
+		"incisor","laminate","gilding","velour","ripstop","mitt","brightwork",
 		"lockstitch","outsole","timepiece",
 		"mould_sand","spar_varnish","retroreflector","verdigris","suncloth","diode_array",
 		"crimped","wire_rope",

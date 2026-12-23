@@ -1,5 +1,8 @@
 shader_type spatial;
 render_mode unshaded,cull_disabled,depth_draw_never;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+uniform sampler2D finish_polished_floor : repeat_enable,filter_linear_mipmap_anisotropic;
+#endif
 #include "res://scripts/palette.gdshaderinc"
 varying vec3 point;
 void vertex(){
@@ -18,5 +21,10 @@ void fragment(){
 	paint+=.053*(lines.x+lines.y)*occlusion*(1.-smoothstep(3.,12.,r));
 	paint+=vec3(.064,.84,.84)*(.39*rails+edge+.22*glow);
 	ALBEDO=art_color(paint);
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+	vec3 buff=texture(finish_polished_floor,point.xz*1.23).rgb;
+	float wear=smoothstep(1.,2.41,r)*(1.-smoothstep(2.87,3.17,r));
+	ALBEDO*=1.+.143*(buff.r-.486)-.227*(1.-buff.g)-.316*wear*buff.b;
+#endif
 	ALPHA=.88+.12*smoothstep(3.,7.,r);
 }

@@ -1,4 +1,7 @@
 shader_type spatial;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+uniform sampler2D finish_cooling_fins : repeat_enable,filter_linear_mipmap_anisotropic;
+#endif
 #include "res://scripts/palette.gdshaderinc"
 #include "res://scripts/power_grid.gdshaderinc"
 #include "res://scripts/coated_metal.gdshaderinc"
@@ -65,6 +68,17 @@ void fragment(){
 		rough=.248;
 	}
 	ALBEDO=dye*(.56+.44*shade)*(1.-.163*water);
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+	// Fine folded aluminium behind the grille. Leave the fan and its
+	// illuminated status dot on the separate moving and emissive parts.
+	if(tag>=2.5 && tag<3.5 && detail>.0){
+		vec3 fin=textureLod(finish_cooling_fins,p*2.11,clamp(log2(max(1.,1080.*px)),.0,8.)).rgb;
+		float dust=fin.b*age;
+		float silver=(fin.r-.5)*.41+(fin.g-.19)*.24;
+		ALBEDO*=1.+detail*(silver-.33*dust);
+		rough+=detail*(.19*dust-.17*silver);
+	}
+#endif
 	AO=shade;
 	ROUGHNESS=clamp(rough-.171*water,.125,.95);
 	METALLIC=metal;

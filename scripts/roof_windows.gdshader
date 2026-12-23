@@ -1,4 +1,7 @@
 shader_type spatial;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+uniform sampler2D finish_sash : repeat_enable,filter_linear_mipmap_anisotropic;
+#endif
 #include "res://scripts/palette.gdshaderinc"
 #include "res://scripts/power_grid.gdshaderinc"
 #include "res://scripts/glass_finish.gdshaderinc"
@@ -70,6 +73,13 @@ void fragment(){
 		bool rail=abs(local.x)<.412 && (local.y<.322 || local.y>1.032 || abs(local.y-.748)<.03);
 		vec3 grain=texture(walnut,(rail?plane:plane.yx)*vec2(.81,1.81)).rgb;
 		dye*=.902+.342*grain.r-.168*grain.b;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+		vec3 varnish=texture(finish_sash,(rail?plane:plane.yx)*2.1+lot*.173).rgb;
+		float chips=varnish.r*(.24+.76*varnish.g);
+		dye*=1.+crisp*(.161*(varnish.b-.5)-.19*varnish.g);
+		dye=mix(dye,art_color(vec3(.468,.291,.173)),.49*chips*crisp);
+		rough+=crisp*(.179*chips+.121*varnish.g);
+#endif
 	}else if(part==4.){
 		dye=texture(brick,plane*.737+lot).rgb;
 		dye*=vec3(1.05,.924,.828)*(.701+.42*smoothstep(.132,.238,local.y));

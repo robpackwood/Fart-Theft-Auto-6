@@ -270,6 +270,8 @@ func build() -> void:
 	facade_sidewalk = sidewalk.duplicate() as ShaderMaterial
 	facade_sidewalk.set_shader_parameter("facade_shade", true)
 	_fountain_water.shader = preload("res://scripts/fountain_water.gdshader")
+	if RenderingServer.get_current_rendering_method()=="forward_plus":
+		_fountain_water.set_shader_parameter("finish_basin_light",load("res://assets/detail/basin_light.res"))
 	for surface in [park_paving, park_grass]:
 		surface.shader = preload("res://scripts/park_surface.gdshader")
 		surface.set_shader_parameter("paving", preload("res://assets/concrete_tile_facade_Diffuse.jpg"))
@@ -1985,6 +1987,8 @@ func toss_wishing_coin(toss_index := 0) -> void:
 	coin.mesh = mesh
 	if _wishing_coin_brass.shader == null:
 		_wishing_coin_brass.shader = preload("res://scripts/token_brass.gdshader")
+		if RenderingServer.get_current_rendering_method()=="forward_plus":
+			_wishing_coin_brass.set_shader_parameter("finish_die_strike",load("res://assets/detail/die_strike.res"))
 		_wishing_coin_brass.set_shader_parameter("radius_scale", 0.34 / COIN_RADIUS)
 	coin.material_override = _wishing_coin_brass
 	coin.position = wishing_spot + Vector3.UP * 1.06
@@ -2286,6 +2290,8 @@ var fountain_stone := ShaderMaterial.new()
 func _fountain_stone() -> ShaderMaterial:
 	if fountain_stone.shader == null:
 		fountain_stone.shader = preload("res://scripts/fountain_stone.gdshader")
+		if RenderingServer.get_current_rendering_method()=="forward_plus":
+			fountain_stone.set_shader_parameter("finish_calcification",load("res://assets/detail/calcification.res"))
 		fountain_stone.set_shader_parameter("stone", preload("res://assets/concrete_tile_facade_Diffuse.jpg"))
 	return fountain_stone
 

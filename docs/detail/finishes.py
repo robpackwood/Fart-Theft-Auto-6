@@ -662,7 +662,113 @@ def brightwork():
     finish('brightwork',[level(cut,3.55),mask(dust,.247,.262),level(haze,3.13)],512)
 
 
+def solar_cells():
+    material('Polycrystalline cell • growth boundaries, silver lines and anti-glare film')
+    mosaic=cells('Growth',5.94,.9,.713)
+    neighbour=cells('Adjacent facet',5.94,.9,.713,True)
+    border=diff(1.,mask(diff(neighbour,mosaic),.041,.073))
+    finger=mask(cycle(1,69,0.),.859,.237)
+    silicon=noise('Wafer finish',4.5,2.35,.38,.08)
+    finish('solar_cells',[border,finger,level(weight(silicon,mosaic,.18),2.83)],512)
+
+
+def mill_finish():
+    material('Anodised frames • longitudinal grain, polishing haze and washed edges')
+    polish=noise('Polish',4.47,3.07,.38,.24,(.491,1.992))
+    brush=noise('Die lines',16.4,2.61,.44,.34,(.062,2.27))
+    drops=noise('Water path',6.74,3.85,.46,.33,(1.33,.274))
+    finish('mill_finish',[level(brush,2.77),level(polish,2.98),mask(drops,.589,.247)],512)
+
+
+def cooling_fins():
+    material('Heat exchanger • folded fins, protective mesh and trapped dirt')
+    dust=noise('Clogging',5.15,3.44,.56,.263)
+    flute=cycle(0,43,mul(dust,1.103))
+    ribs=cycle(1,11,mul(.45,dust))
+    finish('cooling_fins',[add(.5,mul(.48,flute)),mask(ribs,.823,.219),mask(dust,.541,.297)],512)
+
+
+def terracotta():
+    material('Planter • unglazed clay, wheel marks and lime bloom')
+    tone=noise('Clay body',7.32,3.46,.57,.18)
+    ripple=cycle(1,63,mul(7.23,noise('Wheel runout',2.98,2.6,.43,.39,(.328,1.51))))
+    salt=noise('Efflorescence',3.65,4.28,.51,.375)
+    finish('terracotta',[level(tone,3.92),add(.5,mul(ripple,.479)),mask(salt,.611,.144)],512)
+
+
+def sash():
+    material('Wood sash • old layers, checked paint and exposed grain')
+    layer=noise('Primer',2.6,4.6,.617,.214)
+    cracks=absval(diff(noise('Crazing',7.47,2.6,.47,.356,(.299,1.887)),.5))
+    brush=noise('Brush',16.24,3.11,.51,.197,(.042,2.86))
+    finish('sash',[mask(layer,.58,.167),diff(1.,mask(cracks,.011,.021)),level(brush,3.37)],512)
+
+
+def calcification():
+    material('Fountain walls • lime, runoff under coping and polished glaze')
+    water=noise('Trickles',5.33,4.8,.63,.19,(2.47,.39))
+    scale=noise('Calcium deposits',2.48,4.77,.57,.59)
+    glaze=noise('Oxide glaze',9.14,3.37,.45,.38)
+    finish('calcification',[mask(weight(scale,water,.249),.539,.157),level(water,3.42),level(glaze,3.62)],512)
+
+
+def basin_light():
+    material('Wishing pool • wind ripples, jet ripples and converging rays')
+    r=noise('Wave from spillway',3.18,3.87,.391,.469,(.54,1.317))
+    g=noise('Wave from bank',2.87,3.02,.45,.271,(1.114,.71))
+    fold=absval(diff(cells('Wave',3.66,1.062),cells('Return',3.66,1.062,.9,True)))
+    finish('basin_light',[level(r,3.21),level(g,3.72),diff(1.,mask(fold,.094,.192))],512)
+
+
+def die_strike():
+    material('Brass • radial metal flow, burnish and oxide')
+    u,v=b.axes.outputs[0],b.axes.outputs[1]
+    angle=op('ARCTAN2',diff(u,.5),diff(v,.5))
+    polish=noise('Handling',11.1,3.48,.411,.32)
+    radial=op('SINE',add(mul(169.,angle),mul(7.83,polish)))
+    oxide=noise('Tarnish',3.42,3.89,.521,.217)
+    finish('die_strike',[add(.5,mul(radial,.414)),level(polish,3.69),mask(oxide,.585,.175)],512)
+
+
+def wingcase():
+    material('Exterminator • wing veins, shell stippling and chitin')
+    streak=noise('Vein curve',3.21,2.45,.418,.22,(.74,.327))
+    veins=mask(cycle(0,28,mul(11.,streak)),.87,.21)
+    shell=noise('Tortoiseshell',3.65,4.11,.59,.33,(1.428,.576))
+    dots=cells('Pores',23.73,.81)
+    finish('wingcase',[veins,level(shell,3.83),mask(dots,.342,.332)],512)
+
+
+def latex():
+    material('Dash balloons • stretched neck, redipped rubber and bloom')
+    pull=cycle(0,43,mul(6.57,noise('Pull',3.281,2.63,.48,.375)))
+    thin=noise('Film thickness',4.25,3.62,.391,.143,(.93,.264))
+    bloom=noise('Surface talc',18.69,3.45,.42,.123)
+    finish('latex',[add(.5,mul(pull,.48)),level(thin,3.22),mask(bloom,.562,.216)],512)
+
+
+def polished_floor():
+    material('Motor pool • buffing arcs, inclusions and rubber transfer')
+    scratch=noise('Polisher',17.3,3.11,.458,.441,(.067,1.86))
+    chip=cells('Fine aggregate',14.33,.97)
+    drag=noise('Transfer',7.23,4.28,.52,.214,(1.76,.343))
+    finish('polished_floor',[level(scratch,3.35),mask(chip,.284,.327),mask(drag,.585,.188)],512)
+
+
+def duck_canvas():
+    material('Rooftop ring • crossed fibres, knops and burnished high spots')
+    drift=mul(2.2,noise('Thread tension',2.34,3.01,.477,.31))
+    x=cycle(0,139,drift)
+    y=cycle(1,111,mul(drift,1.31))
+    wax=noise('Wax',4.56,2.92,.434,.34)
+    pilling=cells('Knops',21.47,.763)
+    finish('duck_canvas',[add(.5,mul(.24,add(x,y))),level(wax,3.52),mask(pilling,.224,.195)],512)
+
+
 COLLECTIONS = {
+    'architecture': [solar_cells,mill_finish,cooling_fins,terracotta,sash],
+    'plaza': [calcification,basin_light,die_strike],
+    'missions': [wingcase,latex,polished_floor,duck_canvas],
     'closeup': [incisor,laminate,gilding],
     'events': [velour,ripstop,mitt,brightwork],
     'curbside': [mould_sand,spar_varnish,retroreflector,verdigris,suncloth],

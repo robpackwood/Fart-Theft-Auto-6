@@ -1,4 +1,7 @@
 shader_type spatial;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+uniform sampler2D finish_calcification : repeat_enable,filter_linear_mipmap_anisotropic;
+#endif
 
 uniform sampler2D stone : source_color, repeat_enable, filter_linear_mipmap;
 uniform bool wet = false;
@@ -51,4 +54,11 @@ void fragment() {
 	ALBEDO *= 1.0 - surface_wetness * 0.27;
 	ROUGHNESS = mix(mix(0.78 + stain * 0.17, 0.36, glazed), 0.28, surface_wetness);
 	SPECULAR = mix(0.32, 0.52, surface_wetness);
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+	vec3 lime=texture(finish_calcification,vec2(p.x+.537*p.z,p.y+.167*p.z)).rgb;
+	float scale=lime.r*(.27+.73*lime.g)*(1.-.75*surface_wetness);
+	ALBEDO=mix(ALBEDO,vec3(.544,.471,.39),.29*scale);
+	ALBEDO*=1.+.214*(lime.b-.5)*glazed;
+	ROUGHNESS=clamp(ROUGHNESS+.13*scale-.09*(lime.b-.5)*glazed,.17,.97);
+#endif
 }

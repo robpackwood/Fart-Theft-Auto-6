@@ -275,6 +275,8 @@ func _balloons(pos: Vector3, side: float) -> void:
 		if not latex.has(tint):
 			var vinyl := ShaderMaterial.new()
 			vinyl.shader = preload("res://scripts/balloon.gdshader")
+			if RenderingServer.get_current_rendering_method()=="forward_plus":
+				vinyl.set_shader_parameter("finish_latex",load("res://assets/detail/latex.res"))
 			vinyl.set_shader_parameter("hue",tint)
 			latex[tint] = vinyl
 		balloon.material_override = latex[tint]

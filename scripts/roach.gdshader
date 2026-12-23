@@ -1,4 +1,7 @@
 shader_type spatial;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+uniform sampler2D finish_wingcase : repeat_enable,filter_linear_mipmap_anisotropic;
+#endif
 #include "res://scripts/palette.gdshaderinc"
 // Two alternating tripods. Distal joints flex more than shoulders.
 // INSTANCE_CUSTOM.x is the mission clock, including rest and pause.
@@ -38,4 +41,17 @@ void fragment() {
 	CLEARCOAT=.086+.125*wing;
 	SPECULAR=.37;
 	EMISSION=shell*(.062+.19*gold);
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+	vec2 wing_uv=vec2(abs(bind.x)+.168*bind.z,bind.z+bind.y*.22);
+	vec3 chitin=texture(finish_wingcase,wing_uv*vec2(2.16,3.03)).rgb;
+	float vein=chitin.r*wing;
+	float mark=chitin.g-.48;
+	float tone=aa*(1.-gold);
+	ALBEDO*=1.+tone*(.36*mark-.167*vein-.251*(1.-chitin.b));
+	// Let the uneven cuticle broaden the lamp reflection so it cannot
+	// wipe out whole patches of wing at the close mission camera.
+	CLEARCOAT*=.62+.36*chitin.g;
+	CLEARCOAT_ROUGHNESS=.251+.17*chitin.b-.087*wing;
+	ROUGHNESS+=tone*(.072*vein-.119*mark);
+#endif
 }

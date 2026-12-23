@@ -32,6 +32,8 @@ func _init() -> void:
 	_plants.assign(plants.slice(0,3))
 	wildflowers.assign(plants.slice(3))
 	_garden.shader = preload("res://scripts/windowbox.gdshader")
+	if RenderingServer.get_current_rendering_method()=="forward_plus":
+		_garden.set_shader_parameter("finish_terracotta",load("res://assets/detail/terracotta.res"))
 	_garden.set_shader_parameter("leaf", preload("res://assets/materials/island_tree_01_leaves_diff.jpg"))
 	_garden.set_shader_parameter("relief", preload("res://assets/materials/island_tree_01_leaves_nor_gl.jpg"))
 	_garden.set_shader_parameter("grain", preload("res://assets/detail/limestone.res"))

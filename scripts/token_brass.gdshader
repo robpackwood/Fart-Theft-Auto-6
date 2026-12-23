@@ -1,4 +1,7 @@
 shader_type spatial;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+uniform sampler2D finish_die_strike : repeat_enable,filter_linear_mipmap_anisotropic;
+#endif
 
 uniform float radius_scale = 1.0;
 
@@ -25,4 +28,11 @@ void fragment() {
 	METALLIC = 0.73 - 0.21 * tarnish;
 	ROUGHNESS = 0.34 + 0.22 * tarnish - 0.10 * bead + 0.12 * reed;
 	EMISSION = brass * 0.16;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+	vec3 struck=texture(finish_die_strike,face*1.39+.5).rgb;
+	float print_depth=face_direction*(.12*(struck.r-.5)+.171*(struck.g-.5));
+	float oxide=struck.b*(.52+.48*tarnish);
+	ALBEDO*=1.+print_depth-.241*oxide;
+	ROUGHNESS=clamp(ROUGHNESS+.132*oxide-.31*print_depth,.126,.833);
+#endif
 }

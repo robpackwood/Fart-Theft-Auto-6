@@ -1,4 +1,7 @@
 shader_type spatial;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+uniform sampler2D finish_basin_light : repeat_enable,filter_linear_mipmap_anisotropic;
+#endif
 
 uniform vec4 deep_color : source_color = vec4(0.09, 0.26, 0.31, 1.0);
 uniform vec4 glint_color : source_color = vec4(0.66, 0.80, 0.78, 1.0);
@@ -61,6 +64,14 @@ void fragment() {
 	float foam = (1.0 - smoothstep(0.43, 0.92, splash_distance))
 		* smoothstep(0.25, 0.8, sin(splash_distance * 42.0 - TIME * 8.0 + ripple * 2.4));
 	ALBEDO = mix(deep_color.rgb, glint_color.rgb, fresnel * 0.49 + crest * 0.28);
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+	vec2 floor_at=basin_at*.62+.019*normal_offset;
+	vec3 lens=texture(finish_basin_light,floor_at+TIME*vec2(.029,.023)).rgb;
+	vec2 focus_at=floor_at.yx+(lens.rg-.5)*.072-TIME*vec2(.026,.019);
+	float focus=texture(finish_basin_light,focus_at).b*lens.b;
+	ALBEDO+=glint_color.rgb*focus*.312*(1.-fresnel)*fine;
+	ALBEDO*=1.+fine*.118*(lens.g-.5);
+#endif
 	if (wishing_basin) {
 		vec2 coin_field = basin_at * 8.0 + vec2(ripple, crosswind) * 0.024;
 		vec2 cell = floor(coin_field);

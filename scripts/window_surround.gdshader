@@ -1,4 +1,7 @@
 shader_type spatial;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+uniform sampler2D finish_mill_finish : repeat_enable,filter_linear_mipmap_anisotropic;
+#endif
 #include "res://scripts/palette.gdshaderinc"
 uniform sampler2D limestone : repeat_enable, filter_linear_mipmap_anisotropic;
 varying vec3 local;
@@ -25,5 +28,12 @@ void fragment() {
 	NORMAL = normalize(NORMAL-(dFdx(height)*u+dFdy(height)*v)*sign(det)/max(1.e-8,abs(det)));
 	ROUGHNESS = mix(.79,.36,metal)+.062*data.g;
 	METALLIC = metal*.71;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+	vec3 trim=texture(finish_mill_finish,UV*2.43).rgb;
+	float brushed=trim.r-.5;
+	float fade=metal*(1.-smoothstep(.008,.067,max(fwidth(UV.x),fwidth(UV.y))));
+	ALBEDO*=1.+fade*(.142*brushed-.24*trim.b*grime);
+	ROUGHNESS+=fade*(.191*(trim.g-.51)+.146*trim.b);
+#endif
 	AO = shadow*(1.-.41*data.g);
 }

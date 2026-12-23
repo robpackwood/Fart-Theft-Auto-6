@@ -44,6 +44,8 @@ func _batch(batch:MultiMesh,count:int,big:bool)->void:
 	draw.extra_cull_margin=.16
 	var material:=ShaderMaterial.new()
 	material.shader=preload("res://scripts/roach.gdshader")
+	if RenderingServer.get_current_rendering_method()=="forward_plus":
+		material.set_shader_parameter("finish_wingcase",load("res://assets/detail/wingcase.res"))
 	draw.material_override=material
 	add_child(draw)
 

@@ -7,6 +7,8 @@ var layouts:Dictionary[StringName,MultiMesh]={}
 
 func _init()->void:
 	material.shader=preload("res://scripts/roof_windows.gdshader")
+	if RenderingServer.get_current_rendering_method()=="forward_plus":
+		material.set_shader_parameter("finish_sash",load("res://assets/detail/sash.res"))
 	Finish.rooms(material)
 	Finish.glass(material)
 	Finish.metal(material)

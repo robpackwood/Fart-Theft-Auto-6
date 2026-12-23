@@ -512,6 +512,7 @@ func build(city: Node3D) -> void:
 	_trim.shader=preload("res://scripts/island_trim.gdshader")
 	_solar.shader=preload("res://scripts/solar_roof.gdshader")
 	if RenderingServer.get_current_rendering_method()=="forward_plus":
+		_solar.set_shader_parameter("finish_solar_cells",load("res://assets/detail/solar_cells.res"))
 		preload("res://scripts/surface_library.gd").membrane(_trim)
 		_trim.set_shader_parameter("edge_strips",preload("res://assets/detail/skyline_edges.res"))
 	preload("res://scripts/surface_library.gd").rooms(_trim)
