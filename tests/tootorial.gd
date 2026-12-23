@@ -63,6 +63,8 @@ func run()->void:
 		quit(1)
 		return
 	sim([],2)
+	check(lesson.bag.get_child_count()==4 and is_equal_approx(lesson.bag.position.y,game.city.street_floor(lesson.ORDER)) and lesson.lid.rotation.x< -1.5 and
+		lesson.bag.get_node("Pepperoni").mesh.get_meta("indices").size()==3,"Open the hinged Hot Drop box with three detail levels")
 	check(lesson.keycap.text=="Left stick","Controller movement prompt")
 	tap(KEY_G)
 	check(lesson.step==Lesson.PICKUP,"No remote pickup")
@@ -80,6 +82,7 @@ func run()->void:
 	check(not game.paused and lesson.step==Lesson.PICKUP,"Back resumes at same step")
 	sim([KEY_W],28)
 	sim([],9)
+	check(lesson.lid.rotation.x> -1.5,"The lid folds as the player approaches")
 	check(lesson.keycap.text=="G","Keyboard step changes after walking up")
 	tap(KEY_G)
 	check(lesson.step==Lesson.JUMP and not lesson.bag.visible,"Collect both pizzas")
@@ -124,6 +127,7 @@ func run()->void:
 		sim([KEY_W],1)
 	sim([],6)
 	tap(KEY_G)
+	check(lesson.bag.visible and is_equal_approx(lesson.bag.position.y,game.city.street_floor(lesson.DOOR)) and is_zero_approx(lesson.lid.rotation.x),"Deliver the order closed")
 	check(lesson.step==Lesson.BELL,"Reach the doorstep and hand off the order")
 	tap(KEY_F)
 	check(lesson.step==Lesson.DONE and game.paused and lesson.panel.visible,"Ring the bell and finish")
@@ -131,7 +135,7 @@ func run()->void:
 	tap(KEY_DOWN)
 	tap(KEY_DOWN)
 	tap(KEY_ENTER)
-	check(lesson.step==Lesson.PICKUP and not game.paused and lesson.bag.visible,"Replay resets the mission")
+	check(lesson.step==Lesson.PICKUP and not game.paused and lesson.bag.visible and lesson.lid.rotation.x< -1.5,"Replay resets the mission")
 	game.score=100001
 	game._save_record()
 	game._save_side_progress()

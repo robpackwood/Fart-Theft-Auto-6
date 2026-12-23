@@ -56,6 +56,7 @@ var inside:=false
 var active:Dictionary={}
 var operating:Dictionary={}
 var nearby:Dictionary={}
+var kitchen:=preload("res://scripts/kitchen.gd").new()
 var room:=Node3D.new()
 var walls:MeshInstance3D
 var display:MeshInstance3D
@@ -233,6 +234,7 @@ func _stock(shop:Dictionary)->void:
 	room.transform=shop.lot.transform
 	var dill=g.city.shopfronts.dill
 	dill.tray(room,shop.kind=="deli")
+	kitchen.stock(room,shop.kind)
 	if shop.kind=="deli":rewards.stock(dill.service,walls.material_override,g.campaign.logbook.done)
 	glazing.visible=shop.style!=17
 	_glaze()

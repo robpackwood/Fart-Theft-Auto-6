@@ -330,10 +330,7 @@ func interior(style:int,place:=0)->void:
 			cap(p+Vector3.UP*.334,.143,.034,pigment,MAT,14)
 			_bar(p+Vector3.UP*.364,p+Vector3(.048,.536,.025),.012,accent)
 			cap(p+Vector3(0,.185,.117),.063,.01,pigment,MAT,16,PI*.5)
-		for i in (2 if style==18 else 4):
-			if style==18:
-				_pan_pizza(Vector3(1.48+.48*i,1.08,.086-.09*i),i==1)
-				continue
+		for i in (0 if style==18 else 4):
 			var p:=Vector3(1.32+.237*i,1.083,.036)
 			cap(p,.112,.017,accent,MAT,16)
 			if style==15:
@@ -475,18 +472,3 @@ func _ceiling(kind:int,tint:Color,place:int)->void:
 				cap(p-Vector3.UP*.006,.069,.009,IVORY,LAMP,16)
 
 const MILK_PAPER:=Color("efdbc7")
-
-# Cast iron pans, browned edges and two different topping patterns. Keep
-# the placement deterministic when the interior is evicted and rebuilt.
-func _pan_pizza(p:Vector3,veggie:bool)->void:
-	lathe(p,[0,.194,.007,.203,.047,.212,.05,.202,.012,.192,.012,0],CHARCOAL,STEELWORK,32)
-	lathe(p,[.014,.184,.039,.195,.058,.191,.065,.18,.063,.169,.054,.163,.054,0],Color("cc7837"),MAT,32)
-	cap(p+Vector3.UP*.054,.17,.005,Color("ad321c"),MAT,32)
-	cap(p+Vector3.UP*.057,.161,.004,Color("ffce75"),MAT,32)
-	for j in 16:
-		var a:=j*2.4+(.61 if veggie else .0)
-		var at:=p+Vector3(sin(a),0.,cos(a))*(.133*sqrt(j/15.))
-		var dye:Color=[Color("688438"),Color("bb4822"),Color("433631")][j%3] if veggie else Color("ae3222")
-		cap(at+Vector3.UP*.061,.018 if veggie else .024,.005,dye,MAT,10)
-		if veggie and j%3==2:cap(at+Vector3.UP*.064,.008,.002,Color("edb85d"),MAT,8)
-		oval(at+Vector3(.022,.06,-.014),Vector3(.014,.002,.007),Color("e69538"),.0,.0,MAT,6)

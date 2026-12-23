@@ -81,6 +81,7 @@ func run()->void:
 			pad(JOY_BUTTON_A)
 			expect(g.wallet.balance==224 and g.pranks.selected()==1,"Prank rack transaction")
 		elif kind=="pizza":
+			expect(s.kitchen.display.is_visible_in_tree() and s.kitchen.display.has_node("Pepperoni") and s.kitchen.display.has_node("Garden"),"Pizza Butt serves both Blender pizzas")
 			g.gas=0.
 			s.scroll(1)
 			pad(JOY_BUTTON_A)
@@ -115,6 +116,7 @@ func run()->void:
 	story.logbook.done["buns"]=true
 	story.logbook.done["copies"]=true
 	g.interact()
+	expect(s.kitchen.display!=null and not s.kitchen.display.visible,"No stale pizza after a counter change")
 	pad(JOY_BUTTON_Y)
 	expect(not s.passage.active and not s.counter.visible,"Skip the entrance before approaching the clerk")
 	s.on_floor.z=1.02

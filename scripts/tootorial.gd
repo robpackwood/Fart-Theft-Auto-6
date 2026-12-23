@@ -16,6 +16,7 @@ var g:Node3D
 var car:Node3D
 var step:=-1
 var bag:Node3D
+var lid:MeshInstance3D
 var card:Control
 var action:Label
 var detail:Label
@@ -70,12 +71,8 @@ func begin(game:Node3D)->void:
 	chart.cancelled.connect(_resume)
 	bag=Node3D.new()
 	g.add_child(bag)
-	# A pair of stacked pizza boxes with a red lid and a white paper seal.
-	for i in 2:
-		var y:=.12+.13*i
-		g.city.block(bag,Vector3(0,y,0),Vector3(.72,.11,.71),Color("e8c492"))
-		g.city.block(bag,Vector3(0,y+.061,0),Vector3(.74,.035,.73),Color("ce392e"))
-	g.city.block(bag,Vector3(0,.334,0),Vector3(.14,.01,.73),T.PAPER)
+	lid=preload("res://scripts/kitchen.gd").hot_drop(bag)
+	g.city._prop_shadow(bag,Vector3.UP*.004,Vector2(.57,.57))
 	_restart()
 
 func _restart()->void:
@@ -96,7 +93,8 @@ func _restart()->void:
 	g.camera_subject=g.player
 	g._center_view()
 	g.update_camera(1.)
-	bag.position=ORDER
+	bag.position=ORDER+Vector3.UP*g.city.street_floor(ORDER)
+	lid.rotation.x=-1.72
 	bag.show()
 	_set_step(PICKUP)
 	_resume()
@@ -332,7 +330,8 @@ func handle(event:InputEvent)->bool:
 			bag.hide()
 			_set_step(JUMP)
 		elif step==DELIVER and _near(DOOR,2.2):
-			bag.position=DOOR
+			bag.position=DOOR+Vector3.UP*g.city.street_floor(DOOR)
+			lid.rotation.x=0.
 			bag.show()
 			_set_step(BELL)
 	elif key==KEY_SPACE or btn==JOY_BUTTON_A:
@@ -396,6 +395,10 @@ func advance(dt:float)->void:
 	g.boarding.prepare()
 	g.terrain.begin_step()
 	g.game_time+=dt
+	if step==PICKUP:
+		# The box folds as the learner walks up. Never gate pickup on the pose.
+		var reach:=smoothstep(.89,2.26,g.player.position.distance_to(ORDER))
+		lid.rotation.x=move_toward(lid.rotation.x,-1.72*reach,dt*4.2)
 	g.fart_cooldown=maxf(0.,g.fart_cooldown-dt)
 	g.horn_cooldown=maxf(0.,g.horn_cooldown-dt)
 	g.gas=maxf(24.,g.gas)
