@@ -163,7 +163,6 @@ void fit_heartbreaker(vec3 p, int region, vec2 uv, vec2 pose, float jaw_delta, i
 			float relaxed=mouth*joy*(1.-smoothstep(.0,.16,speech.x));
 			float mid=1.-smoothstep(.001,.012,x);
 			v.y+=relaxed*((.00052+.00096*mid)*upper+(.00163+.00117*mid)*(1.-upper));
-			v.x*=1.-.033*relaxed;
 			float arch=oval(vec2(x,p.y),vec2(.0,.048),vec2(.009,.006));
 			v.y+=mouth*arch*(.00085+.00034*joy);
 			v.y+=mouth*(.048-p.y)*.095*(1.-.68*joy);
@@ -184,10 +183,12 @@ void fit_heartbreaker(vec3 p, int region, vec2 uv, vec2 pose, float jaw_delta, i
 			// The jaw begins to pull at the sides before the centre moves.
 			// Let the central lip part early, then yield to the full grin.
 			float onset=(1.-smoothstep(.056,.141,jaw_open))*(1.-smoothstep(.001,.014,x));
-			float top=.00151*middle-.00096*flank-.00107+.00152*onset;
-			float bottom=-.00131*(1.-smoothstep(.005,.024,x))-.00052*onset;
+			// Keep the arch open over the side teeth and close the lip rims
+			// together at the corners. The cheek already pulls them outward.
+			float join_lips=smoothstep(.017,.026,x);
+			float top=.00141*middle-.00033*flank-.00094+.00152*onset-.00068*join_lips;
+			float bottom=-.00122*(1.-smoothstep(.008,.023,x))-.00052*onset+.00063*join_lips;
 			v.y+=lips*vermilion*(arc+parting*mix(bottom,top,upper));
-			v.x*=1.-(.059+.028*parting)*lips;
 			v.z+=.00032*lips*vermilion*outer;
 			// The static contour lives in the Blender keys. Add only
 			// the small change of cheek volume as the jaw moves.
@@ -538,7 +539,7 @@ void vertex() {
 		if(part==5 && UV2.y>.5 && UV2.y<2.5){
 			// Dental UV.y runs from incisal edge to gum. Shorten the
 			// crowns from that edge, keeping the roots behind the lips.
-			VERTEX.x*=mix(.834,.944,smoothstep(.012,.025,abs(rest.x)));
+			VERTEX.x*=mix(.909,.944,smoothstep(.012,.025,abs(rest.x)));
 			float tip=1.-clamp(UV.y,0.,1.);
 			VERTEX.y+=tip*(UV2.y<1.5?.0013:-.00081);
 			// Meet the bevels at the central contacts just above the bite.

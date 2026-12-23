@@ -47,17 +47,18 @@ func difference(a: Image, b: Image, p: Vector2, span: Vector2i) -> float:
 			total += absf(diff.r)+absf(diff.g)+absf(diff.b)
 	return total/((span.x*2+1)*(span.y*2+1))
 
-# Measure the exposed height of both central incisors. A change in cheek
-# lighting alone cannot tell us if the lips part at the sides first.
-func incisor_height(image: Image) -> float:
-	var top := at(Vector2(0.,.055),image)
-	var bottom := at(Vector2(0.,.038),image)
-	var span := at(Vector2(.002,.0),image).x-top.x
+# Sample a 4 mm strip across the smile in the orthographic portrait.
+func enamel_height(image: Image, offset: float = 0.) -> float:
+	var top := at(Vector2(offset,.055),image)
+	var bottom := at(Vector2(offset,.038),image)
+	var span := at(Vector2(offset+.002,.0),image).x-top.x
 	var visible := 0
 	for x in range(top.x-span,top.x+span+1):
 		for y in range(top.y,bottom.y):
 			var c := image.get_pixel(x,y)
-			if c.g>.43 and c.g>.8*c.r:
+			# Enamel stays close to neutral in shadow. Compatibility draws
+			# much darker side teeth than Forward+, even at the same pose.
+			if c.g>.2 and c.g>.8*c.r:
 				visible+=1
 	return .017*visible/((span*2+1)*(bottom.y-top.y))
 
@@ -70,7 +71,12 @@ func smile_sequence(mat: ShaderMaterial) -> void:
 	for amount in [.0,.44,1.,.0]:
 		mat.set_shader_parameter("effort",Vector4(.0,.0,amount,.0))
 		var image:=await picture("smile-%d"%heights.size())
-		heights.append(incisor_height(image))
+		heights.append(enamel_height(image))
+		if amount==1.:
+			# The centre can open normally even when both sides pinch inward.
+			var narrower:=minf(enamel_height(image,-.016),enamel_height(image,.016))
+			print("Heartbreaker side opening in metres ",narrower)
+			check(narrower>.44*heights[-1],"Heartbreaker's full smile opens across the side teeth")
 	camera.size=previous_size
 	camera.position.y=previous_y
 	print("Heartbreaker centre opening in metres ",heights)

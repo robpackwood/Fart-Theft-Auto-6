@@ -5,13 +5,15 @@
 
 ### Heartbreaker’s smile
 
+After Hours 3.8.27 build 50 removes two horizontal adjustments that squeezed the lips inward as the smile opened. The smile now spreads with the cheeks, exposing more of the side teeth. The center opening remains about 6.5 mm in the full smile. The portrait test now checks each side 16 mm from the center, where the previous smile narrowed too quickly.
+
 After Hours 3.8.26 build 49 adjusts Heartbreaker’s mouth in the live character shader. Her lips part first over the front teeth. The lip corners follow the cheeks as she laughs, and the adjustment fades during speech. The front teeth have narrower crowns and a continuous contact at the center. The player selection portrait comes from the updated game.
 
-| 3.8.25 | 3.8.26 |
-| --- | --- |
-| ![Previous full smile](3.8.25/laugh.jpg) | ![Revised full smile](3.8.26/laugh.jpg) |
+| 3.8.25 | 3.8.26 | 3.8.27 |
+| --- | --- | --- |
+| ![Previous full smile](3.8.25/laugh.jpg) | ![Narrower smile](3.8.26/laugh.jpg) | ![Wider smile](3.8.27/laugh.jpg) |
 
-These captures use the same camera, lighting and expression. The [portrait test](../../tests/portrait_render.gd) measures visible enamel at the center of the lips at rest, during the transition, at full smile and again at rest. The 3.8.25 shader kept the center closed at the intermediate pose. The new shader showed about 2.4 mm there and 6.5 mm at full smile on Metal. Both resting poses stayed closed.
+These captures use the same camera, lighting and expression. The [portrait test](../../tests/portrait_render.gd) measures visible enamel at the center of the lips at rest, during the transition, at full smile and again at rest. The 3.8.25 shader kept the center closed at the intermediate pose. The 3.8.26 and 3.8.27 shaders showed about 2.4 mm there and 6.5 mm at full smile on Metal. Both resting poses stayed closed.
 
 ### Heartbreaker and city materials · 3.8.25 build 48
 

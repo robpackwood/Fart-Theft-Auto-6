@@ -13,11 +13,11 @@ The game runs with the included models and textures. Blender is optional for edi
 
 [Completed graphics plan](docs/Graphics-Plan.md) · City and rail stability, rain performance, dolphins, mission props, cast and the trailer
 
-## Play Gas City · After Hours 3.8.26
+## Play Gas City · After Hours 3.8.27
 
-Heartbreaker’s smile now opens at the center and settles back to closed lips. Her character selection portrait shows the updated expression. Both leads have new lighting for speech and expressions. Look for new window interiors, wet roads and moving plumes around the city. [Compare the smile in 3.8.25 and 3.8.26](docs/graphics/Progress.md#heartbreakers-smile) or open the [3.8.25 local gallery](dist/Gas%20City%20-%20Blender%203.8.25/index.html).
+Heartbreaker’s smile now spreads across her cheeks as her lips part at the center. Her character selection portrait shows the updated expression. Both leads have new lighting for speech and expressions. Look for new window interiors, wet roads and moving plumes around the city. [Compare three versions of her smile](docs/graphics/Progress.md#heartbreakers-smile) or open the [3.8.25 local gallery](dist/Gas%20City%20-%20Blender%203.8.25/index.html).
 
-[![Heartbreaker in the 3.8.26 game](docs/graphics/3.8.26/laugh.jpg)](docs/graphics/Progress.md#heartbreakers-smile)
+[![Heartbreaker in the 3.8.27 game](docs/graphics/3.8.27/laugh.jpg)](docs/graphics/Progress.md#heartbreakers-smile)
 
 **Pizza Butt is open.** Find the red brick restaurants in South Breeze, Palm Springs and Port Puff. Choose **M / D-pad Up → Stores → Pizza Butt** or use the shop directory to find the nearest one. Stop at the curb and press **Q / Square** for a $12 refill. Inside, walk up to the counter and press **E / Triangle** to order a $5 slice, a $12 Deep Dish Charge or the $18 Big Rear Deal with a packet of bean paste.
 
@@ -78,7 +78,7 @@ The [13 roadside ads](dist/Gas%20City%20-%20Street%20Details/index.html#roadad01
 
 **Dead Air** starts when you win a record deal on 97.3 The Draft. Every listener gets the same $39.99 bill for one fart. Track down the original recording and decide who gets the rights to the single.
 
-- **After Hours on Mac** · [Play the Mac app](dist/Gas%20City%20-%20Metal%20HD%208.2.app) from this project’s `dist` folder. The filename stays the same for existing shortcuts. Look for **After Hours 3.8.26** on the title screen. **F1** or **⌘⇧N** captures a screenshot and **Shift+F1** opens Controls. See [Developer notes](#developer-notes).
+- **After Hours on Mac** · [Play the Mac app](dist/Gas%20City%20-%20Metal%20HD%208.2.app) from this project’s `dist` folder. The filename stays the same for existing shortcuts. Look for **After Hours 3.8.27** on the title screen. **F1** or **⌘⇧N** captures a screenshot and **Shift+F1** opens Controls. See [Developer notes](#developer-notes).
 - **Mac source launcher** · [Gas City - F1 Notes.command](Gas%20City%20-%20F1%20Notes.command) runs the working copy with the local Godot executable.
 - **Character tools** · [Edit the Blender rigs](dist/Gas%20City%20-%20HD5%20Motion.blend) · [Rebuild the faces and hair](docs/portraits/README.md) · [Motion sources and credits](docs/motion/README.md)
 - **Windows x64 · earlier Open City release** · Expand [GasCity-OpenCity-Windows.zip](dist/GasCity-OpenCity-Windows.zip). Leave the .pck next to GasCity-OpenCity.exe and launch the executable.
