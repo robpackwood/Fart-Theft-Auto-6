@@ -3,6 +3,12 @@
 
 [Plan](../Graphics-Plan.md) · [In-game captures](index.html) · [Editable models](sources/)
 
+### BEAN-01 and police driving
+
+After Hours 3.8.31 build 54 gives the player's car its own Blender body, cabin, rims, working doors and light assemblies. The repair shop can change its paint without affecting ownership. Police slow for corners according to available grip and keep collision impulses separate from engine speed. Facing a reachable car beside a shop now gives boarding priority.
+
+[Matched views and driving checks](3.8.31/README.md) · [Blender scene](sources/Bean01.blend) · [Driver's side](3.8.31/open.jpg)
+
 ### North Pier and the night skyline
 
 After Hours 3.8.30 build 53 adds a tracked vehicle, a working pier, a breakaway invoice mill and a rebuilt turbine hall. In **Tanks for Nothing**, drive over wet concrete and watch the twin trails end at takeoff. The jump target and the driving limits are unchanged.
