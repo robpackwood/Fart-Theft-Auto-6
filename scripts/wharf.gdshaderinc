@@ -1,6 +1,7 @@
 // Local metres on the North Pier apron. R is brushed relief, G is eroded
 // paint and exposed gravel, B is the low frequency mineral film.
 uniform sampler2D wharf : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float berth;
 uniform vec4 apron = vec4(10.9125,19.05,-103.3875,14.54);
 uniform vec4 crawler = vec4(.0,.0,.0,-1.);
 uniform vec2 suspension;
@@ -39,14 +40,14 @@ void wharf_surface(vec2 p, vec3 dye, float rain, float night, out vec3 finish, o
 	float ax=abs(p.x);
 	float gap=abs(mod(p.y-8.+2.115,4.23)-2.115);
 	float dash=dock_rule(gap,1.266,px)*dock_rule(ax-7.9,.091,px);
-	float stripe=max(dash,dock_rule(ax-16.55,.093,px));
+	float stripe=max(dash,dock_rule(ax-(berth-2.221),.093,px));
 	// A loading box for each freight unit and a narrow no-parking zone.
 	float bay=abs(mod(p.y+10.5,21.)-10.5);
 	float load=1.-smoothstep(87.,91.,-p.y);
-	vec2 rim=abs(vec2(ax-14.32,bay))-vec2(2.107,4.49);
+	vec2 rim=abs(vec2(ax-berth,bay))-vec2(1.78,4.49);
 	float edges=dock_rule(max(rim.x,rim.y),.062,px)*load;
 	float hatch=abs(mod(p.y+ax+.618,1.236)-.618);
-	float diagonal=dock_rule(hatch,.139,px)*dock_rule(ax-11.179,.961,px)*load;
+	float diagonal=dock_rule(hatch,.139,px)*dock_rule(ax-(berth-3.676),.961,px)*load;
 	float yellow=max(edges,diagonal);
 	// Wrap a shallow bevel and a chipped joint around each old slab.
 	vec2 pitch=vec2(5.42,5.51);
@@ -62,7 +63,7 @@ void wharf_surface(vec2 p, vec3 dye, float rain, float night, out vec3 finish, o
 	vec3 base=mix(dye,stone,.762)*(.926+variation*.123+dirt-scuff-.212*damp);
 	base=mix(base,art_color(vec3(.847,.819,.718)),stripe*clamp(.922-loss,.0,1.));
 	base=mix(base,art_color(vec3(.866,.596,.176)),yellow*clamp(.852-loss,.0,1.));
-	float contact=length(max(abs(vec2(ax-14.32,bay))-vec2(1.527,3.984),vec2(.0)));
+	float contact=length(max(abs(vec2(ax-berth,bay))-vec2(1.527,3.984),vec2(.0)));
 	float occlusion=(1.-smoothstep(.0,.557,contact))*load;
 	float foot=smoothstep(16.83,17.95,ax);
 	float nearest=64.;

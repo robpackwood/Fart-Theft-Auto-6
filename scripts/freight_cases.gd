@@ -2,6 +2,9 @@ extends MultiMeshInstance3D
 
 # One batch per location. The two meshes have different lengths and fold
 # counts, with the same sized locks, cast corner pockets and hand grips.
+# Leave the full turning radius between the hard drive limit and the
+# inboard company panel, with a clear return behind it at the kerb.
+const BERTH:=16.14
 const SHORT:=preload("res://assets/missions/CargoShort.res")
 const LONG:=preload("res://assets/missions/CargoLong.res")
 const COLORS:=[Color("357978"),Color("b95135"),Color("395879"),
@@ -28,7 +31,7 @@ func _init(pier:bool)->void:
 		for row in 2:
 			for k in 5:
 				var ink:Color=COLORS[(k+row*3)%COLORS.size()]
-				var at:=Vector3(14.32*(row*2-1),1.7295,-21.*k)
+				var at:=Vector3(BERTH*(row*2-1),1.7295,-21.*k)
 				install(5*row+k,at,ink)
 	else:
 		visibility_range_end=292.

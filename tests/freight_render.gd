@@ -32,8 +32,8 @@ func run()->void:
 	root.add_child(world)
 	root.add_child(camera)
 	root.add_child(cargo)
-	camera.position=Vector3(5.28,2.45,-18.)
-	camera.look_at(Vector3(14.32,1.7,-21.))
+	camera.position=Vector3(Boxes.BERTH-9.04,2.45,-18.)
+	camera.look_at(Vector3(Boxes.BERTH,1.7,-21.))
 	camera.fov=35.
 	for i in 4:await RenderingServer.frame_post_draw
 	var image:=root.get_texture().get_image()

@@ -7,11 +7,15 @@ const Units := preload("res://scripts/units.gd")
 # The tuba is a horn. Damage is the landing shock from the whole vehicle.
 const T:=preload("res://scripts/air_type.gd")
 const Crawler:=preload("res://scripts/pier_crawler.gd")
+const Cargo:=preload("res://scripts/freight_cases.gd")
 const Apron:=preload("res://scripts/pier_lights.gd")
 const Parts:=preload("res://scripts/pier_parts.gd")
 const FERRY:=Vector3(230,0,-601)
 const BASE:=Vector3(230.,2.4,-797.)
-const MILL:=Vector3(0,0,-96.)
+const MILL:=Vector3(0,0,-97.1)
+const TARGET:=Vector3(0,.08,-84.)
+const LANE_LIMIT:=11.28
+const MILL_LIMIT:=-88.53
 const PICKUPS:=[Vector3(0,0,-14),Vector3(-5,0,-38),Vector3(4,0,-63)]
 const DROP:=1.13
 var g:Node3D
@@ -151,9 +155,10 @@ func _build()->void:
 	var dock:=Parts.new()
 	dock.dock()
 	finish.set_shader_parameter("apron",Apron.apron())
+	finish.set_shader_parameter("berth",Cargo.BERTH)
 	dock.mount(self,finish)
 	add_child(Apron.new())
-	add_child(preload("res://scripts/freight_cases.gd").new(true))
+	add_child(Cargo.new(true))
 	hull=Crawler.new()
 	truck.add_child(hull)
 	add_child(hull.trail)
@@ -178,7 +183,7 @@ func _build()->void:
 		var a:=i*TAU/32.
 		var b:=(i+.8)*TAU/32.
 		stencil._bar(Vector3(cos(a),0,sin(a)),Vector3(cos(b),0,sin(b)),.022,T.SUN,Parts.LAMP)
-	stripe=stencil.mount(self,finish,MILL+Vector3(0,.08,12.))
+	stripe=stencil.mount(self,finish,TARGET)
 	stripe.scale=Vector3(5.6,1.,5.6)
 	circle=stencil.mount(self,finish)
 	ring=stencil.mount(self,finish)
@@ -374,7 +379,7 @@ func _drive(dt:float)->void:
 		speed=move_toward(speed,gas*(14.35 if gas>0. else 9.),dt*(16. if absf(gas)<.03 or signf(gas)!=signf(speed) else 8.78))
 		truck.rotation.y+=spin*dt
 	var next:=truck.position-truck.basis.z*speed*dt
-	var p:=Vector3(clampf(next.x,-11.28,11.28),0,clampf(next.z,-88.53,8.1))
+	var p:=Vector3(clampf(next.x,-LANE_LIMIT,LANE_LIMIT),0,clampf(next.z,MILL_LIMIT,8.1))
 	if (Vector2(next.x,next.z)-Vector2(p.x,p.z)).length()>.01 and absf(speed)>5.:
 		speed*=-.166
 		shake=.26
@@ -535,7 +540,7 @@ func step_frame(dt:float)->void:
 	circle.visible=air>0.
 	if circle.visible:
 		var aim:=truck.position-truck.basis.z*speed*air
-		circle.position=Vector3(clampf(aim.x,-11.28,11.28),.163,clampf(aim.z,-88.53,8.1))
+		circle.position=Vector3(clampf(aim.x,-LANE_LIMIT,LANE_LIMIT),.163,clampf(aim.z,MILL_LIMIT,8.1))
 		circle.scale=Vector3(2.71,1.,2.71)
 	_view(dt)
 

@@ -163,6 +163,23 @@ func apron(tank:Node3D)->void:
 	check(coat==preload("res://assets/detail/wharf.res") and coat.get_size()==Vector2(1536,1536),
 		"Pier concrete uses the baked weather and aggregate layers")
 
+func clearance(tank:Node3D)->void:
+	const Cargo:=preload("res://scripts/freight_cases.gd")
+	const Lights:=preload("res://scripts/pier_lights.gd")
+	var radius:=.0
+	# Use every vertex of the three mesh levels, including the bell.
+	for item:MeshInstance3D in [tank.hull.body,tank.hull.horn]:
+		for vertex:Vector3 in item.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+			radius=maxf(radius,Vector2(vertex.x,vertex.z).length())
+	var half:=Cargo.LONG.get_aabb().size.x*.5
+	var toe:=Lights.EDGE+Lights.CURB.get_aabb().position.x
+	var safe:bool=Cargo.BERTH-half>tank.LANE_LIMIT+radius+.032 and Cargo.BERTH+half<toe-.023
+	for row:Array in tank.chunks:
+		safe=safe and row[1].z+row[0].mesh.get_aabb().end.z<tank.MILL_LIMIT-radius-.15
+	check(safe and tank.stripe.position.is_equal_approx(Vector3(0,.08,-84.))
+		and is_equal_approx(tank.finish.get_shader_parameter("berth"),Cargo.BERTH),
+		"Full turning circle clears both walls and the freight stays inside the kerb with the original jump target")
+
 func mill(tank:Node3D)->void:
 	var intact:bool=tank.chunks.size()==20
 	var types:={}
@@ -219,6 +236,7 @@ func run()->void:
 	impressions(tank)
 	freight(tank)
 	apron(tank)
+	clearance(tank)
 	mill(tank)
 	var matched:bool=tank.cans.size()==3
 	for i in tank.cans.size():
