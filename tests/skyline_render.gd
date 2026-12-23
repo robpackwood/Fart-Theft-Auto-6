@@ -36,6 +36,20 @@ func run():
 	var sh:=load("res://scripts/distant_buildings.gdshader") as Shader
 	mat.shader=sh
 	preload("res://scripts/frontage.gd").new().skin_skyline(mat)
+	var panoramas:=mat.get_shader_parameter("night_floors") as Texture2DArray
+	if not panoramas or panoramas.get_layers()!=16 or not panoramas.has_mipmaps() or panoramas.get_width()!=768 or panoramas.get_height()!=384:
+		push_error("Missing paired tower interiors")
+		quit(1)
+		return
+	for index in panoramas.get_layers():
+		var img:=panoramas.get_layer_data(index)
+		img.resize(1,1,Image.INTERPOLATE_LANCZOS)
+		var pixel:=img.get_pixel(0,0)
+		var matte:=pixel.a
+		if (index%2==0 and (matte<.99 or pixel.get_luminance()<.12)) or (index%2==1 and (matte<.03 or matte>.85)):
+			push_error("Blank wall or bad foreground cutout on office layer "+str(index))
+			quit(1)
+			return
 	RenderingServer.global_shader_parameter_set("gas_rt",false)
 	print("Testing ",RenderingServer.get_current_rendering_method()," ",RenderingServer.get_current_rendering_driver_name()," with ",sh.resource_path)
 	var m:=MultiMesh.new()
@@ -67,7 +81,7 @@ func run():
 		room.shader=preload("res://scripts/room_finish.gdshader")
 		preload("res://scripts/interior_finishes.gd").dress(room)
 		var layers:=room.get_shader_parameter("building_layers") as Texture2DArray
-		if not layers or layers!=homes.paint.get_shader_parameter("building_layers") or layers.get_layers()!=7 or not layers.has_mipmaps():
+		if not layers or layers!=mat.get_shader_parameter("building_layers") or layers!=homes.paint.get_shader_parameter("building_layers") or layers.get_layers()!=7 or not layers.has_mipmaps():
 			push_error("Missing shared GL building detail layers")
 			quit(1)
 			return
@@ -92,6 +106,25 @@ func run():
 				quit(1)
 				return
 		towers.material_override=mat
+	# Prove the office samples its panoramas. Compare the same wall with
+	# black and white test layers, avoiding a fragile fixed screenshot.
+	mat.set_shader_parameter("night",true)
+	var black:=await office_sample(mat,Color.BLACK)
+	var white:=await office_sample(mat,Color.WHITE)
+	mat.set_shader_parameter("night_floors",panoramas)
+	var changed:=0
+	var outside:=0
+	for y in 135:
+		for x in 216:
+			var delta:=white.get_pixel(x,y).get_luminance()-black.get_pixel(x,y).get_luminance()
+			if delta>.055:
+				if x>116:changed+=1
+				else:outside+=1
+	print("Office interior samples ",changed," outside ",outside)
+	if changed<40 or outside>changed/4:
+		push_error("Panorama did not resolve behind the office windows")
+		quit(1)
+		return
 	var env:=world.environment
 	if method=="forward_plus":env.ssr_enabled=true
 	var grid:=Image.create(96,288,false,Image.FORMAT_RGBAF)
@@ -154,6 +187,20 @@ func run():
 	await create_timer(.52).timeout
 	print("PASS skyline_render")
 	quit()
+
+func office_sample(mat:ShaderMaterial,dye:Color) -> Image:
+	var img:=Image.create(8,4,false,Image.FORMAT_RGBA8)
+	img.fill(dye)
+	img.generate_mipmaps()
+	var source:Array[Image]=[]
+	for i in 16:source.append(img)
+	var override:=Texture2DArray.new()
+	override.create_from_images(source)
+	mat.set_shader_parameter("night_floors",override)
+	for i in 5:await RenderingServer.frame_post_draw
+	var image:=root.get_texture().get_image()
+	image.resize(216,135,Image.INTERPOLATE_LANCZOS)
+	return image
 
 func varied_windows(shot:Image) -> bool:
 	if shot==null or shot.is_empty():return false

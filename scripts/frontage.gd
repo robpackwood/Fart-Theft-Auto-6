@@ -40,9 +40,13 @@ func lighting(night: bool, wet: bool) -> void:
 func skin_skyline(material: ShaderMaterial) -> void:
 	if RenderingServer.get_current_rendering_method()=="forward_plus":
 		material.set_shader_parameter("bay_profiles",preload("res://assets/detail/skyline_profiles.res"))
-	preload("res://scripts/surface_library.gd").stone(material)
+	if RenderingServer.get_current_rendering_method()=="gl_compatibility":
+		preload("res://scripts/surface_library.gd").building_layers(material)
+	else:
+		preload("res://scripts/surface_library.gd").stone(material)
+		preload("res://scripts/surface_library.gd").glass(material)
 	preload("res://scripts/surface_library.gd").rooms(material)
-	preload("res://scripts/surface_library.gd").glass(material)
+	material.set_shader_parameter("night_floors", preload("res://assets/interiors/night_floors.res"))
 	preload("res://scripts/tower_finishes.gd").bind(material)
 	material.set_shader_parameter("brick_photo", preload("res://assets/materials/factory_brick_diff.jpg"))
 	material.set_shader_parameter("cement_photo", preload("res://assets/materials/precast_concrete_wall_diff.jpg"))

@@ -65,3 +65,24 @@ godot --headless --path . --script res://docs/graphics/import.gd -- Summit Folde
 ```
 
 The isolated `island` suite checks address coverage, each mesh's bounding box, the batched materials, continuous visibility and model budgets. It also verifies the existing street facade, roof equipment, apartments and skyline photo mission.
+
+## Office windows after dark
+
+| Previous one-room windows | Law library across four panes |
+| --- | --- |
+| ![Original glass from the same address](single-pane.jpg) | ![Library shelves, chairs and pendant lamps](library.jpg) |
+
+[Same library on Windows](windows-library.jpg) · [Broadcast control room](control.jpg) · [Night offices seen from above](night-offices.jpg)
+
+The [Blender file](../sources/night_floors.blend) contains eight original rooms, each six metres wide. The trading floor, library, model studio, hotel, control room, lounge, canteen and strategy suite each use a rear plate and a separate foreground. Cycles keeps the shadows of hidden objects in both passes. The game traces a view through the whole room, clips furniture at the side walls and uses the existing ceiling and parquet on steep views. Each floor divides into whole suites. Lamps switch together inside a suite, with a separate shade and dimmer for each pane.
+
+The 16 layers share an 8.1 MB resource. Each layer has its own mip chain. These windows require no extra scene nodes or per-frame CPU updates. Windows OpenGL reuses the shared building array for glass and masonry, reducing the material's total from 13 texture slots to 11. The daylight offices, apartments and storefronts keep their prior room sets.
+
+```sh
+python3 docs/graphics/night_floors.py
+godot --path . --script res://docs/graphics/night_floors.gd
+godot --path . --rendering-method forward_plus --script res://tests/skyline_render.gd -- --expected-renderer=forward_plus
+godot --path . --rendering-method gl_compatibility --script res://tests/skyline_render.gd -- --expected-renderer=gl_compatibility
+```
+
+Packing and testing the arrays require a graphics device. The test checks every layer, changes the office images to black and white controls, and reads back a mixed street. Only the office should respond.

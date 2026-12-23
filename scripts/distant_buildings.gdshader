@@ -1,4 +1,7 @@
 shader_type spatial;
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+#define PACKED_BUILDING
+#endif
 #include "res://scripts/power_grid.gdshaderinc"
 #include "res://scripts/palette.gdshaderinc"
 #include "res://scripts/island_rays.gdshaderinc"
@@ -6,6 +9,7 @@ shader_type spatial;
 
 #include "res://scripts/interior.gdshaderinc"
 #include "res://scripts/after_hours.gdshaderinc"
+#include "res://scripts/night_floors.gdshaderinc"
 #include "res://scripts/facade_lighting.gdshaderinc"
 varying flat float floor_offset;
 
@@ -112,9 +116,21 @@ void fragment() {
 	stone *= (0.89+0.16*upper+0.08*style) * (wet ? 0.86 : 1.0);
 	vec3 tint_light = mix(vec3(0.7,0.85,0.98),vec3(1.0,0.74,0.43),warm);
 	float lamp_power=on;
+	vec3 span=vec3(0.);
+	float floor_key=0.;
 	if (night) {
-		lamp_power=suite_power(floor(grid.x),suite,floor_seed,style,office);
-		tint_light=suite_lamps(suite,floor_seed,style,office);
+		if(office){
+			float row=max(0.,floor(grid.y)+floor_offset);
+			float tower_key=office_key(origin,0.,0.);
+			floor_key=office_key(origin,row,1.);
+			span=office_span(grid,bays,floor_key,origin,row,face.xz);
+			vec4 light=office_lamp(span,floor_key,tower_key,suite);
+			lamp_power=light.a;
+			tint_light=light.rgb;
+		}else{
+			lamp_power=suite_power(floor(grid.x),suite,floor_seed,style,false);
+			tint_light=suite_lamps(suite,floor_seed,style,false);
+		}
 		on=smoothstep(.0,.37,lamp_power);
 	}
 	float powered = on*(night?1.0:(office?0.65:0.32));
@@ -299,7 +315,7 @@ void fragment() {
 			cut_grain = mineral_field(p*vec2(48.,58.))-.5;
 			cut_grain *= 1.-smoothstep(.005,.034,px);
 		}
-		if (glazing>0.01 && range_m<182.0 && width_aa<.139) {
+		if (!(office && night) && glazing>0.01 && range_m<182.0 && width_aa<.139) {
 			interior = (1.0-smoothstep(92.0,182.0,range_m))*(1.0-smoothstep(0.051,0.139,width_aa));
 			vec3 furniture = suite_interior(deep,across*(office?3.15:2.32),suite,floor_seed,
 				tint_light,office,powered,width_aa);
@@ -367,7 +383,19 @@ void fragment() {
 	float clarity = office ? .077*(1.-upper)+.048*floor_seed : .036*(1.-upper);
 	float mirror = min(.956,(office ? .68 : .407)+.53*grazing-.17*blind-clarity*(1.-grazing));
 	vec3 glass = mix(room,reflected,mirror);
-	if (night) {
+	if(night && office){
+		if(glazing>.001){
+			vec2 drift=vec2(side?ray.z:ray.x,ray.y)/max(.18,abs(dot(face,ray)));
+			drift/=vec2(width/bays,3.08);
+			glass=office_glass(span,grid,drift,aa,floor_key,suite,tint_light,lamp_power,
+				reflected,grazing,art_color(coating));
+			if(!gas_rt && range_m<217.){
+				vec3 opposite=opposite_windows(world,bounce,face,aa.y+.018);
+				glass+=opposite*(1.-on*.87)*(1.-smoothstep(124.,217.,range_m))*(.54+.46*grazing);
+			}
+			glass*=1.-.35*smoothstep(119.,681.,range_m);
+		}
+	}else if (night) {
 		float direct=clamp(lamp_power,0.,1.);
 		// Keep readable interior silhouettes after the ray/box pass fades.
 		float shift=mix(.29,.68,fract(8.5*suite));
