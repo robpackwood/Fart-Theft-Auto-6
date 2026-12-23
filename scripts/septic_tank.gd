@@ -6,6 +6,7 @@ const Units := preload("res://scripts/units.gd")
 # A night shift on the decommissioned mill platform off North Pier.
 # The tuba is a horn. Damage is the landing shock from the whole vehicle.
 const T:=preload("res://scripts/air_type.gd")
+const Exhaust:=preload("res://scripts/pier_exhaust.gd")
 const Crawler:=preload("res://scripts/pier_crawler.gd")
 const Cargo:=preload("res://scripts/freight_cases.gd")
 const Apron:=preload("res://scripts/pier_lights.gd")
@@ -24,6 +25,7 @@ var built:=false
 var finish:=Parts.industrial()
 var truck:=Node3D.new()
 var hull:Crawler
+var exhaust:Exhaust
 var signboard:MeshInstance3D
 var mill_finish:=ShaderMaterial.new()
 var chunks:=[]
@@ -176,6 +178,8 @@ func _build()->void:
 	hull=Crawler.new()
 	truck.add_child(hull)
 	add_child(hull.trail)
+	exhaust=Exhaust.new()
+	add_child(exhaust)
 	g.art.contact_shadow(truck,Vector2(4.56,5.62))
 	hull.build(truck.get_meta("actor_shadow"))
 	var print_finish:=Prop.coating()
@@ -297,6 +301,7 @@ func reset(step:int)->void:
 	banner=0.
 	wide=false
 	hull.reset(truck,pressure)
+	exhaust.clear(truck.transform)
 	for can in cans:can.visible=step==0
 	_pickup_contacts()
 	receipts.hide()
@@ -546,6 +551,7 @@ func step_frame(dt:float)->void:
 			return
 	else:_drive(minf(.08,dt))
 	hull.advance(truck,dt,clock,speed,spin,pressure,air>0.)
+	exhaust.feed(dt,clock,truck.transform*hull.transform*hull.body.transform,g.wind,hull.load_factor,speed)
 	var forward:=-truck.basis.z
 	finish.set_shader_parameter("crawler",Vector4(truck.position.x,truck.position.z,forward.x,forward.z))
 	finish.set_shader_parameter("suspension",Vector2(hull.position.y,hull.brake))

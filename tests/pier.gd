@@ -105,6 +105,25 @@ func running_gear(tank:Node3D)->void:
 	check(free,"Fans retain rotation through reverse and the rain caps stay within their stops")
 	tank.reset(0)
 
+func exhaust_pulses(tank:Node3D)->void:
+	var hot:=true
+	var p=tank.exhaust
+	for rate:int in [30,120]:
+		p.clear(Transform3D.IDENTITY)
+		for i in range(1,rate+1):
+			var t:=float(i)/rate
+			var travel:=Transform3D(Basis.IDENTITY,Vector3(0.,0.,-t*11.))
+			p.feed(1./rate,7.38+t,travel,Vector3.RIGHT,.88,11.)
+		hot=hot and p.produced>=p.CAPACITY-2 and p.produced<=p.CAPACITY and p.produced==p.multimesh.visible_instance_count
+		hot=hot and absf(p.fumes.get_shader_parameter("tick")-.38)<.002
+		for i in rate:
+			p.feed(1./rate,8.38+float(i+1)/rate,p.previous,Vector3.RIGHT,.1,.0)
+		hot=hot and p.multimesh.visible_instance_count==p.CAPACITY and p.produced>=p.CAPACITY*2-2
+	check(hot,"Twin exhausts reuse one draw at both frame rates through a clock wrap")
+	p.feed(.02,9.4,Transform3D.IDENTITY,Vector3.ZERO,.0,.0)
+	check(p.produced==0 and p.multimesh.visible_instance_count==0,"A teleport cannot leave a vapour trail across the pier")
+	tank.reset(0)
+
 func impressions(tank:Node3D)->void:
 	var rig:Rig=tank.hull
 	var trail=rig.trail
@@ -261,6 +280,7 @@ func run()->void:
 	story.join("tank")
 	check(tank.active and not game.player.visible and tank.counter==0,"Board the ferry")
 	running_gear(tank)
+	exhaust_pulses(tank)
 	impressions(tank)
 	freight(tank)
 	apron(tank)
@@ -294,7 +314,9 @@ func run()->void:
 	var pos:Vector3=tank.truck.position
 	var belt:Vector2=tank.hull.travel
 	valves=tank.hull.paint.get_shader_parameter("engine")
+	var pulse:float=tank.exhaust.fumes.get_shader_parameter("tick")
 	game._process(.1)
+	check(pulse==tank.exhaust.fumes.get_shader_parameter("tick"),"Exhaust clock freezes while on the phone")
 	check(valves==tank.hull.paint.get_shader_parameter("engine"),"Opening the phone freezes the fans and caps")
 	check(pos==tank.truck.position and belt==tank.hull.travel and tank.bed.stream_paused,"Freeze the tank")
 	story.hold()

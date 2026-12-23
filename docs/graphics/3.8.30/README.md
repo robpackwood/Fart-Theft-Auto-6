@@ -291,3 +291,14 @@ The [chase view](turbine-view.jpg) looks across the two radiator fans and the co
 [Windows GL check](exhaust-gl.jpg) · [Mechanical tests](../../../tests/pier.gd)
 
 Rebuild with the North Pier commands above. The `NorthPier` hull includes the louvres, fans, hinge pins and flaps at the game's operating scale.
+
+## Exhaust in motion
+
+[At speed](running.jpg) · [Passing the freight](pickup.jpg) · [Normal chase camera](chase.jpg)
+
+Each bank releases vapour from the position of the pipe mouth, including the pitch of the hull during a jump. A single batch reuses 120 quads. The three channels of a 512-pixel Cycles tile supply horizontal roll, vertical motion and density. Each puff inherits a fraction of the vehicle speed, shifts with the wind and fades near the camera. The mission clock stops for the phone. The `pier` suite checks two simulation rates, recycling, time wrapping and clearing after a relocation.
+
+```sh
+python3 docs/graphics/vapour.py
+godot --headless --path . --script res://docs/surfaces/compile.gd -- --detail exhaust
+```
