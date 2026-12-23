@@ -713,7 +713,9 @@ func make_car(pos: Vector3, color: Color, occupied: bool, series:=0, entrant:=""
 	var car := Node3D.new()
 	car.position = pos
 	car.set_meta("occupied", occupied)
-	if entrant=="PLAYER":player_car=car
+	if entrant=="PLAYER":
+		player_car=car
+		car.set_meta("bean_01",true)
 	if color==CORAL:series=0
 	car.set_meta("series",series)
 	car.set_meta("body_color",color)

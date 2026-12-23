@@ -44,6 +44,11 @@ static func sources(car:Node3D)->Array[MeshInstance3D]:
 static func path_for(id:int,s:float,k:int)->String:
 	return DATA+"%02d%s%d.res"%[id,"l" if s<0 else "r",k]
 
+# BEAN-01 keeps the sedan hinge and player pose, but has a separate
+# pair of pre-cut panels. Share the lining only.
+static func panel_path(car:Node3D,s:float,k:int)->String:
+	return path_for(11 if car.has_meta("bean_01") else model(car),s,k)
+
 static func rest(car:Node3D,p:Node3D)->Transform3D:
 	return car.get_meta("spring_rest",{}).get(p.get_instance_id(),p.transform)
 
@@ -74,9 +79,8 @@ func predict(car:Node3D,where:Vector3)->void:
 	if not car or not car.has_meta("cabin_glass") or not car.has_node("Cockpit"):return
 	var id:=model(car)
 	var direction:=-1. if car.to_local(where).x<=.0 else 1.
-	if trim_cache.has(id*2+int(direction>0)):return
 	for k in (3 if id==10 else 1):
-		var path:=path_for(id,direction,k)
+		var path:=panel_path(car,direction,k)
 		if library.has(path) or pending.has(path) or pending.size()>=3:continue
 		if ResourceLoader.exists(path) and ResourceLoader.load_threaded_request(path)==OK:
 			pending.append(path)
@@ -99,13 +103,16 @@ func warm(car:Node3D,direction:float)->void:
 	var id:=model(car)
 	var parts:=sources(car)
 	for k in parts.size():
-		var path:=path_for(id,direction,k)
+		var path:=panel_path(car,direction,k)
 		if pending.has(path):_accept(path)
 		if library.has(path):continue
 		if ResourceLoader.exists(path):
 			library[path]=load(path)
 		else:
 			library[path]=generate(parts[k].mesh,rest(car,parts[k]),id,direction)
+	trim_for(id,direction)
+
+func trim_for(id:int,direction:float)->Array:
 	var key:=id*2+int(direction>0)
 	if not trim_cache.has(key):
 		var kit:=Parts.new()
@@ -113,6 +120,7 @@ func warm(car:Node3D,direction:float)->void:
 		var sill:=Parts.new()
 		sill.frame_kit(Cutter.sizes(id),direction)
 		trim_cache[key]=[kit.bake(),sill.bake()]
+	return trim_cache[key]
 
 func open(car:Node3D,direction:float)->void:
 	if vehicle:release()
@@ -130,7 +138,7 @@ func open(car:Node3D,direction:float)->void:
 	for k in parts.size():
 		var src:=parts[k]
 		var rest_pose:=rest(car,src)
-		var mesh:ArrayMesh=library[path_for(id,side,k)]
+		var mesh:ArrayMesh=library[panel_path(car,side,k)]
 		if not mesh.get_meta("count"):continue
 		_attach(outer,src,mesh,mesh.get_meta("fixed_slots"),rest_pose)
 		_attach(pivot,src,mesh.get_meta("panel"),mesh.get_meta("moving_slots"),rest_pose.translated(-hinge))
@@ -150,6 +158,7 @@ func open(car:Node3D,direction:float)->void:
 	cabin=car.get_node_or_null("Cockpit")
 	if cabin:
 		cabin.set_meta("door_moving",true)
+		if side in cabin.liners:cabin.liners[side].hide()
 		cabin.driver.hide()
 		if cabin.head:cabin.head.hide()
 	pivot.position=hinge
@@ -196,6 +205,7 @@ func release()->void:
 		for item in branch.get_children():item.free()
 	if is_instance_valid(cabin):
 		cabin.remove_meta("door_moving")
+		if side in cabin.liners:cabin.liners[side].show()
 		var driving:bool=cabin.game.current_car==vehicle
 		if driving:cabin.fit_driver()
 		cabin.driver.visible=driving

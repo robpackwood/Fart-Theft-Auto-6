@@ -7,6 +7,7 @@ uniform sampler2D seat_vents : filter_linear_mipmap_anisotropic, repeat_enable;
 #endif
 uniform sampler2D hide_map : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D relief : filter_linear_mipmap, repeat_enable;
+uniform bool touring = false;
 varying vec3 pos;
 
 void vertex() {
@@ -26,6 +27,10 @@ void fragment() {
 	float seam = mix(.164,1.0-smoothstep(0.019,0.073,stitch),resolved);
 	float seats = smoothstep(-0.889,-0.67,pos.z);
 	ALBEDO = mix(art_color(vec3(0.10,0.12,0.14)),leather*vec3(0.85,0.88,0.95),seats);
+	if (touring) {
+		ALBEDO = art_color(COLOR.rgb);
+		inset *= .56;
+	}
 	ALBEDO *= 0.90+(grain.x-0.50)*0.45+inset*(0.30-seam*0.63);
 	float thread = seam*inset*seats;
 	float nap = 1.-smoothstep(.0006,.0036,fwidth(pos.y));

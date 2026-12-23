@@ -19,6 +19,8 @@ var glass: MeshInstance3D
 var opened := 0.0
 var swinging := 0.0
 var steering := 0.0
+var steering_rim: MeshInstance3D
+var liners: Dictionary = {}
 var traffic_body: ArrayMesh
 var rider: MeshInstance3D
 var response:=0.
@@ -48,7 +50,19 @@ func mount(parent: Node3D, upholstery: ArrayMesh, parts: Dictionary) -> void:
 	if car.get_meta("wagon", false):
 		position = Vector3(0,0.033,0.368)
 		scale.z = 1.05
-	_add(upholstery, null, Vector3.ZERO)
+	if car.has_meta("bean_01"):
+		const Bean := preload("res://assets/detail/bean01.res")
+		var leather := upholstery.surface_get_material(0).duplicate() as ShaderMaterial
+		leather.set_shader_parameter("touring",true)
+		_add(Bean.get_meta("Touring"), leather, Vector3.ZERO).name = "Touring"
+		steering_rim = _add(Bean.get_meta("Steering"),leather,Vector3(-.434,1.023,-.526)+Riders.HUB)
+		steering_rim.name = "SteeringRim"
+		steering_rim.rotation.x = .868
+		for side:float in [-1.,1.]:
+			var door:Node3D=game.boarding.door
+			liners[side]=_add(door.trim_for(0,side)[0],door.lining,Vector3.ZERO)
+	else:
+		_add(upholstery, null, Vector3.ZERO)
 	if parts.is_empty():
 		_build(parts)
 	var finish: Material = parts["finish"]
@@ -259,6 +273,8 @@ func _process(dt: float) -> void:
 	var tilt: float = car.get_meta("body_pitch",0.0)
 	var pulse := sin(float(game.game_time)*2.0)
 	steering = lerpf(steering,yaw*0.47,1.0-exp(-dt*9.0))
+	if steering_rim:
+		steering_rim.basis = Basis(Vector3.RIGHT,.868)*Basis(Vector3.BACK,steering)
 	driver.set_instance_shader_parameter("controls",Vector2(steering,clampf(tilt*0.19,-0.014,0.014)+pulse*0.002))
 	if head:
 		head.basis = Basis.from_euler(Vector3(0.06-tilt*0.68+pulse*0.015,0.28*yaw,0.10*yaw)) * Basis(Vector3.UP,PI).scaled(avatar.face.scale*.965)

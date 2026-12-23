@@ -4,6 +4,7 @@ shader_type spatial;
 
 uniform vec4 paint_color : source_color;
 uniform int finish = 0;
+uniform bool touring = false;
 #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
 uniform sampler2D beaded_coat : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D clear_finish : filter_linear_mipmap_anisotropic, repeat_enable;
@@ -141,6 +142,12 @@ void fragment() {
 	vec3 interference = mix(vec3(1.14,1.036,0.87),vec3(0.87,1.055,1.18),body_finish.y);
 	float flip = smoothstep(0.09,0.84,angle)*mica;
 	vec3 enamel = paint_color.rgb * mix(vec3(1.0),interference,flip);
+	// A deeper base and a tighter clear layer on the player's sedan.
+	// Keep the respray colour, collision scuffs and wet-road film.
+	if (touring) {
+		enamel *= mix(vec3(.58,.56,.78),vec3(.91,1.,1.06),flip);
+		mica = .84;
+	}
 	vec3 base = mix(enamel, art_color(vec3(0.34, 0.26, 0.18)), dust * (0.10 + 0.28*stain));
 	#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
 	float side_spray=flank*tire_height*(.31+.69*arch)*detail;
@@ -311,7 +318,7 @@ void fragment() {
 	NORMAL = normalize(mat3(VIEW_MATRIX) * mix(normal_ws,coat,coating * 0.56));
 	vec3 ray = reflect(mat3(INV_VIEW_MATRIX) * -view_dir, coat);
 	vec3 world = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	vec3 city = avenue(ray,world,0.029 + 0.021*(1.0-mica) + 0.049*dust);
+	vec3 city = avenue(ray,world,(touring ? 0.014 : 0.029) + 0.021*(1.0-mica) + 0.049*dust);
 	float fresnel = pow(angle,2.55);
 	float shoulder = smoothstep(0.02,0.48,normal_ws.y);
 	float rim = smoothstep(0.04,0.18,normal_ws.y) * (1.0-smoothstep(0.32,0.72,normal_ws.y));
@@ -327,7 +334,7 @@ void fragment() {
 	float sun = night ? 0.26 : 1.0;
 	EMISSION = (pigment * (.073 + .124*flank_light + .049*lower_light) +
 		rim * art_color(vec3(0.34,0.38,0.45)) * (0.39 + 0.61*max(0.0,coat.x))) * sun;
-	EMISSION += city * (.134 + .497*fresnel + water*.094 + shoulder*.018) * gloss;
+	EMISSION += city * ((touring ? .182 : .134) + .497*fresnel + water*.094 + shoulder*.018) * gloss;
 	// Each fleck is fixed in the lacquer. Its reflection changes with view.
 	float alignment = clamp(1.0-abs(flake-(0.82+0.14*ray.y)),0.0,1.0);
 	float sparkle = 1.0-smoothstep(0.003,0.009,max(length(dFdx(panel)),length(dFdy(panel))));
@@ -345,6 +352,12 @@ void fragment() {
 		+ (flake - 0.5) * detail * 0.08 + film * 0.22 - runoff * 0.043 + grit*0.13,0.09,0.96);
 	CLEARCOAT = mix((finish == 2 ? 0.29 : 0.74) - dust * 0.24, 0.88, water * 0.62) * (1.0 - film * 0.55);
 	CLEARCOAT_ROUGHNESS = mix(.166 + dust * 0.29, .103, water) - bead * 0.06;
+	if (touring) {
+		CLEARCOAT = .97-.19*dust;
+		CLEARCOAT_ROUGHNESS = .093+.151*dust;
+		ROUGHNESS = max(.115,ROUGHNESS-.073);
+		METALLIC = mix(METALLIC,.59,.76*(1.-grit));
+	}
 	ROUGHNESS = mix(ROUGHNESS,0.78-0.36*scrape,scuff);
 	METALLIC = mix(METALLIC,0.09+0.73*scrape,scuff);
 	CLEARCOAT = clamp(CLEARCOAT+0.19*(mica-0.4),0.0,1.0)*(1.0-scuff)*(1.0-0.37*grit);

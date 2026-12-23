@@ -17,15 +17,16 @@ func run()->void:
 	var seen:={}
 	for car in g.vehicle_obstacles:
 		var id:=Door.model(car)
-		if seen.has(id):continue
-		seen[id]=true
+		var key:=Door.panel_path(car,1.,0)
+		if seen.has(key):continue
+		seen[key]=true
 		var parts:=Door.sources(car)
 		for s in [-1.,1.]:
 			for i in parts.size():
 				var source:=parts[i]
 				var result:=Door.generate(source.mesh,Door.rest(car,source),id,s)
 				print(id," ",s," ",source.name," ",result.get_meta("count")," triangles, slots ",result.get_meta("moving_slots"))
-				if not result.get_meta("count") or ResourceSaver.save(result,Door.path_for(id,s,i),ResourceSaver.FLAG_COMPRESS)!=OK:
+				if not result.get_meta("count") or ResourceSaver.save(result,Door.panel_path(car,s,i),ResourceSaver.FLAG_COMPRESS)!=OK:
 					push_error("Bad door "+str(id))
 					quit(1)
 					return
@@ -33,4 +34,4 @@ func run()->void:
 	g.queue_free()
 	await process_frame
 	await create_timer(.42).timeout
-	quit(0 if seen.size()==11 else 1)
+	quit(0 if seen.size()==12 else 1)

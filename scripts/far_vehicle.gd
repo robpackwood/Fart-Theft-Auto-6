@@ -117,10 +117,11 @@ func _build(car:Node3D,id:int)->ArrayMesh:
 
 func install(car:Node3D)->void:
 	var id:=-1 if car.has_meta("wagon") else int(car.get_meta("series"))
-	if not models.has(id):models[id]=_build(car,id)
+	var key:=11 if car.has_meta("bean_01") else id
+	if not models.has(key):models[key]=_build(car,id)
 	var far:=MeshInstance3D.new()
 	far.name="Horizon"
-	far.mesh=models[id]
+	far.mesh=models[key]
 	far.material_override=shader
 	far.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var near:=WAGON_SHIFT if id==-1 else SHIFT

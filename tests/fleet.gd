@@ -44,13 +44,14 @@ func wheel_models() -> void:
 	var mapped := true
 	for car: Node3D in g.vehicle_obstacles:
 		var id := 10 if car.has_meta("wagon") else int(car.get_meta("series"))
-		var first := not variants.has(id)
-		variants[id] = true
+		var model := 11 if car == g.player_car else id
+		var first := not variants.has(model)
+		variants[model] = true
 		var poses := {}
 		for pivot: Node3D in car.get_meta("axles"):
 			var wheel := pivot.get_child(0) as MeshInstance3D
 			var hub := wheel.get_child(0) as MeshInstance3D if id == 10 else wheel
-			var key := id*2 + int(pivot.position.x < 0.)
+			var key := model*2 + int(pivot.position.x < 0.)
 			if not models.has(key):
 				models[key] = hub.mesh
 			fitted = fitted and models[key] == hub.mesh and hub.get_active_material(0).resource_name == "casting"
@@ -89,9 +90,41 @@ func wheel_models() -> void:
 					count += 1
 					mapped = mapped and int(uv.y) == id
 			mapped = mapped and count > 0
-	check(models.size()==22 and fitted and g.art.rims.cache.size()==22,"All vehicles reuse the correct pair of Blender castings")
-	check(aligned and rolling,"All 44 hubs face outward and spin independently of their brake saddles")
+	check(models.size()==24 and fitted and g.art.rims.cache.size()==24,"All vehicles reuse the correct pair of Blender castings")
+	check(aligned and rolling,"All 48 hubs face outward and spin independently of their brake saddles")
 	check(mapped,"Street and horizon wheels retain the correct face for every model")
+
+func personal_sedan()->void:
+	var car:Node3D=g.player_car
+	var body:MeshInstance3D=car.get_node("Coachwork")
+	var low:MeshInstance3D=car.get_node("StreetBody")
+	var cabin:Node3D=car.get_node("Cockpit")
+	check(body.mesh.resource_name=="BEAN-01" and body.mesh.get_surface_count()==5 and low.mesh.get_surface_count()==5,"Personal coachwork with five live surfaces at both distances")
+	check((body.get_aabb().size-low.get_aabb().size).length()<.04 and body.visibility_range_end==low.visibility_range_begin,"The street model follows the new silhouette")
+	check(body.mesh!=g.police.get_node("Coachwork").mesh and car.get_node("Horizon").mesh!=g.police.get_node("Horizon").mesh,"Patrols still use the stock sedan at every distance")
+	var enamel:ShaderMaterial=body.get_active_material(0)
+	check(enamel.get_shader_parameter("touring") and body.get_instance_shader_parameter("sedan_livery")==0,"Factory paint keeps its own clearcoat without changing the livery index")
+	g.city.repair_bay.apply_paint(car,1)
+	check(body.get_instance_shader_parameter("sedan_livery")==1 and low.get_instance_shader_parameter("sedan_livery")==1 and enamel.get_shader_parameter("touring"),"Resprays keep the clearcoat across viewing distances")
+	g.city.repair_bay.apply_paint(car,0)
+	check(cabin.has_node("Touring") and cabin.liners.size()==2 and cabin.steering_rim!=null,"The passenger cabin has its own upholstery, steering and door panels")
+	g.current_car=car
+	var rest:Basis=cabin.steering_rim.basis
+	car.set_meta("yaw_rate",.82)
+	cabin._process(.11)
+	check(not cabin.steering_rim.basis.is_equal_approx(rest) and cabin.driver.visible,"Steering rim and driver turn together")
+	car.set_meta("yaw_rate",0.)
+	g.current_car=null
+	cabin._process(.11)
+	g.vehicle_effects.brake_lamps(car,true)
+	g.vehicle_effects.reverse_lamps(car,true)
+	g.vehicle_effects.turn_signal(car,-1.,true)
+	var front:ShaderMaterial=car.get_meta("front_lens")
+	var rear:ShaderMaterial=car.get_meta("rear_lens")
+	check(front.get_shader_parameter("reversing") and rear.get_shader_parameter("braking") and front.get_shader_parameter("signal_side")==-1. and rear.get_shader_parameter("signal_side")==-1.,"Live reversing, braking and indicator lenses")
+	g.vehicle_effects.brake_lamps(car,false)
+	g.vehicle_effects.reverse_lamps(car,false)
+	g.vehicle_effects.turn_signal(car,0.,false)
 
 func run()->void:
 	if not Driver.isolated_profile():
@@ -103,6 +136,7 @@ func run()->void:
 	g._start_run(true)
 	wheel_ranges()
 	wheel_models()
+	personal_sedan()
 	var registration:Dictionary={}
 	var loop:Dictionary={}
 	var checks:Dictionary={}

@@ -5,6 +5,7 @@ var motion_rate:=1.
 const Gait := preload("res://scripts/citizen_gait.gd")
 const Pose := preload("res://scripts/citizen_posture.gd")
 const PEDESTRIAN := preload("res://assets/pedestrian.glb")
+const BEAN := preload("res://assets/detail/bean01.res")
 const SEDAN := preload("res://assets/sedan.glb")
 var fleet:=preload("res://scripts/fleet.gd").new()
 var sedan_mesh: ArrayMesh
@@ -266,6 +267,7 @@ func _modern(parent:Node3D,id:int,color:Color,finish:int)->void:
 		if RenderingServer.get_current_rendering_method()=="forward_plus":
 			coach_trim.set_shader_parameter("brightwork",load("res://assets/detail/brightwork.res"))
 	var ratio:float=parent.get_meta("length_ratio",1.)
+	var custom:=parent.has_meta("bean_01")
 	var stripes:=1 if id==1 else (finish if id==0 else 0)
 	var high:=ShaderMaterial.new()
 	high.shader=preload("res://scripts/coach_led.gdshader")
@@ -275,11 +277,11 @@ func _modern(parent:Node3D,id:int,color:Color,finish:int)->void:
 	parent.set_meta("rear_lens",stop)
 	parent.set_meta("front_lens",high)
 	parent.set_meta("tailpipe",Vector3(.677,.218 if id in [1,2] else .293,2.33*ratio))
-	var lacquer:=vehicle_paint(color,finish if id==0 else (2 if id==6 else 1))
+	var lacquer:=vehicle_paint(color,finish if id==0 else (2 if id==6 else 1),custom)
 	var mats:=[lacquer,car_glass,coach_trim,high,stop]
 	for close in [true,false]:
 		var panel:=MeshInstance3D.new()
-		panel.mesh=fleet.coach(id,close)
+		panel.mesh=BEAN.get_meta("coach" if close else "street") if custom else fleet.coach(id,close)
 		panel.rotation.y=-PI*.5
 		panel.scale=Vector3(.94,.94,1.065)
 		if close:
@@ -361,7 +363,7 @@ func _wheels(parent:Node3D,id:int)->void:
 		pivot.position = Vector3(center.x * track, radius, center.z*float(parent.get_meta("length_ratio",1.)))
 		parent.add_child(pivot)
 		var wheel := MeshInstance3D.new()
-		wheel.mesh = rims.build(sedan_wheels[center],id,center.x)
+		wheel.mesh = rims.build(sedan_wheels[center],id,center.x,parent.has_meta("bean_01"))
 		if id in [3,4]:
 			wheel.set_instance_shader_parameter("steel_age",.94 if id == 3 else .58)
 		wheel.scale = Vector3(1.32 if id in [1,2,6,9] else 1.23,1.065*scale_factor,1.065*scale_factor)
@@ -527,11 +529,13 @@ func contact_shadow(parent: Node3D, size: Vector2) -> void:
 
 
 
-func vehicle_paint(color: Color, finish: int = 0) -> ShaderMaterial:
-	var key := Vector4(color.r, color.g, color.b, float(finish))
+func vehicle_paint(color: Color, finish: int = 0, touring := false) -> ShaderMaterial:
+	# Keep the clearcoat independent of the repair bay's three liveries.
+	var key := Vector4(color.r, color.g, color.b, float(-1-finish if touring else finish))
 	if not vehicle_paints.has(key):
 		var surface := ShaderMaterial.new()
 		surface.shader = preload("res://scripts/vehicle_paint.gdshader")
+		surface.set_shader_parameter("touring",touring)
 		if RenderingServer.get_current_rendering_method()=="forward_plus":
 			surface.set_shader_parameter("clear_finish",load("res://assets/detail/lacquer.res"))
 			surface.set_shader_parameter("wheel_spray",load("res://assets/detail/silt.res"))

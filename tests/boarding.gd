@@ -10,18 +10,18 @@ func expect(test:bool,why:String)->void:
 		if errors<15:push_error(why)
 # The open door replaces the entire body. A stale bake can silently
 # swap in an old lamp assembly on either side of the car.
-func check_v12_lights(door:Door,source:MeshInstance3D,side:float)->void:
-	var body:=door.library.get(Door.path_for(2,side,0)) as ArrayMesh
-	expect(body!=null,"V12 fixed front end loaded for this door")
+func check_lights(door:Door,source:MeshInstance3D,side:float,model:int)->void:
+	var body:=door.library.get(Door.path_for(model,side,0)) as ArrayMesh
+	expect(body!=null,"Fixed front end loaded for this door")
 	if not body:return
 	var fixed:PackedInt32Array=body.get_meta("fixed_slots")
 	var lamp:=fixed.find(3)
-	expect(lamp>=0,"V12 running lights stay on the fixed body")
+	expect(lamp>=0,"Running lights stay on the fixed body")
 	if lamp<0:return
 	var parked:=source.mesh.surface_get_arrays(3)
 	var opened:=body.surface_get_arrays(lamp)
 	for key in [Mesh.ARRAY_VERTEX,Mesh.ARRAY_COLOR,Mesh.ARRAY_INDEX]:
-		expect(parked[key]==opened[key],"Same V12 lamp shape and colour on both sides of the hinge")
+		expect(parked[key]==opened[key],"Same lamp shape and colour on both sides of the hinge")
 
 func run():
 	if not Driver.isolated_profile():
@@ -60,7 +60,7 @@ func run():
 	var steps:=0
 	var b:=g.boarding
 	for car in g.vehicle_obstacles:
-		var model:=Door.model(car)
+		var model:=11 if car==g.player_car else Door.model(car)
 		if seen.has(model):continue
 		seen[model]=true
 		var old:bool=car.visible
@@ -95,13 +95,15 @@ func run():
 						var match_ankle:=Quaternion(turn.x,turn.y,turn.z,turn.w)
 						expect(absf(match_ankle.dot(joint.quaternion))>.99999,"Shaft follows the ankle pivot")
 					steps+=1
-				if model==2 and enter:check_v12_lights(b.door,mesh,s)
+				if model in [2,11] and enter:check_lights(b.door,mesh,s,model)
+				if model==11:
+					expect(car.get_node("Cockpit").liners[s].visible,"Restore the closed door's interior")
 				expect(not b.active and opened>.973 and moved and b.closed and b.clicked,"Incomplete "+str(model))
 				expect(mesh.visible and not g.player.get_meta("cartoon_hero").guided and g.player.visible!=enter and original.is_equal_approx(g.camera.transform),"Visibility or camera after "+str(model))
 				expect(b.door.pivot.get_child_count()==0 and b.door.outer.get_child_count()==0,"Transient parts")
 		car.visible=old
 	print("Vehicle bodies ",seen.size()," frames ",steps," door halves ",b.door.library.size()," errors ",errors)
-	expect(seen.size()==11 and b.door.library.size()==26,"Model coverage")
+	expect(seen.size()==12 and b.door.library.size()==28,"Model coverage")
 	var car:Node3D=g.cars[0]
 	var p:=g.city.car_exit_point(car,g.vehicle_obstacles,g.people,true)
 	g.terrain.poses.erase(g.player)
