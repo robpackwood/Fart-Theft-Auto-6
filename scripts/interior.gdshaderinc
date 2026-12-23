@@ -15,8 +15,11 @@ vec3 suite_interior(vec2 start, vec2 ray, float tenant, float level,
 	float fixture = 0.0;
 	// Each address chooses two matching layers. Only the floor and
 	// ceiling are analytic. Project returns onto the appropriate side.
-	float choice=floor(fract(tenant*7.723+level*.57)*4.);
-	float layer=(office?8.:0.)+2.*choice;
+	float choice=floor(fract(tenant*7.723+level*.57)*8.);
+	// One stable address per bay. The pairs at 28–35 are furnished in
+	// upstairs.py. Keep our two sky exposures on the same room and props.
+	float tier=choice<4.?0.:56.;
+	float layer=tier+(office?8.:0.)+2.*mod(choice,4.);
 	float flip_x=step(.5,fract(tenant*13.92));
 	if (hit.w==2.0) {
 		// Suspended ceiling grid and fluorescent troffers in offices,
@@ -26,13 +29,13 @@ vec3 suite_interior(vec2 start, vec2 ray, float tenant, float level,
 		float panel = interior_rect(hit.xz-vec2(0.5,0.55),vec2(0.146,0.227),aa);
 		float spot = length(fract(hit.xz*2.0)-0.5);
 		fixture = office ? panel : 1.0-smoothstep(0.054,0.083+aa,spot);
-		room = vec3(0.63,0.66,0.63)*(0.78-0.21*joint*(office?1.0:0.13));
+		// Light the recessed fixture independently so the lamps follow
+		// occupancy and the power grid even if the ceiling is in shadow.
+		vec3 soffit=window_layer(office?74.:72.,hit.xz,aa,flip_x).rgb;
+		room = soffit*(.835-.064*joint*(office?1.:.13));
 		room *= 0.57+0.43*smoothstep(0.0,0.23,min(lateral,1.0-depth));
 	} else if (hit.w==3.0) {
-		vec2 floor_uv = hit.xz*vec2(11.0,3.0);
-		floor_uv.y += 0.5*mod(floor(floor_uv.x),2.0);
-		float board = room_lottery(floor(floor_uv));
-		room = vec3(0.35,0.22,0.15)*(0.55+board*0.41);
+		room = window_layer(office?75.:73.,hit.xz,aa,flip_x).rgb*.73;
 	} else {
 		vec2 pos=wall_uv;
 		if(hit.w==1.)pos.x=mix(1.-depth,depth,step(.5,hit.x));

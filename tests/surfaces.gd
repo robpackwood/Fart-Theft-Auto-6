@@ -123,7 +123,8 @@ func _initialize()->void:
 	for label in ["Mallard","Duckling","Font"]:model(label,FLOCK,7)
 	for label in ["Dill","Hero","Service"]:model(label,DELI,7)
 	for label in ["chair","palm","pillow","quilt"]:model(label)
-	check(WINDOWS.get_layers()==2*preload("res://scripts/shopfront_set.gd").DISPLAY_COUNT and WINDOWS.has_mipmaps(),"Twenty-eight two-plane display sets")
+	var rooms:=preload("res://scripts/shopfront_set.gd").DISPLAY_COUNT+8
+	check(WINDOWS.get_layers()==rooms*2+4 and WINDOWS.has_mipmaps(),"Thirty-six two-plane display sets, two ceilings and two floors")
 	for i in WINDOWS.get_layers():
 		var view:=WINDOWS.get_layer_data(i)
 		if not view:
@@ -136,7 +137,8 @@ func _initialize()->void:
 				var a:=view.get_pixel(x,y).a
 				if a>.9:solid+=1
 				if a<.1:clear+=1
-		check(solid>0 and (i%2==0 or clear>0),"Window plane %d coverage"%i)
+		var cutout:=i<rooms*2 and i%2==1
+		check(solid>0 and ((clear>0)==cutout),"Window plane %d coverage"%i)
 	check(YARD.get_layers()==8 and YARD.has_mipmaps(),"Four pairs of garden views")
 	for i in 4:
 		var day:=YARD.get_layer_data(i)
@@ -150,6 +152,6 @@ func _initialize()->void:
 				contrast+=day.get_pixel(x,y).get_luminance()-night.get_pixel(x,y).get_luminance()
 		check(day.get_size()==Vector2i(1280,720) and contrast>1.,"Day and night exposures %d"%i)
 	if failures==0:
-		print("%d Cycles maps, 10 models, 56 display planes, eight garden views and 12 reflection faces"%(TILES.size()+8+detail_count))
+		print("%d Cycles maps, 10 models, 76 window planes, eight garden views and 12 reflection faces"%(TILES.size()+8+detail_count))
 		print("PASS surfaces")
 	quit(1 if failures else 0)
