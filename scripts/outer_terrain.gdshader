@@ -273,6 +273,9 @@ void fragment(){
 		vec3 wear_detail = vec3(0.);
 		float polish = 0.0;
 		float sealed = 0.0;
+		float printed = 0.;
+		vec3 faults = vec3(0.);
+		vec4 stones = vec4(0.);
 		if (paved>0.0 && dist<186.0) {
 			float straight = clear;
 			float cross_at = axis.x<axis.y ? p.x : p.y;
@@ -291,6 +294,10 @@ void fragment(){
 			vec3 wheels = wheel_wear(street_at,stone,near_mask);
 			vec3 repair = patch_course(street_at,46.0,age,grit+3.4*stone,pixel);
 			straight *= 1.0-smoothstep(105.0,184.0,dist);
+			float patch_fill = repair.x*straight;
+			printed = wheel_contact(street_at,pixel,age,straight)*(1.-.63*patch_fill);
+			faults = surface_breaks(p,pixel)*(1.-.94*patch_fill)*(.61+.39*bleach);
+			stones = road_stone(p,dx,dy);
 			rubber = (wheels.x*0.71+wheels.y*0.36)*straight;
 			wear_detail = bitumen_wear(street_at,pixel,straight,wheels,repair,bleach);
 			rubber = clamp(rubber+.4*wear_detail.x,0.,1.15);
@@ -312,8 +319,12 @@ void fragment(){
 		asphalt*=1.+.71*fines.z*(1.-.57*sealed)+.37*bed.r-.33*bed.g;
 		asphalt*=1.-.72*wear_field.x-.15*wear_field.y+.29*(stress.b-.5);
 		asphalt*=1.+.29*wear_detail.z-.28*wear_detail.x-.37*wear_detail.y;
-		vec2 road_slope=planar_slope(dx,dy,bed.b*.00106-bed.g*.00092-.0038*wear_field.x-.00171*wear_field.y-.0025*wear_detail.y+.0012*wear_detail.z);
-		fines.xy+=vec2(-road_slope.x,road_slope.y)*.41;
+		asphalt *= 1.+(.94*stones.z+.116*stones.w)*(1.-.51*rubber);
+		asphalt *= max(.16,1.-dot(faults,vec3(.79,.55,.68))-.29*printed);
+		polish += .13*faults.z+.048*printed+.073*stones.w;
+		float depth = broken_height(faults)+.0026*sealed-.0014*printed;
+		vec2 road_slope=planar_slope(dx,dy,depth+bed.b*.00106-bed.g*.00092-.0038*wear_field.x-.00171*wear_field.y-.0025*wear_detail.y+.0012*wear_detail.z);
+		fines.xy+=.78*stones.xy+vec2(-road_slope.x,road_slope.y)*.41;
 		float worn = clamp(fines.w+(0.09+0.24*bleach+0.77*stone+grit*0.44+0.55*sealed)*wear,0.0,0.93);
 #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
 		vec4 grit_detail=aggregate_grit(p,dx,dy)*paved*(1.-.66*sealed-.23*rubber);
@@ -321,7 +332,7 @@ void fragment(){
 		worn=min(.97,worn+.62*grit_detail.w);
 		fines.xy+=.71*grit_detail.xy;
 #endif
-		worn=mix(worn,1.,clamp(.36*bed.g+.88*wear_field.x+.18*wear_field.y,.0,1.));
+		worn=mix(worn,1.,clamp(dot(faults,vec3(.98,.78,.86))+.36*bed.g+.88*wear_field.x+.18*wear_field.y,.0,1.));
 		asphalt=mix(asphalt,art_color(vec3(0.98,0.72,0.25)),max(marks,continuous)*(0.85-worn*0.85));
 		asphalt=mix(asphalt,art_color(vec3(0.97,0.93,0.83)),max(edge,stripe*clear)*(0.78-worn*0.78));
 		// Paired amber reflectors outside the double lines, clear of turnouts.
@@ -352,6 +363,7 @@ void fragment(){
 			float pixel = max(length(dx),length(dy));
 			vec3 road_up = normalize(mat3(INV_VIEW_MATRIX)*NORMAL);
 			float pond = standing_water(p,drift,rubber,dust,stone,pixel);
+			pond = pooled_rain(pond,faults,stones,sealed);
 			pond *= smoothstep(.025,.592,wetness)*smoothstep(0.974,1.0,road_up.y)*(court?.75:paved);
 			vec3 crest = water_rings(p,pixel,pond);
 			scan *= (1.0-0.45*rain)*(1.0-pond);

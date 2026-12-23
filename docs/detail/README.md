@@ -75,7 +75,8 @@ mkdir -p assets/detail
 "$blender_python" -B docs/detail/blocks.py
 "$godot" --headless --path . --script res://docs/detail/parts.gd -- alloy console surround crown clover railing
 "$blender_python" -B docs/detail/surfaces.py
-"$godot" --headless --path . --script res://docs/surfaces/compile.gd -- --detail follicle twill touring limestone pinnae tar
+"$blender_python" -B docs/graphics/paving.py
+"$godot" --windowed --resolution 432x270 --path . --script res://docs/surfaces/compile.gd -- --detail follicle twill touring limestone pinnae tar
 "$godot" --path . --windowed --audio-driver Dummy --script res://docs/portraits/callers.gd
 ```
 

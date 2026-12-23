@@ -4,6 +4,7 @@ const ObjectValues := preload("res://scripts/object_values.gd")
 
 const Relief:=preload("res://scripts/relief.gd")
 const EFFECT := preload("res://scripts/tire_effect.gdshader")
+const RUBBER_ROLL := 1.056
 const MAX_MARKS := 100
 var quad := QuadMesh.new()
 const MAX_SPRAY:=112
@@ -26,6 +27,8 @@ func _ready()->void:
 	rubber.shader=EFFECT
 	water=ShaderMaterial.new()
 	water.shader=EFFECT
+	for material: ShaderMaterial in [water,rubber]:
+		material.set_shader_parameter("bitumen_field",preload("res://assets/detail/tar.res"))
 	water.set_shader_parameter("spray",true)
 	marks=WindowFX.new(self,"TireTracks",quad,MAX_MARKS,rubber,13.)
 	droplets=WindowFX.new(self,"TireSpray",quad,MAX_SPRAY,water,.67)
@@ -148,11 +151,14 @@ func update_trail(car: Node3D, before: Vector3, after: Vector3, wet: bool, slidi
 	var samples := clampi(ceili(motion.length()/spacing),1,6)
 	var front := wet and motion.dot(car.basis.z)>0.0
 	var axles: Array[Node3D] = car.get_meta("axles")
+	var pattern := posmod(int(car.get_meta("series",0)),4)
 	for wheel in axles:
 		if (wheel.position.z<0.0)!=front:
 			continue
 		var axle := Vector3(wheel.position.x,0.0,wheel.position.z)
 		var start := previous + axle.rotated(Vector3.UP,previous_heading)
+		# A turning vehicle covers different distances on each side.
+		var phase: float = wheel.get_meta("print_phase",0.0)
 		for i in samples:
 			var fraction := float(i+1)/samples
 			var center := previous.lerp(after,fraction)
@@ -161,15 +167,17 @@ func update_trail(car: Node3D, before: Vector3, after: Vector3, wet: bool, slidi
 				var outward := car.basis.x*signf(axle.x)
 				_spray(end,(start-end).normalized()+outward*0.47,camera,1.0 if sliding else clampf(speed/24.0,0.35,0.85))
 			elif start.distance_squared_to(end)>0.0001:
-				_mark(start,end)
+				phase = _mark(start,end,phase,pattern)
 			start = end
+		if not wet:
+			wheel.set_meta("print_phase",phase)
 	car.set_meta("tire_sample",after)
 	car.set_meta("trail_heading",car.rotation.y)
 	car.set_meta("tire_sample_wet",wet)
 
 # Fixed rings. Reuse the oldest slot and let the shader integrate age,
 # ballistic arcs and opacity. No per-emission nodes, tweens or materials.
-func _mark(start:Vector3,end:Vector3)->void:
+func _mark(start:Vector3,end:Vector3,phase:=0.,pattern:=0)->float:
 	start.y+=Relief.ground(start)
 	end.y+=Relief.ground(end)
 	var offset:=end-start
@@ -178,8 +186,12 @@ func _mark(start:Vector3,end:Vector3)->void:
 	var slope:=Relief.gradient(Vector2(center.x,center.z))
 	var up:=Vector3(-slope.x,1,-slope.y)
 	var across:=up.cross(along).normalized()
-	var basis:=Basis(across*.23,along*(offset.length()+.17),along.cross(across))
-	marks.emit(Transform3D(basis,center))
+	var length_m:=offset.length()
+	var basis:=Basis(across*.23,along*(length_m+.17),along.cross(across))
+	# Include overlap in the quad but advance by actual contact distance.
+	var print_at:=Vector3(fposmod(phase+length_m*.5,RUBBER_ROLL),pattern,0.)
+	marks.emit(Transform3D(basis,center),print_at)
+	return fposmod(phase+length_m,RUBBER_ROLL)
 
 func _spray(at:Vector3,back:Vector3,_camera:Camera3D,strength:float)->void:
 	at.y+=Relief.ground(at)+.11

@@ -110,6 +110,10 @@ void fragment() {
 	rut_fill = clamp(rut_fill+.36*wear_detail.x,0.,1.16);
 	float repair_fill = patchwork.x;
 	float repair_edge = patchwork.y;
+	vec4 stones = road_stone(p,road_dx,road_dy);
+	vec3 faults = surface_breaks(p,max(length(road_dx),length(road_dy)));
+	faults *= (1.-.94*repair_fill)*(.61+.39*weather);
+	float prints = wheel_contact(lane_at,pixel,course,shine_mask)*(1.-.63*repair_fill);
 	float fine = max(repair_fill,smoothstep(0.29,0.78,1.0-weather+0.34*drift.y));
 	vec3 new_mix = vec3(0.237,0.252,0.277)*(1.0+.86*chips+0.24*grit+0.108*patches);
 	asphalt *= mix(vec3(0.96,0.97,0.98),vec3(1.15,1.065,0.95),weather);
@@ -173,6 +177,8 @@ void fragment() {
 	asphalt*=1.+(.214*bed.r-.175*bed.g)*(1.-.64*seal-.17*tire);
 	asphalt*=1.-.51*broken-.12*weathered+.174*(stress.b-.5);
 	asphalt *= 1.0+.18*wear_detail.z-.16*wear_detail.x-.23*wear_detail.y;
+	asphalt *= 1.+(.59*stones.z+.074*stones.w)*(1.-.51*tire);
+	asphalt *= max(.28,1.-dot(faults,vec3(.55,.38,.49))-.18*prints);
 	float wear = (1.0-fines.w)*smoothstep(0.0,0.46,0.28+0.49*chips+0.52*grit+pebbles*0.125-0.13*weather);
 	keyline *= traffic_wear * smoothstep(5.1, 5.26, along) * (1.0 - smoothstep(0.08, 0.22, feather));
 	asphalt = mix(asphalt, vec3(0.89, 0.84, 0.72), keyline * (0.19 + 0.47 * wear));
@@ -222,6 +228,7 @@ void fragment() {
 	// Rain settles in the open chips and recedes first on high repairs.
 	pools=clamp(pools+4.*pools*(1.-pools)*(.227*bed.g-.168*(stress.b-.5)),.0,1.);
 #endif
+	pools=pooled_rain(pools,faults,stones,repair_edge);
 	float wet = mix(wetness,smoothstep(.025,.592,wetness),pools) * road * flatness;
 	vec3 wavefront = water_rings(p,pixel,pools*wet);
 	float rings = wavefront.z;
@@ -250,7 +257,7 @@ void fragment() {
 #endif
 	float exposed = road*(1.0-wet*pools)*(1.0-0.66*fine);
 	ALBEDO *= 1.0 + (0.43*scan.r+0.253*scan.b)*exposed;
-	AO = clamp(1.0+min(0.0,scan.r)*exposed-0.28*rim-0.14*repair_edge,0.47,1.0);
+	AO = clamp(1.0+min(0.0,scan.r)*exposed-0.28*rim-0.14*repair_edge-.29*faults.x-.19*faults.y,0.47,1.0);
 #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
 	vec3 grit_normal=textureGrad(street_normal,stone_uv,road_dx/5.9,road_dy/5.9).rgb;
 	if(blend>.001) {
@@ -265,8 +272,10 @@ void fragment() {
 #endif
 	grit_normal.xy += (texture(street_normal,p/13.4-drift*0.11).xy-0.5)*0.64;
 	grit_normal = mix(grit_normal,unrotate_grain(texture(resurfaced_normal,fine_uv).rgb),fine*0.77);
-	float polish = clamp(rut_fill*0.21+trench_seal*0.44+repair_edge*0.35+seal*0.46,0.0,0.8);
-	vec2 slope=planar_slope(road_dx,road_dy,bed.b*.00106-bed.g*.00092-.0038*broken-.00171*weathered-.0025*wear_detail.y+.0012*wear_detail.z);
+	grit_normal.xy+=.78*stones.xy;
+	float polish = clamp(.42*faults.z+.13*prints+rut_fill*0.21+trench_seal*0.44+repair_edge*0.35+seal*0.46,0.0,0.8);
+	float depth=broken_height(faults)+.0026*repair_edge-.0014*prints;
+	vec2 slope=planar_slope(road_dx,road_dy,depth+bed.b*.00106-bed.g*.00092-.0038*broken-.00171*weathered-.0025*wear_detail.y+.0012*wear_detail.z);
 	grit_normal.xy=mix(grit_normal.xy+fines.xy*.71+vec2(-slope.x,slope.y)*.41,vec2(.5),polish);
 	NORMAL_MAP = mix(grit_normal, vec3(vec2(0.5) + ripple_normal, 1.0), wet * pools);
 	NORMAL_MAP_DEPTH = mix(0.85, 0.36, wet * pools);
@@ -274,7 +283,7 @@ void fragment() {
 	// and bitumen edges into bright strips at low sun angles.
 	SPECULAR = mix(0.26,0.36,wet);
 	ROUGHNESS = mix(0.86+grit*0.18-rut_fill*0.069, mix(0.47, 0.15, pools), wet) - (seal * traffic_wear + trench_seal) * mix(0.079, 0.05, wet);
-	ROUGHNESS = clamp(ROUGHNESS + (scan.g-0.31*scan.b+.17*bed.g-.091*bed.r+.19*weathered)*exposed - (fine*0.055+repair_edge*0.061+0.016*wheels.x+.062*wear_detail.x-.084*wear_detail.z)*(1.0-wet),0.11,0.98);
+	ROUGHNESS = clamp(ROUGHNESS + (scan.g-0.31*scan.b+.17*bed.g-.091*bed.r+.19*weathered)*exposed - (.13*faults.z+.048*prints+.073*stones.w+fine*0.055+repair_edge*0.061+0.016*wheels.x+.062*wear_detail.x-.084*wear_detail.z)*(1.0-wet),0.11,0.98);
 	float breakup = (0.45 + 0.55 * pools) * (0.76 + 0.24 * patches + rings * 0.09);
 	EMISSION = rear_road_light(p, wet, breakup) + front_road_light(p, wet, breakup);
 	// Intersect the view reflection with the nearest row of shopfronts.

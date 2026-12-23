@@ -7,6 +7,7 @@ shader_type spatial;
 #include "res://scripts/ground_weather.gdshaderinc"
 #include "res://scripts/road_grit.gdshaderinc"
 #include "res://scripts/pavement_finish.gdshaderinc"
+#include "res://scripts/traffic_wear.gdshaderinc"
 uniform sampler2D substrate : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D substrate_normal : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
 #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
@@ -80,7 +81,10 @@ void fragment() {
 	vec2 road_dx=dFdx(street),road_dy=dFdy(street);
 	vec3 bed=pavement_grain(street,road_dx,road_dy);
 	vec3 stress=pavement_stress(street,road_dx,road_dy);
-	float worn=clamp(.35*bed.g+.91*stress.r+.19*stress.g,.0,1.);
+	vec4 stones=road_stone(street,road_dx,road_dy);
+	vec3 faults=surface_breaks(street,footprint);
+	ink*=1.+.39*stones.z;
+	float worn=clamp(dot(faults,vec3(.98,.78,.86))+.35*bed.g+.91*stress.r+.19*stress.g,.0,1.);
 	// The extruder follows the long axis of the street. Sample derivatives
 	// before turning the coordinate system at the middle of a junction.
 	bool north=lane.x<lane.y;
@@ -121,10 +125,10 @@ void fragment() {
 	exposed*=1.+grit_detail.z*.61;
 #endif
 	loss=mix(loss,1.,worn);
-	exposed=mix(exposed,vec3(.231,.244,.271),.72)*(1.-.64*stress.r);
+	exposed=mix(exposed,vec3(.231,.244,.271),.72)*max(.19,1.-.64*stress.r-dot(faults,vec3(.55,.38,.49))+.55*stones.z);
 	// A broken edge reveals the real aggregate, preserving every repair.
 	float raw=close*(.153*chips+.172*film.b+.093*abs(binder));
-	if(edge<.041*raw || (peel>.83 && loss>.81))discard;
+	if(faults.x>.71 || faults.z>.84 || edge<.041*raw || (peel>.83 && loss>.81))discard;
 	beads=(.88+1.53*film.r+.282*binder)*max(.0,1.-loss)*(1.-.61*wetness)*ink_area;
 	vec3 paint = mix(ink, art_color(exposed), loss);
 	ALBEDO = mix(art_color(vec3(0.255, 0.265, 0.302)), paint, ink_area) * (1.0 - wetness * 0.10) * street_shadow(street);
@@ -132,8 +136,8 @@ void fragment() {
 #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
 	NORMAL_MAP.xy+=grit_detail.xy*(.54+.37*loss);
 #endif
-	vec2 slope=planar_slope(road_dx,road_dy,bed.b*.00076-bed.g*.00082-stress.r*.0038-stress.g*.00171+.0017*(1.-loss)+.00107*binder);
-	NORMAL_MAP.xy+=vec2(-slope.x,slope.y)*.41;
+	vec2 slope=planar_slope(road_dx,road_dy,broken_height(faults)+bed.b*.00076-bed.g*.00082-stress.r*.0038-stress.g*.00171+.0017*(1.-loss)+.00107*binder);
+	NORMAL_MAP.xy+=stones.xy*(.32+.46*loss)+vec2(-slope.x,slope.y)*.41;
 	NORMAL_MAP_DEPTH = 0.34+bare*0.39;
 	ROUGHNESS = mix(mix(0.90, 0.62, wetness), 0.86, bare);
 	SPECULAR = mix(0.28, 0.52, wetness);

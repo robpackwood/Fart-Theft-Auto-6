@@ -193,10 +193,24 @@ func run()->void:
 				var data:=detail.get_image()
 				channels(label,data,[dimension])
 				if label in ["billow","condensate","soot"]:volume_sequence(label,data)
-	for label in ["follicle","twill","touring","limestone","pinnae","tar"]:
+	for label in ["follicle","twill","touring","limestone","pinnae"]:
 		var tile_map:=load("res://assets/detail/"+label+".res") as Texture2D
 		check(tile_map!=null,label+" detail texture exists")
-		if tile_map:channels(label,tile_map.get_image(),[1536 if label=="tar" else 1024])
+		if tile_map:channels(label,tile_map.get_image(),[1024])
+	var course:Texture2DArray=preload("res://assets/detail/tar.res")
+	check(course.get_layers()==4 and course.has_mipmaps(),"Four pavement plates share one sampler")
+	for i in course.get_layers():
+		var plate:=course.get_layer_data(i)
+		channels("paving %d"%i,plate,[1536])
+		if not plate:continue
+		var low:=1.
+		var high:=0.
+		for y in range(5,plate.get_height(),11):
+			for x in range(4,plate.get_width(),13):
+				var w:=plate.get_pixel(x,y).a
+				low=minf(low,w)
+				high=maxf(high,w)
+		check(high-low>.13,"Pressure, relief, sealer or milling data in plate %d"%i)
 	check(HERITAGE.get_layers()==2 and HERITAGE.has_mipmaps(),"Metal and floor share one packed array")
 	channels("patina",HERITAGE.get_layer_data(0))
 	channels("linoleum",HERITAGE.get_layer_data(1))
@@ -232,6 +246,6 @@ func run()->void:
 				contrast+=day.get_pixel(x,y).get_luminance()-night.get_pixel(x,y).get_luminance()
 		check(day.get_size()==Vector2i(1280,720) and contrast>1.,"Day and night exposures %d"%i)
 	if failures==0:
-		print("%d Cycles maps, 10 models, 76 window planes, eight garden views and 12 reflection faces"%(TILES.size()+8+detail_count))
+		print("%d Cycles maps, 10 models, 76 window planes, eight garden views and 12 reflection faces"%(TILES.size()+11+detail_count))
 		print("PASS surfaces")
 	quit(1 if failures else 0)
