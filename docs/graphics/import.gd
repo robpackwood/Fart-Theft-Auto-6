@@ -55,6 +55,7 @@ func pack_mesh(key:String)->bool:
 	if key=="Bottlenose":thresholds=Vector2(.008,.026)
 	elif key=="Beans":thresholds=Vector2(.009,.031)
 	elif key=="Solar":thresholds=Vector2(.009,.024)
+	elif key in ["ControlGate","GeneratingHall","AirCooler"]:thresholds=Vector2(.018,.062)
 	elif key in ROOFS:thresholds=Vector2(.024,.062)
 	elif key in FRAMES:thresholds=Vector2(.052,.146)
 	var split:=sizes[0]+sizes[1]

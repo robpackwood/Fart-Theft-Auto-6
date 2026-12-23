@@ -75,21 +75,6 @@ func _turbine_hall(side:float)->void:
 		var c:=Vector3((13.5+n*14.)*side,15.,32.)
 		_box(c,Vector3(13.73,16.,24.),[TEAL,STEEL,IRON,PORCELAIN][n],CASTING)
 		_box(c+Vector3.UP*8.,Vector3(14.,.88,24.34),IRON)
-		_box(c+Vector3.UP*5.78,Vector3(14.,.32,25.22),STEEL,STEELWORK)
-		for floor_n in 2:
-			var bay:=c+Vector3(0,6.96-floor_n*4.75,12.05)
-			_box(bay,Vector3(13.44,1.96,.41),Color("2e4151"))
-			for i in 8:
-				var lit:=posmod(i/2+floor_n+n*3+int(side),5)
-				_box(bay+Vector3((i-3.5)*1.58,0,.26),Vector3(1.23,1.49,.24),[GOLD,Color("a4ced4"),DEEP,Color("375575"),DARK][lit],LAMP if lit<2 else MAT)
-		_box(c+Vector3(0,-3.41,12.09),Vector3(8.15,7.65,.375),CHARCOAL)
-		for slot in 7:_box(c+Vector3(0,-6.58+slot*.994,12.38),Vector3(7.24,.87,.28),STEEL if slot else PAPRIKA,MAT)
-		_box(c+Vector3(0,.53,12.48),Vector3(9.73,.362,1.98),IRON)
-		_box(c+Vector3(0,.327,12.93),Vector3(4.27,.162,.35),WHITE,LAMP)
-		if n>1:
-			_box(c+Vector3(0,9.54,0),Vector3(8.2,2.71,9.31),STEEL,CASTING)
-			_box(c+Vector3(0,11.,0),Vector3(8.42,.39,9.53),IRON,MAT)
-			for slot in 4:_box(c+Vector3(0,9.+slot*.415,4.72),Vector3(6.94,.31,.29),JET,MAT)
 	_bar(Vector3(side*58,10.,-11.),Vector3(side*58,10.,34.),1.6,TEAL)
 
 func _containment()->void:
@@ -122,14 +107,8 @@ func _quay()->void:
 		var edge:=Vector3(k*7.5,3.,54.5)
 		_box(edge,Vector3(1.73,9.82,1.23),JET,MAT)
 		_box(edge+Vector3.UP*4.7,Vector3(2.25,.75,1.52),GOLD)
-		if k%3==0:
-			_bar(edge+Vector3.UP*5.,edge+Vector3.UP*8.81,.172,STEEL)
-			_box(edge+Vector3.UP*8.82,Vector3(.92,.95,.94),WHITE,LAMP)
 	_box(Vector3(0,12.6,45.),Vector3(11.27,9.85,1.4),DEEP,MAT)
-	_box(Vector3(0,11.42,45.82),Vector3(7.49,7.25,.55),CHARCOAL)
 	for side in [-1.,1.]:
-		_box(Vector3(side*1.74,11.32,46.12),Vector3(3.28,6.95,.39),TEAL)
-		_box(Vector3(side*1.74,12.35,46.35),Vector3(2.66,2.16,.14),ICE,LAMP)
 		_bar(Vector3(side*6.14,9.38,43.),Vector3(side*6.14,18.,43.),.71,IRON)
 
 func dock()->void:

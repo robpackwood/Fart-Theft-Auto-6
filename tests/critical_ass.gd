@@ -64,7 +64,8 @@ func posters(shaded:bool)->bool:
 func supply(running:bool)->bool:
 	var plant:=tower_steam.get_parent() as MeshInstance3D
 	var material:=plant.material_override as ShaderMaterial
-	return tower_steam.visible==running and material.get_shader_parameter("online")==running
+	var works:=plant.get_node("Powerhouse") as Node3D
+	return tower_steam.visible==running and material.get_shader_parameter("online")==running and works.finish.get_shader_parameter("online")==running
 
 func restored(street:Vector3,light:bool,fov:float,env:Environment)->void:
 	check(not j.host.active and not j.host.hero.guided and g.game_interface.gameplay.visible,"Exit hands back movement and HUD")

@@ -233,3 +233,19 @@ A turn across the lane revealed that the original cargo row could clip the nose 
 | ![Residual lighting](residual.jpg) | ![No green reflection](off.jpg) | ![Restarted cooling tower](restart.jpg) |
 
 The steam and its green light share the same mission switch. The tower material now has a separate supply parameter from the working pier. Red navigation lights remain visible. The `critical_ass` suite checks the crossing, each circuit, resuming, retries and restoration. The `pier` suite checks normal operation including changes in wind.
+
+## Turbine hall and cooling plant
+
+| Original pier view | Rebuilt station | Night |
+| --- | --- | --- |
+| ![Before](plant-before.jpg) | ![Across the water](plant.jpg) | ![Night shift](plant-night.jpg) |
+| ![Turbine hall](turbine.jpg) | ![Power failure](offline-gate.jpg) | ![Windows GL bay inspection](win-hall.jpg) |
+
+The station now has eight numbered service bays, a central control entrance, [steam pipes and twelve working fans](header.jpg), [stack galleries with safety cages](gallery.jpg) and six hooded lights clear of the approach. These seven Blender assemblies share one material and use seven instanced draws per pass. Losing power stops the fans, darkens the bay windows and switches the entrance to emergency lighting. The hall uses the same night interiors as the city.
+
+```sh
+python3 docs/graphics/powerhouse.py
+godot --headless --path . --script res://docs/graphics/import.gd -- ControlGate GeneratingHall AirCooler FlueRail StackCage SteamRack JettyBeacon
+```
+
+The `pier` and `critical_ass` suites check the station and its power state. The images above use the Metal game cameras and a Windows GL inspection of the same station assemblies.

@@ -16,6 +16,19 @@ func station()->void:
 	var plant:=game.city.get_node_or_null("Gas City Nuclear/Cooling Towers") as MultiMeshInstance3D
 	check(plant!=null and plant.is_visible_in_tree() and not game.campaign.tank.visible,"Station emits on the street before boarding")
 	if not plant:return
+	var station=plant.get_parent().get_node("Powerhouse")
+	const Power:=preload("res://scripts/powerhouse.gd")
+	const Stage:=preload("res://scripts/power_stage.gd")
+	var counts:={"ControlGate":1,"GeneratingHall":8,"SteamRack":8,"AirCooler":6,"FlueRail":6,"StackCage":6,"JettyBeacon":6}
+	var complete:bool=station.get_child_count()==counts.size()
+	for part:MultiMeshInstance3D in station.get_children():
+		var group:=part.multimesh
+		complete=complete and group.use_custom_data and group.use_colors and group.mesh.get_meta("indices").size()==3
+		complete=complete and counts.get(group.mesh.resource_name,0)==group.instance_count and part.material_override==station.finish
+	var gate:Vector3=Power.GATE_ORIGIN+Power.GATE.get_aabb().end
+	check(complete and gate.z<Stage.CONSOLE.z-1.5 and gate.z<Stage.LIP.z-7.,
+		"All seven station assemblies clear the ladder and console")
+	check(station.finish.get_shader_parameter("online")==true,"Cooling fans and turbine hall use the station circuit")
 	var volume:ShaderMaterial=plant.material_override
 	var clouds:=plant.multimesh
 	var vents:=preload("res://scripts/pier_parts.gd").VENTS
