@@ -15,7 +15,7 @@ The game runs with the included models and textures. Blender is optional for edi
 
 ## Play Gas City · After Hours 3.8.28
 
-The driving GPS keeps the car pointing up. Streets, routes, stops and wind direction turn with the car. The arrows follow the hood even when reversing or looking around. On foot the minimap returns to north up. The full map stays north up.
+The [driving GPS](docs/graphics/Progress.md#driving-gps) keeps the car pointing up. Streets, routes, stops and wind direction turn with the car. The arrows follow the hood even when reversing or looking around. North stays at the top of the full map and the on-foot minimap.
 
 Heartbreaker’s smile now spreads across her cheeks as her lips part at the center. Her character selection portrait shows the updated expression. Both leads have new lighting for speech and expressions. Look for new window interiors, wet roads and moving plumes around the city. [Compare three versions of her smile](docs/graphics/Progress.md#heartbreakers-smile) or open the [3.8.25 local gallery](dist/Gas%20City%20-%20Blender%203.8.25/index.html).
 
@@ -83,7 +83,7 @@ The [13 roadside ads](dist/Gas%20City%20-%20Street%20Details/index.html#roadad01
 - **After Hours on Mac** · [Play the Mac app](dist/Gas%20City%20-%20Metal%20HD%208.2.app) from this project’s `dist` folder. The filename stays the same for existing shortcuts. Look for **After Hours 3.8.28** on the title screen. **F1** or **⌘⇧N** captures a screenshot and **Shift+F1** opens Controls. See [Developer notes](#developer-notes).
 - **Mac source launcher** · [Gas City - F1 Notes.command](Gas%20City%20-%20F1%20Notes.command) runs the working copy with the local Godot executable.
 - **Character tools** · [Edit the Blender rigs](dist/Gas%20City%20-%20HD5%20Motion.blend) · [Rebuild the faces and hair](docs/portraits/README.md) · [Motion sources and credits](docs/motion/README.md)
-- **Windows x64 · earlier Open City release** · Expand [GasCity-OpenCity-Windows.zip](dist/GasCity-OpenCity-Windows.zip). Leave the .pck next to GasCity-OpenCity.exe and launch the executable.
+- **Windows x64 · After Hours 3.8.28** · Extract [GasCity-OpenCity-Windows.zip](dist/GasCity-OpenCity-Windows.zip). Keep `GasCity-OpenCity.pck` beside `GasCity-OpenCity.exe` and run the executable. The Windows build uses Godot’s Compatibility renderer. Some lighting and material effects require Forward+.
 - **Watch** · [Double Trouble, a 22-second city short](dist/GasCity-Double-Trouble-1080p.mp4) · [Heartbreaker’s aviators and boots](dist/GasCity-Heartbreaker-1080p.mp4) · [Overheard, three conversations](dist/GasCity-Overheard-1080p.mp4) · [Battle of the Buns, full first mission](dist/GasCity-OpenCity-Battle-of-the-Buns.mp4) · [Pedestrian animation study](dist/GasCity-Pedestrians-1080p.mp4)
 - **Preview** · [Playable models](dist/GasCity-OpenCity-Players.png) · [Heartbreaker](dist/GasCity-OpenCity-Hearts.png) · [Gallery with radio sample](dist/GasCity-OpenCity-Preview.html) · [Offline gallery and five videos](dist/GasCity-OpenCity-Videos.zip) · [3.3 car to skyscraper walkthrough](dist/GasCity-OpenCity-Walkthrough.mp4)
 - **Project** · Edit the current game in this working folder. The [Open City archive](dist/GasCity-OpenCity-Source.zip) predates After Hours. See [credits and sources](assets/ART-CREDITS.txt).

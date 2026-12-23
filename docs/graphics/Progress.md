@@ -3,6 +3,18 @@
 
 [Plan](../Graphics-Plan.md) · [In-game captures](index.html) · [Editable models](sources/)
 
+### Driving GPS
+
+After Hours 3.8.28 build 51 keeps the vehicle facing up at the center of the minimap. The pink route shows the same right turn on approach, partway around the corner and after the turn. These three views come from the packaged Mac game.
+
+![The pink route turns from the right of the car to straight ahead.](3.8.28/driving-gps.jpg)
+
+The map rotates the street and marker layers together. The wind indicator and navigation arrows use the same heading. Reversing and looking over a shoulder leave the heading unchanged. Getting out restores the north-up map. The [atlas tests](../../tests/atlas.gd) check all eight headings and verify that steering in place leaves the route intact.
+
+### Windows skyline
+
+The [Windows 11 drive](3.8.28/windows-skyline.jpg) follows the same route in the x64 release pack under Parallels OpenGL 3.3. The [skyline test](../../tests/skyline_render.gd) checks that the towers, neighborhood homes and furnished rooms each fit within 13 texture slots. The [surface notes](../surfaces/README.md#opengl-building-materials) explain how to rebuild the shared detail layers.
+
 ### Heartbreaker’s smile
 
 After Hours 3.8.27 build 50 removes two horizontal adjustments that squeezed the lips inward as the smile opened. The smile now spreads with the cheeks, exposing more of the side teeth. The center opening remains about 6.5 mm in the full smile. The portrait test now checks each side 16 mm from the center, where the previous smile narrowed too quickly.
