@@ -23,6 +23,9 @@ figure{margin:0}
 #large{display:block;width:100%;aspect-ratio:16/9;max-height:65vh;object-fit:contain}
 #earlier{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;clip-path:inset(0 calc(100% - var(--split,0%)) 0 0);background:#06070b}
 #divider{position:absolute;inset:0 auto 0 var(--split,0%);border-left:2px solid var(--gold)}
+#divider::after{content:'↔';position:absolute;top:50%;transform:translate(-52%,-50%);border:2px solid var(--gold);background:#11151ae5;border-radius:50%;font-size:20px;line-height:32px;width:32px;text-align:center}
+#drag{position:absolute;inset:0;cursor:ew-resize;touch-action:pan-y;user-select:none}
+#compare button{padding:5px 12px;font-size:inherit;color:var(--ink);font-variant-numeric:tabular-nums}
 #compare{margin-top:10px;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;font-size:.82rem;color:var(--gray)}
 #compare:not([hidden]){display:grid}
 #split{width:100%;accent-color:var(--gold);min-width:0;cursor:ew-resize;margin:0}
@@ -38,25 +41,42 @@ section img{display:block;object-fit:cover;aspect-ratio:16/9;width:clamp(116px,1
 section button[aria-pressed=true]{border:2px solid var(--gold)}
 footer{margin-top:14px;padding:22px 0;border-top:1px solid var(--edge);color:var(--gray);font-size:.8rem}
 footer a{color:var(--gold)}
-@media(max-width:730px){header{font-size:.64rem;letter-spacing:.08em}.caption{align-items:start;flex-direction:column-reverse;padding:12px 0}.controls{width:100%;justify-content:space-between}.controls button{width:34px;height:34px}nav button{padding:7px 12px;font-size:.82rem}footer{align-items:start;flex-direction:column}#large{max-height:none}}
+@media(max-width:730px){header{font-size:.64rem;letter-spacing:.08em}.caption{align-items:start;flex-direction:column-reverse;padding:12px 0}.controls{width:100%;justify-content:space-between}.controls button{width:34px;height:34px}nav{flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px}nav button{flex:none;padding:7px 12px;font-size:.82rem}footer{align-items:start;flex-direction:column}#large{max-height:none}}
 </style>
 <main>
 <header><b>Fart Theft Auto 6: Gas City</b><span>Mac &nbsp;·&nbsp; Metal</span></header>
 <h1>In-game graphics review</h1>
 <nav aria-label="Scenes"></nav>
 <figure>
-<a id="frame" target="_blank" rel="noopener"><img id="large" alt=""><img id="earlier" alt="" hidden><span id="divider" hidden></span><span id="full">Full size ↗</span></a>
-<div id="compare" hidden><span id="leftLabel">Before</span><input id="split" type="range" min="0" max="100" value="0" aria-label="Reveal earlier view from the left"><span id="rightLabel">After</span></div>
+<a id="frame" target="_blank" rel="noopener"><img id="large" alt=""><img id="earlier" alt="" hidden><span id="divider" hidden></span><span id="drag" hidden></span><span id="full">Full size ↗</span></a>
+<div id="compare" hidden><button id="leftLabel">Before</button><input id="split" type="range" min="0" max="100" value="0" aria-label="Reveal earlier view from the left"><button id="rightLabel">After</button></div>
 <figcaption class="caption">
 <div aria-live="polite"><h2></h2><p></p></div>
 <div class="controls"><button id="prev" aria-label="Previous image">←</button><span id="number"></span><button id="next" aria-label="Next image">→</button></div>
 </figcaption>
 </figure>
 <section aria-label="Shots"></section>
-<footer><span>Captured in Godot on Apple silicon. Select an image to see the original frame.</span><a href="../Graphics-Plan.md">Graphics plan ↗</a></footer>
+<footer><span>Captured in Godot on Apple silicon. Drag across a comparison or choose a version. Full size opens the dominant view.</span><a href="../Graphics-Plan.md">Graphics plan ↗</a></footer>
 </main>
 <script>
+const waterfront=[
+['North Pier',[
+['pier-hero','Tanks for Nothing','The same tank at the start of its run. Look for the caged lamps, brass valves and the flag from 97.3 FM.'],
+['pier-nose','Down at track level','The tracks wrap around the wheels. Look for the cleat and rubber pad on each of the 112 shoes.'],
+['pier-spool','Under pressure','A working gauge sits between the two stacks. The caps lift and exhaust drifts across the pier as you accelerate.'],
+['pier-chase','From the driver’s camera','Follow the cans past the freight, with the turbine hall on the right and the invoice mill straight ahead.'],
+['pier-leap','Over the jump','The lower run of each track and the suspension are visible from below. The smaller return rollers hold the track up under each fender.'],
+['pier-night','After dark','Look at the light spilling onto the concrete and the reflections along the brass bell.']]],
+['Night skyline',[
+['night-raked','Late shift','Look through the windows at the warm and cool offices. The lights now follow the width of each room and the steel at the corners catches the light.'],
+['night-needle','Under the moon','Look for the four glass sails over Silver Crest. The stepped towers behind it have lanterns at their peaks.'],
+['night-downtown','Downtown','Compare the dark sides of the towers with the lit floors. The sun used to shine in the glass after sunset.'],
+['night-station','On the air','Seven roof styles give the skyline a new silhouette. Find the radio station above the avenue.'],
+['night-radio','97.3 FM · The Draft','The broadcast tower rises above a glazed studio, with a steel mast and a red light for aircraft.'],
+['night-studio','Behind the sign','A close look at one of the rooms beneath the radio sign. The desks, partitions and back wall appear at different depths.']]]
+];
 const sets=[
+...waterfront,
 ['Dolphins',[
 ['swim070','Critical Ass','The new bottlenose dolphin at the top of its jump. Its flukes relax as it glides.'],
 ['muzzle','A closer look','The beak, eyelid, jaw seam and curved blowhole are part of the mesh. Fine marks stay in place as the skin bends.'],
@@ -161,22 +181,43 @@ const pairs={
  roofs:['overpass-old.png','overpass-new.png','3.8.18','3.8.19'],
  power:['running.png','shutdown.png','Online','Offline']
 };
+for(const [,items] of waterfront){
+ for(const [id] of items)pairs[id]=['3.8.30/'+id+'-29.jpg','3.8.30/'+id+'-30.jpg','3.8.29','3.8.30'];
+}
 function source(key){return pairs[key]?.[1]||'views/'+key+'.jpg'}
 const el=s=>document.querySelector(s),button=(label,parent,fn)=>{const b=document.createElement('button');b.textContent=label;b.onclick=fn;parent.append(b);return b};
 let group=0,index=0;
 function reveal(){
  const value=Number(el('#split').value);
  el('#frame').style.setProperty('--split',value+'%');
+ el('#split').setAttribute('aria-valuetext',el('#leftLabel').textContent+' '+value+'%, '+el('#rightLabel').textContent+' '+(100-value)+'%');
  el('#divider').hidden=value===0 || value===100;
  el('#frame').href=value>50?el('#earlier').src:el('#large').src;
 }
 el('#split').oninput=reveal;
+function splitAt(value){el('#split').value=value;reveal()}
+el('#leftLabel').onclick=()=>splitAt(100);
+el('#rightLabel').onclick=()=>splitAt(0);
+const drag=el('#drag');
+function slide(e){
+ const rect=drag.getBoundingClientRect();
+ splitAt((e.clientX-rect.left)*100/rect.width);
+}
+drag.onpointerdown=e=>{
+ if(!e.isPrimary||e.button!==0)return;
+ e.preventDefault();
+ drag.setPointerCapture(e.pointerId);
+ slide(e);
+};
+drag.onpointermove=e=>{if(drag.hasPointerCapture(e.pointerId))slide(e)};
+drag.onclick=e=>e.preventDefault();
+el('#frame').ondragstart=e=>{if(!drag.hidden)e.preventDefault()};
 function show(i){
  const items=sets[group][1];index=(i+items.length)%items.length;
  const [key,title,desc]=items[index];
  const pair=pairs[key];
  el('#large').src=source(key);el('#large').alt=title;
- el('#earlier').hidden=el('#compare').hidden=!pair;
+ drag.hidden=el('#earlier').hidden=el('#compare').hidden=!pair;
  if(pair){
    el('#earlier').src=pair[0];
    el('#leftLabel').textContent=pair[2]||'Before';
@@ -195,6 +236,8 @@ function show(i){
 function choose(k,start=0){
  group=k;el('section').replaceChildren();
  Array.from(el('nav').children).forEach((n,j)=>n.setAttribute('aria-pressed',j===k));
+ const nav=el('nav'),current=nav.children[k];
+ if(nav.scrollWidth>nav.clientWidth)nav.scrollLeft=current.offsetLeft-nav.offsetLeft-(nav.clientWidth-current.offsetWidth)/2;
  sets[k][1].forEach(([id,name],j)=>{const b=button('',el('section'),()=>show(j)),img=new Image();img.src=source(id);img.alt=name;b.append(img)});
  show(start);
 }

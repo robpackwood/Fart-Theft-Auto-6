@@ -1,5 +1,9 @@
 # After Hours 3.8.30 graphics
 
+[Compare the tank](../index.html#pier-hero) · [See the jump](../index.html#pier-leap) · [Explore the skyline](../index.html#night-raked) · [Visit the studio](../index.html#night-studio)
+
+Open the gallery from a local checkout. Drag across the image or press a version button to see a full frame. The twelve comparisons use the same camera paths and game clocks in the 3.8.29 and 3.8.30 Mac exports. The gallery copies are 1600 × 900. The views of the tank include the chase camera and the two angles used in the trailer.
+
 These are in-engine views of the game on Mac, captured at 2560 × 1440 with the Metal renderer. The comparison views use the same cameras in the old and new scenes. The game loads compressed Godot meshes on both platforms. Blender is only needed for editing.
 
 ## Hot Drop and Pizza Butt
