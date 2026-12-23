@@ -313,8 +313,61 @@ def scallops():
     relief('scallops',.048,1024)
 
 
+def crimped():
+    """Weave wires over and under each other on the metro air intakes."""
+    plane(.001)
+    pts,faces=[],[]
+    spacing=2./12
+    for axis in (0,1):
+        for row in range(-1,13):
+            for i in range(-2,243):
+                x=i/120.
+                y=spacing*(row+.5)
+                phase=math.pi*(x/spacing+row-.5+axis)
+                amp=.019*math.cos(phase)
+                slope=-.019*math.sin(phase)*math.pi/spacing
+                for k in range(12):
+                    theta=TAU*k/12
+                    h=.0168*math.cos(theta)/math.sqrt(1.+slope**2)
+                    a,b=x-h*slope-1.,y+.0168*math.sin(theta)-1.
+                    j=len(pts)
+                    pts.append((b if axis else a,a if axis else b,.043+amp+h))
+                    if i>-2:
+                        nxt=j+1 if k!=11 else j-11
+                        face=(j-12,j,nxt,nxt-12)
+                        faces.append(face[::-1] if axis else face)
+    screen=mesh('Paired steel wires',pts,faces)
+    for poly in screen.data.polygons:poly.use_smooth=True
+    relief('crimped',.085,512)
+
+
+def wire_rope():
+    """Six linked helical wires per group, projected on a periodic patch."""
+    plane(.002)
+    pts,faces=[],[]
+    for strand in range(-3,11):
+        for wire in range(6):
+            for i in range(-1,162):
+                t=i/160.
+                phase=TAU*(3*t+wire/6.)
+                x=(strand+.5+t)*.25-1.+.071*math.sin(phase)
+                y=2.*t-1.
+                z=.072+.052*math.cos(phase)
+                for k in range(10):
+                    a=TAU*k/10.
+                    j=len(pts)
+                    pts.append((x+.038*math.sin(a),y,z+.034*math.cos(a)))
+                    if i>=0:
+                        nxt=j+1 if k!=9 else j-9
+                        faces.append((j-10,nxt-10,nxt,j))
+    rope=mesh('Tension cable',pts,faces)
+    for poly in rope.data.polygons:poly.use_smooth=True
+    relief('wire_rope',.164,512)
+
+
 if __name__=='__main__':
-    jobs={'scallops':scallops,
+    jobs={'crimped':crimped,'wire_rope':wire_rope,
+          'scallops':scallops,
           'cutgrass':cutgrass,'woodchips':woodchips,'leaf_ribs':leaf_ribs,
           'sidewall':sidewall,'lenticular':lenticular,'vented':vented}
     for job in sys.argv[1:] or jobs:

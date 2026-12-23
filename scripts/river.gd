@@ -66,6 +66,9 @@ func build(city: Node3D) -> void:
 	bank.name="River"
 	city.add_child(bank)
 	steelwork.shader=preload("res://scripts/bridge_metal.gdshader")
+	if RenderingServer.get_current_rendering_method()=="forward_plus":
+		steelwork.set_shader_parameter("steel_cable",preload("res://assets/detail/wire_rope.res"))
+		steelwork.set_shader_parameter("rail_mill",preload("res://assets/detail/mill_scale.res"))
 	const Finish:=preload("res://scripts/surface_library.gd")
 	Finish.stone(steelwork)
 	Finish.metal(steelwork)

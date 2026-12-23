@@ -80,6 +80,11 @@ func build(host:Node3D)->void:
 	name="Elevated"
 	const Finish:=preload("res://scripts/surface_library.gd")
 	finish.shader=preload("res://scripts/rail_finish.gdshader")
+	if RenderingServer.get_current_rendering_method()=="forward_plus":
+		finish.set_shader_parameter("steel_screen",preload("res://assets/detail/crimped.res"))
+		finish.set_shader_parameter("brake_grit",preload("res://assets/detail/brake_dust.res"))
+		finish.set_shader_parameter("transit_weave",preload("res://assets/detail/woven_cane.res"))
+		finish.set_shader_parameter("rail_mill",preload("res://assets/detail/mill_scale.res"))
 	finish.set_shader_parameter("concrete",preload("res://assets/materials/precast_concrete_wall_diff.jpg"))
 	finish.set_shader_parameter("texture_fleck",preload("res://assets/materials/gravel_concrete_03_diff.jpg"))
 	finish.set_shader_parameter("fabric",preload("res://assets/materials/denim_fabric_diff.jpg"))
@@ -89,7 +94,13 @@ func build(host:Node3D)->void:
 	cabin=finish.duplicate() as ShaderMaterial
 	cabin.set_shader_parameter("interior",true)
 	glazing.shader=preload("res://scripts/metro_window.gdshader")
+	if RenderingServer.get_current_rendering_method()=="forward_plus":
+		glazing.set_shader_parameter("train_pane",preload("res://assets/detail/grained_glass.res"))
+		glazing.set_shader_parameter("wash",preload("res://assets/detail/rainwash.res"))
 	ironwork.shader=preload("res://scripts/viaduct.gdshader")
+	if RenderingServer.get_current_rendering_method()=="forward_plus":
+		ironwork.set_shader_parameter("rail_mill",preload("res://assets/detail/mill_scale.res"))
+		ironwork.set_shader_parameter("timber_preserve",preload("res://assets/detail/creosote.res"))
 	ironwork.set_shader_parameter("ballast",preload("res://assets/detail/ballast.res"))
 	Finish.stone(ironwork)
 	Finish.metal(ironwork)

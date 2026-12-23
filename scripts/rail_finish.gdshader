@@ -4,6 +4,12 @@ shader_type spatial;
 #include "res://scripts/coated_metal.gdshaderinc"
 
 instance uniform vec3 line_color=vec3(.02,.577,.553);
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+uniform sampler2D steel_screen : repeat_enable,filter_linear_mipmap_anisotropic;
+uniform sampler2D brake_grit : repeat_enable,filter_linear_mipmap_anisotropic;
+uniform sampler2D transit_weave : repeat_enable,filter_linear_mipmap_anisotropic;
+uniform sampler2D rail_mill : repeat_enable,filter_linear_mipmap_anisotropic;
+#endif
 uniform sampler2D concrete:source_color,filter_linear_mipmap_anisotropic,repeat_enable;
 uniform sampler2D texture_fleck:source_color,filter_linear_mipmap_anisotropic,repeat_enable;
 uniform sampler2D fabric:source_color,filter_linear_mipmap_anisotropic,repeat_enable;
@@ -51,6 +57,9 @@ void fragment(){
 	vec3 v=normalize(eye);
 	vec2 p=abs(n.y)>.7 ? local.xz : abs(n.z)>.7 ? local.xy : local.zy;
 	vec3 tint=art_color(COLOR.rgb);
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+	vec2 col_dx=dFdx(p),col_dy=dFdy(p);
+#endif
 	vec3 speck=texture(texture_fleck,p*.773).rgb;
 	float grit=dot(speck,vec3(.333));
 	vec3 cement=texture(concrete,p*.266).rgb;
@@ -91,6 +100,13 @@ void fragment(){
 		}
 		if(fine>.0)tint=metal_finish(tint,p*.674,mud*.5+.06,metal,fine,rough);
 		tint*=1.-mud*.22*(.31+.93*grit);
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+		vec2 spray=vec2(.721,.587);
+		vec3 dust=textureGrad(brake_grit,p*spray,col_dx*spray,col_dy*spray).rgb;
+		float oxide=fine*(.19+.81*mud)*clamp(dust.x-.56*dust.y+.27*dust.z,.0,1.);
+		tint=mix(tint,art_color(vec3(.284,.179,.136)),oxide*.428);
+		rough+=.17*oxide;
+#endif
 		reflected=art_color(mix(gas_horizon,gas_sky,.6))*(.12+.47*rim);
 	}else if(k==25){
 		vec3 bow=normalize(NORMAL+mat3(VIEW_MATRIX)*mat3(MODEL_MATRIX)*vec3(local.x*.084,(local.y-1.48)*.061,0.));
@@ -140,6 +156,11 @@ void fragment(){
 			tint*=1.-fine*(crease*.29-.09*sin(u*50.1));
 		}
 		if(k==23)tint*=1.-.283*near*seam(p.y*7.12,.067,aa*4.);
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+		vec3 temper=textureGrad(rail_mill,p*1.23,col_dx*1.23,col_dy*1.23).rgb;
+		tint*=1.+fine*((temper.g-.5)*.171-.168*temper.r);
+		rough+=fine*(.19*temper.b+.073*temper.g);
+#endif
 	}else if(k==12||k==15){
 		vec2 q=p*vec2(1.897,1.219);
 		float joint=max(seam(q.x,.008,aa),seam(q.y,.008,aa));
@@ -162,6 +183,12 @@ void fragment(){
 	}else if(k==18){
 		float hole=max(seam(p.x*27.,.079,aa*9.),seam(p.y*27.,.079,aa*9.));
 		tint*=vec3(.413+grit*.64+hole*.303*fine);
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+		vec3 weave=textureGrad(steel_screen,p*4.25,col_dx*4.25,col_dy*4.25).rgb;
+		float screen_focus=1.-smoothstep(.002,.021,aa);
+		tint*=1.+screen_focus*((weave.z-.26)*.85+.43*(weave.g-.5));
+		rough=mix(rough,.52-.146*weave.z,screen_focus);
+#endif
 	}else if(k==20||k==21){
 		float grain=texture(fabric,p*2.13).r;
 		if(k==20){
@@ -180,6 +207,11 @@ void fragment(){
 			tint*=1.-.36*smoothstep(.37,1.12,abs(local.x));
 		}
 		rough=k==20?.684:.87;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+		vec3 yarn=textureGrad(transit_weave,p*3.12,col_dx*3.12,col_dy*3.12).rgb;
+		tint*=1.+fine*(.271*(yarn.r-.5)+.159*(yarn.g-.5));
+		rough-=.172*yarn.b*fine;
+#endif
 	}else if(k==22){
 		tint*=.676+.19*sin(p.x*4.33)+.097*grit;
 		tint*=1.-near*.52*seam(p.y*.672,.033,aa*.42);

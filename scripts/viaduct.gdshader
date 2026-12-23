@@ -5,6 +5,10 @@ shader_type spatial;
 #include "res://scripts/power_grid.gdshaderinc"
 
 global uniform vec4 gas_sun;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+uniform sampler2D rail_mill : repeat_enable,filter_linear_mipmap_anisotropic;
+uniform sampler2D timber_preserve : repeat_enable,filter_linear_mipmap_anisotropic;
+#endif
 uniform sampler2D ballast:repeat_enable,filter_linear_mipmap_anisotropic;
 uniform sampler2D walnut:repeat_enable,filter_linear_mipmap_anisotropic;
 uniform bool wet;
@@ -62,6 +66,13 @@ void fragment(){
 			hue=mix(hue,art_color(vec3(.432,.254,.157)),loss*.42*medium);
 			hue*=1.-.21*runoff;
 			relief=.00073*leak.b;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+			vec3 mill=textureGrad(rail_mill,co*.84,dx*.84,dy*.84).rgb;
+			float rust=mill.b*near*(.157+.843*loss);
+			hue=mix(hue,art_color(vec3(.472,.251,.127)),rust*.651);
+			gloss+=.19*rust+.071*(mill.g-.51)*near;
+			relief+=.00076*(mill.g-mill.r);
+#endif
 		}
 		// The wheel polishes the narrow running face along local Z.
 		if(raw && p.y>=-.964 && p.y<=-.952 && abs(abs(p.x)-.726)<.05){
@@ -98,6 +109,12 @@ void fragment(){
 		hue*=.642+.84*timber.r-.254*timber.g;
 		hue*=.72+.28*smoothstep(.09,.248,abs(abs(p.x)-.726));
 		relief=.0021*(timber.r-timber.g);
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+		vec3 tar=textureGrad(timber_preserve,uv,(n.y>n.z?ds.xz:ds.xy)*scale,(n.y>n.z?dt.xz:dt.xy)*scale).rgb;
+		float resolved=near*(1.-unresolved);
+		hue*=1.+resolved*(-.482*tar.r+.356*(tar.g-.5)+.139*(tar.b-.5));
+		relief+=resolved*(.00073*tar.b-.0021*tar.r);
+#endif
 		gloss=.757;
 	}else{
 		// Tangent normal and height of the granite bed. One exact

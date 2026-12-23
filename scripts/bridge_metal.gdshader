@@ -13,6 +13,11 @@ varying float exposure;
 varying flat float finish;
 varying flat float power;
 
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+uniform sampler2D steel_cable : repeat_enable,filter_linear_mipmap_anisotropic;
+uniform sampler2D rail_mill : repeat_enable,filter_linear_mipmap_anisotropic;
+#endif
+
 void vertex(){
 	world=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 	direction=normalize(MODEL_NORMAL_MATRIX*NORMAL);
@@ -73,10 +78,22 @@ void fragment(){
 			paint=mix(paint,art_color(vec3(.478,.294,.152)),.371*rust*rust);
 			paint*=1.-.212*flow.r*detail;
 			bump=.00057*flow.b;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+			vec3 mill=textureGrad(rail_mill,p*.836,dx*.836,dy*.836).rgb;
+			paint*=1.+near*(.174*(mill.g-.5)-.197*mill.r);
+			paint=mix(paint,art_color(vec3(.48,.246,.142)),mill.b*near*rust*.589);
+			bump+=.00071*(mill.g-mill.r);
+			rough+=near*.184*mill.r;
+#endif
 			if(finish==4.){
 				float strands=sin(187.*world.y+197.*p.x);
 				paint*=1.+.184*strands*near;
 				bump+=.00068*strands;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+				vec3 cable=textureGrad(steel_cable,p*2.84,dx*2.84,dy*2.84).rgb;
+				paint*=1.+near*(.52*(cable.z-.66)+.182*(cable.r-.5));
+				bump+=near*.0017*cable.b;
+#endif
 			}
 		}
 	}

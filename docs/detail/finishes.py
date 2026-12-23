@@ -502,7 +502,49 @@ def acoustic():
     finish('acoustic',[mask(puncture,.296,-.21),level(streak,2.96),level(plaster,2.99)],512)
 
 
+def creosote():
+    material('Sleepers • checks / creosote / end grain')
+    fibre = noise('Checking',5.9,3.4,.41,.97,(.52,3.26))
+    line = absval(diff(fibre,.519))
+    crack = mask(line,.016,-.034)
+    aging = noise('Crack depth',2.47,3.6,.57,.42,(.62,1.93))
+    stain = noise('Tar',2.1,4.3,.59,.47,(.55,1.53))
+    saw = noise('Saw cuts',14.34,2.16,.52,.26,(2.51,.23))
+    finish('creosote',[mul(crack,mask(aging,.493,.214)),level(stain,3.16),level(saw,2.89)])
+
+
+def mill_scale():
+    material('Girder • oxide flakes / hot rolled steel / paint bloom')
+    flaky = noise('Blister',6.37,4.05,.58,.73)
+    raw = noise('Exposed steel',11.36,3.87,.57,1.02,(.63,1.83))
+    patches = noise('Paint wear',2.94,3.46,.61,.61,(.76,1.34))
+    outer = mask(weight(patches,flaky,.43),.592,.064)
+    inner = mask(weight(patches,flaky,.43),.613,.034)
+    finish('mill_scale',[outer,level(raw,3.49),inner])
+
+
+def brake_dust():
+    material('Metro • iron dust / rinsed-off streaks / traffic film')
+    plume = noise('Oxide powder',5.03,4.,.66,.41,(.82,1.19))
+    lines = noise('Wash',7.4,2.93,.57,.17,(3.84,.29))
+    rinse = noise('Drips',2.6,3.27,.58,.27,(3.41,.57))
+    grit = cells('Trapped flecks',18.3,.93)
+    finish('brake_dust',[level(plume,3.12),level(weight(lines,rinse,.63),3.43),
+        mask(grit,.322,-.235)])
+
+
+def grained_glass():
+    material('Train window • etched edge / hand marks / wash streaks')
+    wipe = noise('Wiped arcs',4.43,3.56,.42,.83,(.86,.57))
+    band = cycle(1,121,mul(wipe,51.3))
+    wipe_mask = noise('Interrupted streak',2.8,3.71,.51,.42)
+    scuff = noise('Wind scratches',19.7,2.61,.56,.25,(.12,1.86))
+    finish('grained_glass',[mul(mask(scuff,.652,.16),mask(wipe_mask,.5,.31)),
+        level(wipe_mask,3.37),weight(level(wipe,2.81),add(.5,mul(band,.49)),.29)])
+
+
 COLLECTIONS = {
+    'transit': [creosote,mill_scale,brake_dust,grained_glass],
     'interiors': [quartersawn,crazing,calcite,woven_cane,acoustic],
     'props': [moulded,letterpress,baked_crust,relish,tinplate],
     'coast': [countershade,sea_lace,sun_pool,tidemark],
