@@ -172,6 +172,23 @@ void fit_heartbreaker(vec3 p, int region, vec2 uv, vec2 pose, float jaw_delta, i
 			// the darker triangles at the two corners of the smile.
 			v.y+=mouth*joy*upper*.00057*(1.-smoothstep(.003,.017,x));
 			v.z-=mouth*joy*.00137*(1.-outer);
+			// Both lip rims follow the same curve at rest. Open across the
+			// incisors first, keeping the corners in contact as the jaw drops.
+			float quiet=1.-smoothstep(.0,.27,speech.x+speech.y+speech.z);
+			float lips=mouth*quiet*(1.-max(reaction.x,effort.w));
+			float parting=smoothstep(.012,.096,jaw_open);
+			float middle=1.-smoothstep(.0,.018,x);
+			float flank=smoothstep(.006,.019,x)*(1.-smoothstep(.021,.028,x));
+			float vermilion=1.-smoothstep(.003,.015,abs(p.y-.048));
+			float arc=mix(.00094,.00038,parting)*middle+(.00013+.00149*parting)*corner;
+			// The jaw begins to pull at the sides before the centre moves.
+			// Let the central lip part early, then yield to the full grin.
+			float onset=(1.-smoothstep(.056,.141,jaw_open))*(1.-smoothstep(.001,.014,x));
+			float top=.00151*middle-.00096*flank-.00107+.00152*onset;
+			float bottom=-.00131*(1.-smoothstep(.005,.024,x))-.00052*onset;
+			v.y+=lips*vermilion*(arc+parting*mix(bottom,top,upper));
+			v.x*=1.-(.059+.028*parting)*lips;
+			v.z+=.00032*lips*vermilion*outer;
 			// The static contour lives in the Blender keys. Add only
 			// the small change of cheek volume as the jaw moves.
 			vec2 cheek=(vec2(x,p.y)-vec2(.043,.074))*vec2(41.,48.);
@@ -521,18 +538,22 @@ void vertex() {
 		if(part==5 && UV2.y>.5 && UV2.y<2.5){
 			// Dental UV.y runs from incisal edge to gum. Shorten the
 			// crowns from that edge, keeping the roots behind the lips.
-			VERTEX.x*=.944;
+			VERTEX.x*=mix(.834,.944,smoothstep(.012,.025,abs(rest.x)));
 			float tip=1.-clamp(UV.y,0.,1.);
 			VERTEX.y+=tip*(UV2.y<1.5?.0013:-.00081);
 			// Meet the bevels at the central contacts just above the bite.
 			// Keep the outer span, tooth height and jaw motion unchanged.
 			float joint=(UV.x-.5)*2.;
 			float central=1.-smoothstep(.009,.017,abs(rest.x));
-			VERTEX.x+=sign(rest.x)*joint*(.00034+.00012*central)*tip*tip;
+			// The inner borders of the central incisors cross the midline
+			// just above the tips. Skip the outward offset at that seam.
+			float bevel=UV2.y<1.5?smoothstep(.00005,.00026,abs(rest.x)):1.;
+			VERTEX.x+=sign(rest.x)*joint*(.00034+.00012*central)*tip*tip*bevel;
 			if(UV2.y<1.5){
 				// The dental arch curves upward at the canines. Round
 				// the two corners of each upper incisor at the bite.
-				VERTEX.y+=.00098*(1.-central)+.00034*tip;
+				VERTEX.y+=.00058*(1.-central)+.00045+.00185*tip;
+				VERTEX.x*=smoothstep(.00006,.00041,abs(rest.x));
 			}
 		}
 	}
@@ -563,6 +584,8 @@ void vertex() {
 			float base=(1.-smoothstep(.031,.044,rest.y))*smoothstep(.012,.03,abs(rest.x));
 			VERTEX.x*=1.-.38*base;
 			VERTEX.y+=.007*base;
+			// Bring the lining behind the outer lip at oblique angles.
+			VERTEX.z+=.009*curve*smoothstep(.034,.045,rest.y);
 			VERTEX.z-=.005*base;
 		}
 	}
@@ -1369,7 +1392,7 @@ void fragment() {
 			float shadow=(.175+.544*exposure+.181*depth)*(.365+.635*upper)*(1.-.61*side);
 			shadow*=1.-.51*root-.096*contact;
 			vec3 ivory=art_color(mix(vec3(.907,.852,.759),vec3(.853,.854,.809),edge*.76));
-			if(lead_id==2)shadow=mix(shadow,.79-.32*side-.13*root-.074*contact,upper*exposure*.94);
+			if(lead_id==2)shadow=mix(shadow,.773-.388*side-.17*root-.027*contact,upper*exposure*.94);
 #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
 			// Oral shadow extends down each interdental contact. The centres
 			// are ivory and the thin edges transmit a little more cool light.

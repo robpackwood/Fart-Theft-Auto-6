@@ -18,7 +18,8 @@ func check(ok: bool, label: String) -> void:
 
 func picture(id: String) -> Image:
 	for i in 3:
-		await RenderingServer.frame_post_draw
+		await process_frame
+		RenderingServer.force_draw(false,1./60.)
 	var image := root.get_texture().get_image()
 	if "--save" in OS.get_cmdline_user_args():
 		image.save_png("user://face-"+id+".png")
@@ -45,6 +46,37 @@ func difference(a: Image, b: Image, p: Vector2, span: Vector2i) -> float:
 			var diff := a.get_pixelv(point)-b.get_pixelv(point)
 			total += absf(diff.r)+absf(diff.g)+absf(diff.b)
 	return total/((span.x*2+1)*(span.y*2+1))
+
+# Measure the exposed height of both central incisors. A change in cheek
+# lighting alone cannot tell us if the lips part at the sides first.
+func incisor_height(image: Image) -> float:
+	var top := at(Vector2(0.,.055),image)
+	var bottom := at(Vector2(0.,.038),image)
+	var span := at(Vector2(.002,.0),image).x-top.x
+	var visible := 0
+	for x in range(top.x-span,top.x+span+1):
+		for y in range(top.y,bottom.y):
+			var c := image.get_pixel(x,y)
+			if c.g>.43 and c.g>.8*c.r:
+				visible+=1
+	return .017*visible/((span*2+1)*(bottom.y-top.y))
+
+func smile_sequence(mat: ShaderMaterial) -> void:
+	var previous_size := camera.size
+	var previous_y := camera.position.y
+	camera.position.y=.042
+	camera.size=.044
+	var heights: Array[float]=[]
+	for amount in [.0,.44,1.,.0]:
+		mat.set_shader_parameter("effort",Vector4(.0,.0,amount,.0))
+		var image:=await picture("smile-%d"%heights.size())
+		heights.append(incisor_height(image))
+	camera.size=previous_size
+	camera.position.y=previous_y
+	print("Heartbreaker centre opening in metres ",heights)
+	check(heights[0]<.00025 and heights[3]<.00025,"Lips seal before and after the smile")
+	check(heights[1]>.00065 and heights[1]<heights[2] and heights[2]<.0085,
+		"Heartbreaker shows the central teeth gradually through a half smile")
 
 # Exercise the playable sculpts and their real eyelids separately from
 # the base face. Hold the clock still to isolate blink and speech motion.
@@ -73,6 +105,7 @@ func players(face:Portrait)->void:
 		mat.set_shader_parameter("effort",Vector4.ZERO)
 		mat.set_shader_parameter("speech",Vector4.ZERO)
 		mat.set_shader_parameter("pose_time",.65)
+		if id==2:await smile_sequence(mat)
 		var still:=await picture("player-"+str(id))
 		mat.set_shader_parameter("effort",Vector4(0.,0.,0.,1.))
 		var closed:=await picture("closed-"+str(id))
@@ -112,7 +145,10 @@ func run() -> void:
 		quit(2)
 		return
 	root.mode = Window.MODE_WINDOWED
-	root.size = Vector2i(432,270)
+	# Read back the same size even if macOS opens the game maximized.
+	root.content_scale_size = Vector2i(432,270)
+	root.content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT
+	root.size = root.content_scale_size
 	root.msaa_3d = Viewport.MSAA_DISABLED
 	var stage := Node3D.new()
 	root.add_child(stage)

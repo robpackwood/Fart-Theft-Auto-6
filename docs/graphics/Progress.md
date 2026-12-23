@@ -3,6 +3,16 @@
 
 [Plan](../Graphics-Plan.md) · [In-game captures](index.html) · [Editable models](sources/)
 
+### Heartbreaker’s smile
+
+After Hours 3.8.26 build 49 adjusts Heartbreaker’s mouth in the live character shader. Her lips part first over the front teeth. The lip corners follow the cheeks as she laughs, and the adjustment fades during speech. The front teeth have narrower crowns and a continuous contact at the center. The player selection portrait comes from the updated game.
+
+| 3.8.25 | 3.8.26 |
+| --- | --- |
+| ![Previous full smile](3.8.25/laugh.jpg) | ![Revised full smile](3.8.26/laugh.jpg) |
+
+These captures use the same camera, lighting and expression. The [portrait test](../../tests/portrait_render.gd) measures visible enamel at the center of the lips at rest, during the transition, at full smile and again at rest. The 3.8.25 shader kept the center closed at the intermediate pose. The new shader showed about 2.4 mm there and 6.5 mm at full smile on Metal. Both resting poses stayed closed.
+
 ### Heartbreaker and city materials · 3.8.25 build 48
 
 [Matched views](../Blender-Night.md#matched-views) · [Local gallery](../../dist/Gas%20City%20-%20Blender%203.8.25/index.html) · [Route results](3.8.25-routes.txt) · [Rail review](3.8.25-rail.txt)
