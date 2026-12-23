@@ -84,6 +84,18 @@ godot --headless --path . --script res://docs/graphics/import.gd -- TheDraft Sil
 
 The Blender export checks the normal of every printed face at each detail level. The island test checks the two addresses, and the renderer test reads back the glass of both rooms on either side of a [power failure](silence.jpg).
 
+[Windows GL broadcast view](studio-gl.jpg)
+
+## Glass returns
+
+| Full wall light | Metal ribs and glass | Along the slope |
+| --- | --- | --- |
+| ![First pass](diffuser.jpg) | ![New windows](return.jpg) | ![Furnished interiors](glazing.jpg) |
+
+The 19 [raked crowns](raked.jpg) have three windows across each tall side. Two narrow light strips pick out the corner posts. Horizontal members meet the mullions at the floor lines. The [inclined roof](standing-seam.jpg) has standing seams and projecting louvres. At 464 triangles in the distant mesh the glass and corner lights remain separate from [across the channel](channel.jpg).
+
+The room behind each bank of panes now spans three or four bays. The same window shader handles the observation decks and terraces. Rebuild with the rooftop commands above. Pass `FoldedGlass` to both commands to update just this model.
+
 ## Office windows after dark
 
 | Previous one-room windows | Law library across four panes |

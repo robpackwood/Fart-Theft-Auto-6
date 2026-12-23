@@ -67,15 +67,27 @@ void fragment(){
 		albedo*=.284;
 		alloy=.481;
 		rough=.136;
-	}else if(part==4){
+	}else if(part==4 || part==15){
 		// Reflect the skyline over a recessed, illuminated observation room.
 		vec2 loc=(plane-vec2(.0,1.42))*vec2(1.164,.432);
+		float bays=3.;
+		if(part==15){
+			// The tall return spans three panes. Across the broad screen
+			// the seven panes divide into two rooms at the fourth mullion.
+			if(abs(f.x)>.8){
+				loc.x=(plane.x-sign(plane.x)*1.989)*.971+1.5;
+			}else{
+				loc.x=plane.x+3.5;
+				bays=loc.x<4.?4.:3.;
+			}
+		}
 		vec2 win=fract(loc);
 		vec2 a=clamp(fwidth(loc),vec2(.002),vec2(.81));
 		vec2 edge=abs(fract(loc)-.5);
 		vec2 pane=1.-smoothstep(vec2(.456)-.5*a,vec2(.474)+.5*a,edge);
 		float glass=pane.x*pane.y;
-		float group=fract(floor(loc.y)*.614+floor(loc.x/3.)*.39+lamp.w);
+		float left=part==15?(bays<3.5 && abs(f.x)<.8?4.:0.):floor(loc.x/3.)*3.;
+		float group=fract(floor(loc.y)*.614+left*.127+lamp.w+f.z*.143+f.x*.178);
 		float floor_lamp=.071+.451*smoothstep(.163,.35,group);
 		float blind=1.-smoothstep(.097,.294+a.y,abs(fract(loc.y)-.681));
 		float sight=pow(1.-rim,2.);
@@ -87,8 +99,10 @@ void fragment(){
 			vec3 dir=p-eye;
 			vec2 skew=vec2(abs(f.x)>abs(f.z)?dir.z:dir.x,dir.y)/max(.25,abs(dot(dir,f)));
 			float tenant=fract(31.93*group+lamp.w);
-			vec3 fitted=suite_interior(win,skew*vec2(1.28,.81),tenant,group,interior,true,night,max(a.x,a.y));
-			room=mix(room,art_color(fitted)*1.279,detail);
+			vec2 space=vec2((loc.x-left)/bays,win.y);
+			vec2 drift=skew*vec2(2.09/bays,1.016);
+			vec3 fitted=office_view(clamp(space,vec2(.001),vec2(.999)),drift,vec3(left,bays,tenant),group,a);
+			room=mix(room,art_color(fitted)*mix(vec3(1.),interior,.38)*1.515,detail);
 		}
 		lit+=glass*(spec*.65+room*(.032+night*floor_lamp)*(.48+.52*sight));
 		albedo*=.17+.42*glass;

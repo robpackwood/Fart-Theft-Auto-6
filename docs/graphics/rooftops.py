@@ -8,6 +8,7 @@ from math import sin, cos, pi, atan2, sqrt
 from metalwork import Machine, X, Y, Z
 
 CLAD, INSET, EDGE, GLASS, GLOW, TRACER, BEACON, GRILLE, SPIRE, WASH = range(1,11)
+RETURN_GLASS=15
 STONE, DARK, SLATE, SILL = 'd1d0c1','222f42','515964','8e948f'
 CREAM = 'fff0c9'
 STEEL, GOLD, LIGHT, TEAL, JADE = 'a5b8c1','cfa768','f6f4d6','436978','33696b'
@@ -101,21 +102,45 @@ def wedge(w):
     for k in (-1,1):
         start = len(w.parts)
         profile=[(-3.571,1.328),(3.572,1.328),(3.572,4.081),(-3.571,9.148)]
-        w.segment('Raked screen',profile,1.542,TEAL,GLASS)
+        w.segment('Raked screen',profile,1.542,TEAL,RETURN_GLASS)
         w.slope('Raked capping',(-3.619,9.21,0),(3.68,4.037,0),.21,3.352,STEEL,EDGE)
         w.slope('Light slot',(-3.557,9.096,1.679),(3.631,3.999,1.679),.166,.087,LIGHT,GLOW)
-        w.add_band(5.25,.276,7.918,3.317,STEEL,EDGE,'Cantilever',x=-3.556)
-        w.add_band(5.144,.126,7.591,3.431,LIGHT,TRACER,'Blade light',x=-3.679)
-        w.add_band(2.685,.222,2.757,3.29,SLATE,CLAD,'Blade tip',x=3.532)
+        # From the side this used to be a single 26 m² diffuser. Keep a
+        # recessed return at each end and light the open edges of the fins.
+        w.add_band(8.716,.192,.642,3.142,SLATE,GRILLE,'Extract',x=-3.598)
+        for side in (-1,1):
+            z=side*1.516
+            w.add_band(5.25,.358,7.918,.278,STEEL,EDGE,'Cantilever',x=-3.559,z=z)
+            w.add_band(5.182,.095,7.604,.118,LIGHT,TRACER,'Return LED',x=-3.76,z=z)
+            w.add_band(2.685,.254,2.757,.294,SLATE,CLAD,'Blade tip',x=3.558,z=z)
+            if w.lod:
+                w.add_band(2.617,.049,2.276,.071,LIGHT,TRACER,'Deck lamp',x=3.69,z=z)
+                w.slope('Standing seam',(-3.539,9.286,.9*side),(3.643,4.201,.9*side),.061,.087,SLATE,EDGE)
+        for y in (3.74,6.055,8.37):
+            w.add_band(y,.211,.146,3.276,STEEL,EDGE,'Transom',x=-3.594)
+        w.add_band(2.653,.147,2.421,.154,STEEL,EDGE,'Tip mullion',x=3.586)
+        w.add_band(3.744,.161,.269,3.157,SLATE,GRILLE,'Short return',x=3.59)
         if w.lod:
             for i in range(1,7):
                 x=-3.5+i
                 y=6.603-x*.709
                 w.plate('Mullion',(x,(1.325+y)*.5,1.569),(.092,y-1.336,.137),STEEL,EDGE)
-            w.add_band(3.225,7.072,.112,.158,DARK,INSET,'Spandrel',z=1.606)
-            w.plate('Edge web',(-3.678,4.88,-1.621),(.232,6.734,.212),SLATE,EDGE)
+            w.add_band(3.74,7.072,.112,.158,DARK,INSET,'Spandrel',z=1.606)
+            w.add_band(6.055,4.213,.112,.158,DARK,INSET,'Spandrel',x=-1.371,z=1.606)
+            w.add_band(8.37,1.086,.112,.158,DARK,INSET,'Spandrel',x=-2.937,z=1.606)
+            for z in (-.519,.519):
+                w.add_band(4.898,.121,7.108,.082,SLATE,EDGE,'Side mullion',x=-3.599,z=z)
+            for n in range(3):
+                w.plate('Louvre',(-3.715,8.552+.157*n,0),(.133,.057,2.962),STEEL,EDGE,.0,.41,Z)
         if w.lod==2:
             w.slope('Exposed diagonal',(-3.377,1.41,1.613),(.819,5.916,1.613),.174,.22,SLATE,EDGE)
+            for y in (1.477,3.74,6.055,8.37):
+                for side in (-1,1):
+                    w.plate('Anchor cover',(-3.799,y,side*1.514),(.096,.167,.243),STEEL,EDGE,.023)
+                    w.rivet((-3.844,y,side*1.514),.053,(-1,0,0),GOLD,EDGE)
+            for i in range(5):
+                x=1.001+i*.395
+                w.plate('Heat exchanger blade',(x,6.78-x*.709,0),(.143,.097,1.481),DARK,INSET,.015,-.617,Z)
             for j in range(6):
                 w.add_band(1.54,.187,.466,.236,GOLD,EDGE,'Fin anchor',x=j-2.5,z=1.689)
         w.move(start,(0,0,k*1.989),Y,pi if k<0 else .0)
