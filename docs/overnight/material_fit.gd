@@ -39,6 +39,10 @@ func run()->void:
 		await shot("road"+light,Vector3(.35,.63,7.73),Vector3(.11,.0,8.41),56.)
 		await shot("auto"+light,spot+Vector3(3.88,1.306,-4.68),spot+Vector3(0,.77,0),34.)
 		await shot("wheel"+light,hub.global_position+Vector3(.93,.251,-.33),hub.global_position,41.)
+		if light=="Day":
+			for axle:Node3D in sports.get_meta("axles"):
+				if axle.position.x<0. and axle.position.z<0.:
+					await shot("wheelLeft",axle.global_position+Vector3(-.97,.085,-.08),axle.global_position,44.)
 		await shot("body"+light,spot+Vector3(1.64,.922,-2.99),spot+Vector3(.61,.53,-1.93),37.)
 		await shot("curb"+light,Vector3(-4.01,.62,6.53),Vector3(-5.41,.1,7.95),44.)
 		print("VIEW car, asphalt, curb ",light)

@@ -1,5 +1,10 @@
 // World measurements in metres. Keep these independent of the dimensions
 // of the wall photograph so another storey never restarts the water paths.
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+uniform sampler2D lime_runs : repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D clay_skin : repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D stone_cut : repeat_enable, filter_linear_mipmap_anisotropic;
+#endif
 uniform sampler2D runoff_map : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D kiln : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D mineral_map : repeat_enable, filter_linear_mipmap_anisotropic;
@@ -27,6 +32,18 @@ vec3 stone_finish(vec3 paint, vec2 plane, vec2 dx, vec2 dy, vec2 lot,
 	paint=mix(paint,paint*.52+art_color(vec3(.49,.431,.357))*.36,chalk*.81);
 	paint=mix(paint,art_color(vec3(.785,.751,.68)),clamp(salt*.29,.0,.41));
 	rough+=salt*.17+chalk*.13-soot*damp*.29;
+	#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+	// Water paths extend down multiple storeys. Tie them to the same
+	// origin and world plane on both distant and near building meshes.
+	vec2 wall_scale=vec2(.167,.089);
+	vec3 rain_trace=textureGrad(lime_runs,plane*wall_scale+origin,dx*wall_scale,dy*wall_scale).rgb;
+	float rain_stain=(rain_trace.r-.493)*(.43+.57*runoff)*mask;
+	float residue=rain_trace.g*absorb*mask*(1.-.87*damp);
+	paint*=1.+mask*(rain_trace.b-.514)*vec3(.24,.225,.19);
+	paint*=1.-rain_stain*vec3(.36,.38,.433)*(.74+.61*damp);
+	paint=mix(paint,art_color(vec3(.677,.64,.58)),residue*.227);
+	rough+=.084*residue-.144*rain_stain*damp;
+#endif
 	float detail=1.-smoothstep(.0032,.028,pixel);
 	if(detail>.001){
 		vec2 coord=plane*2.68+origin;
@@ -49,6 +66,25 @@ vec3 stone_finish(vec3 paint, vec2 plane, vec2 dx, vec2 dy, vec2 lot,
 		paint*=1.+grain*(.393*grit-.47*pits+.16*vein);
 		height_m+=grain*(.00069*grit-.00104*pits+.00035*vein-.00183*chalk);
 		rough+=grain*(.23*grit+.18*pits-.081*vein);
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+		// The existing wall and mortar control the bond. Add physical
+		// material variation without imposing another grid of joints.
+		if(limestone<.41){
+			vec2 size=vec2(1.174,1.63);
+			vec3 clay_grain=textureGrad(clay_skin,plane*size+origin,dx*size,dy*size).rgb-vec3(.493,.156,.119);
+			paint*=1.+baked*(clay_grain.r*vec3(.56,.438,.328)
+				-clay_grain.g*vec3(.22,.34,.374)-.39*clay_grain.b);
+			rough+=baked*(.139*clay_grain.b-.211*clay_grain.g);
+			height_m+=baked*(.00096*clay_grain.r-.00129*clay_grain.b);
+		}else{
+			vec2 size=vec2(.713,1.409);
+			vec3 cut_stone=textureGrad(stone_cut,plane*size+origin.yx,dx*size,dy*size).rgb-vec3(.505,.168,.50);
+			float course=detail*(.36+.54*limestone);
+			paint*=1.+course*(.218*cut_stone.r-.285*cut_stone.g+.11*cut_stone.b);
+			height_m+=course*(.00065*cut_stone.r-.00133*cut_stone.g+.00026*cut_stone.b);
+			rough+=course*(.123*cut_stone.g-.156*cut_stone.b);
+		}
+#endif
 	}
 	return max(vec3(.0),paint);
 }

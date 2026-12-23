@@ -3568,6 +3568,8 @@ func _paint_material(color: Color) -> ShaderMaterial:
 		var paint := ShaderMaterial.new()
 		paint.shader = preload("res://scripts/road_paint.gdshader")
 		preload("res://scripts/surface_library.gd").asphalt(paint)
+		if RenderingServer.get_current_rendering_method()=="forward_plus":
+			paint.set_shader_parameter("line_beads",preload("res://assets/detail/stripe.res"))
 		paint.set_shader_parameter("catseye",preload("res://assets/materials/catseye.res"))
 		paint.set_shader_parameter("tint", color)
 		paint.set_shader_parameter("substrate", preload("res://assets/asphalt_07_Diffuse.jpg"))

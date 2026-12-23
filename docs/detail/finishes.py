@@ -209,7 +209,124 @@ def rainwash():
     finish('rainwash',[soft,mul(ring,weight_map),level(drips,2.72)])
 
 
+def fireclay():
+    material('Clay masonry • extrusion / vitrification / spalled face')
+    iron = noise('Firing',2.37,4.24,.52,.31,(.66,1.75))
+    brush = noise('Drag cut',8.43,3.62,.52,.44,(.27,3.88))
+    pocks = cells('Air cavities',11.56,.88)
+    burn = mask(weight(iron,brush,.47),.581,.21)
+    pits = mask(add(pocks,mul(iron,.41)),.562,-.219)
+    shard = noise('Exposed shard',16.76,3.24,.52,.67)
+    finish('fireclay',[level(weight(iron,brush,.42),3.36),burn,
+        weight(pits,mask(shard,.589,.17),.37)])
+
+
+def travertine():
+    material('Cut stone • sediment / hollow veins / crystals')
+    mineral = noise('Sediment',3.63,3.5,.45,.68,(.42,2.03))
+    bend = noise('Strata',1.69,3.18,.49,.58)
+    band = cycle(1,18,add(mul(bend,25.),mul(mineral,5.)))
+    fissure = mask(absval(diff(mineral,.54)),.029,-.052)
+    pores = cells('Weathered surface',8.27,1.73)
+    hollows = mul(mask(pores,.495,-.247),add(.43,mul(fissure,.57)))
+    spark = noise('Calcite',36.,1.69,.47,.28)
+    finish('travertine',[weight(level(mineral,2.89),add(.5,mul(band,.47)),.42),
+        hollows,level(spark,2.42)])
+
+
+def leaching():
+    material('Wall • runnels / lee side deposits / long term bleaching')
+    wash = noise('Water paths',4.52,3.52,.52,.21,(3.86,.24))
+    thin = noise('Narrow paths',11.41,2.43,.51,.27,(1.91,.081))
+    bloom = noise('Ground salts',2.81,4.67,.63,.41)
+    dry = noise('Sun bleaching',1.48,4.01,.56,.68)
+    vertical = level(weight(wash,thin,.38),3.76)
+    salt = mask(weight(bloom,wash,.36),.597,.141)
+    finish('leaching',[vertical,salt,level(weight(dry,bloom,.23),3.45)])
+
+
+def lichen():
+    material('Slate • lichen fronts / sun-bleached edges / slate splits')
+    ecology = noise('Colonies',2.78,4.27,.61,.41)
+    wicking = noise('Roof moisture',4.71,3.16,.53,.61,(1.96,.36))
+    spotted = cells('Patches',7.27,1.14)
+    moss = mask(add(weight(ecology,wicking,.37),mul(spotted,-.144)),.528,.114)
+    attack = mask(absval(diff(wicking,.477)),.046,-.073)
+    edge = mul(attack,level(ecology,2.25))
+    fissile = noise('Natural cleavage',7.9,3.74,.53,.46,(.35,2.76))
+    finish('lichen',[moss,edge,level(fissile,3.06)])
+
+
+def gravelroof():
+    material('Tar roof • gravel ballast / patches / bedding')
+    stones = cells('Ballast',19.63,.92)
+    lip = cells('Ballast edge',19.63,.92,second=True)
+    rounded = mask(diff(lip,stones),.118,.213)
+    pitch = noise('Poured tar',1.81,3.76,.61,.73)
+    patch = mask(pitch,.628,.126)
+    chippings = noise('Crushed rock',25.24,2.26,.46,.26)
+    finish('gravelroof',[rounded,patch,level(weight(pitch,chippings,.67),3.26)])
+
+
+def lacquer():
+    material('Two stage paint • clearcoat orange peel / mica / polishing haze')
+    peel = noise('Orange peel',16.3,2.37,.45,.22)
+    metal = cells('Embedded mica',29.4,.93)
+    pigment = noise('Flake azimuth',38.87,1.42,.48,.31)
+    flecks = mul(mask(metal,.42,-.234),level(pigment,2.03))
+    wax = noise('Surface bloom',3.47,3.81,.52,.35)
+    buff = noise('Polish',11.3,2.93,.55,.42,(.18,2.86))
+    finish('lacquer',[level(peel,2.66),flecks,level(weight(wax,buff,.41),3.1)])
+
+
+def burnish():
+    material('Machined wheel • turning lines / pitting / brake dust')
+    skim = noise('Machining feed',13.7,2.73,.44,.41,(.09,2.19))
+    rings = cycle(1,123,mul(skim,1.64))
+    grit = mask(cells('Specks',13.45),.35,-.216)
+    rust = noise('Speckled rim',8.71,3.6,.54,.31)
+    blur = noise('Brake deposits',2.8,3.63,.51,.49)
+    finish('burnish',[weight(level(skim,2.72),add(.5,mul(rings,.47)),.38),
+        mul(grit,add(.33,rust)),level(weight(blur,rust,.31),3.41)])
+
+
+def silt():
+    material('Road spray • grit / dried splash rings / salt')
+    bead = cells('Splashes',5.59,1.37)
+    fine = noise('Dried edges',14.42,2.5,.51,.32)
+    wet = noise('Spray',3.17,3.64,.54,.53,(.43,1.17))
+    rim = mask(absval(diff(add(bead,mul(fine,.22)),.565)),.071,-.141)
+    salt = noise('Chalk',8.79,3.73,.61,.73)
+    grit = cells('Dust',27.25)
+    finish('silt',[mask(grit,.387,-.219),mul(rim,level(wet,2.31)),
+        mask(weight(salt,wet,.43),.564,.224)])
+
+
+def wipers():
+    material('Automotive glass • beads / windblown residue / buff marks')
+    beads = cells('Larger beads',8.68,1.13)
+    fine = cells('Mist',29.94,1.01)
+    run = noise('Water film',6.25,3.22,.51,.62,(2.33,.45))
+    drops = mask(add(beads,mul(run,.3)),.513,-.25)
+    spots = mask(fine,.336,-.172)
+    haze = noise('Wash marks',4.58,3.73,.48,.52,(.24,2.79))
+    finish('wipers',[drops,spots,level(weight(haze,run,.42),3.52)])
+
+
+def scale_rust():
+    material('Metal • exposed primer / iron oxide / steel pitting')
+    scale = noise('Scale',3.21,5.46,.59,.62)
+    freckles = noise('Pits',16.8,2.21,.53,.36)
+    rim = mask(absval(diff(scale,.535)),.019,-.037)
+    primer = weight(rim,mask(scale,.55,.093),.52)
+    rust = noise('Iron oxide',7.4,2.69,.49,.57,(1.33,.41))
+    pits = mask(weight(freckles,scale,.33),.601,.181)
+    finish('scale_rust',[primer,level(rust,3.37),pits])
+
+
 COLLECTIONS = {
+    'motors': [lacquer,burnish,silt,wipers,scale_rust],
+    'facades': [fireclay,travertine,leaching,lichen,gravelroof],
     'street': [chipseal,squeegee,stripe,spall,rainwash],
     'wardrobe': [indigo,nappa,slub,plastisol],
     'cast': [cuticle,vermilion,stroma,vellus],

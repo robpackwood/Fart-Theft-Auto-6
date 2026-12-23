@@ -6,6 +6,9 @@ uniform bool lit = false;
 uniform bool braking = false;
 uniform bool reversing = false;
 uniform float signal_side = 0.0;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+uniform sampler2D reflector : filter_linear_mipmap_anisotropic, repeat_enable;
+#endif
 uniform sampler2D lens_texture : source_color, filter_linear_mipmap_anisotropic;
 varying vec3 at;
 
@@ -86,6 +89,14 @@ void fragment() {
 	// existing footprint to blend to a continuous strip when moving away.
 	float bevel=1.-smoothstep(.29,.47,max(cell.x,cell.y));
 	float diffuser=resolved*(bevel-.56);
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+	// Reflectors are behind the clear outer cover. Light moves over
+	// the bevels while the exterior reflection remains smooth.
+	vec3 guide=texture(reflector,vec2(x*4.75,y*6.25)).rgb;
+	float glimmer=dot(guide.xy-.5,ray.xy);
+	diffuser+=resolved*(.84*(guide.b-.428)+1.26*glimmer);
+	EMISSION+=resolved*vec3(.13,.158,.19)*max(.0,glimmer)*prism;
+#endif
 	EMISSION*=1.+.18*diffuser;
 	ALBEDO=mix(ALBEDO,vec3(.115,.085,.054),resolved*grime*.13);
 	ALBEDO*=1.+.26*diffuser;

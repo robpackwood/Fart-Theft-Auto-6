@@ -44,7 +44,10 @@ export HOME="$home" CFFIXED_USER_HOME="$home"
 engine=".build-tools/native/Godot.app/Contents/MacOS/Godot"
 opt=(--windowed --resolution 2560x1440 --disable-vsync --quit-after 9000)
 case "$script" in
-  tests/motor_render.gd|tests/skyline_render.gd|tests/title_render.gd|tests/harbor_render.gd|tests/portrait_render.gd|tests/patrol_render.gd|tests/surfaces.gd|tests/street_render.gd|tests/restaurant_render.gd) opt=(--windowed --resolution 1600x900 --max-fps 60 --quit-after 9000);;
+  # These checks use fixed pixel swatches. Match Test-GasCity.ps1 so
+  # the jaw sample includes the lips on a Retina screen.
+  tests/portrait_render.gd) opt=(--windowed --resolution 432x270 --max-fps 60 --quit-after 9000);;
+  tests/motor_render.gd|tests/skyline_render.gd|tests/title_render.gd|tests/harbor_render.gd|tests/patrol_render.gd|tests/surfaces.gd|tests/street_render.gd|tests/restaurant_render.gd) opt=(--windowed --resolution 1600x900 --max-fps 60 --quit-after 9000);;
   tests/junctions.gd) if [[ " $* " = *" --check-junctions "* ]]; then opt=(--windowed --resolution 1600x900 --max-fps 60 --quit-after 9000); else opt=(--headless --single-threaded-scene --max-fps 60 --quit-after 3200); fi;;
   tests/*) opt=(--headless --single-threaded-scene --max-fps 60 --quit-after 3200);;
   *measure.gd) opt=(--windowed --resolution 2560x1440 --quit-after 9000);;

@@ -13,8 +13,12 @@ const TILES:=[
 	"slate","glazing","lawn","macadam","fissures","concrete","enamel",
 	"spindrift","tideline","shoal","rumple","griddle","awning","pressed","clinker","catseye","down","vapor"]
 const FINISHES:={
-	512:["stroma","vermilion"],
-	1024:["cuticle","vellus","indigo","nappa","slub","plastisol"],
+	512:["lenticular","vented",
+		"stroma","vermilion"],
+	1024:["lacquer","burnish","silt","wipers","scale_rust","sidewall",
+		"fireclay","travertine","leaching","lichen","gravelroof",
+		"chipseal","squeegee","stripe","spall","rainwash",
+		"cuticle","vellus","indigo","nappa","slub","plastisol"],
 	1536:["finger_light","singer_light"],
 }
 var failures:=0

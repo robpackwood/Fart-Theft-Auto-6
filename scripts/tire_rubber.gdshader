@@ -1,6 +1,9 @@
 shader_type spatial;
 #include "res://scripts/palette.gdshaderinc"
 
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+uniform sampler2D tire_cast : filter_linear_mipmap_anisotropic, repeat_disable;
+#endif
 uniform sampler2D finish_map : repeat_enable,filter_linear_mipmap_anisotropic;
 uniform sampler2D rubber_color : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D touring : repeat_enable, filter_linear_mipmap_anisotropic;
@@ -38,6 +41,17 @@ void fragment() {
 	float shoulder_band = (1.0-smoothstep(0.042,0.059,border))*sidewall;
 	float bars = tread_channel(121.0*rim_angle/TAU+shoulder*2.7,0.22);
 	float molded = (0.28+0.66*bars)*smoothstep(0.42,0.49,sector)*shoulder_band*resolving;
+	#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+	// The two tyres on an axle have opposite outward faces. Use their
+	// wheel coordinates for a continuous, correctly handed radial mould.
+	vec2 turn=imported?vec2(-sign(tire_normal.x)*radial.y,-radial.x)
+		:vec2(sign(tire_normal.y)*radial.x,radial.y);
+	vec2 cast_uv=vec2(.5)+turn/(imported?.622:.76);
+	vec3 press=texture(tire_cast,cast_uv).rgb;
+	float mark=sidewall*resolving;
+	float raised_type=(press.b-.0714)*mark;
+	molded*=1.-mark;
+#endif
 	float stripes = tread_channel(radius*36.0,0.025);
 	float channels = max(groove, tread) * (1.0 - sidewall);
 	float molded_ribs = 0.0;
@@ -95,10 +109,17 @@ void fragment() {
 	ALBEDO = dusty_rubber * (1.0 - moisture * 0.22);
 	// Shoulder embossing and siping share the turning tyre's rest space.
 	float h=(.0014*ridge+.00063*markings-.0021*channels+.00032*grain.g)*resolving;
+	#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+	h+=.00112*raised_type;
+	ALBEDO+=art_color(vec3(.129,.13,.141))*(.76*raised_type+mark*.39*length(press.rg-.5));
+#endif
 	vec3 dx=dFdx(VERTEX),dy=dFdy(VERTEX);
 	vec3 u=cross(dy,NORMAL),v=cross(NORMAL,dx);
 	float det=dot(dx,u);
 	NORMAL=normalize(NORMAL-(dFdx(h)*u+dFdy(h)*v)*sign(det)/max(1.e-8,abs(det)));
 	ALBEDO*=1.-channels*.25;
 	ROUGHNESS = mix(0.78 + channels * 0.16 + road_dust * 0.16 - molded*0.2-ridge*0.21, 0.37, moisture) + 0.14*(pitting-0.53);
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+	ROUGHNESS=clamp(ROUGHNESS-.172*raised_type,.224,.99);
+#endif
 }

@@ -60,6 +60,8 @@ var street_cast: StreetCast
 func _init(world: Node3D) -> void:
 	city = world
 	car_glass.shader = preload("res://scripts/car_glass.gdshader")
+	if RenderingServer.get_current_rendering_method()=="forward_plus":
+		car_glass.set_shader_parameter("wiper_film",preload("res://assets/detail/wipers.res"))
 	preload("res://scripts/block_light.gd").apply(car_glass)
 	vehicle_shadow.shader = preload("res://scripts/vehicle_shadow.gdshader")
 	car_glass.set_shader_parameter("finish_map",preload("res://scripts/material_grain.gd").grain())
@@ -74,6 +76,8 @@ func _init(world: Node3D) -> void:
 	sedan_mesh = _combine_sedan()
 	var leather := ShaderMaterial.new()
 	leather.shader = preload("res://scripts/vehicle_leather.gdshader")
+	if RenderingServer.get_current_rendering_method()=="forward_plus":
+		leather.set_shader_parameter("seat_vents",preload("res://assets/detail/vented.res"))
 	leather.set_shader_parameter("hide_map",preload("res://assets/materials/brown_leather_diff.jpg"))
 	leather.set_shader_parameter("relief",preload("res://assets/materials/brown_leather_nor_gl.jpg"))
 	seats.set_material(leather)
@@ -320,6 +324,8 @@ func _beater(parent: Node3D, id:int, color: Color, finish:int) -> void:
 			var lens := ShaderMaterial.new()
 			var tail: bool = source.resource_name == "redlens"
 			lens.shader = preload("res://scripts/vehicle_lens.gdshader")
+			if RenderingServer.get_current_rendering_method()=="forward_plus":
+				lens.set_shader_parameter("reflector",preload("res://assets/detail/lenticular.res"))
 			lens.set_shader_parameter("imported_tail", tail)
 			lens.set_shader_parameter("sagging_nose",id == 4)
 			lens.set_shader_parameter("lens_texture", source.albedo_texture)
@@ -328,7 +334,7 @@ func _beater(parent: Node3D, id:int, color: Color, finish:int) -> void:
 		if source.resource_name.begins_with("rubber"):
 			if sedan_rubber.shader == null:
 				sedan_rubber.shader = preload("res://scripts/tire_rubber.gdshader")
-				sedan_rubber.set_shader_parameter("touring",preload("res://assets/detail/touring.res"))
+				preload("res://scripts/surface_library.gd").tire(sedan_rubber)
 				sedan_rubber.set_shader_parameter("finish_map",preload("res://scripts/material_grain.gd").grain())
 				sedan_rubber.set_shader_parameter("imported", true)
 				sedan_rubber.set_shader_parameter("wet", city.wet)
@@ -361,7 +367,7 @@ func _wheels(parent:Node3D,id:int)->void:
 			if source.resource_name.begins_with("rubber"):
 				if sedan_rubber.shader == null:
 					sedan_rubber.shader = preload("res://scripts/tire_rubber.gdshader")
-					sedan_rubber.set_shader_parameter("touring",preload("res://assets/detail/touring.res"))
+					preload("res://scripts/surface_library.gd").tire(sedan_rubber)
 					sedan_rubber.set_shader_parameter("finish_map",preload("res://scripts/material_grain.gd").grain())
 					sedan_rubber.set_shader_parameter("imported", true)
 					sedan_rubber.set_shader_parameter("wet", city.wet)
@@ -523,6 +529,11 @@ func vehicle_paint(color: Color, finish: int = 0) -> ShaderMaterial:
 	if not vehicle_paints.has(key):
 		var surface := ShaderMaterial.new()
 		surface.shader = preload("res://scripts/vehicle_paint.gdshader")
+		if RenderingServer.get_current_rendering_method()=="forward_plus":
+			surface.set_shader_parameter("clear_finish",preload("res://assets/detail/lacquer.res"))
+			surface.set_shader_parameter("wheel_spray",preload("res://assets/detail/silt.res"))
+			if finish>=5:
+				surface.set_shader_parameter("metal_scale",preload("res://assets/detail/scale_rust.res"))
 		preload("res://scripts/block_light.gd").apply(surface)
 		surface.set_shader_parameter("paint_color", color)
 		surface.set_shader_parameter("department",preload("res://assets/department.res"))
@@ -583,7 +594,7 @@ func update_surface_weather(delta: float) -> void:
 func tire_material() -> ShaderMaterial:
 	if wagon_rubber.shader == null:
 		wagon_rubber.shader = preload("res://scripts/tire_rubber.gdshader")
-		wagon_rubber.set_shader_parameter("touring",preload("res://assets/detail/touring.res"))
+		preload("res://scripts/surface_library.gd").tire(wagon_rubber)
 		wagon_rubber.set_shader_parameter("finish_map",preload("res://scripts/material_grain.gd").grain())
 		wagon_rubber.set_shader_parameter("wet", city.wet)
 	return wagon_rubber

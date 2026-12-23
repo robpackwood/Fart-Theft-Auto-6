@@ -2,6 +2,9 @@ shader_type spatial;
 #include "res://scripts/vehicle_reflection.gdshaderinc"
 #include "res://scripts/bodywork.gdshaderinc"
 
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+uniform sampler2D wiper_film : filter_linear_mipmap_anisotropic, repeat_enable;
+#endif
 uniform sampler2D finish_map : repeat_enable,filter_linear_mipmap_anisotropic;
 uniform float wetness = 0.0;
 instance uniform bool rear_defroster = false;
@@ -103,6 +106,14 @@ void fragment() {
 		runnels = smoothstep(0.68, 0.92, channel) * (1.0 - smoothstep(0.025, 0.14, across))
 			* trail * detail * wetness * (1.0 - swept * 0.92);
 	}
+	#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+	// Keep beads in glass coordinates, including the clean swept area.
+	vec2 glaze_uv=vec2(pane.z+.73*pane.x,pane.y+.41*pane.x)*2.37;
+	vec3 beads_map=texture(wiper_film,glaze_uv).rgb;
+	float still_wet=detail*wetness*(1.-swept*.96);
+	beads=clamp(.74*beads+still_wet*(.48*beads_map.r+.38*beads_map.g),.0,1.);
+	runnels=clamp(runnels*(.43+1.16*beads_map.b),.0,1.);
+#endif
 	ALBEDO = mix(art_color(vec3(0.007, 0.011, 0.043)), art_color(vec3(0.014,0.064,0.145)),tint) + vec3(0.12, 0.17, 0.20) * beads;
 	ALBEDO += vec3(0.10, 0.16, 0.20) * runnels * (0.64 + sheen * 0.36);
 	ALBEDO += vec3(0.024, 0.034, 0.041) * wetness * rear_trace * (1.0 - swept);

@@ -4,6 +4,11 @@ shader_type spatial;
 
 uniform vec4 paint_color : source_color;
 uniform int finish = 0;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+uniform sampler2D clear_finish : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D wheel_spray : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D metal_scale : filter_linear_mipmap_anisotropic, repeat_enable;
+#endif
 uniform sampler2D finish_map : repeat_enable,filter_linear_mipmap;
 uniform sampler2D road_grit : repeat_enable,filter_linear_mipmap;
 uniform sampler2D department : repeat_disable,filter_linear_mipmap;
@@ -54,6 +59,14 @@ void fragment() {
 	vec2 side_uv = vec2(panel.x+panel.z*0.81, panel.y)+registration;
 	vec2 top_uv = panel.xz+registration;
 	vec2 st = mix(top_uv,side_uv,flank);
+	#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+	// Replace the unfiltered glitter at grazing angles with a filtered
+	// flake distribution. Even the smallest flecks travel with the car.
+	vec3 lacquer=texture(clear_finish,st*4.36).rgb-vec3(.50,.083,.499);
+	flake=mix(.5,clamp(.33*flake+.335+lacquer.g*.97,.0,1.),detail);
+	vec2 throw_uv=vec2(side_uv.x,side_uv.y+.24*side_uv.x);
+	vec3 spray_map=texture(wheel_spray,throw_uv*1.73).rgb;
+#endif
 	float grain = texture(finish_map,st * 1.77).r;
 	float stain = texture(finish_map,side_uv*vec2(0.27,0.14)).r;
 	float streak = texture(finish_map,side_uv*vec2(1.6,0.105)+stain*0.031).r;
@@ -113,6 +126,11 @@ void fragment() {
 	float flip = smoothstep(0.09,0.84,angle)*mica;
 	vec3 enamel = paint_color.rgb * mix(vec3(1.0),interference,flip);
 	vec3 base = mix(enamel, art_color(vec3(0.34, 0.26, 0.18)), dust * (0.10 + 0.28*stain));
+	#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+	float side_spray=flank*tire_height*(.31+.69*arch)*detail;
+	grit=clamp(grit*.69+side_spray*(.24*spray_map.r+.41*spray_map.g+.26*spray_map.b),.0,1.);
+	base*=1.+detail*(.061*lacquer.r-.084*side_spray*spray_map.g);
+#endif
 	base *= 1.0 + (grain-0.5)*0.105 + (streak-0.54)*dust*0.31;
 	vec3 sediment = mix(art_color(vec3(0.35,0.29,0.23)),art_color(vec3(0.58,0.53,0.46)),stain);
 	base = mix(base,sediment,grit*(wet ? 0.39 : 0.65));
@@ -317,6 +335,11 @@ void fragment() {
 	ALBEDO*=1.-.23*return_lip;
 	EMISSION*=1.-.41*return_lip-.14*mist_band;
 	CLEARCOAT_ROUGHNESS+=.126*mist_band;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+	float finish_weight=detail*(1.-scuff)*(1.-.69*water);
+	ROUGHNESS=clamp(ROUGHNESS+finish_weight*(.078*lacquer.b-.049*lacquer.g),.09,.96);
+	CLEARCOAT_ROUGHNESS=clamp(CLEARCOAT_ROUGHNESS+finish_weight*(.114*lacquer.r+.069*lacquer.b),.077,.64);
+#endif
 	// Sun-bleached primer, creeping corrosion and an unmatched salvage
 	// panel. Stains travel with the metal and remain after crash repair.
 	if (finish>=5) {
@@ -324,6 +347,10 @@ void fragment() {
 		float chips=texture(road_grit,st*.76+registration).g;
 		float patchiness=texture(finish_map,st*.48+vec2(.03,.74)).g;
 		float scale_mask=stain*.22+grain*.26+streak*.12+chips*.41+patchiness*.32;
+		#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+		vec3 corrosion=texture(metal_scale,st*1.53).rgb;
+		scale_mask+=detail*(.19*(corrosion.r-.22)+.156*(corrosion.g-.5)+.123*(corrosion.b-.098));
+#endif
 		float bloom=smoothstep(.63,.84,scale_mask+.157*dust+.15*arch*tire_height+.16*edge);
 		float patch=finish==5 ? step(panel.x,-1.48)*smoothstep(.53,.80,panel.y) : step(.68,panel.x)*step(.72,panel.z);
 		vec3 oxide=art_color(mix(vec3(.26,.094,.052),vec3(.79,.391,.12),clamp(grain*1.5-.19,0.,1.)));

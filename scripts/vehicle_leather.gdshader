@@ -2,6 +2,9 @@ shader_type spatial;
 render_mode cull_disabled;
 #include "res://scripts/palette.gdshaderinc"
 
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+uniform sampler2D seat_vents : filter_linear_mipmap_anisotropic, repeat_enable;
+#endif
 uniform sampler2D hide_map : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D relief : filter_linear_mipmap, repeat_enable;
 varying vec3 pos;
@@ -34,6 +37,14 @@ void fragment() {
 	float h=.0034*smoothstep(.0,.41,stitch)*inset*seats*resolved+.0018*bolster;
 	ALBEDO*=.75+.25*smoothstep(.43,.88,pos.y);
 	ALBEDO+=vec3(.061,.036,.017)*bolster;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+	// Keep the punctures in the centres of the upholstered panels,
+	// leaving a solid strip of leather at the double-stitched edges.
+	vec3 holes=texture(seat_vents,seat*11.7).rgb;
+	float vent=inset*seats*(1.-seam)*nap;
+	h+=.0008*(holes.b-.92)*vent;
+	ALBEDO*=1.+vent*(.68*(holes.b-.89)-.09*length(holes.rg-.5));
+#endif
 	vec3 u=cross(dFdy(VERTEX),NORMAL),v=cross(NORMAL,dFdx(VERTEX));
 	float det=dot(dFdx(VERTEX),u);
 	NORMAL=normalize(NORMAL-(dFdx(h)*u+dFdy(h)*v)*sign(det)/max(1.e-9,abs(det)));

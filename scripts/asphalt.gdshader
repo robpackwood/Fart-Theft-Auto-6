@@ -218,6 +218,10 @@ void fragment() {
 	}
 	// Pockets in the aggregate fill faster than the raised chips.
 	pools = clamp(pools-scan.b*0.11,0.0,1.0);
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+	// Rain settles in the open chips and recedes first on high repairs.
+	pools=clamp(pools+4.*pools*(1.-pools)*(.227*bed.g-.168*(stress.b-.5)),.0,1.);
+#endif
 	float wet = mix(wetness,smoothstep(.025,.592,wetness),pools) * road * flatness;
 	vec3 wavefront = water_rings(p,pixel,pools*wet);
 	float rings = wavefront.z;

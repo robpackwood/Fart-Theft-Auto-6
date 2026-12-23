@@ -9,6 +9,9 @@ shader_type spatial;
 #include "res://scripts/pavement_finish.gdshaderinc"
 uniform sampler2D substrate : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D substrate_normal : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+uniform sampler2D line_beads:repeat_enable,filter_linear_mipmap_anisotropic;
+#endif
 uniform sampler2D catseye : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform vec4 tint : source_color;
 // Fragment to light, using the actual direction of each headlight.
@@ -96,6 +99,14 @@ void fragment() {
 	ink *= coverage_tone * 0.82;
 	loss *= 2.0-loss;
 	vec4 grit_detail=aggregate_grit(street,road_dx,road_dy);
+	vec3 stripe=textureGrad(line_beads,flow*2.14,(north?road_dx:road_dx.yx)*2.14,
+		(north?road_dy:road_dy.yx)*2.14).rgb;
+	float bead_mask=(stripe.r-.132)*close;
+	binder+=.49*(stripe.b-.5)*close;
+	ink*=1.+.158*bead_mask+.081*(stripe.b-.5)*close;
+	film.r+=bead_mask*.46;
+	peel+=stripe.g*close*(.31+.38*age+.61*worn_edge);
+	worn=clamp(worn+stripe.g*close*(.39+.31*age+.42*worn_edge),.0,1.);
 	// Worn thermoplastic pulls away at recesses, first on the tire paths.
 	vec2 margin=(vec2(.5)-abs(stencil))*edge_distance;
 	float mm=min(margin.x,margin.y);

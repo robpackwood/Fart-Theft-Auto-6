@@ -1,6 +1,9 @@
 shader_type spatial;
 render_mode cull_disabled;
 #include "res://scripts/palette.gdshaderinc"
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+uniform sampler2D lathe : filter_linear_mipmap_anisotropic, repeat_enable;
+#endif
 uniform sampler2D finish_map : repeat_enable,filter_linear_mipmap;
 uniform bool night = false;
 uniform bool wet = false;
@@ -18,6 +21,17 @@ void fragment() {
 	float residue = texture(finish_map,pos.yz*2.42+vec2(pos.x,.0)).r;
 	float dust = smoothstep(.22,.78,residue)*(1.-.71*lip)*(1.-.56*face);
 	float rust = smoothstep(.40,.71,residue)*steel_age;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+	// A lathe cuts across the wheel radius. Take the derivative around
+	// the circle analytically so the split at pi never blurs or flashes.
+	vec2 arc=vec2(-pos.z,pos.y)*4./(TAU*max(.00054,r*r));
+	vec2 at=vec2(atan(pos.z,pos.y+.000001)*4./TAU,r*10.7);
+	vec3 cut=textureGrad(lathe,at,vec2(dot(arc,dFdx(pos.yz)),dFdx(r)*10.7),
+		vec2(dot(arc,dFdy(pos.yz)),dFdy(r)*10.7)).rgb;
+	float close_up=1.-smoothstep(.0014,.009,max(length(dFdx(pos)),length(dFdy(pos))));
+	grain=mix(grain,grain*.33+2.27*(cut.r-.498),close_up);
+	dust=clamp(dust+close_up*(.44*cut.g+.29*(cut.b-.506))*(1.-lip),.0,1.);
+#endif
 	vec3 n = normalize(NORMAL);
 	if (!FRONT_FACING) n = -n;
 	NORMAL = n;

@@ -1,5 +1,8 @@
 // The course runs downslope. Cross joints are staggered in Blender.
 // Keep height in metres so the relief survives different pitches.
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+uniform sampler2D roof_growth:repeat_enable,filter_linear_mipmap_anisotropic;
+#endif
 uniform sampler2D split_slate:repeat_enable,filter_linear_mipmap_anisotropic;
 uniform sampler2D slate_courses:repeat_enable,filter_linear_mipmap_anisotropic;
 vec3 slate_finish(vec3 dye,vec2 plane,vec2 address,float age,float rain,
@@ -12,6 +15,15 @@ vec3 slate_finish(vec3 dye,vec2 plane,vec2 address,float age,float rain,
 	float shade=mix(.27,1.,tile.b);
 	vec3 finish=mix(dye*value,art_color(vec3(.421,.424,.297)),weather*.64);
 	height+=.0288*(tile.r-.1875)+.00181*stone.r+.0012*weather;
-	roughness=gloss;
+	#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+	vec3 weathering=texture(roof_growth,plane*vec2(.581,.748)+fract(address*.134)).rgb;
+	float colonies=weathering.r*(.19+.77*age)*(.31+.69*(1.-tile.b));
+	float split=weathering.b-.495;
+	finish=mix(finish,art_color(vec3(.323,.369,.196))*(1.-.28*rain),colonies*.83);
+	finish*=1.+.24*split+.078*(weathering.g-.213);
+	height+=.0027*colonies+.00066*split;
+	gloss+=.14*colonies-.17*split;
+#endif
+	roughness=clamp(gloss,.12,.98);
 	return finish*shade;
 }
