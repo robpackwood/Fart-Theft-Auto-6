@@ -158,6 +158,15 @@ void dermis(vec2 f,float face,float cheek,float nose,float ear,float lip,
 		// the coarser vertex lighting up close. Release the creases at
 		// the moving eyelids and soften the edge beside the nostril.
 		vec3 light=1.-texture(head_light,skin_uv,.84).rgb;
+		// Use the same jaw and smile weights as the rig. Speech opens
+		// the lip seam differently from the smaller gape in a grin.
+		float voice=max(smoothstep(.012,.48,speech.x),smoothstep(.277,.62,jaw_open));
+		float smile_weight=smoothstep(.16,lead_id==2?.657:.51,expression);
+		smile_weight*=1.-.69*(1.-smoothstep(.0,.181,jaw_open))*lip;
+		vec3 smiles=1.-texture(smile_light,skin_uv,.42).rgb;
+		vec3 spoken=1.-texture(voice_light,skin_uv,.42).rgb;
+		vec3 posed=mix(mix(light,smiles,smile_weight),spoken,voice);
+		light=mix(light,posed,face*(1.-smoothstep(.087,.111,f.y)));
 		float influence=near_skin*(1.-.73*closure*socket)*(1.-.72*throat);
 		float cavity_light=clamp(.32*light.r+.68*light.g,.0,.76);
 		occluded=mix(occluded,cavity_light,.64*influence);

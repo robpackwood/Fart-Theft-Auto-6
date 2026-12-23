@@ -5,6 +5,8 @@ render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
 #include "res://scripts/palette.gdshaderinc"
 
 #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+uniform sampler2D smile_light : filter_linear_mipmap, repeat_disable;
+uniform sampler2D voice_light : filter_linear_mipmap, repeat_disable;
 uniform sampler2D head_light : filter_linear_mipmap, repeat_disable;
 uniform sampler2D strand_map : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D iris_structure : filter_linear_mipmap, repeat_enable;
@@ -958,21 +960,21 @@ void fragment() {
 			// colour stays on the vermilion through speech and jaw motion.
 			float perioral=face*(1.-smoothstep(.022,.035,f.x))*smoothstep(.028,.039,f.y)*(1.-smoothstep(.057,.067,f.y));
 			float rim_u=UV.x;
-			float crest=.726-.0031*exp(-pow(abs(f.x-.006)*221.,2.))+.012*smoothstep(.01,.024,f.x);
-			float lower_edge=.787-.011*smoothstep(.011,.024,f.x);
-			float contour=smoothstep(crest-.0036,crest+.0036,rim_u)*(1.-smoothstep(lower_edge-.0048,lower_edge+.0048,rim_u));
+			float crest=.7238-.0041*exp(-pow(abs(f.x-.006)*221.,2.))+.012*smoothstep(.01,.024,f.x);
+			float lower_edge=.789-.012*smoothstep(.011,.024,f.x);
+			float contour=smoothstep(crest-.0051,crest+.0051,rim_u)*(1.-smoothstep(lower_edge-.0048,lower_edge+.0048,rim_u));
 			float opening=smoothstep(.736,.752,rim_u)*(1.-smoothstep(.764,.778,rim_u));
 			float upper=1.-smoothstep(.751,.765,rim_u);
-			float tint=contour*(1.-smoothstep(.018,.0255,f.x));
+			float tint=contour*(1.-smoothstep(.015,.0249,f.x));
 			// Limit the accent to the front loops, leaving gums in shadow.
 			perioral*=smoothstep(.080,.093,rest.z);
 			vec3 cheek_tone=textureLod(duo,vec2(.821+.46*rest.x,.585+f.y*.43),2.).rgb;
 			cheek_tone*=vec3(.92,.958,.97)*(1.+.093*pore+.039*soft_noise);
-			vec3 lipstick=mix(art_color(vec3(.736,.316,.338)),art_color(vec3(.674,.272,.286)),upper);
+			vec3 lipstick=mix(art_color(vec3(.749,.344,.362)),art_color(vec3(.713,.319,.339)),upper);
 			rose=tint*perioral;
-			float gloss=oval(f,vec2(.006,.044),vec2(.009,.0024));
-			lipstick*=1.+.114*pore+.128*channels-.156*opening-.12*smoothstep(.013,.022,f.x);
-			lipstick+=art_color(vec3(.21,.117,.13))*.18*gloss*(1.+channels);
+			float gloss=oval(f,vec2(.007,.044),vec2(.012,.0029));
+			lipstick*=1.+.114*pore+.128*channels-.119*opening-.073*smoothstep(.013,.022,f.x);
+			lipstick+=art_color(vec3(.24,.159,.164))*.36*gloss*(1.+1.51*channels);
 			float complexion=face*(1.-.55*socket)*(1.-smoothstep(.155,.196,f.y));
 			vec3 warmth=art_color(vec3(.88,.69,.592))*(1.+.09*pore+.043*soft_noise);
 			skin=mix(skin,warmth,complexion*(.166+.053*forehead));
@@ -1052,12 +1054,12 @@ void fragment() {
 				skin*=1.-vec3(.026,.104,.141)*smile_pad;
 				// Follow the actual lip border even when a vowel changes
 				// its silhouette. Keep the inner mouth and teeth untouched.
-				skin*=1.+vec3(.013,-.149,-.089)*rose;
+				skin*=1.+vec3(.013,-.122,-.071)*rose;
 				float high_cheek=oval(f,vec2(.047,.077+.31*(f.x-.047)),vec2(.018,.013))*face;
 				skin*=1.+vec3(.046,-.037,-.026)*high_cheek;
 				oil*=1.+.46*rose;
 			}
-			skin*=1.-(.074+.147*expression)*smile_turn;
+			skin*=1.-(lead_id==2?.038+.153*expression:.074+.147*expression)*smile_turn;
 			// The sides of the nose turn away from the soft cheek shadow.
 			// Keep the line narrow and let it deepen as the cheek moves up.
 			float alar=oval(f,vec2((lead_id==2?.013:.015)+.31*(.068-f.y),.069),vec2(.0028,.0055));
@@ -1297,17 +1299,18 @@ void fragment() {
 			if(lead_id==2 && !cap){
 				// Soft baby hair beneath the separated locks. Vary the rooted
 				// edge and bring it down over the temples beside the ears.
-				float arch=rest.y-brow_fringe(rest)-.0033;
+				float arch=rest.y-brow_fringe(rest)-.0024;
 				// A short wispy transition follows comb direction along the
 				// brow. Vary it in scalp coordinates so it stays put in wind.
 				float part_x=rest.x-.017+.55*(rest.y-.166);
-				float root_y=arch+.005*(locks.b-.5)+.005*(locks.r-.5);
-				float fringe=smoothstep(-.008,.005,rest.y-root_y);
+				float root_y=arch+.006*(locks.b-.5)+.005*(locks.r-.5);
+				root_y+=.00121*sin(288.*rest.x+1.7)+.00084*cos(790.*rest.x);
+				float fringe=smoothstep(-.0086,.0075,rest.y-root_y);
 				float tuft=1.-smoothstep(.002,.009,abs(rest.y-arch));
 				float growth=part_x+.179*abs(part_x)*sin((rest.y-.162)*76.)+.00028*sin(243.*part_x);
 				float stems=pow(.5+.5*sin(growth*4850.+2.4*sin(804.*growth)+.92*sin(rest.x*1662.)),3.);
 				stems*=1.-smoothstep(.00029,.0016,fwidth(growth));
-				fringe=clamp(mix(.77,1.,smoothstep(.164,.177,rest.y))*fringe+tuft*(.214*stems-.018),.0,1.);
+				fringe=clamp(mix(.77,1.,smoothstep(.164,.177,rest.y))*fringe+tuft*(.246*stems-.038),.0,1.);
 				float front=smoothstep(.046,.086,rest.z)*(1.-smoothstep(.055,.068,f.x));
 				ink=mix(ink,fringe,front*.94);
 			}

@@ -7,7 +7,7 @@ tag=${1:?profile}
 scene=${2:?camera path}
 app=${3:-"dist/Gas City - Metal HD 8.2.app"}
 [[ $tag =~ ^[a-zA-Z0-9_]+$ ]] || exit 2
-case "$scene" in continuity|rail_review|pod_fit|palace_fit|pizza_fit|cast_fit|likeness_fit|material_fit) ;; *) exit 2;; esac
+case "$scene" in cards|continuity|rail_review|pod_fit|palace_fit|pizza_fit|cast_fit|likeness_fit|material_fit) ;; *) exit 2;; esac
 profile="$PWD/.build-tools/overnight/current/.build-tools/test-runs/$tag"
 mkdir -p "$profile/Library/Application Support"
 export HOME="$profile" CFFIXED_USER_HOME="$profile"
@@ -23,7 +23,7 @@ tail -n +2 "docs/overnight/$scene.gd" >>"$driver"
 log="$profile/results.txt"
 .build-tools/native/Godot.app/Contents/MacOS/Godot --main-pack "$app/Contents/Resources/Gas City.pck" \
     --windowed --resolution 2560x1440 --disable-vsync --audio-driver Dummy --log-file "$profile/engine.log" \
-    --quit-after 9000 --script "$driver" -- --skip-warmup >"$log" 2>&1 || { tail -16 "$log"; exit 1; }
+    --quit-after 9000 --script "$driver" -- --skip-warmup "${@:4}" >"$log" 2>&1 || { tail -16 "$log"; exit 1; }
 tail -9 "$log"
 if grep -Eq '^(ERROR:|SCRIPT ERROR|SHADER ERROR|FAIL )' "$log";then exit 1;fi
 grep -q '^PASS ' "$log"

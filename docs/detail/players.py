@@ -325,15 +325,30 @@ def finish_singer(base, normals, tris, keys):
         return out
     finished = relax(base)
     actions = [relax(base+delta)-finished for delta in keys]
+    # Round the corners of the resting mouth along the cheek. Use the
+    # same displacement for the two lip rims so speech can still close.
+    side = np.tanh(x/12.)
+    lips = smooth(83.,99.,z)
+    outer = lips*patch(25,51,10,11)
+    roll = lips*patch(8,55,13,4)
+    cheek_pad = patch(39,55,18,19)*smooth(48.,87.,z)
+    finished[:,0] -= .00162*side*outer
+    finished[:,1] += .00054*roll - (.00068+.00039*side)*outer
+    finished[:,2] += .00091*outer + .00038*roll + .00086*cheek_pad
+    # The alar wings turn in just below the glasses. Soften the dark
+    # turn on their underside while leaving the bridge intact.
+    wing = patch(12,76,6,7)*smooth(97.,104.,z)
+    finished[:,0] -= .00057*wing*side
+    finished[:,2] += .00028*wing
+    mask = np.maximum(mask,np.maximum.reduce((roll,outer,wing,cheek_pad)))
     # A smile changes the shape of the pad under the cheekbone as well
     # as the corners. The lip centre and lower jaw retain their seal.
     grin = actions[1]
-    side = np.tanh(x/12.)
     lift = patch(36,65,19,18)*smooth(58.,91.,z)
     corner = patch(27,49,12,12)*smooth(85.,98.,z)
-    grin[:,0] -= .00107*side*corner
-    grin[:,1] += .00145*lift+(.00148+.00043*side)*corner
-    grin[:,2] += .00092*lift+.00042*corner
+    grin[:,0] -= .00029*side*corner
+    grin[:,1] += .00245*lift+(.00216+.00034*side)*corner
+    grin[:,2] += .00131*lift-.00049*corner
     # Re-evaluate the normal at the polished surface, using the same
     # winding as the packed normal offsets for blink, smile and speech.
     a,b,c = finished[tris].transpose(1,0,2)
@@ -386,7 +401,12 @@ def hairline(actor):
     fine = spread(0.,1.)**3
     offset = cluster(-2.4,1.9)+spread(-1.6,1.4)-2.1*fine
     if woman:
-        offset += cluster(-1.85,.7)-fine*1.4
+        # Soften the short edge with finer, low-running wisps. Keep the
+        # centre part a little higher than the sweeping sides.
+        feather = np.minimum(1.,abs(root-15.)/16.)
+        offset += cluster(-1.92,1.12)-fine*(.89+2.42*feather)
+        offset += 1.21*np.sin(.288*root+1.7)+.84*np.cos(.79*root)
+        sweep += fine*feather*direction*6.8
         sweep *= .81+.61*spread(0.,1.)
     bend = np.sin(np.pi*t)
     x = root + (sweep+spread(-1.5,1.5))*t**1.35 + bend*cluster(-1.1,1.3)
@@ -404,7 +424,7 @@ def hairline(actor):
     normal = n.reshape(-1,3)
     lateral = unit(np.cross(normal,axis))
     radius = spread(.056,.179)*(1.-.42*fine)*(.38+.62*bend**.46)*(1.-.96*t**4)
-    if woman: radius *= .81
+    if woman: radius *= .74-.21*fine
     ends = line.reshape(-1,1,3) + (radius[valid].reshape(-1,1)*lateral)[:,None,:]*np.array([-1.,1.])[None,:,None]
     shade = spread(.0,1.)+.0*t
     v = np.zeros((len(axis)*2,10),dtype='<f4')

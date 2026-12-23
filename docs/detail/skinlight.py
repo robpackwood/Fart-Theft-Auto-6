@@ -30,7 +30,10 @@ def trace(label, distance, inside=False):
     return ao.outputs['AO']
 
 
-def head(name):
+def head(name, action):
+    # Evaluate only the relevant shape keys. Look direction, lashes and
+    # eyelid closure are live effects, independent of jaw articulation.
+    label = name+'_'+action
     def read(ext, count, dtype='<f4'):
         return np.fromfile(DETAIL/'players'/(name+'.'+ext),dtype).reshape(-1,count)
     src = read('vertices',10)
@@ -42,7 +45,16 @@ def head(name):
     verts = src[skin]
     _, first, welded = np.unique(verts[:,:3].round(7),axis=0,
                                  return_index=True,return_inverse=True)
-    mesh = bpy.data.meshes.new(name+' • Skin')
+    if action!='light':
+        # Same key weights, jaw falloff and smile/speech crossover as
+        # portrait_pose. Weld before posing so UV islands stay identical.
+        grin = (.657 if name=='singer' else .51) if action=='smiling' else .08
+        jaw = (.266 if name=='singer' else .254) if action=='smiling' else .54
+        lower = np.clip((.09-verts[:,1])/.033,0,1)
+        lower *= lower*(3.-2.*lower)
+        verts[:,:3] += grin*read('channel1',4)[skin,:3]
+        verts[:,:3] += (jaw*lower)[:,None]*read('channel2',4)[skin,:3]
+    mesh = bpy.data.meshes.new(label+' • Skin')
     mesh.from_pydata(verts[first,:3].tolist(),[],welded[faces].tolist())
     mesh.polygons.foreach_set('use_smooth',np.ones(len(faces),bool))
     uv = mesh.uv_layers.new(name='Skin')
@@ -50,7 +62,8 @@ def head(name):
     chart[:,1] = 1.-chart[:,1]
     uv.data.foreach_set('uv',chart.ravel())
     mesh.update()
-    mesh.normals_split_custom_set_from_vertices(verts[first,3:6].tolist())
+    if action=='light':
+        mesh.normals_split_custom_set_from_vertices(verts[first,3:6].tolist())
     obj = bpy.data.objects.new(name,mesh)
     bpy.context.collection.objects.link(obj)
     bpy.context.view_layer.objects.active = obj
@@ -64,11 +77,18 @@ def head(name):
     short = trace('Inner creases • 4 mm',.004)
     wide = trace('Diffuse occlusion • 21 mm',.021)
     return_light = trace('Thin surfaces • 7 mm',.007,True)
-    b.bake(name+'_light',[short,wide,return_light],1536)
+    b.bake(label,[short,wide,return_light],1536 if action=='light' else 1024)
     obj.select_set(False)
-    obj.location.x = .31
+    # Keep each working file isolated when rendering several poses.
+    bpy.data.objects.remove(obj,do_unlink=True)
+    bpy.data.meshes.remove(mesh)
+    bpy.data.materials.remove(mat)
+    bpy.data.images.remove(bpy.data.images[label])
 
 
 if __name__=='__main__':
     for actor in sys.argv[1:] or ['singer','finger']:
-        head(actor)
+        name,_,action = actor.partition('_')
+        for pose in [action] if action else ['light','smiling','talking']:
+            assert name in ['singer','finger'] and pose in ['light','smiling','talking']
+            head(name,pose)

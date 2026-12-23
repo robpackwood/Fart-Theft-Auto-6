@@ -33,6 +33,14 @@ func run()->void:
 		finish()
 		return
 	var lens:=Vector3(-.18,.012,.89)
+	if "motion" in requests:
+		# Evaluate the same effort curve used by a live reaction. Leave
+		# time for both the jaw and the smile to return to their rest pose.
+		for i in 49:
+			hero.perform(1./30.,1. if i<4 else .0)
+			if i in [0,3,5,7,10,13,18,22,27,32,36,40,45,48]:
+				print("CUE ",i," ",hero.mood)
+				await shot("cue%02d"%i,aim+lens,aim,18.)
 	face.finish.set_shader_parameter("effort",Vector4(.0,.0,1.,.0))
 	await shot("laugh",aim+lens,aim,19.)
 	face.finish.set_shader_parameter("effort",Vector4.ZERO)
@@ -51,5 +59,14 @@ func run()->void:
 		g.city.update_weather(g.camera,g.wind)
 		await process_frame
 	await shot("evening",aim+lens,aim,20.)
+	if "motion" in requests:
+		face.finish.set_shader_parameter("effort",Vector4(.0,.0,.94,.0))
+		await shot("night-smile",aim+Vector3(.37,.051,.83),aim,21.)
+		g.city.toggle_rain(g.camera)
+		g.city.toggle_golden_hour()
+		for k in 7:
+			g.city.update_weather(g.camera,g.wind)
+			await process_frame
+		await shot("gold-smile",aim+Vector3(.31,.029,.84),aim,21.)
 	print("VIEW expressions, wardrobe, dusk")
 	finish()

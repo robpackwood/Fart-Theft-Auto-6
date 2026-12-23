@@ -154,6 +154,8 @@ func cast_lead(woman:bool)->void:
 	finish.set_shader_parameter("follicles",preload("res://assets/detail/follicle.res"))
 	if RenderingServer.get_current_rendering_method()=="forward_plus":
 		finish.set_shader_parameter("head_light",load("res://assets/detail/"+label+"_light.res"))
+		finish.set_shader_parameter("smile_light",load("res://assets/detail/"+label+"_smiling.res"))
+		finish.set_shader_parameter("voice_light",load("res://assets/detail/"+label+"_talking.res"))
 	finish.set_shader_parameter("lead_id",2 if woman else 1)
 	finish.set_shader_parameter("long_style",woman)
 	finish.set_shader_parameter("crop",not woman)
