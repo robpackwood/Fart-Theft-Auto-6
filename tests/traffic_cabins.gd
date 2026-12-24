@@ -29,6 +29,61 @@ func check_rim(cab: Cabin, actor: MeshInstance3D) -> void:
 		var local := Vector3(.15*side*cos(Rider.GRIP),.138*sin(Rider.GRIP),.0)
 		check(touched.distance_to(rim.transform*local)<.00001,"Both hand grips turn with the rim")
 
+func inspect_drivers(g:Driver,cab:Cabin)->void:
+	var step:=1./60.
+	var car:=cab.car
+	var voice:=Vector4(.31,.22,.08,.21)
+	var old:=g.passenger
+	g.current_car=null
+	cab.passenger.mesh=cab.traffic_body
+	cab.passenger.position.x=Rider.MOUNT.x
+	for mode:String in ["traffic","patrol","race"]:
+		for side:float in [-1.,1.]:
+			for i in 42:
+				g.game_time+=step
+				match mode:
+					"traffic":cab.traffic_pose(side,9.,step)
+					"patrol":cab.patrol_pose(side,.0,step)
+					"race":cab.race_pose(side,.0,.0,step)
+			# A face points along local +Z. Left yaw in the car is -X.
+			check(cab.rider.basis.z.x*side<-.23 and cab.rider.glance.x*side>.0016,
+				mode+" eyes and head track the same curve")
+			check(cab.steering*side>.93,mode+" driver steers in the direction of travel")
+	cab.patrol_pose(.0,1.2,.15)
+	check(cab.rider.expression.y>.17,"Steering preserves a coughing officer's expression")
+	g.passenger=true
+	g.current_car=car
+	car.set_meta("yaw_rate",.86)
+	car.set_meta("speed",14.)
+	cab.rider.finish.set_shader_parameter("speech",voice)
+	for i in 52:
+		g.game_time+=step
+		cab._process(step)
+	check(cab.head.basis.z.x<-.21 and cab.avatar.face.glance.x>.0014,"Driver tracks the bend")
+	check(cab.passenger.position.x>.41 and cab.passenger.mesh==cab.outfits["visitor"]
+		and cab.passenger.visible and cab.driver.visible,"A passenger moves to the empty seat and releases the wheel")
+	check(cab.rider.basis.z.x<-.37 and cab.rider.glance.x>.0027
+		and cab.rider.finish.get_shader_parameter("speech")==voice,"Speaking passenger turns to the driver")
+	var before:=cab.head.transform
+	var other:=cab.rider.transform
+	g.photo_mode.active=true
+	car.set_meta("yaw_rate",-.95)
+	cab._process(.1)
+	check(cab.head.transform==before and cab.rider.transform==other,"Photo mode holds both poses")
+	g.photo_mode.active=false
+	cab.rider.finish.set_shader_parameter("speech",Vector4.ZERO)
+	g.cabin=92.
+	for i in 60:
+		g.game_time+=step
+		cab._process(step)
+	check(cab.rider.expression.y>.48 and cab.head.basis.z.x>.23,"Passenger reacts while driver keeps watching the road")
+	g.passenger=old
+	g.cabin=.0
+	g.current_car=null
+	car.set_meta("speed",.0)
+	car.set_meta("yaw_rate",.0)
+	cab._process(step)
+
 func inspect_mirror(cab:Cabin,shell:PackedVector3Array,id:int)->void:
 	# A straight stalk could cut across the glass on the way from a
 	# shallow windscreen to the back of the mirror. Trace from both seats.
@@ -183,6 +238,7 @@ func run() -> void:
 	motor.vehicle=null
 	cab._process(.1)
 	check(cab.last_reading==Vector4.ZERO,"Instruments switch off on exit")
+	inspect_drivers(g,other)
 	g.sound.suspend()
 	g.queue_free()
 	await process_frame

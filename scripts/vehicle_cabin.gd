@@ -25,6 +25,7 @@ var game: Node3D
 var glass: MeshInstance3D
 var opened := 0.0
 const MIRRORS:=preload("res://assets/detail/rearview.res")
+var attention:=preload("res://scripts/driver_attention.gd").new()
 var motion:=preload("res://scripts/cabin_motion.gd").new()
 var hanging_angle:=.0
 var published:=Vector3.INF
@@ -34,6 +35,8 @@ var liners: Dictionary = {}
 var traffic_body: ArrayMesh
 var rider: MeshInstance3D
 var response:=0.
+var conversation:=.0
+var discomfort:=.0
 var outfits:Dictionary
 var avatar:Hero
 var seated_look:=-1
@@ -113,6 +116,7 @@ func mount(parent: Node3D, upholstery: ShaderMaterial, parts: Dictionary) -> voi
 	freshener.name="Rearview"
 	freshener.extra_cull_margin=.072
 	freshener.visibility_range_end=13.
+	attention.phase=fposmod(float(car.get_index())*.61803399,.99999)
 	hanging_angle=sin(float(car.get_index())*21.67)*.219-.097
 	_pendulum(.0,1.)
 	# The passenger rides the body transform, including the move into
@@ -259,6 +263,20 @@ func _pendulum(speed:float,dt:float)->void:
 		ObjectValues.write(freshener,"pendulum",pose)
 		published=pose
 
+func _focus(turn:float,speed:float,dt:float,effort:float,player:=false)->void:
+	_pendulum(speed,dt)
+	attention.advance(dt,game.game_time,turn,speed,motion.force,car.get_meta("body_pitch",.0),
+		car.get_meta("body_roll",.0),effort)
+	if player:
+		avatar.face.road_gaze(attention.focus,dt)
+	else:
+		rider.road_gaze(attention.focus,dt,true)
+
+func _rider_pose(nod:float,lean:float,brace:float)->void:
+	var pose:=attention.angles+Vector3(nod,.0,lean)
+	rider.basis=Basis.from_euler(pose)*Basis(Vector3.UP,PI)
+	rider.position=Vector3(.0,.006,-.036)+attention.offset+Vector3(0.,-.017,-.022)*brace
+
 func _hands(actor: MeshInstance3D, angle: float, pitch: float) -> void:
 	steering_rim.basis = Basis(Vector3.RIGHT,Riders.TILT)*Basis(Vector3.BACK,angle)
 	ObjectValues.write(actor, "controls",Vector2(angle,pitch))
@@ -269,21 +287,23 @@ func traffic_pose(turn: float, speed: float, dt: float) -> void:
 	var look := clampf(turn,-1.,1.)
 	steering = lerpf(steering,look,1.-exp(-dt*10.))
 	_hands(passenger,steering*.46,0.)
-	rider.rotation = Vector3(.034,PI-.26*steering,.054*steering)
-	_pendulum(speed,dt)
+	_focus(look,speed,dt,.0)
+	_rider_pose(-.027,.0,.0)
 	_gauges(speed,960.+absf(speed)*241.,1,true)
 
 func race_pose(turn:float,brake:float,hit:float,dt:float)->void:
 	steering=lerpf(steering,clampf(turn,-1.,1.),1.-exp(-dt*11.))
 	response=lerpf(response,clampf(.24*brake+hit,.0,1.),1.-exp(-dt*17.))
-	var t:=float(game.game_time)
+	var speed:float=car.get_meta("speed",.0)
 	_hands(passenger,steering*.46,-response*.016)
-	_gauges(car.get_meta("speed",0.),1500.+absf(float(car.get_meta("speed",0.)))*91.,1,true)
-	rider.rotation=Vector3(.065+.12*response+.018*sin(3.3*t),PI-.42*steering,.072*steering)
-	rider.position=Vector3(.016*steering,.006-response*.017,-.036-response*.038)
-	var blink:=pow(maxf(0.,cos(2.33*t+float(car.get_index()))),420.)
-	rider.finish.set_shader_parameter("reaction",Vector3(.06*response,maxf(blink,response*.68),.0))
-	_pendulum(car.get_meta("speed",.0),dt)
+	_gauges(speed,1500.+absf(speed)*91.,1,true)
+	_focus(turn,speed,dt,response)
+	_rider_pose(-.037-.103*response,.0,response)
+	# Normal blinks are already timed by the portrait shader.
+	var face:=Vector3(.06*response,response*.68,.0)
+	if face!=rider.expression:
+		rider.expression=face
+		rider.finish.set_shader_parameter("reaction",face)
 
 func patrol_pose(turn:float,cough:float,dt:float)->void:
 	# Driven by the pursuit step, so animation freezes with the chase.
@@ -293,13 +313,12 @@ func patrol_pose(turn:float,cough:float,dt:float)->void:
 	response=lerpf(response,exertion,1.-exp(-dt*17.))
 	if response<.001:response=0.
 	_hands(passenger,steering*.46,-response*.016)
-	rider.rotation=Vector3(.04+.229*response,PI-.253*steering,.063*steering-.075*response)
-	rider.position=Vector3(0,.006-response*.017,-.036-response*.012)
+	_focus(aim,car.get_meta("road_speed",.0),dt,response)
+	_rider_pose(-.034-.191*response,-.075*response,response)
 	var face:=Vector3(.08*response,clampf(response*1.4,0.,1.),.0)
 	if face!=rider.expression:
 		rider.expression=face
 		rider.finish.set_shader_parameter("reaction",face)
-	_pendulum(car.get_meta("road_speed",.0),dt)
 
 func _process(dt: float) -> void:
 	if has_meta("door_moving"):
@@ -313,21 +332,34 @@ func _process(dt: float) -> void:
 		# Traffic membership is assigned just after make_car returns.
 		# Once seated in an AI car the pose doesn't require more updates.
 		passenger.mesh = traffic_body
-		passenger.position.x = -0.434
+		passenger.rotation = Vector3.ZERO
+		passenger.position.x = Riders.MOUNT.x
 		passenger.visible = not car.has_meta("precinct") and not car.has_meta("on_foot")
 		set_process(false)
 		return
 	var seated: bool = game.passenger if driving else car.get_meta("occupied", false)
 	if passenger.visible != seated:
 		passenger.visible = seated
+	if seated and passenger.position.x<.0:
+		# Reusing a car can turn its AI driver into a passenger. Move
+		# the entire rig, release the wheel and use the lap-hand mesh.
+		passenger.position.x=-Riders.MOUNT.x
+		passenger.mesh=outfits["visitor"]
+		passenger.rotation=Vector3.ZERO
+		ObjectValues.write(passenger,"controls",Vector2.ZERO)
+		_rider_pose(.0,.0,.0)
 	if driving and avatar and (not driver.visible or avatar.lead_id!=seated_look or avatar.outfit_serial!=seated_outfit):
 		fit_driver()
+		attention.reset()
+		conversation=.0
+		discomfort=.0
 		hair_drag=Vector3.ZERO
 		hair_velocity=Vector3.ZERO
 	if driving != driver.visible:
 		driver.visible = driving
 		if head:
 			head.visible = driving
+	if game.paused or game.photo_mode.active:return
 	if driving or opened > 0.0:
 		var next := move_toward(opened,float(driving and game.windows_open),dt*1.92)
 		if next != opened:
@@ -351,7 +383,9 @@ func _process(dt: float) -> void:
 	steering = lerpf(steering,yaw*0.47,1.0-exp(-dt*9.0))
 	_hands(driver,steering,clampf(tilt*0.19,-0.014,0.014)+pulse*0.002)
 	if head:
-		head.basis = Basis.from_euler(Vector3(0.06-tilt*0.68+pulse*0.015,0.28*yaw,0.10*yaw)) * Basis(Vector3.UP,PI).scaled(avatar.face.scale*.965)
+		_focus(yaw,speed,dt,avatar.mood.w,true)
+		head.position=driver.position+Vector3(0.,.005,-.034)+attention.offset
+		head.basis = Basis.from_euler(attention.angles+Vector3(.054,.0,.0)) * Basis(Vector3.UP,PI).scaled(avatar.face.scale*.965)
 		if avatar.lead_id==2:
 			# Keep the ends in the seat frame. Window airflow and lateral
 			# loading replace the on-foot wind when that body is hidden.
@@ -362,13 +396,37 @@ func _process(dt: float) -> void:
 			for i in count:
 				hair_velocity+=((target-hair_drag)*138.-hair_velocity*14.)*step
 				hair_drag=(hair_drag+hair_velocity*step).limit_length(.017)
-			surface.set_shader_parameter("shoulder_frame",Transform3D(Basis(Vector3.UP,-.28*yaw),Vector3.ZERO))
+			surface.set_shader_parameter("shoulder_frame",Transform3D(Basis(Vector3.UP,-attention.angles.y),Vector3.ZERO))
 			surface.set_shader_parameter("sleeve_lift",.0)
 			surface.set_shader_parameter("trailing",hair_drag*.62)
 			surface.set_shader_parameter("loose_ends",hair_drag)
 			surface.set_shader_parameter("parting_drag",hair_velocity*.044)
-	passenger.rotation = Vector3(-game.cabin*0.0012, -0.15+0.16*pulse, 0.04*pulse)
-	_pendulum(speed,dt)
+	else:
+		_pendulum(speed,dt)
+	if seated:_guest_pose(dt)
+
+func _guest_pose(dt:float)->void:
+	# A comment from the right seat turns the speaker toward the
+	# driver. Fade the turn through gaps between syllables.
+	var spoken:Variant=rider.finish.get_shader_parameter("speech")
+	var voice:Vector4=spoken if spoken is Vector4 else Vector4.ZERO
+	var talking:=smoothstep(.023,.23,maxf(voice.x,voice.w))
+	var smell:=smoothstep(12.,83.,float(game.cabin))
+	var load:=motion.force.limit_length(8.)
+	var now:float=game.game_time
+	var breath:=sin(now*1.81+attention.phase*TAU)
+	conversation=lerpf(conversation,talking,1.-exp(-dt*(13. if talking>conversation else 3.14)))
+	discomfort=lerpf(discomfort,smell,1.-exp(-dt*4.6))
+	var look:=maxf(conversation,discomfort*.41)
+	passenger.rotation=Vector3(.017*breath+.062*discomfort,.084*look,-.0035*load.x)
+	var pose:=Vector3(-.018+.007*breath+.097*discomfort,.015+.482*look,.036*look-.003*load.x)
+	rider.basis=Basis.from_euler(pose)*Basis(Vector3.UP,PI)
+	rider.position=Vector3(.0016*load.x,.006+.001*breath,-.036+.0019*load.y)
+	rider.road_gaze(Vector2(.00348*look,-.00017+.00027*look),dt,true)
+	var reaction:=Vector3(.13*discomfort,.59*discomfort,.0)
+	if reaction.distance_squared_to(rider.expression)>.000001:
+		rider.expression=reaction
+		rider.finish.set_shader_parameter("reaction",reaction)
 
 func _build(parts: Dictionary) -> void:
 	var finish := StandardMaterial3D.new()

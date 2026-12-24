@@ -417,10 +417,11 @@ func perform(delta: float, kick: float) -> void:
 	if next != mood:
 		mood = next
 		face.finish.set_shader_parameter("effort",mood)
-	if seated:
-		# Character processing stops when the on-foot body is hidden.
-		# Clear the old camera target and follow the road instead.
-		face.road_gaze(float(game.current_car.get_meta("yaw_rate",0.)),delta)
+	if seated and not game.current_car.has_node("Cockpit"):
+		# A full cabin owns eye and neck movement together. Vehicles
+		# without an interior still steer the gaze away from the camera.
+		var yaw:=float(game.current_car.get_meta("yaw_rate",0.))
+		face.road_gaze(Vector2(clampf(yaw*.0025,-.003,.003),-.00017),delta)
 
 # Story conversations can hold locomotion still while dialogue plays.
 # The driver and the pedestrian share the same face material.

@@ -241,9 +241,9 @@ func comb_motion(pose:Transform3D,dt:float) -> void:
 	finish.set_shader_parameter("loose_ends",tips)
 	finish.set_shader_parameter("trailing",bend)
 
-func road_gaze(steer: float, dt: float) -> void:
-	_look(Vector2(clampf(steer*.0025,-.003,.003),-.00017),0.,dt)
-	if expression != Vector3.ZERO:
+func road_gaze(aim:Vector2,dt:float,keep_reaction:=false)->void:
+	_look(aim,.0,dt)
+	if not keep_reaction and expression != Vector3.ZERO:
 		expression = Vector3.ZERO
 		finish.set_shader_parameter("reaction",expression)
 

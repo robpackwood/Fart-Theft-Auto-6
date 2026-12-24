@@ -520,7 +520,7 @@ func _drive(g:Node3D,u:Unit,to:Vector3,top:float,dt:float)->void:
 	var turn:=-u.steering
 	g._animate_wheels(car,moved.dot(front),turn,dt)
 	if car.position.distance_squared_to(g.camera.position)<24.*24.:
-		u.cockpit.patrol_pose(turn,u.cough,dt)
+		u.cockpit.patrol_pose(u.steering,u.cough,dt)
 	g.vehicle_effects.brake_lamps(car,speed<previous-.04 or (absf(signed_speed)<.8 and not reversing))
 	g.vehicle_effects.reverse_lamps(car,reversing,g.city.night)
 	g.vehicle_effects.running_lamps(car,g.city.night,car.position.distance_squared_to(g.player.position)<29.*29.)
