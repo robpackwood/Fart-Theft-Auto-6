@@ -27,6 +27,12 @@ static func silhouette(axis:int)->ArrayMesh:
 		block(tool,Vector3(0,3.25,0),Vector3(.066,.215,.066))
 		block(tool,Vector3(-.375,3.359,0),Vector3(.75,.068,.068))
 		block(tool,Vector3(-.884,3.34,0),Vector3(.389,.1,.213))
+	# Cast each overhead span in the existing signal shadow batch.
+	var along := Vector3.BACK if axis == 0 else Vector3.FORWARD
+	block(tool,Vector3.UP*4.71,Vector3(.158,3.17,.158))
+	block(tool,Vector3.UP*6.13+along*3.43,Vector3(.155,.155,6.86))
+	for distance in [3.17,6.27]:
+		block(tool,Vector3.UP*5.26+along*distance,Vector3(.303,1.31,.565))
 	return tool.commit()
 
 func attach(post:Node3D,axis:int,housing:ShaderMaterial)->void:

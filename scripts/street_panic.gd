@@ -188,7 +188,14 @@ func _watch(game, car: Node3D, velocity: Vector3, yaw: float) -> void:
 		var lateral := offset.dot(right)
 		var across := lateral+clampf(walk.dot(right),-2.2,2.2)*t
 		var clearance := half_width+0.76+1.4*absf(car.basis.z.dot(right))
-		if absf(across)>clearance or not game._street_visible(car.position,person.position,1.25):
+		# A fast, close pass draws the eyes before it calls for a full
+		# evasive step. Do not trigger a cry or disturb the walking path.
+		if absf(across)>clearance:
+			if speed>9. and t<.85 and absf(across)<clearance+2. and person.has_meta("portrait") and game._street_visible(car.position,person.position,1.25):
+				var listener = person.get_meta("portrait").listener
+				if listener:listener.glance(car.position+Vector3.UP*1.18,.29)
+			continue
+		if not game._street_visible(car.position,person.position,1.25):
 			continue
 		var side := signf(lateral) if absf(lateral)>0.12 else (1.0 if id%2==0 else -1.0)
 		var escape := Escape.new()

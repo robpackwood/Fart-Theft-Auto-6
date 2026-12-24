@@ -47,6 +47,40 @@ func alignment(signals: Node3D) -> bool:
 				return false
 	return true
 
+func overhead_fit(signals:Node3D)->bool:
+	var optics:MultiMesh = signals.overhead.multimesh
+	if optics.instance_count != 2*signals.junctions.size() or not optics.use_colors:return false
+	var a := optics.mesh.surface_get_arrays(0)
+	var points:PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var normals:PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+	var tags:PackedVector2Array = a[Mesh.ARRAY_TEX_UV2]
+	var uv:PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
+	for tile:Vector2i in signals.junctions:
+		var slot:int = signals.junctions[tile]
+		var center := Vector3(tile.x*23., 0, tile.y*23.)
+		for axis in 2:
+			var post:Node3D = signals.walk_signs[tile][axis].get_parent().get_parent()
+			var arm:MeshInstance3D = post.get_node("MastArm")
+			if arm.mesh != signals.ARM or arm.material_override != signals.housing:return false
+			var pose := post.transform * arm.transform
+			if rendered and not pose.is_equal_approx(optics.get_instance_transform(2*slot+axis)):return false
+			var row_mask := 0
+			for i in points.size():
+				var v := pose*points[i]-center
+				var n := pose.basis*normals[i]
+				var row := roundi(tags[i].x)
+				var align := n.x if axis==0 else n.z
+				var right := Vector3.UP.cross(n)
+				if absf(align)<.99 or absf(v.dot(right)-1.55)>.151:return false
+				if row<1 or row>3 or absf(v.y-(5.26+.371*(row-2)))>.15:return false
+				if absf(uv[i].distance_to(Vector2(.5,.5))-.5)>.002:return false
+				row_mask |= 1 << (row-1 + (3 if align<0. else 0))
+			if row_mask != 63:return false
+	for axis in 2:
+		var shadow:Mesh = signals.get_node("PostShadows%d"%axis).multimesh.mesh
+		if shadow.get_aabb().end.y < 6.2 or shadow.get_aabb().size.z < 6.8:return false
+	return true
+
 func hardware_fit(signals:Node3D)->bool:
 	var kit:Resource=preload("res://assets/detail/signals.res")
 	for axis in 2:
@@ -218,6 +252,7 @@ func sequence(city: Node3D) -> void:
 				lamps = lamps and phase == active
 				if rendered:
 					lamps = lamps and roundi(signals.fixtures[axis].get_instance_custom_data(slot).r) == active
+					lamps = lamps and roundi(signals.overhead.multimesh.get_instance_custom_data(2*slot+axis).r) == active
 					var shade: Color = signals.pools.multimesh.get_instance_custom_data(slot*2+axis)
 					# OpenGL reads the custom buffer back at half precision.
 					var tint: Color = signals.COLORS[active]
@@ -262,6 +297,7 @@ func run() -> void:
 	if rendered:
 		await RenderingServer.frame_post_draw
 	check(alignment(city.signals),"All six lenses on each head face the correct lanes")
+	check(overhead_fit(city.signals),"All 100 overhead heads face their own approach with the red lens on top")
 	check(hardware_fit(city.signals),"Fifty sets of static fittings and exposed curb signs share the original signal posts")
 	street_displays(city)
 	var diner_signs:=diner_parts(city)

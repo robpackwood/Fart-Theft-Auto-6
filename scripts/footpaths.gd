@@ -7,6 +7,80 @@ const HALF := 5.53
 const BLOCK := 23.0
 var baked: Dictionary = {}
 var taken: Dictionary = {}
+var crossings: Dictionary = {}
+
+# A crossing is an extension of an existing pavement route. Both curbs
+# must be clear and connected to usable footpaths before assigning it.
+class Crosswalk:
+	var tile: Vector2i
+	var east_west: bool
+	var near_index: int
+	var waiting := .0
+	var elapsed := .0
+	var passes := 0
+	var pressure := .0
+
+	func _room(g: Node3D, start: Vector3, end: Vector3) -> bool:
+		var vehicles: Array[Node3D] = g.cars_grid.around(start.lerp(end,.5),12.)
+		var dir := start.direction_to(end)
+		for car in vehicles:
+			if not car.visible:continue
+			var closest := Geometry3D.get_closest_point_to_segment(car.position,start,end)
+			var local := car.to_local(closest)
+			if absf(local.x) < g.city.vehicle_half_width(car)+.51 and absf(local.z)<maxf(g.city.vehicle_front_extent(car),g.city.vehicle_rear_extent(car))+.46:
+				return false
+			# A red-light runner may be clear of the paint right now.
+			var velocity := -car.basis.z * float(car.get_meta("speed" if car == g.current_car else "road_speed", .0))
+			var approach := velocity.slide(dir)
+			if approach.length_squared() < 9.:continue
+			var t := (closest-car.position).dot(approach)/approach.length_squared()
+			if t > .0 and t < 1.5 and absf((closest-car.position-velocity*t).dot(dir)) < 1.7:
+				return false
+		return true
+
+	func approach(g: Node3D, p: Node3D, walk: Walk, dt: float) -> Vector3:
+		var start := walk.points[walk.next-walk.sign_dir]
+		var end := walk.points[walk.next]
+		var dir := start.direction_to(end)
+		var toward := p.position.direction_to(end)
+		var side := Vector3.UP.cross(dir)
+		var speed := 1.77 + .17*walk.speed
+		if walk.crossing:
+			elapsed += dt
+			var motion: Vector3 = p.get_meta("walk_velocity",Vector3.ZERO)
+			pressure = maxf(.0,pressure + (dt if motion.dot(dir)<.2 else -2.*dt))
+			if pressure > 1.1:
+				# A newly parked car can cut the route in half. Retreat to
+				# the original pavement if still on its side of the road.
+				if (p.position-start.lerp(end,.5)).dot(dir)<0.:
+					walk.sign_dir *= -1
+					walk.next += walk.sign_dir
+					toward = p.position.direction_to(start)
+				pressure = .0
+			var drift := clampf((start-p.position).dot(side)*2.5,-.57,.57)
+			return (toward+side*drift).normalized()*speed
+		waiting += dt
+		var phase: float = g.city.signals._axis_time(g.city.signals._phase(tile),east_west)
+		var check := sin(waiting*3.4 + walk.speed*5.)
+		p.rotation.y = lerp_angle(p.rotation.y,atan2(-dir.x,-dir.z)+check*.37,1.-exp(-dt*6.))
+		if p.has_meta("portrait"):
+			var listener = p.get_meta("portrait").listener
+			if listener:
+				listener.glance(p.position+Vector3.UP*1.41+dir*2.8+side*check*4.42,.17)
+		# Leave enough of the green interval for both lanes plus acceleration.
+		# A late arrival looks both ways and catches the next WALK.
+		if waiting>.57 and phase < 1.3 and _room(g,start,end):
+			walk.crossing = true
+			waiting = .0
+			elapsed = .0
+			pressure = .0
+			passes += 1
+			return toward*speed
+		if waiting>20.:
+			walk.sign_dir *= -1
+			walk.next = clampi(walk.next+2*walk.sign_dir,0,walk.points.size()-1)
+			waiting = .0
+		return Vector3.ZERO
 
 class Walk:
 	var points: PackedVector3Array
@@ -16,6 +90,10 @@ class Walk:
 	var blocked := 0.0
 	var speed := 1.1
 	var crossing := false
+	var zebra: Crosswalk
+
+	func on_zebra() -> bool:
+		return zebra != null and next == zebra.near_index + int(sign_dir>0)
 
 	func advance() -> void:
 		if next == 0 or next == points.size()-1:
@@ -37,6 +115,9 @@ class Walk:
 			toward = points[next] - p.position
 			if waiting > 0.0:
 				return Vector3.ZERO
+		if on_zebra():
+			blocked = .0
+			return zebra.approach(p.get_parent(),p,self,dt)
 		# A vehicle can park on a walk after the paths were baked. Turn
 		# round if the next leg stays blocked. Never reverse mid-crossing.
 		var last: Vector3 = p.get_meta("walk_velocity",Vector3.ZERO)
@@ -117,6 +198,33 @@ func _route(city: Node3D, at: Vector3, index: int) -> PackedVector3Array:
 			result.reverse()
 	return result
 
+func _connect(city: Node3D, walk: Walk, id: int) -> void:
+	var a := walk.points[-1]
+	var tile := Vector2i(roundi(a.x/BLOCK),roundi(a.z/BLOCK))
+	if not city.signals.junctions.has(tile) or crossings.has(tile):return
+	var origin := Vector3(tile.x,0,tile.y)*BLOCK
+	var corner := a-origin
+	for i in 2:
+		var east_west := (id+i)%2 == 0
+		var across := Vector3.RIGHT if east_west else Vector3.BACK
+		var along := Vector3.UP.cross(across)
+		var mark: Vector3 = origin+along*signf(corner.dot(along))*city.CROSSING_OFFSET
+		var edge := across*signf(corner.dot(across))*5.26
+		var start := mark + edge
+		var end := mark - edge
+		var b := a-2.*across*corner.dot(across)
+		if not _clear(city,a,start) or not _clear(city,start,end) or not _clear(city,end,b):continue
+		var stop := b+along*signf(corner.dot(along))*5.38
+		if not _clear(city,b,stop):continue
+		var extension := Crosswalk.new()
+		extension.tile = tile
+		extension.east_west = east_west
+		extension.near_index = walk.points.size()
+		walk.zebra = extension
+		walk.points.append_array(PackedVector3Array([start,end,b,stop]))
+		crossings[tile] = true
+		break
+
 func setup(g: Node3D) -> void:
 	for index in 70:
 		var p: Node3D = g.people[index]
@@ -154,6 +262,7 @@ func setup(g: Node3D) -> void:
 				if not occupied and g.city._vehicle_clear(candidate,candidate,0.4,g.vehicle_obstacles,null):
 					p.position = candidate
 					break
+		if index >= 4 and index < 64:_connect(g.city,walk,index)
 		p.set_meta("street_walk",walk)
 		var toward := walk.points[walk.next]-p.position
 		p.rotation.y = atan2(-toward.x,-toward.z)

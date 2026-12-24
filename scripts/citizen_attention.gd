@@ -19,6 +19,16 @@ var active := false
 var performing := false
 var partner:Node3D
 var previous := Vector3.INF
+var passing := Vector3.INF
+var look_until := -1.
+
+# Short glances use simulation time. Never interrupt a conversation.
+func glance(point: Vector3, seconds: float) -> void:
+	passing = point
+	look_until = now + seconds
+
+func checking() -> bool:
+	return now < look_until and not active and not is_instance_valid(partner)
 
 func _init(face:Node3D, cap:Node3D, id:int) -> void:
 	rest=face.transform
@@ -31,6 +41,7 @@ func reset(face:MeshInstance3D) -> void:
 	active=false
 	performing=false
 	partner=null
+	look_until=-1.
 	beats.clear()
 	rotation=Vector2.ZERO
 	weight=0.
@@ -49,6 +60,7 @@ func perform(face:MeshInstance3D, pose:Vector4, live:bool) -> void:
 
 func target()->Vector3:
 	if is_instance_valid(partner):return partner.global_position+Vector3.UP*.105
+	if checking():return passing
 	return subject
 
 # A caption can also play silently, including when voices are muted.
@@ -113,7 +125,9 @@ func watch(face:MeshInstance3D, delta:float, alarm:float) -> float:
 	var p:=face.global_position
 	var aim:=target()
 	var gap:=aim.distance_squared_to(p)
-	if gap>64. && rotation==Vector2.ZERO && weight==0.:
+	var scanning:=checking()
+	var reach:=400. if scanning else 64.
+	if gap>reach && rotation==Vector2.ZERO && weight==0.:
 		previous=p
 		return .0
 	if previous.is_finite() && previous.distance_squared_to(p)>4.:
@@ -121,7 +135,7 @@ func watch(face:MeshInstance3D, delta:float, alarm:float) -> float:
 	previous=p
 	var target:=Vector2.ZERO
 	var attention:=0.
-	if gap<64.:
+	if gap<reach:
 		var frame:=face.get_parent_node_3d().global_basis*rest.basis
 		var eye:=frame.orthonormalized().transposed()*(aim-p)-Vector3(0,.111,.086)
 		var look:=eye.normalized()
@@ -130,8 +144,9 @@ func watch(face:MeshInstance3D, delta:float, alarm:float) -> float:
 		var catch:=smoothstep(-.125,.54,look.z)*(1.-smoothstep(4.1,7.96,distance))
 		var pause:=smoothstep(-.44,.31,sin(now*1.52+phase*TAU))
 		attention=catch*(1. if active or is_instance_valid(partner) else (.18+.82*pause))
+		if scanning:attention=smoothstep(-.44,.17,look.z)*(1.-smoothstep(14.,20.,distance))
 		var curiosity:=(.52+.231*phase+.21*float(active))*(1.-.63*alarm)
-		target.x=clampf(turn*curiosity,-.62,.62)*attention
+		target.x=(clampf(turn*.77,-.94,.94) if scanning else clampf(turn*curiosity,-.62,.62))*attention
 		target.y=clampf(-look.y*.62,-.25,.24)*attention
 	weight=lerpf(weight,attention,1.-exp(-delta*17.))
 	rotation=rotation.lerp(target,1.-exp(-delta*6.7))

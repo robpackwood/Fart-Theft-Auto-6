@@ -2701,7 +2701,13 @@ func update_people(frame_time: float) -> void:
 				art.animate(person, 0.0)
 				continue
 		var desired := intent/maxf(delta,0.001)
-		if near and route.is_empty():
+		var path = person.get_meta("street_walk") if person.has_meta("street_walk") else null
+		var at_crossing: bool = path != null and path.on_zebra() and flee <= .0
+		if at_crossing and not path.crossing:
+			person.set_meta("walk_velocity",Vector3.ZERO)
+			art.animate(person,.0)
+			continue
+		if near and route.is_empty() and not at_crossing:
 			desired = StreetMotion.personal_space(person,walkers_grid.around(before,1.71),player if current_car == null else null,desired)
 		var pace: Vector3 = person.get_meta("walk_velocity",Vector3.ZERO)
 		pace = pace.move_toward(desired,delta * (7.2 if flee > 0 else 4.7) * (0.78 if city.wet else 1.0))

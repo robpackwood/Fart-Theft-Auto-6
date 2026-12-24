@@ -101,6 +101,11 @@ func run() -> void:
 	var before := PackedVector3Array()
 	var samples := 0
 	var crossed := true
+	var trips := {}
+	var walking := {}
+	var longest := .0
+	var complete := 0
+	var legal_starts := true
 	var forward := 0
 	for car: Node3D in original:
 		passed.append(0.0)
@@ -109,6 +114,21 @@ func run() -> void:
 	# queue. Run long enough to observe multiple signal cycles per driver.
 	for frame in 15*130:
 		g._process(1.0/15.)
+		# Track every committed crossing, including the first and last
+		# step. Nobody may enter against a red or idle in a traffic lane.
+		for i in range(4,64):
+			var path: RefCounted = g.people[i].get_meta("street_walk")
+			if not path.zebra:continue
+			var w: RefCounted = path.zebra
+			if path.crossing and not walking.has(i):
+				var phase:float = g.city.signals._axis_time(g.city.signals._phase(w.tile),w.east_west)
+				legal_starts = legal_starts and phase < 1.31
+				walking[i] = frame
+				trips[w.tile] = true
+			elif not path.crossing and walking.has(i):
+				complete += 1
+				longest = maxf(longest,(frame-int(walking[i]))/15.)
+				walking.erase(i)
 		if frame % 15 == 14:
 			for i in original.size():
 				var car: Node3D = original[i]
@@ -124,7 +144,14 @@ func run() -> void:
 				for i in 70:
 					var at: Vector3 = g.people[i].position
 					if minf(absf(at.x-snappedf(at.x,23.)),absf(at.z-snappedf(at.z,23.)))<3.4:
-						crossed = false
+						var path: RefCounted = g.people[i].get_meta("street_walk")
+						if not walking.has(i) or not path.crossing or not path.on_zebra():
+							print("Off route ", i, " at ", at)
+							crossed = false
+						else:
+							var a:Vector3 = path.points[path.zebra.near_index]
+							var b:Vector3 = path.points[path.zebra.near_index+1]
+							crossed = crossed and Geometry3D.get_closest_point_to_segment(at,a,b).distance_to(at)<.675
 		if frame % 300 == 299:
 			await process_frame
 	print("Average traffic within 65 m ",samples/130.0,"  down the avenue ",forward/130.0,"  slowest driver travelled ",passed.min())
@@ -135,7 +162,9 @@ func run() -> void:
 			for other:Node3D in g.vehicle_obstacles:
 				if other!=car and other.visible and car.position.distance_squared_to(other.position)<9.*9.:
 					print("    ",other.get_meta("registration_id")," ",other.position)
-	check(crossed, "Pedestrians clear the crossing and stay out of the travel lanes")
+	print("Crossings at ",trips.keys()," completed ",complete," longest ",longest)
+	check(crossed, "Travel lanes stay clear except for active zebra crossings")
+	check(legal_starts and trips.size()>=4 and complete>=8 and longest<8., "Wait for WALK and clear both lanes before the opposing signal")
 	check(samples>130*6 and forward>130, "Moving traffic remains visible along the main avenue")
 	check(passed.min() > 96.0, "Every AI driver continues through the final 85 seconds")
 	check(original==g.traffic and g.vehicle_obstacles.size()==registration.size(), "City circuits never allocate new traffic")

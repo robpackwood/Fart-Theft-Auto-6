@@ -45,6 +45,8 @@ func predictions() -> void:
 	lane(19.0,-14.0,2.75)
 	panic.advance(game,STEP)
 	check(not panic.is_active(person),"A pedestrian clear of the lane keeps walking")
+	var listener = person.get_meta("portrait").listener
+	check(listener.checking() and listener.target().is_equal_approx(car.position+Vector3.UP*1.18),"A near miss earns a glance without a scream")
 	person.set_meta("walk_velocity",Vector3.LEFT*2.2)
 	panic.advance(game,STEP)
 	check(panic.is_active(person),"Prediction includes pedestrians crossing into the lane")

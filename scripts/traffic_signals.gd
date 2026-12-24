@@ -9,6 +9,8 @@ var walk_signs: Dictionary = {}
 var curb_symbols: Dictionary = {}
 var countdowns: Dictionary = {}
 var fixtures: Array[MultiMesh] = []
+const ARM: ArrayMesh = preload("res://assets/detail/mast_arm.res")
+var overhead := MultiMeshInstance3D.new()
 var housing := ShaderMaterial.new()
 var pools := MultiMeshInstance3D.new()
 var previous_state: Array[PackedInt32Array] = []
@@ -34,6 +36,24 @@ func _batch(shape: Mesh, finish: Material, distance: float, target: MultiMeshIns
 	add_child(target)
 	return batch
 
+# Keep the six live optics per span in a single city batch. Each steel
+# arm can then drop to the low mesh independently beyond its junction.
+func _span(city: Node3D, post: Node3D, axis: int) -> Transform3D:
+	var arm := MeshInstance3D.new()
+	arm.name = "MastArm"
+	arm.mesh = ARM
+	arm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	arm.material_override = housing
+	arm.rotation.y = PI*.5 if axis == 0 else -PI*.5
+	arm.visibility_range_end = 324.
+	arm.visibility_range_end_margin = 12.
+	post.add_child(arm)
+	city.register_camera_prop(arm, Vector3(0,4.76,0), Vector3(.198,3.14,.198))
+	city.register_camera_prop(arm, Vector3(-3.43,6.13,0), Vector3(6.86,.21,.21))
+	for x: float in [-3.17,-6.27]:
+		city.register_camera_prop(arm, Vector3(x,5.26,0), Vector3(.565,1.304,.593))
+	return post.transform * arm.transform
+
 func build(city: Node3D) -> void:
 	var hardware := preload("res://scripts/crossing_fixture.gd").new()
 	housing.shader = preload("res://scripts/crossing_fixture.gdshader")
@@ -55,6 +75,10 @@ func build(city: Node3D) -> void:
 	pools.name = "SignalReflections"
 	pools.extra_cull_margin = 68.0
 	var reflections := _batch(reflection_plane, bounce, 121.0, pools)
+	overhead.name = "OverheadSignals"
+	overhead.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var optics := _batch(ARM.get_meta("optics"), housing, 222., overhead)
+	var spans: Array[Transform3D] = []
 	var poses: Array[Transform3D] = []
 	var reflected_poses: Array[Transform3D] = []
 	walk_clip = _crossing_chirp(false)
@@ -87,6 +111,7 @@ func build(city: Node3D) -> void:
 				post.rotation.y = axis * PI / 2.0
 				add_child(post)
 				hardware.attach(post,axis,housing)
+				spans.append(_span(city,post,axis))
 				poses.append(post.transform)
 				var puddle := post.position + Vector3.UP * 0.017
 				reflected_poses.append(Transform3D(Basis(Vector3.UP, (1-axis)*PI*0.5), puddle))
@@ -116,6 +141,7 @@ func build(city: Node3D) -> void:
 			walk_signs[tile] = signs
 			curb_symbols[tile] = symbols
 			countdowns[tile] = timers
+	optics.instance_count = poses.size()
 	reflections.instance_count = poses.size()
 	for axis in 2:
 		fixtures[axis].instance_count = junctions.size()
@@ -132,6 +158,8 @@ func build(city: Node3D) -> void:
 		previous_state[axis].fill(-1)
 		for slot in junctions.size():
 			var i := slot * 2 + axis
+			optics.set_instance_transform(i, spans[i])
+			optics.set_instance_color(i, Color.WHITE)
 			fixtures[axis].set_instance_transform(slot, poses[i])
 			batch.set_instance_transform(slot,poses[i])
 			fixtures[axis].set_instance_color(slot, Color.WHITE)
@@ -211,7 +239,9 @@ func update(city: Node3D, delta: float) -> void:
 				timer.visible = active < 2
 				timer.modulate = Color(COLORS[1] if active == 1 else Color("9bf1c2"), timer.modulate.a)
 				previous_state[axis][slot] = active
-				fixtures[axis].set_instance_custom_data(slot, Color(float(active),0,0,1))
+				var color := Color(float(active),0,0,1)
+				fixtures[axis].set_instance_custom_data(slot, color)
+				overhead.multimesh.set_instance_custom_data(slot*2+axis, color)
 				pools.multimesh.set_instance_custom_data(slot*2+axis, Color(COLORS[active], 2.53 + 0.24*active))
 				var sign: Label3D = walk_signs[tile][axis]
 				sign.text = "WALK" if active == 0 else "WAIT"
