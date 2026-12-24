@@ -17,6 +17,7 @@ OBJECT_VALUE vec4 complexion : source_color = vec4(0.84,0.623,0.518,1);
 OBJECT_VALUE vec4 garment_tint : source_color = vec4(0.412,0.18,0.526,1);
 OBJECT_VALUE vec2 controls = vec2(0);
 OBJECT_VALUE int driver_fit = 0;
+OBJECT_VALUE float tailoring = .0;
 varying vec3 rest;
 
 // Align a vector with a new bone direction without introducing twist.
@@ -50,6 +51,19 @@ void vertex() {
 	bool arm=part==13 || (part>=16 && part<=18);
 	bool watch=(part==4 || part==5 || part==12) && UV.y==1.;
 	bool fixed_belt=part==12 && UV.y==0.;
+	if(part==17 || part==1){
+		// Ease the cap into the seam below the clavicle, including the
+		// seated passenger's lowered arm. Keep the hand anchors fixed.
+		float cap=smoothstep(-.159,-.024,rest.y);
+		VERTEX.y-=cap*(.025+.005*tailoring);
+		VERTEX.x*=1.-cap*(.044+.045*tailoring);
+	}else if(part>=19){
+		float fitted=smoothstep(-.476,-.31,rest.y)*(1.-smoothstep(-.112,-.046,rest.y));
+		VERTEX.x*=1.-tailoring*(.046+.072*fitted)*smoothstep(.066,.147,abs(rest.x));
+		float gathered=exp(-pow(abs(rest.y+.185)*11.8,2.));
+		float easing=.721+.279*exp(-pow(abs(abs(rest.x)-.078)*21.,2.));
+		VERTEX.z-=tailoring*.037*easing*gathered*(1.-smoothstep(-.061,.019,rest.z));
+	}
 	float c=cos(controls.x);
 	float s=sin(controls.x);
 	if(part==15 || watch || (part==13 && UV.y==1.)){
@@ -88,7 +102,52 @@ void fragment() {
 	vec3 base = art_color(COLOR.rgb);
 	float rough = 0.62;
 	float foil = 0.0;
-	if(part>=16 && part<=18){
+	if(part>=19){
+		vec2 coord=vec2(rest.x+.418*rest.z,rest.y-.249*abs(rest.x));
+		vec3 relief=texture(rumple,coord*vec2(3.02,2.89)).rgb-vec3(.513,.5,.499);
+		float grain=textile(rest).x;
+		float pixel=max(length(dFdx(VERTEX)),length(dFdy(VERTEX)));
+		float near=1.-smoothstep(.0004,.00267,pixel);
+		float rib=cos(atan(rest.x,-rest.z+.0001)*116.)*near;
+		float height=relief.r*.381;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+		vec3 knit=texture(knit_tile,coord*vec2(5.25,4.67)).rgb-.5;
+		height+=.107*(knit.y+knit.z)*near;
+		grain+=.78*knit.r*near;
+#endif
+		if(part==19 || part==20 || part==21 || part==22){
+			vec3 dye=garment_tint.rgb;
+			if(part==20){
+				grain+=.163*rib;
+				height+=.047*rib;
+				dye*=.865;
+			}
+			if(part==21)dye*=.811+.431*near*sin(rest.y*1325.);
+			if(part==22)dye*=.748;
+			// Darken the cloth where the collar curves in under the
+			// jaw. Keep the lapels and zipper separate from that shadow.
+			float shade=(1.-smoothstep(-.081,-.033,rest.y)*.49)*(1.-.24*smoothstep(.096,.148,rest.z));
+			base=dye*COLOR.rgb*shade*(1.+.711*grain+.472*relief.r);
+			rough=UV.y==2. ? .612+.149*grain:.772+.164*grain;
+		}else if(part==24 || part==25){
+			float tooth=part==25?.5+.5*near*cos(rest.y*1761.):.93;
+			base*=.49+.51*tooth;
+			height=.036*tooth;
+			foil=.78;
+			rough=.36;
+		}else if(part>=26){
+			float along=rest.y+rest.x*(part==26?-.779:.779);
+			float across=rest.x+rest.y*(part==26?.72:-.72);
+			float web=sin(along*2811.)*sin(across*2224.)*near;
+			height=.054*web;
+			base*=.938+.86*grain+.188*web;
+			rough=.517+.083*web;
+		}else{
+			base*=.96+.443*grain+.12*rib;
+			rough=.78;
+		}
+		NORMAL=apply_skin_relief(VERTEX,NORMAL,height);
+	}else if(part>=16 && part<=18){
 		float edge=part==16?(driver_fit==2?.136:.188)-UV.y:.462-UV.y;
 		float turn=atan(UV2.x,UV2.y+.00001);
 		float run=turn*.062;

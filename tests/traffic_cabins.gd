@@ -60,7 +60,7 @@ func inspect_drivers(g:Driver,cab:Cabin)->void:
 		g.game_time+=step
 		cab._process(step)
 	check(cab.head.basis.z.x<-.21 and cab.avatar.face.glance.x>.0014,"Driver tracks the bend")
-	check(cab.passenger.position.x>.41 and cab.passenger.mesh==cab.outfits["visitor"]
+	check(cab.passenger.position.x>.41 and cab.passenger.mesh==cab.guest_body
 		and cab.passenger.visible and cab.driver.visible,"A passenger moves to the empty seat and releases the wheel")
 	check(cab.rider.basis.z.x<-.37 and cab.rider.glance.x>.0027
 		and cab.rider.finish.get_shader_parameter("speech")==voice,"Speaking passenger turns to the driver")

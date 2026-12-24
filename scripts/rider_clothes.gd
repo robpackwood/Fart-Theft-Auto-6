@@ -206,14 +206,6 @@ func _jewelry(s:float,woman:bool,wrist:Vector3,along:Vector3)->void:
 		var v:=(positions[k]-dial)/.019
 		radial[k]=Vector2(v.dot(along),v.dot(outside.cross(along)))
 
-func _belt(side:float)->void:
-	# The seat belt is a flat strip laid over the coat from shoulder to hip.
-	var knots := [Vector3(side*0.145,-0.066,0.073),Vector3(side*0.14,-0.051,0.009),
-		Vector3(side*0.132,-0.079,-0.063),Vector3(side*0.112,-0.128,-0.105),
-		Vector3(side*0.052,-0.201,-0.134),Vector3(-side*0.027,-0.292,-0.116),
-		Vector3(-side*0.121,-0.416,-0.096),Vector3(-side*0.166,-0.471,-0.022)]
-	_strap(knots)
-
 func _strap(knots:Array,fixed:=false)->void:
 	var start := positions.size()
 	for i in knots.size():
@@ -228,37 +220,26 @@ func _strap(knots:Array,fixed:=false)->void:
 			radial.append(r)
 	_connect(start,knots.size(),8,STRAP,Vector2(LEATHER,0. if fixed else .3))
 
-func seated(driving: bool, lead: bool, uniformed:=false) -> ArrayMesh:
-	# A compressed jacket follows the seat back. The shoulders round into
-	# a soft stand collar with a contrasting rib and an open center seam.
-	shape([[-0.535,0.172,0.111,0.054],[-0.447,0.187,0.134,0.055],
-		[-0.409,0.176,0.127,0.05],[-0.37,0.166,0.12,0.059],
-		[-0.342,0.18,0.133,0.048],[-0.287,0.175,0.128,0.035],[-0.22,0.191,0.137,0.021],
-		[-0.158,0.2,0.139,0.02],[-0.116,0.209,0.128,0.021],
-		[-0.083,0.202,0.113,0.018],[-0.065,0.175,0.096,0.016],
-		[-0.048,0.13,0.09,0.014],[-0.033,0.078,0.067,0.011]],Color.WHITE,JACKET,1.0,32)
-	shape([[-0.108,0.114,0.091,0.002],[-0.055,0.124,0.096,0.006],
-		[-0.023,0.108,0.09,0.008],[-0.018,0.101,0.084,0.006],[-0.037,0.074,0.061,0.01]],
-		LINING if lead else Color("233544"),COLLAR,0.51)
-	shape([[-0.04,0.119,0.098,0.006],[-0.036,0.118,0.097,0.006]],ROSE if lead else TRIM,KNIT,0.5)
-	for s: float in [-1,1]:
-		curve([Vector3(s*0.091,-0.03,-0.043),Vector3(s*0.065,-0.062,-0.08),
-			Vector3(s*0.032,-0.108,-0.12),Vector3(0,-0.164,-0.127)],
-			[0.008,0.014,0.009,0.002],LINING if lead else TRIM,0.35,KNIT)
+const GARMENTS:=preload("res://assets/detail/commuters.res")
+const CUTS:=["Henley","Overshirt","FlightJacket","ServiceBlouse"]
+
+func seated(driving:bool,cut:int)->ArrayMesh:
+	var layer:Array=GARMENTS.get_meta(CUTS[cut])
+	positions.append_array(layer[0])
+	normals.append_array(layer[1])
+	styles.append_array(layer[2])
+	colors.append_array(layer[3])
+	radial.resize(positions.size())
+	triangles.append_array(layer[4])
+	triangles.append_array(layer[5 if driving else 6])
+	for s:float in [-1.,1.]:
 		_arms(s,driving)
 		curve([Vector3(s*0.1,-0.463,0.025),Vector3(s*0.096,-0.465,-0.118),
 			Vector3(s*0.129,-0.426,-0.321),Vector3(s*0.138,-0.434,-0.362)],
 			[0.105,0.099,0.084,0.048],Color("323247"),0.52,THIGH,14)
-	oval(Vector3(0,-0.162,-0.128),Vector3(0.006,0.013,0.005),BRASS,0.77,0,METAL)
-	var side := -1.0 if driving else 1.0
-	_belt(side)
-	if uniformed:
-		# Shoulder boards, service pins, gilt shield, pencil and radio mic.
-		for s:float in [-1.,1.]:
-			curve([Vector3(.094*s,-.033,.002),Vector3(.149*s,-.044,-.006),Vector3(.196*s,-.062,-.021)],[.013,.015,.011],Color("172032"),.3,KNIT)
-			oval(Vector3(.144*s,-.031,-.013),Vector3(.005,.004,.005),BRASS,.74,0.,METAL,8)
-			curve([Vector3(.086*s,-.157,-.114),Vector3(.128*s,-.158,-.096)],[.004,.004],Color("141d2c"),.34,KNIT)
-		var badge:=Vector3(.093,-.124,-.106)
+	if cut==3:
+		# Keep service pins and the radio attached to the fitted blouse.
+		var badge:=Vector3(.093,-.124,-.112)
 		oval(badge,Vector3(.024,.029,.009),Color("edd084"),.78,0.,METAL,11)
 		oval(badge+Vector3.FORWARD*.007,Vector3(.015,.017,.005),Color("193652"),.4,0.,METAL,11)
 		oval(badge+Vector3.FORWARD*.012,Vector3(.009,.011,.003),Color("f9e6b4"),.78,0.,METAL,8)

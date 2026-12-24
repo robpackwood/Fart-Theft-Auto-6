@@ -7,7 +7,8 @@ const ObjectValues := preload("res://scripts/object_values.gd")
 const Parts := preload("res://scripts/character_mesh.gd")
 const Hero := preload("res://scripts/cartoon_hero.gd")
 const Riders := preload("res://scripts/rider_clothes.gd")
-const DYES := ["337b7f","a54b35","405f83","9e703d","32514b","735476"]
+const DYES:=["345658","76433a","40556f","8e744e","364c48","695458",
+	"526476","3b3d48","646059","4d4939","855342","3f4857"]
 const GLASS_RANGE := 22.0
 const TRIMS := preload("res://assets/detail/traffic_cabins.res")
 const Units := preload("res://scripts/units.gd")
@@ -32,7 +33,8 @@ var published:=Vector3.INF
 var steering := 0.0
 var steering_rim: MeshInstance3D
 var liners: Dictionary = {}
-var traffic_body: ArrayMesh
+var traffic_body:ArrayMesh
+var guest_body:ArrayMesh
 var rider: MeshInstance3D
 var response:=0.
 var conversation:=.0
@@ -104,9 +106,11 @@ func mount(parent: Node3D, upholstery: ShaderMaterial, parts: Dictionary) -> voi
 	ObjectValues.write(driver, "garment_tint",Hero.PURPLE)
 	ObjectValues.write(driver, "complexion",Hero.SKIN)
 	driver.visible = false
-	passenger = _add(parts["visitor"],parts["daily_jacket"],Vector3(-at.x,at.y,at.z))
+	var cut:=posmod(car.get_index(),3)
+	guest_body=parts["guests"][cut]
+	passenger = _add(guest_body,parts["daily_jacket"],Vector3(-at.x,at.y,at.z))
 	ObjectValues.write(passenger, "garment_tint",Color(DYES[posmod(car.get_index(),DYES.size())]))
-	traffic_body = parts["traffic"]
+	traffic_body=parts["motorists"][cut]
 	passenger.visible = car.get_meta("occupied", false)
 	# The traffic shells have their own mount. The touring and police
 	# interiors use the full assembly, with the same card and optics.
@@ -147,6 +151,7 @@ func _occupant(face_id:int,kind:=-1)->void:
 	visitor.in_cabin=true
 	visitor.attach(passenger,null,face_id,kind)
 	ObjectValues.write(passenger, "complexion",visitor.complexion)
+	ObjectValues.write(passenger,"tailoring",float(str(visitor.mesh.get_meta("skin")).ends_with("_female")))
 	visitor.rotation.y=PI
 	visitor.position=Vector3(0,.006,-.036)
 	visitor.visibility_range_end=GLASS_RANGE
@@ -239,7 +244,7 @@ func assign_patrol(parts:Dictionary,officer:Node3D)->void:
 		cap.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		rider.add_child(cap)
 	if not parts.has("uniform"):
-		parts["uniform"]=Riders.new().seated(true,false,true)
+		parts["uniform"]=Riders.new().seated(true,3)
 	traffic_body=parts["uniform"]
 	ObjectValues.write(passenger, "garment_tint",Color("1b304a"))
 	passenger.mesh=traffic_body
@@ -344,7 +349,7 @@ func _process(dt: float) -> void:
 		# Reusing a car can turn its AI driver into a passenger. Move
 		# the entire rig, release the wheel and use the lap-hand mesh.
 		passenger.position.x=-Riders.MOUNT.x
-		passenger.mesh=outfits["visitor"]
+		passenger.mesh=guest_body
 		passenger.rotation=Vector3.ZERO
 		ObjectValues.write(passenger,"controls",Vector2.ZERO)
 		_rider_pose(.0,.0,.0)
@@ -451,11 +456,15 @@ func _build(parts: Dictionary) -> void:
 			panel.curve([center+Vector3(-0.129,0,0),center+Vector3(-0.086,0.069,0),
 				center+Vector3(0.086,0.069,0),center+Vector3(0.129,0,0)],[0.004,0.004,0.004,0.004],Color("edb579"),0,0,5)
 	parts["dash"] = panel.bake()
-	# Three cached poses keep the driver gripping the same rim in both
-	# cars. Passengers keep their hands in their lap until assigned to traffic.
-	parts["driver"] = Riders.new().seated(true,true)
-	parts["visitor"] = Riders.new().seated(false,false)
-	parts["traffic"] = Riders.new().seated(true,false)
+	# Cache the seated cut in both poses. Reclaiming a traffic car
+	# changes the grip and belt side, while preserving the original outfit.
+	parts["guests"]=[]
+	parts["motorists"]=[]
+	for cut in 3:
+		parts["guests"].append(Riders.new().seated(false,cut))
+		parts["motorists"].append(Riders.new().seated(true,cut))
+	parts["driver"]=parts["motorists"][2]
+	parts["traffic"]=parts["motorists"][0]
 	for lead: bool in [false,true]:
 		var outfit := ShaderMaterial.new()
 		outfit.shader = preload("res://scripts/rider_clothes.gdshader")
