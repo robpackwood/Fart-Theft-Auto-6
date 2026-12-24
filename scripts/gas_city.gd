@@ -977,7 +977,7 @@ func build_actors() -> void:
 			elif part.visibility_range_end == 0.0 and part.visibility_range_begin < far_limit:
 				part.visibility_range_end = far_limit
 				part.visibility_range_end_margin = 3.0
-	# Share the two chassis meshes, including the first time a car flips.
+	# Prepare the shared floor assemblies before the first rollover.
 	for vehicle:Node3D in vehicle_obstacles:
 		rollovers.underbody.attach(vehicle,vehicle.has_meta("wagon")).hide()
 	for actor:Node3D in people:

@@ -9,6 +9,29 @@ var lifted:=0
 var worst:=.0
 var longest:=.0
 var g:Driver
+var castings:={}
+var finish:ShaderMaterial
+
+func inspect(car:Node3D,id:int)->void:
+	var node:=car.get_node("RolloverChassis") as MeshInstance3D
+	var mesh:=node.mesh as ArrayMesh
+	var name:=mesh.resource_name
+	var count:=mesh.surface_get_array_index_len(0)
+	var far:int=mesh.get_meta("street_indices")
+	var data:Dictionary=mesh.get("_surfaces")[0]
+	check(not node.visible and count>40000 and count<=72000 and far<count*.33 and data.has("lods"),"Both underside distances ready on "+str(id))
+	check((name=="TractionPack")== (id in [7,8]) and (name=="LadderFrame")== (id in [6,9]),
+		"Correct drive layout for "+str(id))
+	var h:=node.transform*mesh.get_aabb()
+	var axle:Node3D=car.get_meta("axles")[0]
+	check(h.position.y>.012 and h.position.y<.25*axle.position.y,"Protective plate above street and below axle on "+str(id))
+	if not castings.has(name):castings[name]=mesh
+	if not finish:finish=node.get_active_material(0)
+	check(castings[name]==mesh and mesh.get_surface_count()==1 and node.get_active_material(0)==finish,
+		"Shared chassis surface on "+str(id))
+	for hub:Node3D in car.get_meta("axles"):
+		check(absf(1.318*node.scale.z-absf(hub.position.z))<.003,"Axle station on "+str(id))
+
 func _initialize()->void:call_deferred("run")
 
 func check(ok:bool,label:String)->void:
@@ -74,6 +97,7 @@ func run()->void:
 		models[id]=true
 		var shown:=car.visible
 		car.show()
+		inspect(car,id)
 		car.set_meta("wake_velocity",Vector3.ZERO)
 		for speed:float in [26.,34.,58.]:
 			for grip:float in [1.,.71]:
@@ -88,6 +112,7 @@ func run()->void:
 		if failed:break
 	print("Fleet ",models.size()," from side ",broadside," end/corner ",lifted,
 		" peak ",peak," worst gap ",worst," longest to land ",longest," vertical drift ",variance)
+	check(castings.size()==4 and finish.shader==preload("res://scripts/floorpan.gdshader"),"Four shared assemblies")
 	check(models.size()==15 and broadside==270 and lifted==180,"All bodies represented")
 	check(variance<.08,"Comparable peak height across frame rates")
 	g.queue_free()
