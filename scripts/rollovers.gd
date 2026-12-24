@@ -5,7 +5,8 @@ const ObjectValues := preload("res://scripts/object_values.gd")
 # Movement and yaw still use the city's swept traffic footprint. Only the
 # render assembly turns about the centre of mass, keeping the collision
 # probes, lane steering, AI and minimap in the street plane.
-const GRAVITY := 15.0
+const GRAVITY := 9.81
+const CONTACT_STEP:=1./180.
 const PIVOT := 0.63
 const Suspension:=preload("res://scripts/vehicle_suspension.gd")
 const Underbody := preload("res://scripts/rollover_chassis.gd")
@@ -22,6 +23,11 @@ class Roll:
 	var angle := 0.0
 	var spin := 0.0
 	var target := TAU
+	var direction:=Vector3.RIGHT
+	var inertia:=.5
+	var return_torque:=.0
+	var side_hits:=0
+	var strongest:=.0
 	var velocity := Vector3.ZERO
 	var yaw_rate := 0.0
 	var height := PIVOT
@@ -49,7 +55,7 @@ func hit(game, car: Node3D, impulse_direction: Vector3, contact: Vector3, closin
 	var transfer:=clampf(2.*driver_mass/(target_mass+driver_mass),.77,1.25)
 	var envelope:Vector4=car.get_meta("roll_envelope",Vector4(1.02,1.84,.38,1.1) if wagon else Vector4(.94,1.44,.332,.82))
 	var leverage:=clampf(1.+(envelope.y-1.44)*.16*absf(local.x),.96,1.08)
-	var threshold := (14.+2.*absf(local.z)+(1. if wagon else 0.))/sqrt(transfer*leverage)
+	var threshold:=(15.05+4.5*local.z*local.z+(.74 if wagon else .0))/sqrt(transfer*leverage)
 	if closing_speed < threshold or player_velocity.length() < 10.0 or direction.is_zero_approx():
 		return false
 	var roll := Roll.new()
@@ -66,17 +72,27 @@ func hit(game, car: Node3D, impulse_direction: Vector3, contact: Vector3, closin
 	roll.velocity = roll.velocity.limit_length(cap)
 	var torque := (contact-car.position).cross(direction).y
 	roll.yaw_rate = clampf(torque*closing_speed*0.048,-1.55,1.55)
-	roll.axis = Vector3.UP.cross(local).normalized()
-	# A long car needs more clearance for an end-over-end tumble than a
-	# barrel roll. Couple spin to the ballistic arc, then let the suspension
-	# dissipate the remaining angular velocity once the tires hit the road.
-	roll.rise = 6.45 + 3.0*absf(roll.axis.x) + 1.65*strength
-	if absf(local.x) > 0.94 and strength > 0.94:
-		roll.target = 2.0*TAU
-	var flight := 2.0*roll.rise/GRAVITY
-	roll.spin = roll.target/flight*(0.97+0.045*strength)
+	# An end impact lifts one axle. A corner hit spends more of the
+	# impulse in yaw. Reserve a rollover for a broadside that can trip
+	# the outside tires. The body rolls about its own longitudinal axis.
+	var across:=absf(local.x)
+	var side_strike:=across>.78 and absf(torque)<1.21*roll.length_ratio
+	if side_strike:
+		roll.axis=Vector3.FORWARD*signf(local.x)
+		roll.direction=car.basis.x*signf(local.x)
+		roll.inertia=(envelope.x*envelope.x+.26*envelope.y*envelope.y)/3.
+		roll.rise=2.89+.83*strength
+		roll.spin=5.06+1.03*strength
+	else:
+		roll.target=.0
+		roll.axis=Vector3.UP.cross(local).normalized()
+		var pivot:=1.34*roll.length_ratio*absf(local.z)+envelope.x*across
+		var inertia:=.33*(pow(2.25*roll.length_ratio*local.z,2.)+pow(envelope.x*local.x,2.)+.54)
+		roll.return_torque=GRAVITY*pivot/(inertia+pivot*pivot)
+		var lift:=lerpf(.124,.4,strength)*sqrt(transfer)
+		roll.spin=sqrt(2.*roll.return_torque*lift/pivot)
 	game.vehicle_effects._finish_jolt(car)
-	Suspension.airborne(car,true)
+	if roll.target>.0:Suspension.airborne(car,true)
 	roll.shadow = car.get_meta("actor_shadow")
 	roll.shadow_y = roll.shadow.position.y
 	roll.chassis = underbody.attach(car,wagon)
@@ -135,27 +151,82 @@ func _pose(car: Node3D, roll: Roll, ground: float) -> void:
 	roll.shadow.position.y = roll.shadow_y+ground
 	ObjectValues.write(roll.shadow, "airborne",maxf(0.0,roll.height-PIVOT))
 
+func _floor(roll:Roll)->float:
+	return _support(roll,Basis(roll.axis,roll.angle))
+
+func _land(roll:Roll)->void:
+	roll.landed=true
+	roll.spin=clampf(roll.spin*.23,-1.6,1.6)
+	roll.velocity*=.59 if roll.target>.0 else .8
+	roll.rise=clampf(-roll.rise*.136,.0,.63)
+
+# A front or rear impact rocks the body onto the opposite axle. The
+# short upstroke ends under gravity and the contact pair stays down.
+func _tip(roll:Roll,step:float)->void:
+	roll.angle+=step*(roll.spin-.5*roll.return_torque*step)
+	roll.spin-=roll.return_torque*step
+	if roll.angle<=.0:
+		roll.angle=.0
+		_land(roll)
+	roll.height=_floor(roll)
+	roll.lift=.0
+
+func _roll_contact(roll:Roll,grip:float)->void:
+	var support:=_floor(roll)
+	roll.lift=maxf(.0,roll.height-support)
+	if roll.lift>.0:return
+	roll.height=support
+	if roll.angle>=roll.target-.047:
+		_land(roll)
+		return
+	# The derivative of support height gives the lever arm of the
+	# current contact. It changes sign at the roof and each corner.
+	var a:=_support(roll,Basis(roll.axis,roll.angle+.003))
+	var b:=_support(roll,Basis(roll.axis,roll.angle-.003))
+	var arm:=(a-b)/.006
+	var closing:=arm*roll.spin-roll.rise
+	if closing<=.0:return
+	var reaction:=closing*(1.13 if closing>1.5 else 1.)/(1.+arm*arm/roll.inertia)
+	roll.rise+=reaction
+	roll.spin-=reaction*arm/roll.inertia
+	# Friction turns sliding into rotation as the side or roof meets
+	# the street. The same impulse slows travel along the road.
+	var slip:=roll.velocity.dot(roll.direction)-roll.spin*support
+	var friction:=slip/(1.+support*support/roll.inertia)
+	friction=clampf(friction,-.13*reaction,.59*reaction*grip)
+	roll.velocity-=roll.direction*friction
+	roll.spin+=friction*support/roll.inertia
+	# Keep the route car recoverable after hitting a wall mid-roll.
+	roll.spin=clampf(roll.spin,1.86,7.8)
+	if closing>1.8 and roll.angle>.43:
+		roll.side_hits+=1
+		roll.strongest=maxf(roll.strongest,closing)
+
 func _integrate(roll: Roll, step: float, grip: float) -> void:
 	if roll.landed:
-		roll.spin += ((roll.target-roll.angle)*196.0-19.0*roll.spin)*step
-		roll.velocity = roll.velocity.move_toward(Vector3.ZERO,step*12.0*grip)
-		roll.yaw_rate *= exp(-step*7.0)
+		roll.spin+=((roll.target-roll.angle)*196.-19.*roll.spin)*step
+		roll.velocity=roll.velocity.move_toward(Vector3.ZERO,step*10.6*grip)
+		roll.yaw_rate*=exp(-step*7.)
 	else:
-		roll.velocity *= exp(-step*0.28)
-		roll.yaw_rate *= exp(-step*0.75)
-	roll.angle += roll.spin*step
-	roll.height += step*(roll.rise-0.5*GRAVITY*step)
-	roll.rise -= GRAVITY*step
-	var support := _support(roll,Basis(roll.axis,roll.angle))
-	roll.lift = maxf(0.0,roll.height-support)
-	if roll.height <= support:
-		roll.height = support
-		if roll.rise < 0.0 and roll.angle > roll.target-PI*0.5:
-			if not roll.landed:
-				roll.landed = true
-				roll.velocity *= 0.53
-				roll.spin *= 0.42
-			roll.rise = -roll.rise*0.23 if roll.rise < -1.3 else 0.0
+		roll.velocity*=exp(-step*(.13 if roll.target>.0 else .65))
+		roll.yaw_rate*=exp(-step*.86)
+		if roll.target==.0:
+			_tip(roll,step)
+			return
+	roll.angle+=roll.spin*step
+	roll.height+=step*(roll.rise-.5*GRAVITY*step)
+	roll.rise-=GRAVITY*step
+	if not roll.landed:
+		if roll.angle>roll.target:
+			roll.angle=roll.target
+			roll.spin=.0
+		_roll_contact(roll,grip)
+		return
+	var support:=_floor(roll)
+	roll.lift=maxf(.0,roll.height-support)
+	if roll.height<=support:
+		roll.height=support
+		roll.rise=-roll.rise*.14 if roll.rise< -1.3 else .0
 
 func _travel(game, car: Node3D, roll: Roll, dt: float) -> void:
 	var motion := roll.velocity*dt
@@ -209,11 +280,17 @@ func advance(game, dt: float) -> void:
 		var roll := active[car]
 		_travel(game,car,roll,dt)
 		var landed := roll.landed
-		var steps := maxi(1,ceili(dt*120.0))
+		var steps:=maxi(1,ceili(dt/CONTACT_STEP-.00001))
 		for i in steps:
 			_integrate(roll,dt/steps,grip)
 		var ground := maxf(0.0,game.city.wet_footstep_height(car.position)-0.023)
 		_pose(car,roll,ground)
+		if roll.strongest>3.1:
+			var at:=car.position+Vector3.UP*(ground+.08)
+			game.vehicle_effects.spark_shower(at,-roll.direction,game.camera.quaternion)
+			if game.camera.position.distance_squared_to(at)<32.*32.:
+				game.sound.crash(&"scrape",at,roll.strongest)
+			roll.strongest=.0
 		if not roll.landed:
 			continue
 		if not landed:
