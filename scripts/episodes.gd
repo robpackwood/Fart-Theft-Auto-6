@@ -164,7 +164,7 @@ const INFO := {
 	"classic": {
 		"act":5, "name":"Classic Run", "from":"DOT", "place":"Central Gas City", "type":"UNDERCOVER",
 		"text":"The air inspectors are hiring. Go undercover, get the survey out of their garage and tell me who decided my cooking counts as weather.",
-		"steps":["Fart near three people","Get in your blue car","Hot box on the move","Crave Crate Express","Freight run","Get three samples","Crosstown delivery","Survey the gardens","Night Shift","Park in the garage"]
+		"steps":["Fart near three people","Get in your blue car","Pick up a passenger and hot box on the move","Crave Crate Express","Freight run","Get three samples","Crosstown delivery","Survey the gardens","Night Shift","Park in the garage"]
 	}
 }
 

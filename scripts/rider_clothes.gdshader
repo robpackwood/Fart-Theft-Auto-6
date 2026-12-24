@@ -117,6 +117,11 @@ void fragment() {
 #endif
 		if(part==19 || part==20 || part==21 || part==22){
 			vec3 dye=garment_tint.rgb;
+			if(UV.y==1. && part==19){
+				vec2 warp=rest.xy+vec2(.21*rest.z,1.51);
+				dye=flannel_dye(dye,art_color(vec3(.08,.098,.127)),art_color(vec3(.95,.908,.815)),
+					warp,93.,.236068,1.-smoothstep(.013,.032,pixel));
+			}
 			if(part==20){
 				grain+=.163*rib;
 				height+=.047*rib;

@@ -22,6 +22,7 @@ static func blocking(g:Node3D)->String:
 static func arrive(g:Node3D,id:String,checkpoint:int)->void:
 	# This runs between terrain poses. Restore requests from inside a
 	# simulation step already operate on the level street grid.
+	g.curb_pickup.cancel(g)
 	g.mission=10
 	g.destination_map._set_pin("",Vector3.INF)
 	g.delivery_marker.hide()
@@ -56,7 +57,7 @@ static func arrive(g:Node3D,id:String,checkpoint:int)->void:
 		var car:Node3D=g.current_car
 		g._hide_headlights(car)
 		car.set_meta("speed",0.)
-		car.set_meta("occupied",g.passenger)
+		car.set_meta("occupied",false)
 		g.vehicle_effects.release_driver(car)
 		g._sync_cabin_glass(car,.0)
 		g.current_car=null
@@ -131,9 +132,10 @@ static func _classic(g:Node3D,beat:int)->void:
 		g.current_car=car
 		g.player.position=car.position
 		g.player.hide()
-		g.passenger=beat==2
+		g.passenger=false
 		car.set_meta("occupied",false)
 	match beat:
+		2:g.curb_pickup.begin(g)
 		5:g._late_marker(g._nearest_downtown_sample(),"AIR SAMPLE")
 		7:g._late_marker(g.SURVEY_POINTS[0],g.SURVEY_SITES[0])
 		9:g._late_marker(g.GARAGE,"GARAGE")
@@ -165,6 +167,7 @@ static func release(g:Node3D,id:String)->void:
 		"dash":g.dash.leave()
 		"coast":g.coast_clock.leave(g)
 		"classic":
+			g.curb_pickup.cancel(g)
 			g.delivery_time=0.
 			g.delivery_index=0
 			g.delivery_marker.hide()

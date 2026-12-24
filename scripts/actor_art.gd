@@ -203,7 +203,7 @@ func license_plate(car: Node3D, registration: String, depth: float) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = String(car.get_meta("registration_id",registration)).hash()
 	var stamp := Vector4(rng.randf(),rng.randf(),rng.randf(),rng.randf())
-	if car.get_meta("occupied",false):
+	if car.has_meta("bean_01"):
 		stamp.z = 0.19
 		stamp.w = 0.87
 	for panel in car.get_children():

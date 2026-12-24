@@ -144,6 +144,12 @@ func mount(parent: Node3D, upholstery: ShaderMaterial, parts: Dictionary) -> voi
 		head.scale = avatar.face.scale*.965
 		head.visible = false
 
+func story_rider(variant:int, jacket:Color, cut:int)->void:
+	guest_body=outfits["guests"][cut]
+	passenger.mesh=guest_body
+	ObjectValues.write(passenger, "garment_tint", jacket)
+	_occupant(variant, variant % 6)
+
 func _occupant(face_id:int,kind:=-1)->void:
 	if rider:rider.free()
 	var visitor:=preload("res://scripts/portrait.gd").new()

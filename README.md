@@ -411,7 +411,7 @@ Use the mouse wheel to adjust camera distance and V to toggle the wide view. The
 
 ## Classic Run
 
-Fart near three different people, then get in your blue car near the start. Drive while the cabin meter is above 12% for three seconds, and use the streets to break the patrol's line of sight. Vent before the cabin reaches 100% if you need to keep your passenger. Refill at a Slider Palace to start the timed delivery route. Follow the on-screen arrow to each stop and drive through the marker. Completing it unlocks the Freight District Run, a pedestrian challenge around the downtown marker, and a five-stop crosstown route. Then survey the three gardens on foot, refill for the timed Night Shift, and lose the patrol before parking inside the garage marker. Timed routes can be retried by refilling after the timer expires.
+Fart near three different people, then get in your blue car near the start. Stop in the [Dutch Oven pickup ring](docs/graphics/3.8.32/pickup.md) beside the fountain, passenger door facing the curb. Wait for the passenger to board, then fart. Drive while the cabin meter is above 12% for three seconds, and use the streets to break the patrol's line of sight. Vent before the cabin reaches 100% if you need to keep your passenger. Refill at a Slider Palace to start the timed delivery route. Follow the on-screen arrow to each stop and drive through the marker. Completing it unlocks the Freight District Run, a pedestrian challenge around the downtown marker, and a five-stop crosstown route. Then survey the three gardens on foot, refill for the timed Night Shift, and lose the patrol before parking inside the garage marker. Timed routes can be retried by refilling after the timer expires.
 
 ## Explore Gas City
 

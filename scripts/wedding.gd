@@ -122,7 +122,18 @@ func begin(resume: bool) -> void:
 		_save()
 	restore()
 
+func seat_guest()->void:
+	if game.mission < 1:return
+	wedding_car.get_node("Cockpit").story_rider(13 if tour_active else 1, Color("985545" if tour_active else "5b637f"), 0)
+	game.passenger = true
+
+func clear_guest()->void:
+	wedding_car.set_meta("occupied", false)
+	game.passenger = false
+	game.cabin = 0.
+
 func retire()->void:
+	clear_guest()
 	active=false
 	ending=""
 	if tour_active and tour.show_art:
@@ -176,7 +187,7 @@ func restore(reason := "") -> void:
 	wedding_car.position = Vector3(2.55, 0, 5)
 	wedding_car.rotation = Vector3.ZERO
 	wedding_car.set_meta("speed", 0.0)
-	wedding_car.set_meta("occupied", true)
+	clear_guest()
 	burst = 0.0
 	exhaust.drive(0.0)
 	steer = 0.0
@@ -196,7 +207,7 @@ func restore(reason := "") -> void:
 			wedding_car.position = tour.restart_at(checkpoint)
 		wedding_car.set_meta("occupied", false)
 		game.current_car = wedding_car
-		game.passenger = true
+		seat_guest()
 		game.player.visible = false
 		game.player.position = wedding_car.position
 	elif checkpoint == 0:
@@ -705,6 +716,7 @@ func guide_to_target() -> void:
 	ui.refresh(self)
 
 func _finish(live: bool) -> void:
+	clear_guest()
 	game.campaign.finish("wedding",0,1 if live else 2)
 	active = false
 	game.mission = 10

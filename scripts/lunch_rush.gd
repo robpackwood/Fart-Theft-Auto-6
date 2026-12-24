@@ -219,7 +219,7 @@ func restore(reason:="") -> void:
 	if g.current_car:
 		g._hide_headlights(g.current_car)
 		g.current_car.set_meta("speed",0.)
-		g.current_car.set_meta("occupied",g.passenger)
+		g.current_car.set_meta("occupied",false)
 	g.street_guide.cancel()
 	g.boxing.reset()
 	g.reset_jump()

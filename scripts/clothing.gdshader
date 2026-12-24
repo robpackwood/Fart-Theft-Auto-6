@@ -212,14 +212,7 @@ void fragment() {
 			vec2 warp=sleeve?vec2(sleeve_arc+.028,1.575-center):local_world.xy;
 			if(detail==17 || detail==15)warp=mat2(vec2(.707,.707),vec2(-.707,.707))*warp;
 			float pitch=outfit==0?78.:(outfit==1?115.:93.);
-			float check_x=cos(warp.x*pitch+blink_phase);
-			float check_y=cos(warp.y*pitch);
-			float grid=.5+.5*max(check_x,check_y);
-			float crossing = smoothstep(-.34,.19,check_x)+smoothstep(-.34,.19,check_y);
-			float thread = smoothstep(.977,.999,grid);
-			float inner = smoothstep(.73,.97,check_x*(4.*check_x*check_x-3.));
-			cloth=mix(cloth,ink,clamp(crossing*.363,.0,.87)*close_detail+.23*(1.-close_detail));
-			cloth=mix(cloth,ivory,close_detail*(.23*thread+.066*inner));
+			cloth=flannel_dye(cloth,ink,ivory,warp,pitch,blink_phase,close_detail);
 		} else if (pattern==BLAZER && outer) {
 			float light = outfit==2?.46:.27;
 			vec3 twill = mix(ink,jacket.rgb,light);

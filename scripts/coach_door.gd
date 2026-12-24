@@ -132,7 +132,7 @@ func trim_for(id:int,direction:float)->Array:
 		trim_cache[key]=[kit.bake(),sill.bake()]
 	return trim_cache[key]
 
-func open(car:Node3D,direction:float)->void:
+func open(car:Node3D,direction:float,passenger_side:=false)->void:
 	if vehicle:release()
 	vehicle=car
 	var id:=model(car)
@@ -167,10 +167,11 @@ func open(car:Node3D,direction:float)->void:
 		else:outer.add_child(layer)
 	cabin=car.get_node_or_null("Cockpit")
 	if cabin:
-		cabin.set_meta("door_moving",true)
 		if side in cabin.liners:cabin.liners[side].hide()
-		cabin.driver.hide()
-		if cabin.head:cabin.head.hide()
+		if not passenger_side:
+			cabin.set_meta("door_moving",true)
+			cabin.driver.hide()
+			if cabin.head:cabin.head.hide()
 	pivot.position=hinge
 	move(.0)
 	show()

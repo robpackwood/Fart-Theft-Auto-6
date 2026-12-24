@@ -1,3 +1,15 @@
+// One flannel pattern in metres for the walking rig and the seated cut.
+vec3 flannel_dye(vec3 cloth,vec3 ink,vec3 ivory,vec2 warp,float pitch,float phase_offset,float close_detail) {
+	float check_x=cos(warp.x*pitch+phase_offset);
+	float check_y=cos(warp.y*pitch);
+	float grid=.5+.5*max(check_x,check_y);
+	float crossing = smoothstep(-.34,.19,check_x)+smoothstep(-.34,.19,check_y);
+	float thread = smoothstep(.977,.999,grid);
+	float inner = smoothstep(.73,.97,check_x*(4.*check_x*check_x-3.));
+	cloth=mix(cloth,ink,clamp(crossing*.363,.0,.87)*close_detail+.23*(1.-close_detail));
+	return mix(cloth,ivory,close_detail*(.23*thread+.066*inner));
+}
+
 // Soft variations in dye sit beneath a fine diagonal twill. Filtering the
 // stitching and the twill separately keeps distant clothing from shimmering.
 #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS

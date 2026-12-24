@@ -435,7 +435,8 @@ var combo := 0
 var combo_time := 0.0
 var cabin := 0.0
 var windows_open := false
-var passenger := true
+var passenger := false
+var curb_pickup := preload("res://scripts/curb_pickup.gd").new()
 var arrest_timer := 0.0
 var dash := preload("res://scripts/gas_dash.gd").new()
 var street := preload("res://scripts/street_banter.gd").new()
@@ -732,14 +733,14 @@ func make_car(pos: Vector3, color: Color, occupied: bool, series:=0, entrant:=""
 	car.set_meta("registration_id", registration)
 	if entrant in ["SID","PIP"]:car.set_meta("courier",entrant)
 	if color != CORAL:
-		var finish := 0 if occupied or pos == POLICE_START else posmod(next_registration - 1, 3)
+		var finish := 0 if entrant == "PLAYER" or pos == POLICE_START else posmod(next_registration - 1, 3)
 		art.sedan(car, color, series+2 if series else finish)
 		art.contact_shadow(car, Vector2(1.38, 2.55*ratio))
 		const VANITY_PREFIXES := ["PFF", "WFT", "GAS"]
 		var serial := next_registration - 1
 		var plate := "%s-%03d" % [VANITY_PREFIXES[posmod(serial, VANITY_PREFIXES.size())], serial]
-		if occupied or pos == POLICE_START:
-			plate = "BEAN-01" if occupied else registration
+		if entrant == "PLAYER" or pos == POLICE_START:
+			plate = "BEAN-01" if entrant == "PLAYER" else registration
 		match entrant:
 			"SID":plate="PU-PAY"
 			"PIP":plate="INK-JET"
@@ -944,7 +945,7 @@ func build_actors() -> void:
 		resident.set_meta("sample_sign", sign)
 	_build_garden_walkers()
 	_build_quiet_park_ranger()
-	make_car(Vector3(2.55, 0, 5), Color("0f8dff"), true, 0, "PLAYER")
+	make_car(Vector3(2.55, 0, 5), Color("0f8dff"), false, 0, "PLAYER")
 	make_car(RAIL_PARKING[0], CORAL, false)
 	make_car(Vector3(26.95, 0, 11), Color("f1bb28"), false,2)
 	make_car(Vector3(49.95, 0, 79), Color("bdc8ca"), false,1).set_meta("handling", SPORT)
@@ -1381,6 +1382,9 @@ func _process(delta: float) -> void:
 	update_police(delta)
 	update_deliveries(delta, drive_start if current_car == driven_car else Vector3.INF)
 	if not wedding.active:
+		if mission == 2:
+			if passenger:curb_pickup.finish_door(self, delta)
+			else:curb_pickup.advance(self, delta)
 		_update_late_missions()
 		_update_inspection(delta)
 		_update_news()
@@ -2073,8 +2077,12 @@ func expose(person: Node3D, source := Vector3.INF, direct := false) -> void:
 	var impulse: Vector3 = person.get_meta("flee_direction")
 	person.set_meta("walk_velocity",impulse*(2.7 if direct else 1.35))
 	if not wedding.active and mission == 0 and npc_ids.size() >= 3:
-		mission = 1
-		message("Get in your blue car by the start!", 3.0)
+		if current_car == player_car:
+			mission = 2
+			curb_pickup.begin(self)
+		else:
+			mission = 1
+			message("Get in your blue car by the start!", 3.0)
 
 func use_packet()->String:
 	if not running or paused or immersion.active or dash.active or club.active or campaign.finale.active or campaign.race.modal() or lunch.serving or lunch.active:
@@ -2189,7 +2197,9 @@ func _change_vehicle() -> void:
 			_hide_headlights(current_car)
 			if momentum.length()>1.:pushes.strike(self,current_car,momentum,current_car.position)
 		else:_hide_headlights(current_car)
-		current_car.set_meta("occupied", passenger)
+		curb_pickup.cancel(self)
+		current_car.set_meta("occupied", false)
+		passenger = false
 		if not boarding.begin(current_car,exit_point,false):
 			sound.collisions.cue(&"open",exit_point+Vector3.UP*.9,-12.3)
 		player.position = exit_point
@@ -2216,7 +2226,7 @@ func _change_vehicle() -> void:
 	_update_ordinance_reading_ring()
 	yield_feedback = 0.0
 	yield_notice_shown = false
-	passenger = nearest.get_meta("occupied", false)
+	passenger = false
 	current_car.set_meta("occupied", false)
 	current_car.set_meta("speed", 0.0)
 	hot_box_fraction = 0.0
@@ -2224,7 +2234,7 @@ func _change_vehicle() -> void:
 	cabin = 0.0
 	windows_open = false
 	if wedding.active and nearest == player_car:
-		passenger = true
+		wedding.seat_guest()
 		return
 	if nearest != player_car and not nearest.has_meta("stolen"):
 		var patrol:=nearest.has_meta("patrol")
@@ -2235,8 +2245,9 @@ func _change_vehicle() -> void:
 		score += 500
 		message("The siren’s yours. The paperwork’s theirs.    "+("[L3]" if using_pad else "[H]")+"  Siren    +500" if patrol else "Borrowed indefinitely.   +500",2.3)
 	if campaign.alibi.active:campaign.alibi.entered()
-	if not wedding.active and mission == 1 and nearest == cars[0] and passenger:
+	if not wedding.active and mission in [1, 2] and nearest == player_car:
 		mission = 2
+		curb_pickup.begin(self)
 
 func vent() -> void:
 	_street_action(_windows)
@@ -2328,7 +2339,8 @@ func update_car(delta: float, _move: Vector2) -> void:
 	sound.wet_tires(wet_speed,sliding,not windows_open,delta)
 	city.parking_exam.observe_drive(current_car,before,after,-current_car.basis.z)
 	player.position = after
-	if not wedding.active and mission == 2 and heat < 0.4 and passenger and hot_box_time >= 3.0:
+	if not wedding.active and mission == 2 and current_car == player_car and heat < 0.4 and passenger and hot_box_time >= 3.0:
+		curb_pickup.cancel(self)
 		mission = 3
 		score += 1000
 		wallet.award("Dutch oven",220,"classic-2")
@@ -3006,8 +3018,15 @@ func update_hud() -> void:
 		1:
 			stage = "DUTCH OVEN   Get in your blue car by the start"
 		2:
-			stage = "DUTCH OVEN   Fart in the car and drive  %.1f / 3 sec" % minf(hot_box_time, 3.0)
-			if heat >= 0.4:stage += "   •   Lose the police"
+			if current_car != player_car:
+				stage = "DUTCH OVEN   Get back in your blue car"
+			elif not passenger:
+				stage = "DUTCH OVEN   " + curb_pickup.prompt
+				if curb_pickup.waiting():
+					_show_objective_arrow("PICKUP")
+			else:
+				stage = "DUTCH OVEN   Fart in the car and drive  %.1f / 3 sec" % minf(hot_box_time, 3.0)
+				if heat >= 0.4:stage += "   •   Lose the police"
 		3, 4, 6, 8:
 			var route: Dictionary = ROUTES[mission]
 			stage = "%s   Refill at a Slider Palace to start" % route.name
@@ -3172,7 +3191,9 @@ func _reset_cyan_car() -> void:
 	cars[0].position = Vector3(2.55, 0, 5)
 	cars[0].rotation = Vector3.ZERO
 	cars[0].set_meta("speed", 0.0)
-	cars[0].set_meta("occupied", true)
+	curb_pickup.cancel(self)
+	cars[0].set_meta("occupied", false)
+	passenger = false
 	hot_box_time = 0.0
 	cabin = 0.0
 	mission = 1

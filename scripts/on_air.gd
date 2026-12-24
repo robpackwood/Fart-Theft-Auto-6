@@ -291,6 +291,7 @@ func _finish() -> void:
 	game.mission = 10
 	game.score += 2500
 	game.wallet.award("Battle champion",750)
+	story.clear_guest()
 	story.active = false
 	story.banked = game.score
 	story.checkpoint = 0
