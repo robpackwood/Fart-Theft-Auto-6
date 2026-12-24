@@ -3,6 +3,7 @@ extends RefCounted
 # A bumper can move a line of cars together. Plan the complete displacement
 # before committing it, so the far car cannot tunnel through a wall, a
 # pedestrian or another parked car. Vehicles stay on the dry road surface.
+const Impact:=preload("res://scripts/impact_response.gd")
 const MAX_LINE:=5
 var parked:Dictionary[Node3D,bool]={}
 var leverage:=1.
@@ -29,10 +30,14 @@ func strike(g:Node3D,car:Node3D,kick:Vector3,point:Vector3)->void:
 	var impulse:=previous+kick
 	# Repeated substeps against one bumper must not stack the same kick.
 	if kick.dot(previous)>0.:impulse=impulse.limit_length(maxf(kick.length(),previous.length()))
-	car.set_meta("collision_kick",impulse.limit_length(14.))
-	var torque:float=(point-car.position).cross(kick).y
-	car.set_meta("kick_spin",clampf(torque*.14,-1.48,1.48))
-	g.vehicle_effects.jolt(car,kick)
+	impulse=impulse.limit_length(14.)
+	var change:=impulse-previous
+	if change.is_zero_approx():return
+	car.set_meta("collision_kick",impulse)
+	var torque:=(point-car.position).cross(change).y
+	var spin:=float(car.get_meta("kick_spin",.0))+torque*Impact.inverse_inertia(Impact.wheelbase(car))
+	car.set_meta("kick_spin",clampf(spin,-2.25,2.25))
+	g.vehicle_effects.jolt(car,change)
 	if (car.has_meta("patrol") or car in g.traffic) and not car.has_meta("stolen") and not car.has_meta("precinct") and not car.has_meta("on_foot"):return
 	parked[car]=true
 

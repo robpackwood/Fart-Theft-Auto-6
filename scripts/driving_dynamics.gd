@@ -91,7 +91,8 @@ func advance(dt: float) -> float:
 			target = correction*8.4
 	elif pace<0.05:
 		target = 0.0
-	yaw_rate = lerpf(yaw_rate,target,1.0-exp(-dt*(17.0 if wagon else 22.0)))
+	var straighten:=lerpf(17. if wagon else 22.,4.78,smoothstep(.0,.51,impact))
+	yaw_rate = lerpf(yaw_rate,target,1.0-exp(-dt*straighten))
 	if pace<0.05:
 		yaw_rate = 0.0
 	# Damped tire relaxation. Sideways momentum survives a handbrake turn,
@@ -99,8 +100,14 @@ func advance(dt: float) -> float:
 	var change := yaw_rate*dt
 	heading += change
 	var lag := (0.024 + 0.035*smoothstep(4.0,24.0,pace)+0.139*rear_free)/grip
+	# A lateral shove loses energy as the tires regain traction. Do
+	# not turn a broadside kick into free engine speed.
+	var shunt:=smoothstep(.0,.57,impact)
+	lag+=.166*shunt/maxf(grip,.4)
 	var settle := exp(-dt/lag)
-	slip_angle = clampf(slip_angle*settle+yaw_rate*lag*(1.0-settle),-0.93,0.93)
+	var angle_limit:=maxf(.93,absf(slip_angle)*settle)
+	speed*=1.-shunt*(1.-settle)*sin(slip_angle)*sin(slip_angle)
+	slip_angle = clampf(slip_angle*settle+yaw_rate*lag*(1.0-settle),-angle_limit,angle_limit)
 	if pace < 0.4:
 		slip_angle = 0.0
 	velocity = Vector3.FORWARD.rotated(Vector3.UP,heading-slip_angle)*speed
@@ -112,43 +119,51 @@ func advance(dt: float) -> float:
 	impact = maxf(0.0,impact-dt*3.5)
 	return change
 
-# Keep the world-space velocity independent of heading until tire grip has
-# realigned it. A contact only reverses its component into the surface.
+# Use the same tire-frame velocity when this car strikes another car or
+# receives an impact while driven by a rival.
+const Impact:=preload("res://scripts/impact_response.gd")
 var weight:=1320.
+var _struck:Dictionary[Node3D,Vector3]={}
 
-func resolve(normal: Vector3, other_velocity: Vector3, arm: Vector3, other_mass: float, separating := false) -> Vector3:
-	var closing := maxf(0.0,-(velocity-other_velocity).dot(normal))
-	if closing < 0.0001:
-		return Vector3.ZERO
-	var curb_weight := weight
-	var ratio := curb_weight/other_mass if other_mass>0.0 else 0.0
-	# Tumbling absorbs rebound in rotation and vertical travel. A lighter
-	# driver still gives up more momentum against a heavier target.
-	var restitution:=.135 if separating else (.24 if ratio>0. else .18)
-	var spring := smoothstep(1.0,8.0,closing)*restitution
-	var impulse := (1.0+spring)*closing/(1.0+ratio)
-	velocity += normal*impulse
-	# A stationary or route-following car cannot be pushed through in one
-	# frame. Remove any inward residual before the next sweep.
-	var inward := velocity.dot(normal)
-	if inward<0.0 and not separating:
-		velocity -= normal*inward
-	var friction := minf(0.22*closing,velocity.slide(normal).length()*0.32)
-	velocity -= velocity.slide(normal).normalized()*friction
-	var front := Vector3.FORWARD.rotated(Vector3.UP,heading)
-	var facing := 1.0 if velocity.dot(front)>=0.0 else -1.0
-	speed = velocity.length()*facing
-	slip_angle = (velocity*facing).signed_angle_to(front,Vector3.UP) if absf(speed)>0.05 else 0.0
-	if absf(speed)<0.18:
-		speed = 0.0
-		velocity = Vector3.ZERO
-	impact = clampf(closing*0.048,0.0,1.0)
-	var offset := arm.cross(normal).y
-	yaw_rate = clampf(yaw_rate*0.48+offset*impulse*0.059,-1.65,1.65)
-	pitch_rate += normal.dot(front)*impact*1.15
-	bank_rate += normal.dot(front.cross(Vector3.UP))*impact*1.0
-	lift_rate = maxf(lift_rate,impact*0.54)
-	return -normal*impulse*ratio
+func _receive(delta_v:Vector3,arm:Vector3,front:Vector3)->void:
+	var spin:=arm.cross(delta_v).y*Impact.inverse_inertia(wheelbase)
+	yaw_rate=clampf(yaw_rate+spin,-2.25,2.25)
+	var strength:=minf(delta_v.length(),17.)
+	impact=maxf(impact,minf(1.,strength*.096))
+	var reaction:=delta_v.limit_length(16.)
+	pitch_rate=clampf(pitch_rate+.079*reaction.dot(front),-1.35,1.35)
+	bank_rate=clampf(bank_rate+.089*reaction.dot(front.cross(Vector3.UP)),-1.47,1.47)
+	lift_rate=maxf(lift_rate,strength*.026)
+
+func _realign(front:Vector3)->void:
+	var facing:=1. if velocity.dot(front)>=.0 else -1.
+	speed=velocity.length()*facing
+	slip_angle=(velocity*facing).signed_angle_to(front,Vector3.UP) if absf(speed)>.05 else .0
+	if absf(speed)<.18:
+		speed=.0
+		velocity=Vector3.ZERO
+		slip_angle=.0
+
+func resolve(normal:Vector3,other_velocity:Vector3,arm:Vector3,other_mass:float,separating:=false,
+		other_arm:=Vector3.ZERO,other_span:=2.636,other_yaw:=.0)->Vector3:
+	var relative:=Impact.point_velocity(velocity,yaw_rate,arm)-Impact.point_velocity(other_velocity,other_yaw,other_arm)
+	var closing:=-relative.dot(normal)
+	if closing<.0001:return Vector3.ZERO
+	var ratio:=weight/other_mass if other_mass>.0 else .0
+	var spring:=smoothstep(1.,6.,closing)*(.105 if separating else (.19 if ratio>.0 else .156))
+	var friction:=clampf(grip,.45,1.)*(.207 if ratio>.0 else .295)
+	var impulse:=Impact.impulse(normal,relative,arm,other_arm,Impact.inverse_inertia(wheelbase),
+		Impact.inverse_inertia(other_span),ratio,spring,friction)
+	var front:=Vector3.FORWARD.rotated(Vector3.UP,heading)
+	var inbound:=maxf(.0,-velocity.dot(normal))
+	velocity+=impulse
+	_receive(impulse,arm,front)
+	# A rigid wall has no second car to open space in the following
+	# step. Arrest remaining inward motion without braking along it.
+	if ratio==.0 and velocity.dot(normal)<.0:
+		velocity+=normal*(inbound*spring*.52-velocity.dot(normal))
+	_realign(front)
+	return -impulse*ratio
 
 var touched: Node3D
 var overlap:=0.
@@ -169,6 +184,7 @@ func _contact(city: Node3D, car: Node3D, motion: Vector3, cars: Array[Node3D]) -
 	var no_cars: Array[Node3D] = []
 	if not cars.is_empty() and city.car_fits(goal,heading,no_cars,car,origin):
 		# Find the nearest exterior point in the other car's local frame.
+		var samples:=0
 		var closest := pow(float(city.CAR_RADIUS)+0.025,2.0)
 		var side := car.basis.x * (float(city.vehicle_half_width(car)) - float(city.CAR_RADIUS))
 		for other in cars:
@@ -185,13 +201,28 @@ func _contact(city: Node3D, car: Node3D, motion: Vector3, cars: Array[Node3D]) -
 					var gap := local-edge
 					var distance := gap.length_squared()
 					var normal := other.basis*gap.normalized()
-					if distance<closest and distance>0.00001 and motion.dot(normal)<0.0:
+					if distance<=.00001 or motion.dot(normal)>=.0:continue
+					var arm:=other.to_global(edge)-goal
+					if touched==other and absf(distance-closest)<.00008 and contact_normal.dot(normal)>.9999:
+						samples+=1
+						contact_arm=contact_arm.lerp(arm,1./samples)
+					elif distance<closest:
 						closest = distance
 						touched = other
-						contact_arm = other.to_global(edge)-goal
+						samples=1
+						contact_arm = arm
 						contact_normal = normal
 						overlap=clampf(city.CAR_RADIUS-sqrt(distance)+motion.dot(normal),0.,.2)
 		if touched:
+			# On parallel bumpers use the centre of the overlapping widths.
+			# A centred tap must never favour the first probe in the array.
+			if absf(car.basis.z.dot(touched.basis.z))>.999 and absf(car.basis.z.dot(contact_normal))>.999:
+				var tangent:=Vector3.UP.cross(contact_normal)
+				var offset:=tangent.dot(touched.position-goal)
+				var a:float=city.vehicle_half_width(car)
+				var b:float=city.vehicle_half_width(touched)
+				var centre:=.5*(maxf(-a,offset-b)+minf(a,offset+b))
+				contact_arm+=tangent*(centre-contact_arm.dot(tangent))
 			return
 	# Probe tangential freedom at a wall. At corners the two contact
 	# constraints cancel both directions and the normal opposes the motion.
@@ -266,10 +297,18 @@ func _sweep(game: Node3D, car: Node3D, motion: Vector3, cars: Array[Node3D], wal
 	car.position = origin + motion*safe
 	var other_velocity := Vector3.ZERO
 	var mass := 0.0
+	var other_arm:=Vector3.ZERO
+	var other_span:=2.636
+	var other_spin:=.0
 	if touched:
 		other_velocity = touched.get_meta("wake_velocity",-touched.basis.z*float(touched.get_meta("road_speed",0.0)))
+		if _struck.has(touched):other_velocity=_struck[touched]
 		mass = game.pushes.mass(touched)
-	var closing := -(velocity-other_velocity).dot(contact_normal)
+		other_arm=car.position+contact_arm-touched.position
+		other_span=Impact.wheelbase(touched)
+		other_spin=float(touched.get_meta("yaw_rate",.0))+float(touched.get_meta("kick_spin",.0))
+	var closing:=-contact_normal.dot(Impact.point_velocity(velocity,yaw_rate,contact_arm)
+		-Impact.point_velocity(other_velocity,other_spin,other_arm))
 	var material: StringName = &"vehicle" if touched else impact_material
 	if closing>hardest:
 		hardest = closing
@@ -300,13 +339,16 @@ func _sweep(game: Node3D, car: Node3D, motion: Vector3, cars: Array[Node3D], wal
 			return
 	var flipped: bool = touched != null and game.rollovers.hit(game,touched,-contact_normal,point,closing,velocity,car)
 	var incoming_velocity:=velocity
-	var kick := resolve(contact_normal,other_velocity,contact_arm,mass,flipped)
+	var kick:=resolve(contact_normal,other_velocity,contact_arm,mass,flipped,other_arm,other_span,other_spin)
 	if not competitor and closing>=14.:
 		game.wrecks.strike(car,touched,point,closing,velocity.distance_to(incoming_velocity))
 	if flipped:
 		# The struck car will advance on its own simulation step.
 		cars.erase(touched)
 	elif touched and closing>1.0 and not game.rollovers.is_active(touched):
+		# A route car moves on the next traffic update. Until then its
+		# new velocity is already in force for this frame's substeps.
+		_struck[touched]=other_velocity+kick.limit_length(14.)
 		if touched.has_meta("race_drive"):
 			var other:RefCounted=touched.get_meta("race_drive")
 			other.accept_impact(touched,kick,point)
@@ -314,7 +356,10 @@ func _sweep(game: Node3D, car: Node3D, motion: Vector3, cars: Array[Node3D], wal
 			if game.vehicle_effects.active_car==touched:
 				game.vehicle_effects.dynamics.accept_impact(touched,kick,point)
 		else:game.pushes.strike(game,touched,kick,point)
-	var slide := motion.slide(contact_normal)*(1.0-safe)*0.77
+	var slide:=motion.slide(contact_normal)*(1.-safe)
+	if not slide.is_zero_approx():
+		var along:=slide.normalized()
+		slide*=clampf(velocity.dot(along)/maxf(.001,incoming_velocity.dot(along)),.0,1.)
 	if not slide.is_zero_approx() and city.car_fits(car.position+slide,heading,cars,car,car.position,walkers):
 		car.position += slide
 
@@ -324,15 +369,12 @@ func accept_impact(car:Node3D,kick:Vector3,point:Vector3)->void:
 	var forward:=-car.basis.z
 	var impulse:=kick.limit_length(14.)
 	velocity+=impulse
-	var sign_speed:=1. if velocity.dot(forward)>=0. else -1.
-	speed=velocity.length()*sign_speed
-	slip_angle=clampf((velocity*sign_speed).signed_angle_to(forward,Vector3.UP),-.88,.88) if absf(speed)>.06 else .0
-	yaw_rate=clampf(yaw_rate+(point-car.position).cross(impulse).y*.075,-1.54,1.54)
-	bank_rate+=car.basis.x.dot(impulse)*.082
-	pitch_rate+=forward.dot(impulse)*.065
-	impact=maxf(impact,minf(1.,impulse.length()*.16))
+	_receive(impulse,point-car.position,forward)
+	_realign(forward)
 	car.set_meta("speed",speed)
 	car.set_meta("wake_velocity",velocity)
+	car.set_meta("yaw_rate",yaw_rate)
+	car.set_meta("side_speed",velocity.dot(car.basis.x))
 
 func drive(game: Node3D, car: Node3D, walkers: Array[Node3D], dt: float) -> void:
 	var city: Node3D = game.city
@@ -342,6 +384,7 @@ func drive(game: Node3D, car: Node3D, walkers: Array[Node3D], dt: float) -> void
 	if moved_externally or not is_equal_approx(previous,speed):
 		speed = previous
 		yaw_rate = 0.0
+		impact = 0.0
 		slip_angle = 0.0
 		rack = 0.0
 		gear_delay = 0.0
@@ -367,6 +410,7 @@ func drive(game: Node3D, car: Node3D, walkers: Array[Node3D], dt: float) -> void
 	var near: Array[Node3D] = city._nearby(car.position,game.vehicle_obstacles,7.+max_travel)
 	if is_same(near,game.vehicle_obstacles):
 		near = near.duplicate()
+	_struck.clear()
 	hardest = 0.0
 	yielded = false
 	travel = 0.0
@@ -391,7 +435,10 @@ func drive(game: Node3D, car: Node3D, walkers: Array[Node3D], dt: float) -> void
 			else:
 				heading = old_heading
 				slip_angle -= turn
-				yaw_rate = 0.0
+				# A car hit earlier in this simulation frame has not moved
+				# away yet. Hold the angle here but keep the new yaw for
+				# the next substep, subject to the usual steering damping.
+				if _struck.is_empty():yaw_rate=.0
 				velocity = Vector3.FORWARD.rotated(Vector3.UP,heading-slip_angle)*speed
 		else:
 			heading = old_heading
