@@ -432,7 +432,7 @@ void fragment() {
 			vec2 drift=vec2(side?ray.z:ray.x,ray.y)/max(.18,abs(dot(face,ray)));
 			drift/=vec2(width/bays,3.08);
 			glass=office_glass(span,grid,drift,aa,floor_key,suite,tint_light,lamp_power,
-				reflected,grazing,art_color(coating),width*span.y/bays,TIME);
+				reflected,grazing,art_color(coating),width*span.y/bays,TIME,face.xz);
 			if(!gas_rt && range_m<217.){
 				vec3 opposite=opposite_wall(world,bounce,face,aa.y+.018);
 				glass+=opposite*(1.-on*.87)*(1.-smoothstep(124.,217.,range_m))*(.54+.46*grazing);

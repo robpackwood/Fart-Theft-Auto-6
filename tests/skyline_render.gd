@@ -37,7 +37,7 @@ func run():
 	mat.shader=sh
 	preload("res://scripts/frontage.gd").new().skin_skyline(mat)
 	var panoramas:=mat.get_shader_parameter("night_floors") as Texture2DArray
-	if not panoramas or panoramas.get_layers()!=20 or not panoramas.has_mipmaps() or panoramas.get_width()!=768 or panoramas.get_height()!=384:
+	if not panoramas or panoramas.get_layers()!=42 or not panoramas.has_mipmaps() or panoramas.get_width()!=768 or panoramas.get_height()!=384:
 		push_error("Missing paired tower interiors")
 		quit(1)
 		return
@@ -46,7 +46,8 @@ func run():
 		img.resize(1,1,Image.INTERPOLATE_LANCZOS)
 		var pixel:=img.get_pixel(0,0)
 		var matte:=pixel.a
-		if (index<16 and index%2==0 and (matte<.99 or pixel.get_luminance()<.12)) or ((index>=16 or index%2==1) and (matte<.03 or matte>.85)):
+		var wall:=(index<32 and index%2==0) or index>=36
+		if (wall and (matte<.99 or pixel.get_luminance()<.12)) or (not wall and (matte<.03 or matte>.85)):
 			push_error("Blank wall or bad foreground cutout on office layer "+str(index))
 			quit(1)
 			return
@@ -349,7 +350,7 @@ func office_sample(mat:ShaderMaterial,dye:Color) -> Image:
 	img.fill(dye)
 	img.generate_mipmaps()
 	var source:Array[Image]=[]
-	for i in 20:source.append(img)
+	for i in 42:source.append(img)
 	var override:=Texture2DArray.new()
 	override.create_from_images(source)
 	mat.set_shader_parameter("night_floors",override)

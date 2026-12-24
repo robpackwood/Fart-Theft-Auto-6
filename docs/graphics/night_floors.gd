@@ -1,7 +1,7 @@
 extends SceneTree
 # Pack paired camera passes. Store the display colors in one array so
 # window edges cannot pull neighboring offices into the lower mip levels.
-const SOURCE := "res://.build-tools/graphics/skyline/%02d-%d.png"
+const SOURCE := "res://.build-tools/graphics/skyline/%s%02d-%d.png"
 const OUTPUT := "res://assets/interiors/night_floors.res"
 
 func _initialize() -> void:
@@ -10,9 +10,9 @@ func _initialize() -> void:
 		quit(1)
 		return
 	var images: Array[Image] = []
-	for room in 8:
+	for room in 16:
 		for plane in 2:
-			var path := SOURCE % [room, plane]
+			var path := SOURCE % ["annex/" if room>=8 else "", room%8, plane]
 			var img := Image.load_from_file(path)
 			if not img or img.get_size() != Vector2i(768, 384):
 				push_error("Missing Cycles pass " + path)
@@ -45,6 +45,23 @@ func _initialize() -> void:
 				page.blit_rect(frame,Rect2i(0,0,128,192),Vector2i((i%6)*128,(i/6)*192))
 			page.generate_mipmaps()
 			images.append(page)
+	# Four wall pairs and eight smaller ceiling plans in six full layers.
+	for plane in 6:
+		var page:=Image.create(768,384,false,Image.FORMAT_RGBA8)
+		var ceiling:=plane>=4
+		var size:=Vector2i(384,192) if ceiling else Vector2i(768,384)
+		for quadrant in (4 if ceiling else 1):
+			var index:=4+(plane-4)*4+quadrant if ceiling else plane
+			var path:="res://.build-tools/graphics/skyline/envelope/%02d.png"%index
+			var image:=Image.load_from_file(path)
+			if image==null or image.get_size()!=size:
+				push_error("Missing return wall or ceiling "+path)
+				quit(1)
+				return
+			image.convert(Image.FORMAT_RGBA8)
+			page.blit_rect(image,Rect2i(Vector2i.ZERO,size),Vector2i(quadrant%2,quadrant/2)*size)
+		page.generate_mipmaps()
+		images.append(page)
 	var floors := Texture2DArray.new()
 	var result := floors.create_from_images(images)
 	if result == OK:
@@ -59,7 +76,7 @@ func _initialize() -> void:
 			var frame := check.get_layer_data(i)
 			frame.resize(1, 1, Image.INTERPOLATE_LANCZOS)
 			var alpha := frame.get_pixel(0, 0).a
-			var background:=i<16 and i%2==0
+			var background:=(i<32 and i%2==0) or i>=36
 			if (background and alpha < .99) or (not background and (alpha < .03 or alpha > .85)):
 				push_error("Check visibility on layer %d (alpha %.3f)" % [i, alpha])
 				quit(1)

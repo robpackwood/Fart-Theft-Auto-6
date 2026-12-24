@@ -82,8 +82,8 @@ func run()->void:
 	var finish:ShaderMaterial=g.city.skyline_buildings
 	var shader:=finish.shader
 	var src:=shader.code
-	if "bays,TIME);" in src:
-		shader.code=src.replace("uniform bool night;","uniform bool night;\nuniform float check_seconds;").replace("bays,TIME);","bays,check_seconds);")
+	if "bays,TIME," in src:
+		shader.code=src.replace("uniform bool night;","uniform bool night;\nuniform float check_seconds;").replace("bays,TIME,","bays,check_seconds,")
 	for i in 6:await process_frame
 	var tile:=Vector2i(8,-19)
 	var plate:Dictionary=g.city.island.plates[tile]
