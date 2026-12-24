@@ -75,6 +75,9 @@ func run()->void:
 				check(c.wet and c.sun.light_energy>low and c.atmosphere.fog_density<haze*3.,"Sunlit showers")
 			w.BREAKS:
 				check(not c.wet and not c.rain_sheets.visible and c.asphalt.get_shader_parameter("wetness")>.5,"Sky clears before water evaporates")
+				var tire:=Vector3(1.32,0.,11.)
+				check(c.tyre_water(tire)>.5 and c.foot_surface(tire)==0,"Tyres still pick up a puddle after rain ends")
+				check(is_zero_approx(c.tyre_water(Vector3(9.,.0,11.))),"No puddle spray from a dry lot")
 			w.SQUALL:
 				check(w.wind(Vector3.RIGHT,2.).length()>1.4,"Coastal gust")
 	check(seen.size()==w.TITLE.size() and not w.locked,"Cycle all patterns and return to Auto")

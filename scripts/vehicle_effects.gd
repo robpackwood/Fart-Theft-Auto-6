@@ -32,12 +32,10 @@ func _ready()->void:
 	rubber=ShaderMaterial.new()
 	rubber.shader=EFFECT
 	water=ShaderMaterial.new()
-	water.shader=EFFECT
-	for material: ShaderMaterial in [water,rubber]:
-		material.set_shader_parameter("bitumen_field",preload("res://assets/detail/tar.res"))
-	water.set_shader_parameter("spray",true)
+	water.shader=preload("res://scripts/tread_water.gdshader")
+	rubber.set_shader_parameter("bitumen_field",preload("res://assets/detail/tar.res"))
 	marks=WindowFX.new(self,"TireTracks",quad,MAX_MARKS,rubber,13.)
-	droplets=WindowFX.new(self,"TireSpray",quad,MAX_SPRAY,water,.67)
+	droplets=WindowFX.new(self,"TireSpray",preload("res://assets/detail/tyre_fan.res"),MAX_SPRAY,water,.67)
 	glow.shader=preload("res://scripts/impact_spark.gdshader")
 	flash=WindowFX.new(self,"ImpactSparks",quad,MAX_SPARKS,glow,.43)
 	tread=marks.batch
@@ -203,17 +201,18 @@ func brake_lamps(car: Node3D, braking: bool) -> void:
 			lamps.add_child(lamp)
 	lamps.visible = braking
 
-func update_trail(car: Node3D, before: Vector3, after: Vector3, wet: bool, sliding: bool, camera: Camera3D, speed := 0.0) -> void:
-	var spray := wet and speed > 5.0
-	var active := sliding or spray
+func update_trail(car: Node3D, before: Vector3, after: Vector3, wet: bool, sliding: bool, camera: Camera3D, speed := 0.0, film:=1.) -> void:
+	if wet:
+		wet_trail(car,before,after,camera,speed,film,sliding)
+		return
 	var previous_heading: float = car.get_meta("trail_heading",car.rotation.y)
 	var previous: Vector3 = car.get_meta("tire_sample",before)
-	if not active or car.get_meta("tire_sample_wet",wet)!=wet or previous.distance_squared_to(after)>16.0:
+	if not sliding or car.get_meta("tire_sample_wet",false) or previous.distance_squared_to(after)>16.0:
 		car.set_meta("tire_sample",after)
 		car.set_meta("trail_heading",car.rotation.y)
 		car.set_meta("tire_sample_wet",wet)
 		return
-	var spacing := 1.18 if spray and not sliding else 0.43
+	var spacing := 0.43
 	var motion := after-previous
 	if motion.length_squared()<spacing*spacing:
 		return
@@ -221,11 +220,10 @@ func update_trail(car: Node3D, before: Vector3, after: Vector3, wet: bool, slidi
 	# the two ends of a mark are still joined through a handbrake turn.
 	var turns := angle_difference(previous_heading,car.rotation.y)
 	var samples := clampi(ceili(motion.length()/spacing),1,6)
-	var front := wet and motion.dot(car.basis.z)>0.0
 	var axles: Array[Node3D] = car.get_meta("axles")
 	var pattern := posmod(int(car.get_meta("series",0)),4)
 	for wheel in axles:
-		if (wheel.position.z<0.0)!=front:
+		if wheel.position.z<0.0:
 			continue
 		var axle := Vector3(wheel.position.x,0.0,wheel.position.z)
 		var start := previous + axle.rotated(Vector3.UP,previous_heading)
@@ -235,14 +233,10 @@ func update_trail(car: Node3D, before: Vector3, after: Vector3, wet: bool, slidi
 			var fraction := float(i+1)/samples
 			var center := previous.lerp(after,fraction)
 			var end := center + axle.rotated(Vector3.UP,previous_heading+turns*fraction)
-			if wet:
-				var outward := car.basis.x*signf(axle.x)
-				_spray(end,(start-end).normalized()+outward*0.47,camera,1.0 if sliding else clampf(speed/24.0,0.35,0.85))
-			elif start.distance_squared_to(end)>0.0001:
+			if start.distance_squared_to(end)>0.0001:
 				phase = _mark(start,end,phase,pattern)
 			start = end
-		if not wet:
-			wheel.set_meta("print_phase",phase)
+		wheel.set_meta("print_phase",phase)
 	car.set_meta("tire_sample",after)
 	car.set_meta("trail_heading",car.rotation.y)
 	car.set_meta("tire_sample_wet",wet)
@@ -265,9 +259,59 @@ func _mark(start:Vector3,end:Vector3,phase:=0.,pattern:=0)->float:
 	marks.emit(Transform3D(basis,center),print_at)
 	return fposmod(phase+length_m,RUBBER_ROLL)
 
-func _spray(at:Vector3,back:Vector3,_camera:Camera3D,strength:float)->void:
-	at.y+=Relief.ground(at)+.11
-	droplets.emit(Transform3D(Basis.IDENTITY,at),Vector3(back.x,back.z,strength))
+# Resample in metres. A large time step can cross two or more patches.
+# Give each launch the fraction of that frame it has already travelled.
+func wet_trail(car:Node3D,before:Vector3,after:Vector3,camera:Camera3D,speed:float,film:float,sliding:bool)->void:
+	var fresh:bool=not car.has_meta("tire_sample") or not car.get_meta("tire_sample_wet",false)
+	var from:Vector3=car.get_meta("tire_sample",before)
+	var heading:=float(car.get_meta("trail_heading",car.rotation.y))
+	fresh=fresh or from.distance_squared_to(before)>.01
+	var phase:=.0 if fresh else float(car.get_meta("water_phase",.0))
+	if fresh:heading=car.rotation.y
+	car.set_meta("tire_sample",after)
+	car.set_meta("trail_heading",car.rotation.y)
+	car.set_meta("tire_sample_wet",true)
+	var motion:=after-before
+	motion.y=.0
+	var travel:=motion.length()
+	var close:=camera.global_position.distance_squared_to(after) if camera and camera.is_inside_tree() else .0
+	if speed<3.5 or film<.103 or travel>4. or close>33.*33.:
+		car.set_meta("water_phase",.0)
+		return
+	if travel<.0001:return
+	var near:=close<14.*14.
+	var interval:=.537 if near else 1.17
+	phase=fposmod(phase,interval)
+	var count:=floori((phase+travel)/interval)
+	car.set_meta("water_phase",phase+travel-count*interval)
+	if count<=0:return
+	var axles:Array[Node3D]=car.get_meta("axles")
+	var turn:=angle_difference(heading,car.rotation.y)
+	var reverse:=motion.dot(car.basis.z)>.0
+	var lit:bool=not reverse and car.get_meta("braking_lens",false)
+	var power:Vector4=car.get_meta("lamp_power",Vector4.ONE)
+	var strength:=clampf((speed-2.6)/20.4+(.14 if sliding else .0),.0,1.)
+	for n in count:
+		var distance:=(n+1)*interval-phase
+		var fraction:=minf(distance/travel,1.)
+		var center:=before.lerp(after,fraction)
+		var orientation:=Basis(Vector3.UP,heading+turn*fraction)
+		var age:=maxf(.0,(travel-distance)/speed)
+		for hub:Node3D in axles:
+			var first:bool=(hub.position.z<.0)!=reverse
+			if first and not near:continue
+			var contact:=orientation*Vector3(hub.position.x,.0,hub.position.z)
+			var aft:=-(motion+Vector3.UP.cross(contact)*turn).normalized()
+			if aft.length_squared()<.8:continue
+			var side:=signf(hub.position.x)*(-1. if reverse else 1.)
+			var brake:=lit and not first and (power.z if side<.0 else power.w)>.23
+			_spray(center+contact,aft,side,strength,film,first,age,brake)
+
+func _spray(at:Vector3,back:Vector3,side:float,strength:float,film:=1.,first:=false,age:=.0,brake:=false)->void:
+	at.y+=Relief.ground(at)+.017
+	var wheel:=Basis(Vector3.UP.cross(back),Vector3.UP,back)
+	var index:=side*(2. if first else 3. if brake else 1.)
+	droplets.emit(Transform3D(wheel,at),Vector3(strength,film,index),age)
 
 func road_effects(g:Node3D,dt:float)->void:
 	manifold.advance(g,dt)

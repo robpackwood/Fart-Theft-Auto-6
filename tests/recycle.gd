@@ -40,7 +40,7 @@ func bursts()->void:
 	for i in 5000:
 		var point:=Vector3(float(i%245),.01,23.)
 		fx._mark(point,point+Vector3.RIGHT*.47)
-		fx._spray(point,Vector3.BACK,g.camera,1.)
+		fx._spray(point,Vector3.BACK,1.,1.)
 		fx.advance(.003)
 	check(fx.tread.visible_instance_count==100 and fx.mist.visible_instance_count==112,"Maximum spray and skid counts hold under 10,000 emissions")
 	check(start==fx.get_child_count(),"Spray and tracks reuse two draw batches")
@@ -76,7 +76,7 @@ func long_rain() -> void:
 	for i in 12000:
 		var dt := .035 if i%3 else .021
 		wet.emit(Transform3D(Basis.IDENTITY,Vector3(i%6,0,i%9)),Vector3(1.,0.,0.))
-		fx.droplets.emit(Transform3D.IDENTITY,Vector3(.78,.42,.9))
+		fx.droplets.emit(Transform3D.IDENTITY,Vector3(.78,.42,1.))
 		if i%197==0:
 			fx.marks.emit(Transform3D.IDENTITY)
 		fx.advance(dt)

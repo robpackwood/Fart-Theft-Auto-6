@@ -3767,22 +3767,28 @@ func intersection_name(at: Vector3) -> String:
 		return district_name(at) if maxf(absf(at.x),absf(at.z))>LIMIT else "Outer Gas City"
 	return "%s / %s" % [AVENUES[junction.x + HALF_CITY - 1], STREETS[junction.y + HALF_CITY - 1]]
 
-func foot_surface(at: Vector3) -> int:
+func tyre_water(at:Vector3)->float:
+	var film:float=weather.film
+	if film<.103 or foot_surface(at,true)!=2:return .0
+	return film
+
+func foot_surface(at: Vector3, check_road:=false) -> int:
+	var puddles:=wet or check_road
 	if maxf(absf(at.x),absf(at.z))>LIMIT:
 		var p := Vector2(at.x,at.z)
-		if island.RiversidePark.on_site(p):return island.RiversidePark.surface(p,wet)
-		if absf(p.x-138.0)<18.5 and absf(p.y)<610.0:return 2 if wet else 0
+		if island.RiversidePark.on_site(p):return island.RiversidePark.surface(p,puddles)
+		if absf(p.x-138.0)<18.5 and absf(p.y)<610.0:return 2 if puddles else 0
 		var d:float = island.inland(p)
 		var road:=minf(minf(absf(p.x),absf(p.y)),minf(absf(fposmod(p.x,46)-23),absf(fposmod(p.y,46)-23)))
-		if absf(d-39)<4.6 or (d>39 and road<4.45) or island.Avenues.distance_to_road(p)<4.45: return 2 if wet else 0
-		if island.courts.blocks.has(Vector2i((p/46.).round())):return 2 if wet else 0
+		if absf(d-39)<4.6 or (d>39 and road<4.45) or island.Avenues.distance_to_road(p)<4.45: return 2 if puddles else 0
+		if island.courts.blocks.has(Vector2i((p/46.).round())):return 2 if puddles else 0
 		return 1 if d<34 or road>7.8 else 0
 	var tile := Vector2i(floori(at.x / BLOCK), floori(at.z / BLOCK))
 	var middle := (Vector2(tile) + Vector2(0.5, 0.5)) * BLOCK
 	var local := Vector2(at.x, at.z) - middle
 	if tile in PLAZAS and absf(absf(local.x) - 4.25) < 1.87 and absf(absf(local.y) - 4.25) < 1.87:
 		return 1
-	if wet and maxf(absf(local.x), absf(local.y)) > BLOCK * 0.5 - 4.45:
+	if puddles and maxf(absf(local.x), absf(local.y)) > BLOCK * 0.5 - 4.45:
 		return 2
 	return 0
 

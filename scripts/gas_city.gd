@@ -2321,10 +2321,10 @@ func update_car(delta: float, _move: Vector2) -> void:
 		_report_impact(drive.hardest,drive.spark_dir,drive.spark_point)
 	vehicle_effects.suspension.pose(current_car,city,drive,delta,wedding.props.cake,replay_cargo,replay_crates_intact)
 	var speed_over_ground := before.distance_to(after)/delta
-	var wet_road := city.foot_surface(after) == 2
-	var wet_speed := speed_over_ground if wet_road else 0.0
+	var film:float=city.tyre_water(after)
+	var wet_speed:=speed_over_ground if film>.0 else .0
 	var sliding := speed_over_ground>5.0 and drive.tire_slip>0.52
-	vehicle_effects.update_trail(current_car,before,after,city.wet,sliding and (not city.wet or wet_road),camera,wet_speed)
+	vehicle_effects.update_trail(current_car,before,after,film>.0,sliding and (not city.wet or film>.0),camera,wet_speed,film)
 	sound.wet_tires(wet_speed,sliding,not windows_open,delta)
 	city.parking_exam.observe_drive(current_car,before,after,-current_car.basis.z)
 	player.position = after
@@ -4436,8 +4436,9 @@ func _update_traffic(frame_time: float) -> void:
 		vehicle_effects.brake_lamps(car,not clear or pace < before_speed-0.008 or queue_room < 0.5)
 		if delta > 0.0:
 			car.set_meta("wake_velocity",displacement/delta)
-		if nearby and delta > 0.0 and city.foot_surface(car.position) == 2:
-			vehicle_effects.update_trail(car, previous, car.position, true, false, camera, displacement.length() / delta)
+		var film:float=city.tyre_water(car.position) if nearby and delta>.0 else .0
+		if film>.0:
+			vehicle_effects.update_trail(car,previous,car.position,true,false,camera,displacement.length()/delta,film)
 		else:
 			car.remove_meta("tire_sample")
 

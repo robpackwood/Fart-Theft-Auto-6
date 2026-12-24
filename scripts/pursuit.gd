@@ -533,8 +533,9 @@ func _drive(g:Node3D,u:Unit,to:Vector3,top:float,dt:float)->void:
 	g.vehicle_effects.brake_lamps(car,speed<previous-.04 or (absf(signed_speed)<.8 and not reversing))
 	g.vehicle_effects.reverse_lamps(car,reversing,g.city.night)
 	g.vehicle_effects.running_lamps(car,g.city.night,car.position.distance_squared_to(g.player.position)<29.*29.)
-	if g.city.wet and car.position.distance_squared_to(g.camera.position)<33.*33. and g.city.foot_surface(car.position)==2:
-		g.vehicle_effects.update_trail(car,before,car.position,true,false,g.camera,moved.length()/maxf(dt,.001))
+	var film:float=g.city.tyre_water(car.position) if car.position.distance_squared_to(g.camera.position)<33.*33. else .0
+	if film>.0:
+		g.vehicle_effects.update_trail(car,before,car.position,true,false,g.camera,moved.length()/maxf(dt,.001),film)
 	else:
 		car.remove_meta("tire_sample")
 	if not reversing and not u.spacing.yielding and top>2. and vec.length()>3. and absf(signed_speed)<.56:
