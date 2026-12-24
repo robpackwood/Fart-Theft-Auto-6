@@ -73,6 +73,50 @@ func roadshow() -> void:
 	g.queue_free()
 	await process_frame
 
+func crossing_checks(g: Node3D) -> void:
+	var car: Node3D = g.player_car
+	var start := Vector3(-5.54,0.,4.15)
+	var end := Vector3(5.54,0.,4.15)
+	var crossing := preload("res://scripts/footpaths.gd").Crosswalk.new()
+	var subject: Node3D = g.people[4]
+	var walk := preload("res://scripts/footpaths.gd").Walk.new()
+	walk.points = PackedVector3Array([start, end])
+	walk.zebra = crossing
+	crossing.east_west = true
+	var original: Transform3D = car.transform
+	var time: float = g.city.signals.time
+	var old_pos := subject.transform
+	subject.position = start
+	g.current_car = car
+	var vehicles: Array[Node3D] = [car]
+	car.position = Vector3(1.55,0.,34.15)
+	car.rotation = Vector3.ZERO
+	g.cars_grid.begin(vehicles)
+	car.set_meta("speed",25.)
+	check(not crossing._room(g,start,end),"Spot a red-light runner 30 metres from the crossing")
+	car.set_meta("speed",-25.)
+	check(crossing._room(g,start,end),"Allow a car travelling away from the crossing")
+	car.set_meta("speed",.0)
+	car.position = start.lerp(end,.5)
+	g.cars_grid.begin(vehicles)
+	check(not crossing._room(g,start,end),"Wait for a vehicle parked on the stripes")
+	car.position = Vector3(1.55,0.,18.6)
+	g.cars_grid.begin(vehicles)
+	g.city.signals.time = 12.
+	for frame in 40:walk.step(subject,.025)
+	check(not walk.crossing and subject.get_meta("portrait").listener.checking(),"Look both ways while waiting at red")
+	g.city.signals.time = 6.
+	walk.step(subject,.025)
+	check(not walk.crossing,"Do not start on the final half second of WALK")
+	g.city.signals.time = .3
+	walk.step(subject,.025)
+	check(walk.crossing,"Take the next safe gap on a fresh green")
+	g.city.signals.time = time
+	car.transform = original
+	g.current_car = null
+	subject.transform = old_pos
+	g.cars_grid.begin(g.vehicle_obstacles)
+
 func run() -> void:
 	if not Driver.isolated_profile():
 		quit(1)
@@ -97,6 +141,7 @@ func run() -> void:
 		var path: RefCounted = p.get_meta("street_walk",null)
 		paths = paths and path != null and path.points.size()>=2 and g.city.clear_at(p.position,0.35)
 	check(paths,"Main pedestrian routes start on clear ground")
+	crossing_checks(g)
 	var passed: Array[float] = []
 	var before := PackedVector3Array()
 	var samples := 0

@@ -17,14 +17,15 @@ class Crosswalk:
 	var near_index: int
 	var waiting := .0
 	var elapsed := .0
-	var passes := 0
 	var pressure := .0
 
 	func _room(g: Node3D, start: Vector3, end: Vector3) -> bool:
-		var vehicles: Array[Node3D] = g.cars_grid.around(start.lerp(end,.5),12.)
+		# Include a speeding car up to 1.5 seconds away at 100 km/h.
+		# This query only runs for walkers ready to leave the curb.
+		var vehicles: Array[Node3D] = g.cars_grid.around(start.lerp(end,.5),42.)
 		var dir := start.direction_to(end)
 		for car in vehicles:
-			if not car.visible:continue
+			if not car.visible or absf(car.position.y-start.y)>2.:continue
 			var closest := Geometry3D.get_closest_point_to_segment(car.position,start,end)
 			var local := car.to_local(closest)
 			if absf(local.x) < g.city.vehicle_half_width(car)+.51 and absf(local.z)<maxf(g.city.vehicle_front_extent(car),g.city.vehicle_rear_extent(car))+.46:
@@ -74,7 +75,6 @@ class Crosswalk:
 			waiting = .0
 			elapsed = .0
 			pressure = .0
-			passes += 1
 			return toward*speed
 		if waiting>20.:
 			walk.sign_dir *= -1
@@ -208,22 +208,28 @@ func _connect(city: Node3D, walk: Walk, id: int) -> void:
 		var east_west := (id+i)%2 == 0
 		var across := Vector3.RIGHT if east_west else Vector3.BACK
 		var along := Vector3.UP.cross(across)
-		var mark: Vector3 = origin+along*signf(corner.dot(along))*city.CROSSING_OFFSET
-		var edge := across*signf(corner.dot(across))*5.26
-		var start := mark + edge
-		var end := mark - edge
-		var b := a-2.*across*corner.dot(across)
-		if not _clear(city,a,start) or not _clear(city,start,end) or not _clear(city,end,b):continue
-		var stop := b+along*signf(corner.dot(along))*5.38
-		if not _clear(city,b,stop):continue
-		var extension := Crosswalk.new()
-		extension.tile = tile
-		extension.east_west = east_west
-		extension.near_index = walk.points.size()
-		walk.zebra = extension
-		walk.points.append_array(PackedVector3Array([start,end,b,stop]))
-		crossings[tile] = true
-		break
+		var outward := along*signf(corner.dot(along))
+		var edge := across*signf(corner.dot(across))*5.54
+		# Street-name posts and drain inlets can obstruct the middle of
+		# the paint. Try the inner stripes and either far pavement.
+		for inset: float in [.0,.25,.39]:
+			var mark: Vector3 = origin+outward*(city.CROSSING_OFFSET-inset)
+			var start := mark + edge
+			var end := mark - edge
+			if not _clear(city,a,start) or not _clear(city,start,end):continue
+			var b := a-2.*across*corner.dot(across)
+			if not _clear(city,end,b):continue
+			for exit_dir: Vector3 in [outward,-edge.normalized()]:
+				var stop := b+exit_dir*5.38
+				if not _clear(city,b,stop):continue
+				var extension := Crosswalk.new()
+				extension.tile = tile
+				extension.east_west = east_west
+				extension.near_index = walk.points.size()
+				walk.zebra = extension
+				walk.points.append_array(PackedVector3Array([start,end,b,stop]))
+				crossings[tile] = true
+				return
 
 func setup(g: Node3D) -> void:
 	for index in 70:
