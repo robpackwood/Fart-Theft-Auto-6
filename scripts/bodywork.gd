@@ -85,22 +85,43 @@ func _apply(car: Node3D, zones: Array) -> void:
 	var springs: Dictionary = car.get_meta("spring_rest",{})
 	var state := Damage.new()
 	var length := 2.06 if car.has_meta("wagon") else 2.22*float(car.get_meta("length_ratio",1.))
-	state.headlights = _lamp_output(zones,-length)
-	var taillights := _lamp_output(zones,length)
+	var previous:Vector4=car.get_meta("lamp_power",Vector4.ONE)
+	var headlights:=_lamp_output(zones,-length)
+	var taillights:=_lamp_output(zones,length)
+	var output:=Vector4(headlights.x,headlights.y,taillights.x,taillights.y)
 	if zones.is_empty():
+		car.remove_meta("lamp_power")
 		car.remove_meta("headlight_health")
 		car.remove_meta("tail_health")
 		car.remove_meta("broken_lenses")
 	else:
-		car.set_meta("headlight_health",(state.headlights.x+state.headlights.y)*0.5)
-		car.set_meta("tail_health",(taillights.x+taillights.y)*0.5)
-		var broken: int = car.get_meta("broken_lenses",0)
+		# The fourth hit can evict a dent. It must never relight a broken
+		# bulb. Glass only scatters when that circuit fails the first time.
+		var broken:int=car.get_meta("broken_lenses",0)
 		for i in 4:
-			var energy := state.headlights[i%2] if i<2 else taillights[i%2]
-			if energy < 0.42 and (broken & (1<<i)) == 0 and car.is_inside_tree():
-				broken |= 1<<i
-				fragments.scatter(car,Vector3(-0.68 if i%2 == 0 else 0.68,0.72,-length if i<2 else length))
+			output[i]=minf(output[i],previous[i])
+			if output[i]>=.42:continue
+			output[i]=.0
+			if (broken & (1<<i))==0 and car.is_inside_tree():
+				fragments.scatter(car,Vector3(-.68 if i%2==0 else .68,.72,-length if i<2 else length))
+			broken|=1<<i
+		car.set_meta("lamp_power",output)
+		car.set_meta("headlight_health",(output.x+output.y)*.5)
+		car.set_meta("tail_health",(output.z+output.w)*.5)
 		car.set_meta("broken_lenses",broken)
+	state.headlights=Vector2(output.x,output.y)
+	if output!=previous:
+		for key:StringName in [&"front_lens",&"rear_lens"]:
+			if not car.has_meta(key) or car.has_meta("wagon"):continue
+			var lens:ShaderMaterial=car.get_meta(key)
+			lens.set_shader_parameter("lamp_power",output)
+		var far:=car.get_node_or_null("Horizon") as MeshInstance3D
+		if far:ObjectValues.write(far,"lamp_power",output)
+		var reverse:=car.get_node_or_null("ReverseBeam") as SpotLight3D
+		if reverse:reverse.light_energy=.34*(output.z+output.w)
+		var traffic:=car.get_node_or_null("RunningLights")
+		if traffic and traffic.get_child_count():
+			traffic.get_child(0).light_energy=.31*(output.x+output.y)
 	state.beams_set = _headlights(car,state.headlights)
 	for zone: Vector4 in zones:
 		if absf(zone.z) < 1.95*float(car.get_meta("length_ratio",1.)):
@@ -127,9 +148,9 @@ func _apply(car: Node3D, zones: Array) -> void:
 			if part.name in [&"WagonDoorTrim",&"WagonLampHousings",&"WagonRearHatch"]:
 				for fitting in part.get_children():
 					if fitting is MeshInstance3D or fitting is Label3D:
-						_move_mount(fitting,zones)
+						_move_mount(fitting,zones,{},output)
 			elif part is MeshInstance3D and (part.has_meta("mount_rest") or absf(part.position.z)>2.0):
-				_move_mount(part,zones,springs)
+				_move_mount(part,zones,springs,output)
 
 func _lens_damage(zones: Array, at: Vector3) -> float:
 	var loss := 0.0
@@ -233,14 +254,19 @@ static func _plate_mount(rest:Transform3D,zones:Array,ratio:float)->Transform3D:
 
 # Keep rigid fittings (including legible registration text) against the
 # crushed metal. Start from rest each time, even on a repeated impact.
-func _move_mount(part: Node3D, zones: Array, springs: Dictionary = {}) -> void:
+func _move_mount(part:Node3D,zones:Array,springs:Dictionary={},power:=Vector4.ONE)->void:
 	var id := part.get_instance_id()
 	var previous: Transform3D = springs.get(id,part.transform)
 	var rest: Transform3D = part.get_meta("mount_rest",previous)
 	var pose := rest
 	if part is MeshInstance3D and part.material_override is ShaderMaterial:
 		if part.material_override.shader in [preload("res://scripts/signal_lens.gdshader"),preload("res://scripts/vehicle_wagon_lamp.gdshader")]:
-			ObjectValues.write(part, "lens_damage",_lens_damage(zones,rest.origin))
+			var damage:=_lens_damage(zones,rest.origin)
+			if absf(rest.origin.x)>.17 and absf(rest.origin.z)>1.51:
+				var side:=0 if rest.origin.x<.0 else 1
+				var circuit:=side+(2 if rest.origin.z>.0 else 0)
+				damage=maxf(damage,1.-power[circuit])
+			ObjectValues.write(part,"lens_damage",damage)
 	var registration:=part.name==&"LicensePlate"
 	if registration:pose=_plate_mount(rest,zones,part.get_parent().get_meta("length_ratio",1.))
 	var bumper := absf(rest.origin.z)>2.03 and absf(rest.origin.y-0.49)<0.018 and absf(rest.origin.x)<0.04

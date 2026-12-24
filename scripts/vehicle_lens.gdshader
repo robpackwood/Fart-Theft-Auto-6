@@ -1,5 +1,6 @@
 shader_type spatial;
 #include "res://scripts/bodywork.gdshaderinc"
+#include "res://scripts/broken_optic.gdshaderinc"
 uniform bool imported_tail = false;
 uniform bool sagging_nose = false;
 uniform bool lit = false;
@@ -106,9 +107,9 @@ void fragment() {
 	if (crush_a.w > 0.0) {
 		vec3 p = chassis_point(at,true);
 		vec4 strike = nearest_hit(p);
-		float broken = smoothstep(0.22,0.72,strike.w)*(1.0-smoothstep(0.55,0.95,distance(p,strike.xyz)));
+		float broken = 1.-bulb_power(p);
 		vec2 shard = (p.xy-vec2(sign(p.x)*0.64,imported_tail ? 0.79 : 0.73))*1.94;
-		float line = splinters(shard,strike.w,length(fwidth(shard)))*broken;
+		float line = splinters(shard,max(strike.w,broken),length(fwidth(shard)))*broken;
 		float refraction = fract(sin(dot(floor(shard*vec2(16.0,18.0)),vec2(31.27,59.66)))*22748.0);
 		line = max(line,broken*smoothstep(0.86,1.0,refraction));
 		EMISSION = EMISSION*(1.0-broken)+vec3(0.29,0.34,0.36)*line;

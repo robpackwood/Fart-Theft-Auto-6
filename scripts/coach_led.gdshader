@@ -1,5 +1,6 @@
 shader_type spatial;
 #include "res://scripts/bodywork.gdshaderinc"
+#include "res://scripts/broken_optic.gdshaderinc"
 global uniform vec4 gas_sun;
 uniform bool imported_tail=false;
 uniform bool lit=false;
@@ -140,10 +141,23 @@ void fragment(){
 			coat*=2.;
 		}
 	}
+	bool high_stop=part==10 || (part==0 && imported_tail && x<.186 && chassis.y>1.05);
+	float watts=high_stop?1.:bulb_power(chassis);
+	float cover=.74;
+	if (watts<.9999 || crush_a.w>.18) {
+		vec4 broken=broken_optic(chassis,watts,pixel);
+		float cloud=clamp(.421*broken.x+.42*broken.z+broken.w,.0,1.);
+		base=mix(base,vec3(.014,.017,.022),cloud);
+		base+=vec3(.363,.413,.468)*broken.y;
+		light=light*watts+vec3(.167,.211,.248)*broken.y*(.23+.77*sky);
+		coat*=1.-.91*cloud;
+		gloss=min(.816,gloss+.42*cloud);
+		cover*=1.-cloud;
+	}
 	ALBEDO=base;
 	EMISSION=light+coat;
 	METALLIC=.22;
-	CLEARCOAT=.74;
+	CLEARCOAT=cover;
 	CLEARCOAT_ROUGHNESS=.131;
 	ROUGHNESS=gloss;
 }

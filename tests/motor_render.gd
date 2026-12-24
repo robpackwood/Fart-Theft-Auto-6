@@ -157,6 +157,11 @@ func run() -> void:
 	camera.position.z = 130.
 	shot = await picture()
 	check(sample(shot,1.36,1.16).r > rear.r+.08, "Brakes still visible at 130 m")
+	ObjectValues.write(far,"lamp_power",Vector4(1.,1.,.0,.0))
+	shot=await picture()
+	var dead:=sample(shot,1.36,1.16)
+	check(dead.r<brake.r*.53 and sample(shot,.68,1.16).b>head.b*.69,"A failed rear circuit stays dark at 130 m while front lamps work")
+	ObjectValues.write(far,"lamp_power",Vector4.ONE)
 	# The shader dithers away between 142 and 177 m. Average enough
 	# pixels to measure the change in coverage across the fade.
 	var clear := sample(shot,0,1.76)

@@ -4542,7 +4542,8 @@ func _update_headlights(car: Node3D) -> void:
 			beam.position = Vector3(side * 0.71, 0.74, -2.19)
 			beam.rotation.x = deg_to_rad(-8.0)
 			beam.light_color = Color("fff0cf")
-			beam.light_energy = 1.55
+			var power:Vector4=car.get_meta("lamp_power",Vector4.ONE)
+			beam.light_energy = 1.55*(power.x if side<.0 else power.y)
 			beam.spot_range = 22.0
 			beam.spot_angle = 25.0
 			lights.add_child(beam)

@@ -355,7 +355,7 @@ func reverse_lamps(car: Node3D, reversing: bool, night := false) -> void:
 		beam.position = Vector3(0, 0.67, 2.33*float(car.get_meta("length_ratio",1.)))
 		beam.rotation = Vector3(deg_to_rad(-17.0), PI, 0)
 		beam.light_color = Color("d9eaff")
-		beam.light_energy = 0.68
+		beam.light_energy = 0.68*float(car.get_meta("tail_health",1.))
 		beam.spot_range = 5.1
 		beam.spot_angle = 40.0
 		car.add_child(beam)

@@ -9,6 +9,7 @@ global uniform vec3 gas_sky;
 global uniform vec3 gas_horizon;
 OBJECT_VALUE vec4 lacquer = vec4(.5);
 OBJECT_VALUE bool braking = false;
+OBJECT_VALUE vec4 lamp_power = vec4(1.);
 varying flat float visibility;
 varying vec3 world_normal;
 varying vec3 body;
@@ -67,6 +68,11 @@ void fragment() {
 		bool tail=role>3.5;
 		ALBEDO=tail?art_color(vec3(.63,.05,.04)):art_color(vec3(.67,.77,.84));
 		EMISSION=tail?vec3(1.,.036,.009)*(braking?2.45:.12+.87*(1.-day)):vec3(.86,.94,1.)*(.14+1.29*(1.-day));
+		vec2 power=tail?lamp_power.zw:lamp_power.xy;
+		float delivered=body.x<.0?power.x:power.y;
+		if(tail && body.z>.46 && abs(body.x)<.182 && body.y>1.05)delivered=1.;
+		EMISSION*=delivered;
+		ALBEDO*=.206+.794*delivered;
 	}
 	ROUGHNESS=.36+.25*step(1.5,role);
 	METALLIC=.36*paint+.18*glass;
