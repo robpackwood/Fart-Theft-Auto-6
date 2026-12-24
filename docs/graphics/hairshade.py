@@ -3,13 +3,13 @@
 Requires the unmodified output of throats.py. Positions in metres, Y up.
 The preview stores a point colour attribute for near and sky visibility.
 """
-from pathlib import Path
 import shutil
 import sys
 import bpy
 from mathutils.bvhtree import BVHTree
 import numpy as np
 from scipy.sparse import csr_matrix
+import partings
 from throats import ROOT, RAW, CAST, OUT as NECK, smooth, unit
 
 OUT = ROOT/'.build-tools/graphics/hairshade'
@@ -29,10 +29,13 @@ def trim(v,t,keep):
 def comb(name,v,t):
     """Include the volume and detail layers, excluding lashes and beard."""
     label = name+'_groom'
-    paths = [RAW/'sculpt',RAW]
+    paths = [RAW/'sculpt',RAW/'haircuts',RAW]
     if name in ('singer','finger'):
         paths = [RAW.parent/'detail/players']
-    fine,detail = surface(next(d for d in paths if (d/(label+'.vertices')).exists()),label)
+    folder = next(d for d in paths if (d/(label+'.vertices')).exists())
+    fine,detail = surface(folder,label)
+    if name in partings.CUTS:
+        fine,detail = partings.build(name,v,t,folder,fine,detail,OUT)
     p,f = trim(v,t,v[:,8]==3)
     q,g = trim(fine,detail,np.isin(fine[:,8],[6,8,9]))
     xyz = np.vstack((p,q))

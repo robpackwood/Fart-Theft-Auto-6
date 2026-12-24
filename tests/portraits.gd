@@ -26,13 +26,14 @@ func measurements(anchor: Node3D) -> void:
 		var label:String=Portrait.CAST[posmod(id,Portrait.CAST.size())]
 		var fit:Vector2=walker.finish.get_shader_parameter("socket_offset")
 		if fit!=Portrait.EYE_FIT[label]*.001:matching=false
+		if label=="sailor" and walker.finish.get_shader_parameter("coiled")!=(id%2==0):matching=false
 		var shape: Vector4 = walker.finish.get_shader_parameter("structure")
 		shapes[shape]=true
 		tones[walker.complexion]=true
 		meshes[walker.mesh.resource_path]=true
 		if walker.finish.get_shader_parameter("beard_shape")!=null:
 			beards[walker.finish.get_shader_parameter("beard_shape")]=true
-		for key in ["structure","features","nuance","skin_gain","resident_tone","mouth_height","socket_offset","brow_density","beard_shape","beard_length","recession","cut_lift","age","stubble","freckles","silver","dye","iris_tone"]:
+		for key in ["structure","features","nuance","skin_gain","resident_tone","mouth_height","socket_offset","brow_density","beard_shape","beard_length","recession","cut_lift","age","stubble","freckles","silver","dye","iris_tone","coiled"]:
 			if passenger.finish.get_shader_parameter(key)!=walker.finish.get_shader_parameter(key):
 				repeatable=false
 		if walker.mesh!=passenger.mesh or walker.complexion!=passenger.complexion or (
@@ -95,6 +96,30 @@ func check_transport(shell:ArrayMesh, actor:String) -> void:
 
 	check(roots>1000,actor+" hair filters the light reaching the scalp")
 	check_neck(data,actor)
+
+func check_fringe(groom:ArrayMesh,actor:String)->void:
+	var data:=groom.surface_get_arrays(0)
+	var p:PackedVector3Array=data[Mesh.ARRAY_VERTEX]
+	var tags:PackedVector2Array=data[Mesh.ARRAY_TEX_UV2]
+	var axes:PackedFloat32Array=data[Mesh.ARRAY_CUSTOM0]
+	var count:=0
+	var sides:=Vector2i.ZERO
+	var invalid:=0
+	for i in p.size():
+		if tags[i].x!=8. or axes[i*4+3]!=3.:continue
+		var tangent:=Vector3(axes[i*4],axes[i*4+1],axes[i*4+2])
+		if not p[i].is_finite() or not tangent.is_normalized():invalid+=1
+		if count%14==0:
+			if i+13>=p.size():
+				invalid+=1
+				break
+			var width:=p[i].distance_to(p[i+1])
+			var tip:=p[i+12].distance_to(p[i+13])
+			if width>.00083 or width<.00021 or tip<=.0 or tip>.06*width:invalid+=1
+			sides[int(p[i].x>.0)]+=1
+		count+=1
+	check(count>=7700 and count%14==0 and sides.x>120 and sides.y>120 and invalid==0,
+		actor+" tapered strands with comb tangents at both temples")
 
 func check_neck(data:Array,actor:String)->void:
 	# Both sides of the neck should curve outwards between the shirt
@@ -165,6 +190,8 @@ func _initialize() -> void:
 			expressive=expressive and active
 		check(expressive,actor+" blink, smile and jaw shapes")
 		var style:String=shell.get_meta("hair")
+		if actor in ["clerk","sailor","mayor","reporter","coach","baker"]:
+			check_fringe(fine.mesh,actor)
 		if style in ["short02","short03","short04","afro01","ponytail01"]:
 			var features: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV2]
 			var roots := 0

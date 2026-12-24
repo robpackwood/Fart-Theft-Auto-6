@@ -16,7 +16,14 @@ void resident_skin(vec2 at,vec2 uv, float face,float lip,float cheek,
 	float eyes=oval(at,vec2(iris_center,.11),vec2(.021,.009))*face;
 	float weight=.21+.204*dark+.071*cheek+(.17+.141*dark)*tip;
 	weight*=1.-.91*max(max(eyes,nostril),max(stubble_mask,lip));
+	// Balance the open parts of the cheeks and chin against the
+	// wearer's actual skin tone. Keep the fine pattern in the scan.
+	float chin_pad=oval(at,vec2(.007,.024),vec2(.036,.014))*face;
+	float skin_zone=face*(1.-max(stubble_mask,max(eyes,max(nostril,lip))));
+	float raw=clamp(value,.51,1.33);
+	vec3 neutral=tone*(.64+.36*raw+.043*fine+.036*grain);
 	skin=mix(skin,matched,weight);
+	skin=mix(skin,neutral,(.173+.37*chin_pad+.051*cheek)*skin_zone);
 	skin*=mix(vec3(.985,1.041,1.052),vec3(.955,1.054,1.086),dark);
 	// Vary the warm cheek and cooler thin skin beneath the eyes with
 	// each resident's complexion. Reuse filtered pigment from the scan.
@@ -39,20 +46,25 @@ void resident_skin(vec2 at,vec2 uv, float face,float lip,float cheek,
 		*(1.-smoothstep(.759-.003*width,.778-.009*width,uv_lip));
 	// Keep lip pigment tied to the resident's palette. The lower lip
 	// catches more light, while the upper lip retains more pigmentation.
-	vec3 blush=art_color(mix(vec3(.716,.423,.393),vec3(.49,.269,.246),dark));
+	vec3 blush=art_color(mix(vec3(.678,.336,.324),vec3(.458,.228,.211),dark));
 	vec3 vermilion=mix(tone,blush,.48+.178*bottom+.116*nuance.y);
 	vermilion*=.858+.167*bottom+.146*grain+.086*fine+.054*ridges;
 	vec3 flesh=mix(tone,skin,.38+.29*stubble_mask);
 	vec3 natural=mix(flesh,vermilion,edge);
 	float line=seam*(1.-smoothstep(.016,.026,at.x));
-	natural*=1.-.256*line;
+	natural*=1.-.338*line;
 	natural*=1.-.109*oval(at,vec2(.022,centre),vec2(.005,.003));
-	skin=mix(skin,natural,.706*around);
+	skin=mix(skin,natural,around*(.681+.22*edge));
 	// Preserve cavity shading towards the corners during speech.
 	ao=mix(ao,.959-.192*line,around*(.31+.299*edge)*(1.-.42*width));
 	// The rim of the nostril and the philtrum have very different gloss.
 	float upper=oval(at,vec2(.005,centre+.014),vec2(.013,.005))*face;
 	skin=mix(skin,flesh*(1.-.1*stubble_mask),.38*upper);
+	float crest=oval(at,vec2(.0,centre-.0036),vec2(.011,.0022))*face;
+	skin*=1.+vec3(.064,.044,.041)*crest-.06*oval(at,vec2(.0,centre-.011),vec2(.012,.004))*face;
+	// Slightly different highlights on the bridge and side plane.
+	skin*=1.+vec3(.052,.026,.017)*oval(at,vec2(.001,.084),vec2(.005,.019))*face
+		-.049*oval(at,vec2(.012,.081),vec2(.006,.012))*face;
 }
 
 #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
@@ -221,14 +233,22 @@ void dermis(vec2 f,float face,float cheek,float nose,float ear,float lip,
 	}else{
 		response=mix(.754,.94,key)+.091*skin_depth;
 		fill=pigment*vec3(1.,.74,.555)*(.21*reflected+.076*max(.0,top));
-		fill+=pigment*vec3(1.,.895,.819)*(.74+.24*skin_depth)*key;
+		fill+=pigment*vec3(1.,.895,.819)*(.515+.28*skin_depth)*key;
 		fill*=.29+.71*sun;
 		fill+=response*pigment*vec3(.39,.219,.114)*reflected*(1.-sun);
+		float shared;
+		vec3 light=skin_light(pigment,n,eye,camera,sun,shared);
+		fill=mix(fill,light,.54-.34*skin_depth);
+		response=mix(response,shared,.49-.36*skin_depth);
 	}
 	pigment*=response;
 	vec3 sheen_light=vec3(.94,.949,1.)*spec*(.032*pow(sheen,19.)+.097*pow(sheen,86.));
 	sheen_light+=vec3(1.,.769,.56)*spec*.041*pow(film,35.);
 	sheen_light+=vec3(1.,.766,.53)*.124*grazing*grazing*max(.0,.48+top);
+	if(lead_id==0){
+		float chin=oval(f,vec2(.012,.023),vec2(.032,.019))*face;
+		sheen_light*=1.-.54*chin-.21*cheek;
+	}
 	if(lead_id==2){
 		float cheek_turn=oval(f,vec2(.025,.094),vec2(.022,.009))*face;
 		float cheek_side=oval(f,vec2(.022,.072),vec2(.018,.016))*face;

@@ -301,9 +301,45 @@ void vertex() {
 			float parting=(.004+.009*structure.z)*smoothstep(.02,.09,rest.z);
 			VERTEX.x+=parting*crown;
 			if(bangs){
+				// Break up the round silhouette. Keep movement small near
+				// the brow where the short, tapered tufts meet the skin.
 				float edge=high*(1.-smoothstep(.128,.202,rest.y));
-				VERTEX.y+=.0074*features.x*edge;
-				VERTEX.z+=.0021*edge;
+				float bridge=smoothstep(.136,.187,rest.y);
+				float fullness=bridge*(.46+.54*high);
+				float sweep=pixie?-1.:1.;
+				float temple=smoothstep(.038,.076,abs(rest.x));
+				float division=rest.x*sweep-.024-.17*(rest.y-.18)+.009*features.z;
+				float split=1.-smoothstep(.0,.014,abs(division));
+				float wave=sin(rest.x*167.+rest.z*53.+rest.y*92.);
+				VERTEX.y+=.0041*features.x*edge;
+				VERTEX.y+=fullness*((pixie?-.006:-.012)-.0046*split*high+.0021*wave);
+				VERTEX.y+=.0065*rest.x*7.*sweep*edge;
+				VERTEX.x-=sign(rest.x)*temple*bridge*(pixie?.0031:.0061);
+				VERTEX.x-=sweep*(.004+.006*features.w)*fullness*high;
+				VERTEX.z-=high*bridge*(.003+.006*split+.0016*wave);
+				if(coiled){
+					float tuft=sin(rest.x*474.+rest.z*851.)*cos(rest.y*572.-rest.x*427.);
+					VERTEX+=NORMAL*(.00057+.00326*tuft)*bridge;
+					VERTEX.y-=.0056*bridge;
+				}else if(!pixie){
+					// The short cut follows the skull at the sides and
+					// falls across one temple at the front.
+					float arc=smoothstep(.146,.18,rest.y);
+					float loft=high*arc*(1.-smoothstep(.191,.237,rest.y));
+					float side=smoothstep(-.04,.034,rest.x);
+					VERTEX.y+=loft*(.012*side-.008-.005*split);
+					VERTEX.x-=.009*loft;
+					VERTEX.x*=1.-.05*temple*arc;
+					VERTEX.z-=.003*loft;
+				}
+			}
+			if(part==8 && CUSTOM0.w>2.5){
+				// Tiny new wisps have much less clearance than the longer
+				// strands. Settle the root despite per-person cut variation.
+				float tip=smoothstep(.29,1.,UV.y);
+				VERTEX=mix(VERTEX,rest,tip*.92);
+				float flutter=sin(face_clock(TIME)*2.7+phase*6.+rest.x*102.);
+				VERTEX.x+=.00068*tip*flutter*(1.-reaction.z);
 			}
 			if(part==8){
 				// Retract the projecting ends before the groom leaves the
@@ -447,9 +483,13 @@ void vertex() {
 		float bridge=smoothstep(.061,.076,rest.y)*(1.-smoothstep(.079,.113,rest.y))*(1.-smoothstep(.008,.025,abs(rest.x)))*face;
 		float chin=(1.-smoothstep(.008,.05,rest.y))*lower*face;
 		float resident=lead_id==0 && resident_tone.a>.5?1.:0.;
-		VERTEX.x*=1.+lower*(structure.x*(.104-.035*resident)+.042*resident)
-			+cheek*structure.y*.052+bridge*structure.z*.066;
-		VERTEX.z+=.0037*cheek*structure.y+.0046*structure.z*bridge+.0043*chin*structure.w;
+		// The fitted cheek is already full. Avoid adding the generic
+		// jaw width twice where the two falloffs meet under a smile.
+		float young=resident*(long_style && !tied?1.:0.);
+		float width=lower*(structure.x*(.104-.043*resident)+.036*resident);
+		width+=cheek*structure.y*(.052-.019*resident);
+		VERTEX.x*=1.+width*(1.-.78*young)+bridge*structure.z*.066;
+		VERTEX.z+=.0037*cheek*structure.y*(1.-.6*young)+.0046*structure.z*bridge+.0043*chin*structure.w;
 		VERTEX.y-=.0053*chin*structure.w;
 	}
 	if(lead_id==0 && part!=3 && part!=6 && part!=8 && part!=9 && part!=10){
@@ -466,7 +506,12 @@ void vertex() {
 				*(1.-smoothstep(.076,.113,rest.y));
 		VERTEX.y+=.0027*features.z*nose;
 		float lips=front*(1.-smoothstep(.021,.048,x))*(1.-smoothstep(.01,.031,abs(rest.y-mouth_height)));
-		VERTEX.x*=1.+.087*features.w*lips;
+		VERTEX.x*=1.+(.076*features.w+.087*resident_tone.a)*lips;
+		if(part==5 && long_style && !tied){
+			// Keep the arches behind the lips on the fitted long cut.
+			VERTEX.y-=.0029;
+			VERTEX.z-=.0017;
+		}
 		// Give the lips a separate projection and a gently asymmetric bow.
 		// Keep the tooth arches firmly behind the inner lip surface.
 		float fold=smoothstep(.011,.024,x);
@@ -478,8 +523,17 @@ void vertex() {
 			VERTEX.x+=.00127*nuance.w*skin;
 			float pad=smoothstep(.007,.047,rest.y)*(1.-smoothstep(.066,.104,rest.y))
 				*smoothstep(.012,.046,x)*smoothstep(.032,.068,rest.z);
-			VERTEX.z+=.0037*nuance.y*pad;
-			VERTEX.x*=1.+pad*(.018+.033*nuance.y);
+			float fitted=long_style && !tied?1.:0.;
+			VERTEX.z+=pad*(.0021*nuance.y-.00116*fitted);
+			VERTEX.x*=1.+pad*(.006+.017*nuance.y-.026*fitted);
+			if(fitted>.0){
+				float lower=smoothstep(-.021,.012,rest.y)*(1.-smoothstep(.053,.087,rest.y));
+				float cheek=oval(vec2(x,rest.y),vec2(.052,.077),vec2(.027,.025))*front;
+				VERTEX.x-=sign(rest.x)*.00287*cheek;
+				VERTEX.z-=.0034*cheek;
+				VERTEX.y-=.0029*front*lower;
+				VERTEX.z-=.0017*skin;
+			}
 			float tip=smoothstep(.079,.103,rest.z)*nose;
 			VERTEX.x*=1.+.116*nuance.w*tip;
 			VERTEX.z+=.0016*tip*nuance.x;
@@ -674,6 +728,13 @@ vec3 hair_tone(float strand){
 	// Keep the grey on individual shafts instead of evenly spaced
 	// columns. Comb supplies the filtered strand value on the scalp.
 	float fleck=part==0?smoothstep(.38,.81,strand):smoothstep(.11,.91,strand);
+	// Dye does not reach the roots of the brow and beard. Preserve
+	// highlights in pale cuts and a deeper, less saturated shadow.
+	if(skin_depth>.5 || bangs || long_style){
+		float root=1.-smoothstep(.139,.229,rest.y);
+		float low=clamp((.51+root*.44)*(.41+.54*skin_depth),.0,1.);
+		brown=mix(brown,art_color(vec3(.088,.068,.059)),low*.75);
+	}
 	return mix(brown,art_color(vec3(.628,.61,.578)),silver*(.13+.69*temple)*(.32+.26*fleck));
 }
 
@@ -836,6 +897,10 @@ void fragment() {
 		slope*=1.32;
 #endif
 		if(lead_id>0)slope*=lead_id==1?.88-.07*forehead:.822;
+		else if(resident_tone.a>.5){
+			float chin=face*(1.-smoothstep(.026,.049,f.y));
+			slope*=(.799+.114*age)*(1.-.57*chin-.12*cheek);
+		}
 		// A thin, interrupted crease under the eyes and short radiating lines
 		// follow the cheek. Forehead ridges increase with a startled reaction.
 		float lid_y = f.y-0.103-5.7*pow(abs(f.x-0.031),2.0);
@@ -1039,7 +1104,7 @@ void fragment() {
 			float ink=smoothstep(.0,.9,region+.39*(stipple-.62));
 			ink*=smoothstep(.0,.5,region);
 			vec3 shade=beard_ink(hair_tone(UV2.y),fleck)*(.27+stipple*1.19);
-			skin=mix(skin,shade,ink*((lead_id==1?.139:.32)+min(.407,beard_length*36.)));
+			skin=mix(skin,shade,ink*((lead_id==1?.139:.303)+min(.407,beard_length*36.)));
 			n=normalize(n+vec3((shafts.g-.5)*.38,(shafts.b-.5)*.23,0.)*ink);
 			oil*=1.-ink*.59;
 		}
@@ -1237,7 +1302,12 @@ void fragment() {
 		float underside=1.-smoothstep(-.012,.056,rest.y);
 		shine=(0.25+0.11*(nose+forehead+lip))*(1.-.77*underside);
 		oil*=1.-.59*underside;
-		if(lead_id==0)rough+=.068*lip+.047*forehead+.022*nose;
+		if(lead_id==0){
+			rough+=.047*lip+.044*forehead+.018*nose;
+			float jaw=face*(1.-smoothstep(.025,.046,rest.y));
+			oil*=1.-.43*jaw;
+			rough+=.058*jaw;
+		}
 		if(lead_id==1)rough+=.049*lip+.034*forehead;
 		if(lead_id==2){
 			float hollow=oval(f,vec2(.026,.095),vec2(.022,.008))*face;
@@ -1536,6 +1606,10 @@ void fragment() {
 			vec4 fibre=texture(fibers,vec2(flow,UV.y*1.89));
 			vec4 fine=texture(fibers,vec2(1.73*flow+.13*UV.y,UV.y*4.31));
 			float cut=.0018*(1.+1.32*(fibre.b-.5)+.47*bundle+.49*(fine.r-.5));
+			if(bangs || tied || (fade_cut && !coiled)){
+				float edge=smoothstep(.048,.099,rest.z);
+				cut+=edge*(.0009+.0048*fibre.r+.0023*fine.b+.00135*bundle);
+			}
 			if(UV2.y<cut){discard;}
 			float highlight=.72*fibre.r+.46*fine.r+.23*fibre.b-.19;
 			if(coiled){
@@ -1551,6 +1625,16 @@ void fragment() {
 				fine.r=curls.r;
 			}
 			float depth=.71+.23*smoothstep(.004,.059,UV2.y)+.08*bundle;
+			if(!coiled){
+				float group=sin(angle*13.+.84*sin(7.*angle)+5.*UV.y);
+				depth+=.106*group+.096*bundle;
+				highlight+=.234*(fine.b-.5);
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+				vec3 shafts=texture(strand_map,vec2(flow*3.19,UV.y*3.7)).rgb-.5;
+				highlight+=.51*shafts.r+.28*shafts.b;
+				n=normalize(n+.193*shafts.g*cross(n,normalize(strand_axis+.00001)));
+#endif
+			}
 			color=hair*depth*clamp(.44+1.11*highlight,.28,1.59);
 			glint=clamp(.64*fibre.b+.53*fine.r-.17+.12*bundle,.0,1.);
 			n=normalize(n+cross(n,normalize(strand_axis))*((fibre.g-.5)*.89+(fine.g-.5)*.34));
@@ -1608,10 +1692,22 @@ void fragment() {
 			float tip=UV.y;
 			vec2 tex=vec2(UV2.y+.056*UV.x,.26*tip+UV2.y*.31);
 			vec4 fine=texture(fibers,tex);
-			if(fine.a<.049+abs(UV.x-.5)*.81+.161*tip) {discard;}
+			if(fine.a<.049+abs(UV.x-.5)*.81+.161*tip && cavity<2.5) {discard;}
 			color=hair*(.29+.72*fine.r+.61*UV2.y)*(.72+.251*smoothstep(.0,.7,tip));
+			if(coiled && bangs){
+				vec4 curl=texture(ringlets,vec2(UV2.y+UV.x*.13,UV.y*.7));
+				color*=.51+.66*curl.r;
+			}
 			glint=.27*fine.b+.29*UV2.y;
 			rough=.66;
+			if(cavity>2.5){
+				// Single fine hairs taper in the mesh. Blend their tips
+				// toward the warm reflected light from the forehead.
+				if(cap)discard;
+				color=mix(hair*(.7+.68*UV2.y),resident_tone.rgb,
+					(.042+.181*UV2.y)*smoothstep(.21,1.,tip));
+				glint=.28+.35*UV2.y;
+			}
 		} else if (part==6) {
 			float t=UV.y;
 			vec2 tuft=vec2(UV2.y+.046*UV.x,.20*t+UV2.y*.17);
@@ -1714,6 +1810,15 @@ void fragment() {
 			bounce=color*.075+(.24+.76*gas_sun.w)*(.019*band*vec3(.83,.87,1.)+
 				vec3(1.,.56,.26)*scatter*(.51+glint));
 			bounce+=street_reflection(n,VIEW,mat3(VIEW_MATRIX),gas_sun.w,wet)*(.29+.86*glint)*(long_style?.48:1.);
+			if(lead_id==0 && !coiled){
+				vec3 light=mat3(VIEW_MATRIX)*vec3(-.81,.49,-.31);
+				float tilt=dot(axis,normalize(VIEW+light))+.22*(glint-.48);
+				float silk=exp(-33.*(tilt+.084)*(tilt+.084));
+				float edge=pow(1.-clamp(dot(n,VIEW),.0,1.),2.);
+				float lamp=max(.0,dot(n,light));
+				bounce+=vec3(.057,.044,.037)*silk*(.36+.57*glint)*(.25+.76*lamp);
+				bounce+=vec3(.34,.145,.051)*lamp*edge*glint*(.68+.58*wet);
+			}
 			if(lead_id>0){
 				// Two anisotropic lobes separate warm transmitted light from
 				// the cool surface reflection. Both move along each guide.
@@ -1760,10 +1865,14 @@ void fragment() {
 		}
 #endif
 	}
-	// The backs of the lip loops face into the oral cavity.
-	if(part==0 && !FRONT_FACING && lead_id>0 && rest.z>.062 && rest.y<.079){
-		color=art_color(vec3(.092,.022,.033));
-		bounce=color*.17;
+	// The back wall only covers the centre at oblique angles. Use
+	// the separate inner mouth island for the side walls, including
+	// its front-facing patches. Keep normal skin outside the opening.
+	bool inner_cheek=lead_id==0 && UV.y>.85 && rest.z>.012 && abs(rest.x)<.045
+		&& abs(rest.y-mouth_height)<.035;
+	if(part==0 && (inner_cheek || (!FRONT_FACING && rest.z>.062 && rest.y<.079 && lead_id>0))){
+		color=inner_cheek?art_color(vec3(.146,.043,.056)):art_color(vec3(.092,.022,.033));
+		bounce=color*(inner_cheek?.58:.17);
 		oil=0.;
 		filament=0.;
 		shine=0.;
@@ -1794,7 +1903,7 @@ void light() {
 		// Fine cheek hair picks up side and back light at grazing angles.
 		float fuzz=pow(1.-clamp(dot(n,VIEW),.0,1.),3.);
 		float exposed=smoothstep(-.012,.061,rest.y);
-		spec+=.084*fuzz*smoothstep(-.56,.08,nl)*cavity*(.13+.87*exposed);
+		spec+=.084*fuzz*smoothstep(-.56,.08,nl)*cavity*(.13+.87*exposed)*step(.001,oil);
 		if(filament>.001){
 			vec3 tangent=normalize(strand_axis-n*dot(n,strand_axis)+vec3(.00001));
 			float band=dot(tangent,h)+.045+.38*(glint-.50);

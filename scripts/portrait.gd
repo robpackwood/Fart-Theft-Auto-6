@@ -99,7 +99,7 @@ func attach(anchor: Node3D, clothing: ShaderMaterial, variant: int, kind: int) -
 	finish.set_shader_parameter("enamel", preload("res://assets/portraits/enamel.res"))
 	var specks := 0.47 if label in ["singer","porter","mayor"] else 0.18
 	finish.set_shader_parameter("curly",hair=="afro01")
-	var curls:=label in ["driver","dancer"]
+	var curls:=label in ["driver","dancer"] or (label=="sailor" and variant%2==0)
 	finish.set_shader_parameter("coiled",curls)
 	if curls:finish.set_shader_parameter("ringlets",preload("res://assets/portraits/ringlets.res"))
 	flowing=hair in ["long01","ponytail01"]
