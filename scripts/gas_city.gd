@@ -4532,7 +4532,6 @@ func _update_collectibles(delta: float) -> void:
 
 func _update_headlights(car: Node3D) -> void:
 	vehicle_effects.set_running_lenses(car, city.night)
-	city.update_vehicle_road_lights(car)
 	var lights := car.get_node_or_null("Headlights") as Node3D
 	if lights == null:
 		if not city.night:
@@ -4553,8 +4552,6 @@ func _hide_headlights(car: Node3D) -> void:
 	if car==nitrous.car:nitrous.cut()
 	vehicle_effects.release_driver(car,true)
 	_sync_cabin_glass(car, 0.0)
-	if car == current_car:
-		city.clear_vehicle_road_lights()
 	vehicle_effects.set_running_lenses(car, false)
 	vehicle_effects.brake_lamps(car, false)
 	vehicle_effects.reverse_lamps(car, false)

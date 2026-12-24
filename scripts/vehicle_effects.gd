@@ -359,10 +359,9 @@ func reverse_lamps(car: Node3D, reversing: bool, night := false) -> void:
 	if reversing and night and beam == null:
 		beam = SpotLight3D.new()
 		beam.name = "ReverseBeam"
-		beam.position = Vector3(0, 0.67, 2.33*float(car.get_meta("length_ratio",1.)))
 		beam.rotation = Vector3(deg_to_rad(-17.0), PI, 0)
 		beam.light_color = Color("d9eaff")
-		beam.light_energy = 0.68*float(car.get_meta("tail_health",1.))
+		Mount.reversing(car,beam,Fleet.design(car),car.get_meta("lamp_power",Vector4.ONE))
 		beam.spot_range = 5.1
 		beam.spot_angle = 40.0
 		car.add_child(beam)

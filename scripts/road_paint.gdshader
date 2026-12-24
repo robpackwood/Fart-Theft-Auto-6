@@ -1,7 +1,6 @@
 shader_type spatial;
 #include "res://scripts/palette.gdshaderinc"
 #include "res://scripts/street_shadows.gdshaderinc"
-#include "res://scripts/vehicle_road_light.gdshaderinc"
 #include "res://scripts/road_repairs.gdshaderinc"
 #include "res://scripts/surface_grain.gdshaderinc"
 #include "res://scripts/ground_weather.gdshaderinc"
@@ -141,8 +140,6 @@ void fragment() {
 	NORMAL_MAP_DEPTH = 0.34+bare*0.39;
 	ROUGHNESS = mix(mix(0.90, 0.62, wetness), 0.86, bare);
 	SPECULAR = mix(0.28, 0.52, wetness);
-	float breakup = mix(0.58, 0.34, bare) * (0.83 + grit * 0.17);
-	EMISSION = rear_road_light(street, wetness, breakup) + front_road_light(street, wetness, breakup);
 }
 
 void light() {

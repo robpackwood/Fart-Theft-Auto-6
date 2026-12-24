@@ -21,7 +21,6 @@ uniform bool paved_lot = false;
 uniform bool night = false;
 uniform bool live_reflections = false;
 uniform vec2 storm_drain_offset;
-#include "res://scripts/vehicle_road_light.gdshaderinc"
 #include "res://scripts/road_repairs.gdshaderinc"
 #include "res://scripts/traffic_wear.gdshaderinc"
 #include "res://scripts/rain_puddles.gdshaderinc"
@@ -285,7 +284,7 @@ void fragment() {
 	ROUGHNESS = mix(0.86+grit*0.18-rut_fill*0.069, mix(0.47, 0.15, pools), wet) - (seal * traffic_wear + trench_seal) * mix(0.079, 0.05, wet);
 	ROUGHNESS = clamp(ROUGHNESS + (scan.g-0.31*scan.b+.17*bed.g-.091*bed.r+.19*weathered)*exposed - (.13*faults.z+.048*prints+.073*stones.w+fine*0.055+repair_edge*0.061+0.016*wheels.x+.062*wear_detail.x-.084*wear_detail.z)*(1.0-wet),0.11,0.98);
 	float breakup = (0.45 + 0.55 * pools) * (0.76 + 0.24 * patches + rings * 0.09);
-	EMISSION = rear_road_light(p, wet, breakup) + front_road_light(p, wet, breakup);
+	EMISSION = vec3(0.0);
 	// Intersect the view reflection with the nearest row of shopfronts.
 	// Rain breaks the lit windows into vertical streaks on both street axes.
 	vec3 mirrored = vec3(0.0);

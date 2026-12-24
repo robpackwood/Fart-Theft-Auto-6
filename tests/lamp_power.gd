@@ -1,6 +1,7 @@
 extends SceneTree
 
 const Driver:=preload("res://tests/test_driver.gd")
+const Mount:=preload("res://scripts/lamp_mounts.gd")
 var fails:=0
 var g:Node3D
 
@@ -21,7 +22,6 @@ func lights(car:Node3D)->Vector2:
 	return Vector2(pair.get_child(0).light_energy,pair.get_child(1).light_energy)
 
 func verify_mount(car:Node3D,id:int)->void:
-	const Mount:=preload("res://scripts/lamp_mounts.gd")
 	var target:Vector3=Mount.FRONT[id]
 	var housing:Array[MeshInstance3D]=[]
 	if id==10:
@@ -45,6 +45,12 @@ func verify_mount(car:Node3D,id:int)->void:
 	var light:SpotLight3D=car.get_node("Headlights").get_child(1)
 	check(light.position.is_equal_approx(target) and is_equal_approx(tan(-light.rotation.x)*7.2,target.y),"Spot placement on %d"%id)
 
+func mirrored(car:Node3D,id:int,power:Vector4,expected:int)->void:
+	var profile:RefCounted=g.vehicle_effects.projection
+	profile.sources=0
+	profile.reflections(car,Mount.frame(car),id,power,true,1.,1.)
+	check(profile.sources==expected,"Reflected lamp count on %d"%id)
+
 func circuits(car:Node3D)->void:
 	var work:RefCounted=g.bodywork
 	work.restore(car)
@@ -62,20 +68,26 @@ func circuits(car:Node3D)->void:
 	check(work.fragments.chips.size()==7,"Already broken lens cannot shatter again")
 	hit(car,3,24.)
 	g.vehicle_effects.reverse_lamps(car,true,true)
-	check(is_equal_approx(car.get_node("ReverseBeam").light_energy,.34),"One reverse light still works")
+	mirrored(car,id,car.get_meta("lamp_power"),3)
+	var backing:SpotLight3D=car.get_node("ReverseBeam")
+	check(is_equal_approx(backing.light_energy,.34) and is_equal_approx(backing.position.x,-Mount.REVERSE[id].x),"Spill follows the surviving reverse lamp")
 	hit(car,1,24.)
 	hit(car,2,24.)
 	check(car.get_meta("crush_zones").size()==3 and car.get_meta("broken_lenses")==15 and
 		car.get_meta("lamp_power")==Vector4.ZERO and work.fragments.chips.size()==28,"Keep all four failures when a dent expires")
+	mirrored(car,id,car.get_meta("lamp_power"),0)
 	check(car.get_node("ReverseBeam").light_energy==.0 and lights(car)==Vector2.ZERO,"No projected light survives four blown bulbs")
 	if not car.has_meta("wagon"):
 		for key in ["front_lens","rear_lens"]:
 			check(car.get_meta(key).get_shader_parameter("lamp_power")==Vector4.ZERO,"Dead bulbs reach "+key)
 	work.restore(car)
 	check(not car.has_meta("lamp_power") and not car.has_meta("broken_lenses") and
-		is_equal_approx(car.get_node("ReverseBeam").light_energy,.68) and lights(car).is_equal_approx(Vector2.ONE*1.55),"Repair resets all projected beams")
+		is_zero_approx(backing.position.x) and is_equal_approx(backing.light_energy,.68) and lights(car).is_equal_approx(Vector2.ONE*1.55),"Repair resets all projected beams")
 	if not car.has_meta("wagon"):
 		check(car.get_meta("rear_lens").get_shader_parameter("lamp_power")==Vector4.ONE,"Repair resets the tail lamps")
+	g.vehicle_effects.turn_signal(car,1.,true)
+	mirrored(car,id,Vector4.ONE,8)
+	g.vehicle_effects.turn_signal(car,.0,false)
 	g.vehicle_effects.reverse_lamps(car,false)
 	print("CIRCUITS ",id," complete")
 

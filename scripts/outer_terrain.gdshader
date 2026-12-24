@@ -5,7 +5,6 @@ uniform vec4 connectors[4];
 #include "res://scripts/river_channel.gdshaderinc"
 #include "res://scripts/riverside_lanes.gdshaderinc"
 #include "res://scripts/island_rays.gdshaderinc"
-#include "res://scripts/vehicle_road_light.gdshaderinc"
 
 #include "res://scripts/surface_relief.gdshaderinc"
 #include "res://scripts/surface_grain.gdshaderinc"
@@ -358,7 +357,6 @@ void fragment(){
 			court_surface(tree.w,p,drift,max(length(dx),length(dy)),dist,stone,grit,asphalt,road_bump,ground,bump,scan,gloss);
 			rain=.83*wetness;
 		}
-		float lamp_spread = 0.71;
 		if(rain>.003) {
 			float pixel = max(length(dx),length(dy));
 			vec3 road_up = normalize(mat3(INV_VIEW_MATRIX)*NORMAL);
@@ -369,7 +367,6 @@ void fragment(){
 			scan *= (1.0-0.45*rain)*(1.0-pond);
 			ground *= mix(1.,.76,rain)-0.33*pond;
 			gloss = mix(mix(gloss,0.42+0.23*noise,rain),0.115,pond);
-			lamp_spread = (0.5+0.63*pond)*(0.96+grit*0.71);
 			if(gas_rt && dist<168.0) {
 				light+=mirror_road(world,eye,road_up,bump.xy-0.5,crest,pond)*rain*(1.0-smoothstep(103.0,168.0,dist));
 			}
@@ -401,7 +398,6 @@ void fragment(){
 				ground*=mix(vec3(1.0),vec3(0.46,0.57,0.73),blocked*gas_sun.w*(1.0-smoothstep(166.0,243.0,dist)));
 			}
 		}
-		if(dist<80.0) light+=rear_road_light(p,rain,lamp_spread)+front_road_light(p,rain,lamp_spread);
 	}
 	NORMAL_MAP=bump;
 	SPECULAR=reflectance;

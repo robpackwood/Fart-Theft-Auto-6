@@ -2589,8 +2589,6 @@ func toggle_golden_hour() -> void:
 	_apply_time()
 
 func _apply_time() -> void:
-	if not night:
-		clear_vehicle_road_lights()
 	comedy_club.update_marquee(night)
 	for lamp in freight_yard.loading_lights:
 		lamp.visible = night
@@ -3219,30 +3217,6 @@ func pose_garden_flowers(wind: Vector3, seconds: float) -> void:
 		for i in delivered_poppy_stems.size():
 			var sway := lean * (0.7 + 0.3 * sin(seconds * 3.2 + i * 0.9))
 			delivered_poppy_stems[i].rotation = Vector3(sway.y, 0, -sway.x)
-
-func update_vehicle_road_lights(car: Node3D) -> void:
-	if not night or not wet:
-		return
-	var rear := car.global_basis.z
-	var anchor := car.global_position + rear * (vehicle_rear_extent(car) - 0.13)
-	var frame := Vector4(anchor.x, anchor.z, rear.x, rear.z)
-	var front := car.global_position - rear * 2.12
-	var strength := 0.54 if car.get_meta("braking_lens", false) else 0.25
-	var reverse_strength := 0.40 if car.get_meta("reversing_lens", false) else 0.0
-	var tail_health := float(car.get_meta("tail_health", 1.0))
-	var headlight_health := float(car.get_meta("headlight_health", 1.0))
-	for pavement: ShaderMaterial in [asphalt, lot_asphalt, outer_terrain] + paint_materials.values():
-		pavement.set_shader_parameter("rear_light_frame", frame)
-		pavement.set_shader_parameter("rear_light_strength", strength * tail_health)
-		pavement.set_shader_parameter("reverse_light_strength", reverse_strength * tail_health)
-		pavement.set_shader_parameter("headlight_origin", Vector2(front.x, front.z))
-		pavement.set_shader_parameter("headlight_strength", 0.31 * headlight_health)
-
-func clear_vehicle_road_lights() -> void:
-	for pavement: ShaderMaterial in [asphalt, lot_asphalt, outer_terrain] + paint_materials.values():
-		pavement.set_shader_parameter("rear_light_strength", 0.0)
-		pavement.set_shader_parameter("reverse_light_strength", 0.0)
-		pavement.set_shader_parameter("headlight_strength", 0.0)
 
 func update_weather(camera: Camera3D, wind := Vector3.ZERO) -> void:
 	var draft := Vector2(wind.x, wind.z)

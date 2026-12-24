@@ -123,7 +123,7 @@ func _apply(car: Node3D, zones: Array) -> void:
 		var far:=car.get_node_or_null("Horizon") as MeshInstance3D
 		if far:ObjectValues.write(far,"lamp_power",output)
 		var reverse:=car.get_node_or_null("ReverseBeam") as SpotLight3D
-		if reverse:reverse.light_energy=.34*(output.z+output.w)
+		if reverse:Mount.reversing(car,reverse,Fleet.design(car),output)
 		var traffic:=car.get_node_or_null("RunningLights")
 		if traffic and traffic.get_child_count():
 			traffic.get_child(0).light_energy=.31*(output.x+output.y)

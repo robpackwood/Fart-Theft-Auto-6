@@ -48,3 +48,19 @@ static func configure(beam:SpotLight3D,id:int,side:float)->void:
 	beam.spot_angle=26. if side!=.0 else 33.
 	beam.spot_angle_attenuation=1.6
 	beam.spot_attenuation=.943
+
+# One spill light covers a reversing pair. Move it towards the surviving
+# lens when a circuit fails, without erasing the current suspension pose.
+static func reversing(car:Node3D,beam:SpotLight3D,design:int,power:Vector4)->void:
+	var location:Vector3=REVERSE[design]
+	location.x*=(power.w-power.z)/maxf(.001,power.z+power.w)
+	location.z+=.036
+	var rest:Dictionary=car.get_meta("spring_rest",{})
+	var key:=beam.get_instance_id()
+	if rest.has(key):
+		var previous:Transform3D=rest[key]
+		var desired:=Transform3D(previous.basis,location)
+		beam.transform=beam.transform*previous.affine_inverse()*desired
+		rest[key]=desired
+	else:beam.position=location
+	beam.light_energy=.34*(power.z+power.w)
