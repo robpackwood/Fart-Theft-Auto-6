@@ -61,7 +61,29 @@ func exercise(g:Driver,car:Node3D,id:int)->void:
 		var patch:Vector2=Values.read(rig.tires[i],"contact_load")
 		var expected:=rig.support.compression[i]/rig.support.travel
 		check(absf(patch.x-expected)<.013 and patch.y<-.4,"Individual rubber loading %d %d"%[id,i])
+	var was_visible:=car.visible
+	car.show()
+	var shutter:=g.vehicle_effects.shutter
+	var eye:=car.global_position+Vector3(-4.,.61,.0)
+	dynamics.steer_angle=.0
+	dynamics.lockup=1.
+	dynamics.travel=24.*dt
+	rig.pose(car,g.city,dynamics,dt,null,null,false)
+	shutter.count=0
+	shutter.record(eye,car,rig)
+	check(shutter.count==1,"Rear-wheel lock keeps one visible moving rim %d"%id)
+	dynamics.lockup=.0
+	dynamics.travel=-24.*dt
+	rig.pose(car,g.city,dynamics,dt,null,null,false)
+	shutter.count=0
+	shutter.record(eye,car,rig)
+	check(shutter.count==2,"Both rolling wheels on near side, reversing %d"%id)
+	for k in 4:check(absf(rig.angular_rate[k]*rig.radii[k]-24.)<.001,"Rate from rolling radius")
 	rig.settle(car)
+	shutter.count=0
+	shutter.record(eye,car,rig)
+	check(shutter.count==0 and rig.angular_rate==Vector4.ZERO,"Shutter off at rest")
+	car.visible=was_visible
 	for tire in rig.tires:
 		check(Values.read(tire,"contact_load")==Vector2.ZERO,"Restore the stationary tread %d"%id)
 	check(cab.transform.is_equal_approx(frame) and glass.transform.is_equal_approx(panels)

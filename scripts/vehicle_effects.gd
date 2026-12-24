@@ -20,6 +20,7 @@ var tread:MultiMesh
 var mist:MultiMesh
 var sparks:MultiMesh
 var clock:=0.
+var shutter:=preload("res://scripts/spoke_shutter.gd").new()
 var manifold:=preload("res://scripts/manifold.gd").new()
 var projection:=preload("res://scripts/lamp_projection.gd").new()
 var rubber:ShaderMaterial
@@ -27,6 +28,7 @@ var water:ShaderMaterial
 var glow:=ShaderMaterial.new()
 
 func _ready()->void:
+	shutter.mount(self)
 	projection.mount(self)
 	manifold.mount(self)
 	rubber=ShaderMaterial.new()
@@ -315,9 +317,10 @@ func _spray(at:Vector3,back:Vector3,side:float,strength:float,film:=1.,first:=fa
 
 func road_effects(g:Node3D,dt:float)->void:
 	manifold.advance(g,dt)
-	projection.project(g)
+	project_lamps(g)
 
 func project_lamps(g:Node3D)->void:
+	shutter.project(g.camera,self)
 	projection.project(g)
 
 func running_lamps(car: Node3D, night: bool, in_range: bool) -> void:

@@ -15,6 +15,7 @@ const Load:=preload("res://scripts/chassis_response.gd")
 var support:=preload("res://scripts/wheel_support.gd").new()
 var centers:Array[Vector3]=[]
 var radii:=Vector4.ZERO
+var angular_rate:=Vector4.ZERO
 var tires:Array[MeshInstance3D]=[]
 var pressures:=Vector4.ZERO
 var scrub:=.0
@@ -71,6 +72,7 @@ static func airborne(car:Node3D,flying:bool)->void:
 		ObjectValues.write(hub.get_child(0),&"contact_load",Vector2(-2.,.0) if flying else Vector2.ZERO)
 
 func settle(car: Node3D) -> void:
+	angular_rate=Vector4.ZERO
 	car.remove_meta("spring_rest")
 	for i in wheels.size():
 		wheels[i].rotation = Vector3.ZERO
@@ -107,7 +109,9 @@ func pose(car:Node3D,city:Node3D,driver:Load,dt:float,cake:Node3D,cargo:Node3D,i
 		var distance:float=(driver.travel+track*driver.turn_distance)/cos(angle)
 		if not front:distance*=1.-driver.lockup*.96
 		var tire:=hub.get_child(0) as Node3D
-		tire.rotate_object_local(tire.get_meta("roll_axis",Vector3.UP),distance/radii[i])
+		var roll_angle:=distance/radii[i]
+		angular_rate[i]=absf(roll_angle)/dt if dt>.0 else .0
+		tire.rotate_object_local(tire.get_meta("roll_axis",Vector3.UP),roll_angle)
 		var contact:=car.to_global(centers[i])
 		var ground:float=city.tire_rise(contact,radii[i])
 		# Spatial road texture repeats at the rear axle. Fade short
