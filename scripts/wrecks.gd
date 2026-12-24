@@ -264,6 +264,7 @@ func recover_step(dt:float)->void:
 	g.update_camera(1.)
 	g.city.island.ocean.track(g)
 	g.terrain.finish_step(g)
+	g.vehicle_effects.project_lamps(g)
 	g.update_hud()
 
 # A blocked door in a pileup should not become an unavoidable death.

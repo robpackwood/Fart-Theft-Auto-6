@@ -1345,6 +1345,7 @@ func _process(delta: float) -> void:
 		update_car(delta, move)
 		if immersion.active:
 			terrain.finish_step(self)
+			vehicle_effects.project_lamps(self)
 			immersion.tick(self,0.)
 			return
 	boxing.tick(self,delta)
@@ -1414,6 +1415,7 @@ func _process(delta: float) -> void:
 		_sync_cabin_glass(current_car, campaign.alibi.pressure*.0078 if sealed else cabin * 0.01 if passenger else 0.0)
 	sound.mix_for(self,delta)
 	terrain.finish_step(self)
+	vehicle_effects.project_lamps(self)
 	wrecks.advance(delta)
 	if wrecks.dead:return
 	boarding.advance(delta)
@@ -1454,6 +1456,7 @@ func _passenger_frame(delta:float)->void:
 	if city.update_storm(delta):sound.thunder(metro.ride.aboard,city.weather.strike_gap)
 	sound.rain(city.wet,metro.ride.aboard,false,city.weather.rain)
 	terrain.finish_step(self)
+	vehicle_effects.project_lamps(self)
 	wrecks.advance(delta)
 	city.island.ocean.track(self)
 
@@ -4539,13 +4542,9 @@ func _update_headlights(car: Node3D) -> void:
 		car.add_child(lights)
 		for side: float in [-1.0, 1.0]:
 			var beam := SpotLight3D.new()
-			beam.position = Vector3(side * 0.71, 0.74, -2.19)
-			beam.rotation.x = deg_to_rad(-8.0)
-			beam.light_color = Color("fff0cf")
+			preload("res://scripts/lamp_mounts.gd").configure(beam,Fleet.design(car),side)
 			var power:Vector4=car.get_meta("lamp_power",Vector4.ONE)
 			beam.light_energy = 1.55*(power.x if side<.0 else power.y)
-			beam.spot_range = 22.0
-			beam.spot_angle = 25.0
 			lights.add_child(beam)
 	lights.visible = city.night
 

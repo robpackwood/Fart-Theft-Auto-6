@@ -1,5 +1,7 @@
 extends Node3D
 
+const Mount:=preload("res://scripts/lamp_mounts.gd")
+const Fleet:=preload("res://scripts/fleet.gd")
 const ObjectValues := preload("res://scripts/object_values.gd")
 
 const Relief:=preload("res://scripts/relief.gd")
@@ -18,11 +20,13 @@ var tread:MultiMesh
 var mist:MultiMesh
 var sparks:MultiMesh
 var clock:=0.
+var projection:=preload("res://scripts/lamp_projection.gd").new()
 var rubber:ShaderMaterial
 var water:ShaderMaterial
 var glow:=ShaderMaterial.new()
 
 func _ready()->void:
+	projection.mount(self)
 	rubber=ShaderMaterial.new()
 	rubber.shader=EFFECT
 	water=ShaderMaterial.new()
@@ -263,6 +267,9 @@ func _spray(at:Vector3,back:Vector3,_camera:Camera3D,strength:float)->void:
 	at.y+=Relief.ground(at)+.11
 	droplets.emit(Transform3D(Basis.IDENTITY,at),Vector3(back.x,back.z,strength))
 
+func project_lamps(g:Node3D)->void:
+	projection.project(g)
+
 func running_lamps(car: Node3D, night: bool, in_range: bool) -> void:
 	set_running_lenses(car, night)
 	var lamps := car.get_node_or_null("RunningLights") as Node3D
@@ -273,12 +280,8 @@ func running_lamps(car: Node3D, night: bool, in_range: bool) -> void:
 		lamps.name = "RunningLights"
 		car.add_child(lamps)
 		var beam := SpotLight3D.new()
-		beam.position = Vector3(0, 0.66, -2.3*float(car.get_meta("length_ratio",1.)))
-		beam.rotation.x = deg_to_rad(-9.0)
-		beam.light_color = Color("fff0cf")
+		Mount.configure(beam,Fleet.design(car),.0)
 		beam.light_energy = 0.62
-		beam.spot_range = 12.0
-		beam.spot_angle = 36.0
 		lamps.add_child(beam)
 		if not car.has_meta("wagon") and not car.has_meta("front_lens"):
 			for side: float in [-1.0, 1.0]:
@@ -288,7 +291,11 @@ func running_lamps(car: Node3D, night: bool, in_range: bool) -> void:
 	lamps.visible = night
 	lamps.get_child(0).visible = night and in_range
 	if night and in_range:
-		lamps.get_child(0).light_energy = 0.62*float(car.get_meta("headlight_health",1.0))
+		var power:Vector4=car.get_meta("lamp_power",Vector4.ONE)
+		var offset:float=Mount.FRONT[Fleet.design(car)].x
+		var spill:=lamps.get_child(0) as SpotLight3D
+		spill.light_energy=.31*(power.x+power.y)
+		spill.position.x=offset*(power.y-power.x)/maxf(.001,power.x+power.y)
 
 func set_running_lenses(car: Node3D, lit: bool) -> void:
 	if not car.has_meta("rear_lens"):

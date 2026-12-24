@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Mount:=preload("res://scripts/lamp_mounts.gd")
+const Fleet:=preload("res://scripts/fleet.gd")
 const ObjectValues := preload("res://scripts/object_values.gd")
 
 # Store the three strongest crush zones on the vehicle itself. The shared
@@ -103,7 +105,10 @@ func _apply(car: Node3D, zones: Array) -> void:
 			if output[i]>=.42:continue
 			output[i]=.0
 			if (broken & (1<<i))==0 and car.is_inside_tree():
-				fragments.scatter(car,Vector3(-.68 if i%2==0 else .68,.72,-length if i<2 else length))
+				var design:=Fleet.design(car)
+				var lens:Vector3=Mount.FRONT[design] if i<2 else Mount.REAR[design]
+				if i%2==0:lens.x=-lens.x
+				fragments.scatter(car,lens)
 			broken|=1<<i
 		car.set_meta("lamp_power",output)
 		car.set_meta("headlight_health",(output.x+output.y)*.5)

@@ -210,4 +210,5 @@ func recover(g:Node3D)->void:
 	g.update_camera(1.)
 	g.city.island.ocean.track(g)
 	g.terrain.finish_step(g)
+	g.vehicle_effects.project_lamps(g)
 	g.update_hud()

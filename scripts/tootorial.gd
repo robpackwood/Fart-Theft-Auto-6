@@ -425,6 +425,7 @@ func advance(dt:float)->void:
 	g.city.update_weather(g.camera,g.wind)
 	g.sound.mix_for(g,dt)
 	g.terrain.finish_step(g)
+	g.vehicle_effects.project_lamps(g)
 	g.boarding.advance(dt)
 	g.nitrous.pose(g)
 	g.update_hud()

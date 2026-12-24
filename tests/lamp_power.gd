@@ -20,6 +20,31 @@ func lights(car:Node3D)->Vector2:
 	var pair:=car.get_node("Headlights")
 	return Vector2(pair.get_child(0).light_energy,pair.get_child(1).light_energy)
 
+func verify_mount(car:Node3D,id:int)->void:
+	const Mount:=preload("res://scripts/lamp_mounts.gd")
+	var target:Vector3=Mount.FRONT[id]
+	var housing:Array[MeshInstance3D]=[]
+	if id==10:
+		for child:MeshInstance3D in car.get_node("WagonLampHousings").get_children():housing.append(child)
+	else:housing.append(car.get_meta("cabin_glass"))
+	var bounds:=AABB()
+	var found:=false
+	for panel:MeshInstance3D in housing:
+		for i in panel.mesh.get_surface_count():
+			if panel.get_active_material(i)!=car.get_meta("front_lens"):continue
+			var arrays:=panel.mesh.surface_get_arrays(i)
+			var verts:PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
+			var uv:PackedVector2Array=arrays[Mesh.ARRAY_TEX_UV] if arrays[Mesh.ARRAY_TEX_UV]!=null else PackedVector2Array()
+			for k in verts.size():
+				var p:=panel.transform*verts[k]
+				if p.x<=.0 or p.z>=-1.15:continue
+				if id not in [3,4] and not uv.is_empty() and id<10 and roundi(uv[k].x*.25)!=2:continue
+				bounds=bounds.expand(p) if found else AABB(p,Vector3.ZERO)
+				found=true
+	check(found and bounds.grow(.083).has_point(target),"Lamp mount on %d misses its actual optics at %s"%[id,bounds])
+	var light:SpotLight3D=car.get_node("Headlights").get_child(1)
+	check(light.position.is_equal_approx(target) and is_equal_approx(tan(-light.rotation.x)*7.2,target.y),"Spot placement on %d"%id)
+
 func circuits(car:Node3D)->void:
 	var work:RefCounted=g.bodywork
 	work.restore(car)
@@ -31,6 +56,7 @@ func circuits(car:Node3D)->void:
 	hit(car,0,13.)
 	check(car.get_meta("broken_lenses")==1 and work.fragments.chips.size()==7,"First broken cover on %d"%id)
 	g._update_headlights(car)
+	verify_mount(car,id)
 	check(lights(car).is_equal_approx(Vector2(.0,1.55)),"No flash at switch-on from a dead lamp on %d"%id)
 	hit(car,0,18.)
 	check(work.fragments.chips.size()==7,"Already broken lens cannot shatter again")
@@ -62,12 +88,17 @@ func test()->void:
 	g.set_process(false)
 	g._start_run(true)
 	if not g.city.night:g.city.change_time()
+	var lamps:RefCounted=g.vehicle_effects.projection
 	for i in 15:
 		var car:Node3D
 		if i==11:car=g.player_car
 		elif i>=12:car=g.pursuit.team[i-12].car
 		else:car=g.make_car(Vector3(3.,0.,19.),g.CORAL if i==10 else Color("304589"),false,i if i<10 else 0)
 		circuits(car)
+		lamps.rank(car,float(15-i))
+	check(lamps.active.size()==lamps.LIMIT and lamps.distances[0]==1. and lamps.distances[-1]==float(lamps.LIMIT),"Closest cars must keep priority")
+	lamps.rank(g.player_car,-1.)
+	check(lamps.active.front()==g.player_car and lamps.active.size()==lamps.LIMIT,"Always reserve a beam for the player")
 	g.queue_free()
 	await process_frame
 	await create_timer(.37).timeout
