@@ -25,6 +25,7 @@ const COUGHS:=[
 ]
 
 class Unit:
+	var support:=preload("res://scripts/patrol_support.gd").new()
 	var spacing:=preload("res://scripts/patrol_spacing.gd").new()
 	var car:Node3D
 	var flash:Node3D
@@ -259,6 +260,7 @@ func take_car(g:Node3D,car:Node3D)->void:
 	for u in team:
 		if u.car!=car:continue
 		_release_gate(u)
+		u.support.release(g,car)
 		u.flash.update(false,0.,false)
 		u.showing=false
 		u.quiet=false
@@ -308,6 +310,7 @@ func _park(g:Node3D,unit:Unit)->void:
 	unit.steering=0.
 	unit.waiting=0.
 	unit.spacing.clear()
+	unit.support.release(g,car)
 	unit.delay=.0
 	unit.stagger=0.
 	unit.lost=0.
@@ -603,6 +606,8 @@ func _walk(g:Node3D,u:Unit,dt:float)->bool:
 func _chase(g:Node3D,u:Unit,id:int,target:Node3D,dt:float)->bool:
 	var car:=u.car
 	u.seen=false
+	if u.support.engaged() and (u.officer.visible or g.rollovers.is_active(car) or car.has_meta("burning") or car.has_meta("leaving_garage")):
+		u.support.release(g,car)
 	if u.officer.visible:return _walk(g,u,dt)
 	if g.rollovers.is_active(car) or car.has_meta("burning"):
 		u.intake=Vector3.INF
@@ -615,6 +620,7 @@ func _chase(g:Node3D,u:Unit,id:int,target:Node3D,dt:float)->bool:
 	if car.has_meta("leaving_garage") and _pull_out(g,u,dt):return false
 	_inhale(g,u,id,dt)
 	if u.cough>0.:
+		u.support.release(g,car)
 		u.lost+=dt
 		# Coast and brake in the current lane. No steering toward a hidden
 		# target or starting an arrest through the cloud.
@@ -654,6 +660,10 @@ func _chase(g:Node3D,u:Unit,id:int,target:Node3D,dt:float)->bool:
 	elif u.seen and distance>9.:
 		var prediction:=lead*minf(distance*.029,[.22,.61,.96][id])
 		if g.city.clear_at(spot+prediction,1.12):spot+=prediction
+	if id==2 and u.seen and g.current_car and g.heat>=4.5 and u.back<=.0 and not g.wedding.active:
+		var parallel:=u.support.line_up(g,team,car,target,dt)
+		if parallel.is_finite():spot=parallel
+	elif u.support.engaged():u.support.release(g,car)
 	var direct:bool=u.seen and (distance<11. or g._street_visible(car.position,spot,1.55))
 	var aim:=_next_turn(g,u,spot,direct,dt)
 	var top:float=12.+g.heat*2.83 if not g.current_car else 21.+g.heat*3.45
@@ -669,6 +679,9 @@ func _chase(g:Node3D,u:Unit,id:int,target:Node3D,dt:float)->bool:
 		# arrest radius when the driver brakes or turns across our path.
 		var opening:=maxf(.0,lead.dot(gap.normalized()))
 		var room:=maxf(.0,distance-5.17)
+		if u.support.engaged():
+			opening=u.support.opening
+			room=u.support.remaining
 		top=minf(top,u.spacing.approach(opening,room,g.city.road_grip()))
 	elif u.seen and distance<3.04:
 		top=minf(top,lead.length()*.86)
@@ -683,6 +696,7 @@ func _retire(g:Node3D,u:Unit,dt:float)->void:
 	# and only return the slot to the pool beyond the player's view.
 	u.flash.update(false,0.,false)
 	u.quiet=true
+	u.support.release(g,u.car)
 	if u.officer.visible:
 		u.officer.follow(dt,true)
 		return
