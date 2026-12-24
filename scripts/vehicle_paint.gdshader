@@ -292,37 +292,39 @@ void fragment() {
 		vec3 p = chassis_point(panel,!wagon_body);
 		vec4 strike = nearest_hit(p);
 		vec3 offset = p-strike.xyz;
-		float end = step(1.95,abs(strike.z));
+		float end = step(1.95*chassis_ratio,abs(strike.z));
 		float across = mix(offset.z,offset.x,end);
 		float d = length(offset*vec3(1.0,1.53,mix(0.74,1.0,end)));
 		float zone = (1.0-smoothstep(0.03,0.38+0.83*strike.w,d))*sqrt(strike.w);
-		// Wrinkled metal distorts the clearcoat right up to the scraped edge.
-		float ridge = cos(across*15.0+offset.y*19.0+offset.z*4.0+1.4*sin(offset.y*7.0-across*6.0));
-		vec3 wrinkled = vec3(-offset.x+ridge*0.14,-1.4*offset.y+ridge*0.26,-offset.z-ridge*0.16);
-		vec3 bend = wagon_body ? wrinkled : vec3(wrinkled.z,wrinkled.y,-wrinkled.x);
-		normal_ws = normalize(normal_ws+mat3(MODEL_MATRIX)*bend*zone*1.42);
-		float rub = offset.y+0.083*across+0.017*sin(5.0*across)+0.017*(grain-0.5);
-		float score = texture(finish_map,vec2(0.54*across,4.5*rub)).r;
-		float flakes = texture(road_grit,vec2(across*0.95,rub*3.1)).r;
-		// Torn clearcoat and exposed steel, scored in the direction of the
-		// sliding contact. A narrow primer edge survives along the grooves.
-		float abrade = zone+(score-0.48)*0.71+(grain-0.53)*0.45;
-		float swath = 1.0-smoothstep(0.04,0.18,abs(rub+0.027*sin(across*4.0)));
-		float shear = (rub+0.014*sin(across*10.0)+0.008*(stain-0.5))*28.0;
-		float bands = abs(fract(shear)-0.5);
-		float track = 1.0-smoothstep(0.043,0.12+clamp(fwidth(rub)*13.0,0.015,0.32),bands);
-		track *= 0.43+0.57*random_at(vec3(floor(shear),18.0,2.0));
-		float scratch = swath*track*smoothstep(0.04,0.30,zone+0.34*(score-0.43))*smoothstep(0.001,0.028,zone);
-		float peel = smoothstep(0.23,0.61,abrade)*smoothstep(0.039,0.30,zone);
-		scuff = max(peel,scratch);
-		scrape = max(scratch,peel*smoothstep(0.61,0.89,score+0.31*(flakes-0.45)+0.20*zone));
-		vec3 bare = mix(art_color(vec3(0.28,0.29,0.31)),art_color(vec3(0.86,0.85,0.78)),smoothstep(0.36,0.70,grain+scratch*0.28));
-		ALBEDO = mix(ALBEDO,art_color(vec3(0.13,0.15,0.19)),0.82*scuff);
-		ALBEDO = mix(ALBEDO,bare,scrape);
+		// Keep the paint on displaced panels. Most flaking occurs in the
+		// narrow contact patch, tapering off toward the end of each score.
+		float bend_wave=across*7.8+offset.y*11.34+offset.z*4.1;
+		float ridge=cos(bend_wave+.46*sin(offset.y*7.-across*4.));
+		vec3 wrinkled=vec3(-offset.x+ridge*.046,-1.4*offset.y+ridge*.109,-offset.z-ridge*.051);
+		vec3 bend=wagon_body?wrinkled:vec3(wrinkled.z,wrinkled.y,-wrinkled.x);
+		normal_ws=normalize(normal_ws+mat3(MODEL_MATRIX)*bend*zone*.95);
+		float rub=offset.y+.041*across+.014*sin(5.*across)+.009*(grain-.5);
+		float score=texture(finish_map,vec2(.74*across,3.8*rub)).r;
+		float flakes=texture(road_grit,vec2(across*1.41,rub*3.6)).r;
+		float shape=rub+.029*sin(across*4.1)+.063*across*across;
+		float swath=1.-smoothstep(.014,.044+.112*strike.w,abs(shape));
+		float abrade=zone*(.313+.728*swath)+(score-.49)*.482+(grain-.523)*.237;
+		float shear=(rub+.012*sin(across*5.3)+.005*(stain-.5))*42.;
+		float bands=abs(fract(shear)-.5);
+		float width=clamp(fwidth(shear),.023,.421);
+		float track=(1.-smoothstep(.031,.099+width,bands))*(1.-smoothstep(.126,.414,width));
+		track*=.31+.69*random_at(vec3(floor(shear),18.,2.));
+		float scratch=swath*track*smoothstep(.106,.45,zone+.24*(score-.43))*smoothstep(.015,.118,zone);
+		float bare_edge=smoothstep(.581,.886,abrade)*smoothstep(.389,.784,zone);
+		scuff=max(.84*scratch,.77*bare_edge);
+		scrape=max(scratch*.721,bare_edge*smoothstep(.562,.841,score+.52*(flakes-.45)+.13*zone));
+		vec3 bare=mix(art_color(vec3(.29,.293,.32)),art_color(vec3(.764,.758,.707)),smoothstep(.354,.718,grain+scratch*.21));
+		ALBEDO=mix(ALBEDO,art_color(vec3(.166,.161,.153)),.74*scuff);
+		ALBEDO=mix(ALBEDO,bare,scrape);
 		// Normals of the folded triangles now break up reflections.
 		vec3 metal = normalize(cross(dFdx(VERTEX),dFdy(VERTEX)));
 		metal *= sign(dot(metal,NORMAL));
-		normal_ws = normalize(mix(normal_ws,mat3(INV_VIEW_MATRIX)*metal,zone*0.81));
+		normal_ws = normalize(mix(normal_ws,mat3(INV_VIEW_MATRIX)*metal,zone*0.57));
 	}
 	vec3 coat = normalize(normal_ws + crown * (1.0 - abs(normal_ws.y) * 0.26));
 	// Ripples in clear lacquer perturb the reflection without bending the silhouette.

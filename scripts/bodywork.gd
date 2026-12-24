@@ -195,6 +195,42 @@ func advance(game: Node3D, delta: float) -> void:
 				radiator.vent(game,car,state.side,pressure,velocity)
 				state.vent = 1.0/(5.0+pressure*14.0)
 
+# Three supports across the number plate bend with the mounting panel.
+# Solve one rigid pose on impact. Do not shear registration characters
+# or let the corners sink into a dent after another hit.
+static func _plate_inset(at:Vector3,zones:Array,ratio:float)->float:
+	var inset:=.0
+	for zone:Vector4 in zones:
+		if zone.z<1.95*ratio:continue
+		var offset:=at-Vector3(zone.x,zone.y,zone.z)
+		offset.y*=1.41
+		var weight:=zone.w*(1.-smoothstep(.043,.486+.703*zone.w,offset.length()))
+		var depth:=weight*.288
+		inset=maxf(inset,depth)+minf(inset,depth)*.185
+	return minf(.366,inset)
+
+static func _plate_mount(rest:Transform3D,zones:Array,ratio:float)->Transform3D:
+	var at:=rest.origin-Vector3.BACK*.036
+	var left:=_plate_inset(at-Vector3.RIGHT*.232,zones,ratio)
+	var right:=_plate_inset(at+Vector3.RIGHT*.232,zones,ratio)
+	var centre:=_plate_inset(at,zones,ratio)
+	var force:=maxf(centre,maxf(left,right))
+	if force<.001:return rest
+	var yaw:=clampf(atan2(right-left,.464),-.412,.412)
+	var roll:=clampf((right-left)*.732,-.178,.178)
+	var tilt:=clampf(atan2(_plate_inset(at+Vector3.UP*.072,zones,ratio)-
+		_plate_inset(at-Vector3.UP*.072,zones,ratio),.144),-.21,.21)
+	var pose:=rest
+	pose.basis=Basis(Vector3.UP,yaw)*Basis(Vector3.RIGHT,-tilt)*Basis(Vector3.BACK,roll)*rest.basis
+	pose.origin.y-=.113*force
+	var recess:=centre
+	for x:float in [-.239,.0,.239]:
+		for y:float in [-.079,.079]:
+			var support:=pose.basis*Vector3(x,y,0.)
+			recess=minf(recess,support.z+_plate_inset(at+Vector3(support.x,support.y,.0),zones,ratio))
+	pose.origin.z-=maxf(.0,recess-.074*force)
+	return pose
+
 # Keep rigid fittings (including legible registration text) against the
 # crushed metal. Start from rest each time, even on a repeated impact.
 func _move_mount(part: Node3D, zones: Array, springs: Dictionary = {}) -> void:
@@ -205,8 +241,11 @@ func _move_mount(part: Node3D, zones: Array, springs: Dictionary = {}) -> void:
 	if part is MeshInstance3D and part.material_override is ShaderMaterial:
 		if part.material_override.shader in [preload("res://scripts/signal_lens.gdshader"),preload("res://scripts/vehicle_wagon_lamp.gdshader")]:
 			ObjectValues.write(part, "lens_damage",_lens_damage(zones,rest.origin))
+	var registration:=part.name==&"LicensePlate"
+	if registration:pose=_plate_mount(rest,zones,part.get_parent().get_meta("length_ratio",1.))
 	var bumper := absf(rest.origin.z)>2.03 and absf(rest.origin.y-0.49)<0.018 and absf(rest.origin.x)<0.04
 	for zone: Vector4 in zones:
+		if registration:break
 		var offset := rest.origin - Vector3(zone.x,zone.y,zone.z)
 		offset.y *= 1.62
 		var force := zone.w*(1.0-smoothstep(0.04,0.55+0.60*zone.w,offset.length()))
@@ -226,10 +265,10 @@ func _move_mount(part: Node3D, zones: Array, springs: Dictionary = {}) -> void:
 			pose.origin.x -= force*0.123*signf(zone.x)
 		pose.origin.y -= force*0.058
 		pose.basis = Basis(Vector3.BACK,force*zone.x*0.41)*pose.basis
-	if zones.is_empty():
+	if pose==rest:
 		if part.has_meta("mount_rest"):
 			part.remove_meta("mount_rest")
-	elif pose != rest:
+	else:
 		part.set_meta("mount_rest",rest)
 	if springs.has(id):
 		var bounce := part.transform * previous.affine_inverse()

@@ -15,58 +15,75 @@ vec3 chassis_point(vec3 v, bool sedan) {
 	return sedan ? vec3(-v.z*1.065, v.y*0.94, v.x*0.94) : v;
 }
 
-// One continuous displacement across seams, brightwork and the light buckets.
-// Bias a compression along the bumper into an upward fold on the deck.
+// Bend a single sheet shared by panels, badges, seams and lamp buckets.
+// The bumper moves primarily inwards. Its mounts separate below the
+// reinforcement. The broad compression fold stops short of the glass.
 vec3 crease(vec3 p, vec4 hit) {
-	vec3 delta = p-hit.xyz;
-	float end = step(1.95*chassis_ratio,abs(hit.z));
-	float along = mix(delta.x,delta.z,end);
-	float across = mix(delta.z,delta.x,end);
-	vec3 span = vec3(along,1.54*delta.y,across*mix(0.84,1.0,end));
-	float weight = hit.w*(1.0-smoothstep(0.05,0.57+0.71*hit.w,length(span)));
-	float crash = smoothstep(0.31,0.96,hit.w);
-	vec2 inward = -mix(vec2(sign(hit.x),0.0),vec2(0.0,sign(hit.z)),end);
-	float buckle = sin(13.0*across+16.0*delta.y+along*3.2+1.5*sin(delta.y*6.0-across*5.0));
-	float depth = weight*(mix(0.174,0.327,end)+0.029*buckle);
-	float ridge = smoothstep(0.63,0.90,p.y);
-	float lift = weight*(ridge*(0.119+0.067*buckle)-0.052+0.029*buckle);
-	vec3 movement = vec3(inward.x*depth,lift,inward.y*depth);
-	if (crash > 0.0 && end > 0.5) {
-		// The outer skin folds back at the crumple zone; the upper deck
-		// rises in two offset ridges. Keep the cowl and roof fixed.
-		float station=p.z/max(chassis_ratio,0.8);
-		float deck = smoothstep(1.16,1.75,station*sign(hit.z));
-		float shoulder = 1.0-smoothstep(0.14,1.35,abs(across));
-		float fold = max(0.0,1.0-abs(abs(station)-1.765+across*0.21)*3.9);
-		float foldback = max(0.0,1.0-abs(abs(station)-1.97+across*0.24)*8.2);
-		float pinch = sin(8.1*across+delta.y*2.1+along*9.8);
-		float stress = crash*deck*shoulder*(1.0-smoothstep(0.64,1.14,abs(p.x))*0.83);
-		movement.y += stress*ridge*(0.031-0.083*foldback+fold*(0.194+pinch*0.056+crash_flex*0.046));
-		// Lower apron pulled off the clips at one end. The remaining
-		// fastener acts as a hinge while the loose section oscillates.
-		float loose = crash*crash*(1.0-smoothstep(0.32,0.45,p.y))*deck;
-		float tether = 0.49+0.46*clamp(p.x,-1.0,1.0)*sign(hit.x+0.01);
-		loose *= tether;
-		movement.y -= loose*(0.152+0.037*crash_flex);
-		movement.z += loose*sign(hit.z)*(0.275+0.079*crash_flex);
-		movement.x += loose*sign(hit.x+0.01)*0.086;
-	} else if (crash > 0.0) {
-		float sill = (1.0-smoothstep(0.29,0.51,p.y))*weight;
-		movement.y -= 0.116*sill;
-		movement.x += sign(hit.x)*sill*0.21;
+	vec3 delta=p-hit.xyz;
+	float end=step(1.95*chassis_ratio,abs(hit.z));
+	float across=mix(delta.z,delta.x,end);
+	float along=mix(delta.x,delta.z,end);
+	float radius=length(vec3(along,1.41*delta.y,across*mix(.81,1.,end)));
+	float weight=hit.w*(1.-smoothstep(.043,.486+.703*hit.w,radius));
+	float crash=smoothstep(.31,.96,hit.w);
+	float bulge=sin(6.3*across+10.1*delta.y+along*3.7+.52*sin(delta.y*4.-across*3.));
+	float depth=weight*(mix(.159,.288,end)+.014*bulge*crash);
+	float ridge=smoothstep(.637,.986,p.y);
+	float lift=weight*(.062*ridge-.034+.011*crash*bulge);
+	vec3 inward=-mix(vec3(sign(hit.x),.0,.0),vec3(.0,.0,sign(hit.z)),end);
+	vec3 movement=inward*depth+vec3(.0,lift,.0);
+	if (crash>.0 && end>.5) {
+		float station=p.z*sign(hit.z)/max(chassis_ratio,.8);
+		float zone=smoothstep(1.11,1.84,station);
+		float corner=1.-smoothstep(.154,1.171,abs(across));
+		float under_glass=1.-smoothstep(1.02,1.244,p.y);
+		float rail=1.-.68*smoothstep(.621,1.023,abs(p.x));
+		// Lift the centre of the hood more than the trunk, keeping the
+		// window gasket on SUVs and hatchbacks seated over the sill.
+		float hood=step(hit.z,.0);
+		float peak=station+across*.169;
+		float arch=1.-smoothstep(.013,.319,abs(peak-1.702));
+		float valley=1.-smoothstep(.011,.186,abs(peak-2.075));
+		float stress=crash*corner*rail*ridge*under_glass;
+		float flex=1.+.143*crash_flex;
+		movement.y+=stress*(mix(.072,.132,hood)*arch*flex-.039*valley);
+		// The transverse beam resists the impact below the lamps.
+		float joint=(1.-smoothstep(.008,.137,abs(p.y-.617+across*.133)));
+		movement.z+=sign(hit.z)*crash*weight*(joint*.05-.014);
+		movement.y-=.034*joint*crash*weight;
+		// Offset a lower clip and rotate the torn lip around the other
+		// end. Low sections of the apron retain a little road clearance.
+		float loose=crash*crash*(1.-smoothstep(.23,.48,p.y))*zone*corner;
+		float tether=.56+.384*clamp(p.x,-1.,1.)*sign(hit.x+.01);
+		loose*=tether;
+		movement.y-=loose*(.089+.023*crash_flex);
+		movement.z+=loose*sign(hit.z)*(.198+.051*crash_flex);
+		movement.x+=loose*sign(hit.x+.01)*.045;
+	} else if (crash>.0) {
+		float sill=crash*(1.-smoothstep(.248,.536,p.y))*weight;
+		movement.y-=.089*sill;
+		movement.x+=sign(hit.x)*sill*.129;
 	}
 	return movement;
 }
 
+// Blend overlapping contacts with a soft maximum. Two adjacent hits
+// should deepen a dent without summing two full hood displacements.
+vec3 join_crush(vec3 a, vec3 b) {
+	vec3 sum=a+b;
+	vec3 aligned=step(vec3(.0),a*b);
+	return sum-sign(sum)*min(abs(a),abs(b))*aligned*.815;
+}
+
 vec3 crush(vec3 v, bool sedan) {
 	if (crush_a.w == 0.0) { return v; }
-	vec3 p = chassis_point(v,sedan);
-	vec3 change = crease(p,crush_a);
-	if (crush_b.w > 0.0) { change += crease(p,crush_b); }
-	if (crush_c.w > 0.0) { change += crease(p,crush_c); }
-	change.y = max(change.y, min(0.0,0.075-p.y));
-	change = clamp(change,vec3(-0.32,-0.25,-0.44),vec3(0.32,0.39,0.44));
-	return v + (sedan ? vec3(change.z/0.94,change.y/0.94,-change.x/1.065) : change);
+	vec3 p=chassis_point(v,sedan);
+	vec3 change=crease(p,crush_a);
+	if(crush_b.w>.0){change=join_crush(change,crease(p,crush_b));}
+	if(crush_c.w>.0){change=join_crush(change,crease(p,crush_c));}
+	change.y=max(change.y,min(.0,.094-p.y));
+	change=clamp(change,vec3(-.226,-.146,-.366),vec3(.226,.163,.366));
+	return v+(sedan?vec3(change.z/.94,change.y/.94,-change.x/1.065):change);
 }
 
 vec4 nearest_hit(vec3 p) {

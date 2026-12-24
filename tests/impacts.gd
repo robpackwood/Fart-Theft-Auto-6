@@ -209,6 +209,35 @@ func pedestrians() -> void:
 	g.rollovers.reset(target)
 	g.injuries.reset(one)
 
+func plate_after_impact()->void:
+	var pose:=preload("res://scripts/vehicle_suspension.gd").new()
+	var driver:Node3D=g.player_car
+	g.bodywork.restore(driver)
+	var plate:Node3D=driver.get_node("LicensePlate")
+	var rest:=plate.transform
+	pose.mount(driver)
+	pose._pose(driver,.032,-.044,.059)
+	var driving:=plate.transform
+	var roll:=driving*rest.affine_inverse()
+	var aligned:=true
+	var depth:=.0
+	for offset:float in [.341,.341,-.392,.89]:
+		var hit:=driver.to_global(Vector3(offset,.69,2.5))
+		g.bodywork.hit(driver,hit,14. if depth==.0 else 24.)
+		var next:Transform3D=pose.pieces[plate.get_instance_id()]
+		aligned=aligned and plate.transform.is_equal_approx(roll*next)
+		aligned=aligned and is_equal_approx(next.basis.determinant(),1.)
+		aligned=aligned and next.origin.z<rest.origin.z and next.origin.z>rest.origin.z-.37
+		if depth==.0:depth=rest.origin.z-next.origin.z
+		else:aligned=aligned and rest.origin.z-next.origin.z>depth
+	check(aligned and depth>.01 and driver.get_meta("crush_zones").size()>=2,
+		"Repeated rear hits keep the plate rigid and follow the suspension")
+	g.bodywork.restore(driver)
+	check(plate.transform.is_equal_approx(driving) and not plate.has_meta("mount_rest"),
+		"Repair restores the undamaged registration while pitched")
+	pose.settle(driver)
+	check(plate.transform.is_equal_approx(rest),"Plate returns to factory mount after suspension settles")
+
 func test() -> void:
 	if not Driver.isolated_profile():
 		quit(2)
@@ -218,6 +247,7 @@ func test() -> void:
 	root.add_child(g)
 	g.set_process(false)
 	g._start_run(true)
+	plate_after_impact()
 	car = g.cars[0]
 	g.current_car = car
 	target = g.traffic[0]
