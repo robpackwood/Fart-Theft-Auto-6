@@ -15,6 +15,7 @@ const Load:=preload("res://scripts/chassis_response.gd")
 var support:=preload("res://scripts/wheel_support.gd").new()
 var centers:Array[Vector3]=[]
 var radii:=Vector4.ZERO
+var span:=2.7
 var design:=-1
 var last:=Vector3.INF
 const CENTER := Vector3(0.0,0.57,0.0)
@@ -33,6 +34,7 @@ func mount(car: Node3D) -> void:
 		centers.append(hub.position+tire.position)
 		radii[i]=tire.get_meta("roll_radius",.38)
 	support.fit(design,centers)
+	span=support.forward[support.forward.max_axis_index()]-support.forward[support.forward.min_axis_index()]
 
 func _pose(car: Node3D, height: float, pitch: float, roll: float) -> void:
 	var swivel := Basis(Vector3.BACK,roll)*Basis(Vector3.RIGHT,pitch)
@@ -62,10 +64,6 @@ func settle(car: Node3D) -> void:
 	for value in ["body_pitch","body_roll","yaw_rate","side_speed","tire_slip"]:
 		car.set_meta(value,0.0)
 
-func jolt(weight: float, car: Node3D, kick: Vector3) -> void:
-	var rebound := weight*exp(-weight*8.1)*sin(weight*21.0)
-	_pose(car,0.25*rebound,rebound*clampf(-kick.dot(car.basis.z)*0.11,-0.9,0.9),rebound*clampf(kick.dot(car.basis.x)*0.14,-1.0,1.0))
-
 func pose(car:Node3D,city:Node3D,driver:Load,dt:float,cake:Node3D,cargo:Node3D,intact:bool)->void:
 	if driver.design!=design:driver.tune(design)
 	var pivot_angle:=tan(float(driver.steer_angle))
@@ -73,7 +71,6 @@ func pose(car:Node3D,city:Node3D,driver:Load,dt:float,cake:Node3D,cargo:Node3D,i
 	var terrain:=Vector4.ZERO
 	var pace:=absf(driver.speed)
 	var detail:=smoothstep(.4,3.6,pace)*(1.-smoothstep(28.,52.,pace))
-	var wheelbase:=absf(support.forward[support.forward.max_axis_index()]-support.forward[support.forward.min_axis_index()])
 	for i in 4:
 		var rest:=hubs[i]
 		var hub:=wheels[i]
@@ -81,7 +78,7 @@ func pose(car:Node3D,city:Node3D,driver:Load,dt:float,cake:Node3D,cargo:Node3D,i
 		var track:=centers[i].x
 		# The outside tire covers more distance. The inside steering
 		# angle is tighter, measured at the contact patch on either side.
-		var angle:=atan(pivot_angle*wheelbase/(wheelbase+track*pivot_angle)) if front else .0
+		var angle:=atan(pivot_angle*span/(span+track*pivot_angle)) if front else .0
 		if front:steering_pair[0 if track<.0 else 1]=angle
 		var distance:float=(driver.travel+track*driver.turn_distance)/cos(angle)
 		if not front:distance*=1.-driver.lockup*.96

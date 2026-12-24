@@ -53,49 +53,115 @@ func advance(dt:float)->void:
 	flash.advance(dt)
 	marks.advance(dt)
 	droplets.advance(dt)
+	if not nearby.is_empty() and dt>.0:_settle_traffic(dt)
 
 const Dynamics := preload("res://scripts/driving_dynamics.gd")
 const Suspension := preload("res://scripts/vehicle_suspension.gd")
 var dynamics: Dynamics
 var suspension: Suspension
 var active_car: Node3D
-var impacts: Dictionary = {}
+const Ride:=preload("res://scripts/traffic_ride.gd")
+const NEAR:=34.
+const FAR:=45.
+var nearby:Dictionary[Node3D,Ride]={}
 
-func control(car: Node3D) -> Dynamics:
-	if car != active_car:
-		if active_car:
-			release_driver(active_car)
-		_finish_jolt(car)
-		active_car = car
-		dynamics = Dynamics.new()
-		suspension = Suspension.new()
-		suspension.mount(car)
+func control(car:Node3D)->Dynamics:
+	if car!=active_car:
+		if active_car:release_driver(active_car)
+		active_car=car
+		dynamics=Dynamics.new()
+		if nearby.has(car):
+			var ride:=nearby[car]
+			suspension=ride.axle
+			ride.handover(dynamics)
+			nearby.erase(car)
+		else:
+			suspension=Suspension.new()
+			suspension.mount(car)
 	return dynamics
 
-func release_driver(car: Node3D) -> void:
-	if car == active_car:
+func release_driver(car:Node3D,park:=false)->void:
+	if not car:return
+	if car!=active_car:
+		_finish_jolt(car)
+		return
+	if park and car.visible and suspension.support.contact[suspension.support.contact.max_axis_index()]>.019:
+		# Keep a parked car upright on its actual tires, even when
+		# two of them have stopped on the sidewalk.
+		var ride:=Ride.new()
+		ride.axle=suspension
+		ride.tune(suspension.design)
+		ride.previous=car.position
+		ride.heading=car.rotation.y
+		ride.steer_angle=dynamics.steer_angle
+		ride.pitch=dynamics.pitch
+		ride.bank=dynamics.bank
+		nearby[car]=ride
+		car.set_meta("yaw_rate",.0)
+		car.set_meta("side_speed",.0)
+		car.set_meta("tire_slip",.0)
+	else:
 		suspension.settle(car)
-		dynamics = null
-		suspension = null
-		active_car = null
+	dynamics=null
+	suspension=null
+	active_car=null
 
-func jolt(car: Node3D, kick: Vector3) -> void:
-	if impacts.has(car) or kick.length_squared()<0.4:
-		return
-	var mount := Suspension.new()
-	mount.mount(car)
-	var bounce := car.create_tween()
-	impacts[car] = [mount,bounce]
-	bounce.tween_method(mount.jolt.bind(car,kick),0.0,0.77,0.77)
-	bounce.tween_callback(_finish_jolt.bind(car))
+func _rig(car:Node3D)->Ride:
+	if not nearby.has(car):
+		var ride:=Ride.new()
+		ride.mount(car)
+		nearby[car]=ride
+	return nearby[car]
 
-func _finish_jolt(car: Node3D) -> void:
-	if not impacts.has(car):
-		return
-	var entry: Array = impacts[car]
-	entry[1].kill()
-	entry[0].settle(car)
-	impacts.erase(car)
+func _in_range(g:Node3D,car:Node3D)->bool:
+	var limit:=FAR if nearby.has(car) else NEAR
+	return (car.position.distance_squared_to(g.player.position)<limit*limit or
+		car.position.distance_squared_to(g.camera.position)<limit*limit)
+
+func follow_road(g:Node3D,car:Node3D,distance:float,turn:float,dt:float)->bool:
+	if car==active_car or car.has_meta("race_drive") or car.has_meta("rolling"):return false
+	if not car.visible or not _in_range(g,car):
+		_finish_jolt(car)
+		return false
+	_rig(car).move(car,g.city,distance,turn,dt)
+	return true
+
+func jolt(car:Node3D,kick:Vector3)->void:
+	if kick.length_squared()<.4 or car==active_car or car.has_meta("rolling") or car.has_meta("race_drive"):return
+	if car.visible and _in_range(get_parent(),car):
+		_rig(car).apply_impulse(car,kick)
+
+func _finish_jolt(car:Node3D)->void:
+	if not nearby.has(car):return
+	nearby[car].axle.settle(car)
+	nearby.erase(car)
+
+func _settle_traffic(dt:float)->void:
+	var g:=get_parent()
+	for car in nearby.keys():
+		if not is_instance_valid(car):
+			nearby.erase(car)
+			continue
+		var ride:=nearby[car]
+		if not car.visible or not _in_range(g,car) or car.has_meta("rolling"):
+			_finish_jolt(car)
+			continue
+		# Moving cars receive their step with the actual wheel travel.
+		# Finish the rebound at a stop using simulation time, including
+		# the last few frames after a push or after the officer gets out.
+		ride.idle+=dt
+		# Outside the close band a route can defer the next full update
+		# for 110 ms. A skipped tick must never appear as a stop.
+		var delay:=.046 if ride.kicked else .15
+		if ride.idle<maxf(delay,dt+.0001):continue
+		if not ride.still:
+			var age:=ride.idle
+			ride.move(car,g.city,.0,.0,dt)
+			ride.idle=age
+		elif ride.previous.distance_squared_to(car.position)>.001 or absf(angle_difference(ride.heading,car.rotation.y))>.01:
+			_finish_jolt(car)
+		elif ride.idle>1.12 and ride.axle.support.contact.length_squared()<.0001:
+			_finish_jolt(car)
 
 func brake_lamps(car: Node3D, braking: bool) -> void:
 	if car.has_meta("rear_lens"):
@@ -197,7 +263,7 @@ func _spray(at:Vector3,back:Vector3,_camera:Camera3D,strength:float)->void:
 	at.y+=Relief.ground(at)+.11
 	droplets.emit(Transform3D(Basis.IDENTITY,at),Vector3(back.x,back.z,strength))
 
-func running_lamps(car: Node3D, night: bool, nearby: bool) -> void:
+func running_lamps(car: Node3D, night: bool, in_range: bool) -> void:
 	set_running_lenses(car, night)
 	var lamps := car.get_node_or_null("RunningLights") as Node3D
 	if lamps == null:
@@ -220,8 +286,8 @@ func running_lamps(car: Node3D, night: bool, nearby: bool) -> void:
 				if not car.has_meta("rear_lens"):
 					_lens(lamps, Vector3(side * 0.67, 0.67, 2.29*float(car.get_meta("length_ratio",1.))), Color("e34136"))
 	lamps.visible = night
-	lamps.get_child(0).visible = night and nearby
-	if night and nearby:
+	lamps.get_child(0).visible = night and in_range
+	if night and in_range:
 		lamps.get_child(0).light_energy = 0.62*float(car.get_meta("headlight_health",1.0))
 
 func set_running_lenses(car: Node3D, lit: bool) -> void:

@@ -4551,7 +4551,7 @@ func _update_headlights(car: Node3D) -> void:
 func _hide_headlights(car: Node3D) -> void:
 	depot.release(car)
 	if car==nitrous.car:nitrous.cut()
-	vehicle_effects.release_driver(car)
+	vehicle_effects.release_driver(car,true)
 	_sync_cabin_glass(car, 0.0)
 	if car == current_car:
 		city.clear_vehicle_road_lights()
@@ -6508,6 +6508,7 @@ func _saved_list(file: ConfigFile, key: String) -> Array:
 func _animate_wheels(car: Node3D, traveled: float, steer: float, delta: float) -> void:
 	if not car.has_meta("axles"):
 		return
+	if vehicle_effects.follow_road(self,car,traveled,-steer,delta):return
 	var axles: Array[Node3D] = car.get_meta("axles")
 	for pivot in axles:
 		if pivot.position.z < 0.0:

@@ -32,9 +32,9 @@ func strike(g:Node3D,car:Node3D,kick:Vector3,point:Vector3)->void:
 	car.set_meta("collision_kick",impulse.limit_length(14.))
 	var torque:float=(point-car.position).cross(kick).y
 	car.set_meta("kick_spin",clampf(torque*.14,-1.48,1.48))
+	g.vehicle_effects.jolt(car,kick)
 	if (car.has_meta("patrol") or car in g.traffic) and not car.has_meta("stolen") and not car.has_meta("precinct") and not car.has_meta("on_foot"):return
 	parked[car]=true
-	g.vehicle_effects.jolt(car,kick)
 
 # A struck vehicle can carry momentum into the next row. Use only the
 # blocked component of the movement. Never pass extra energy back into

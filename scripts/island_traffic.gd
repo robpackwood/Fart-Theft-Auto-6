@@ -246,6 +246,7 @@ func _dispatch(focus:Vector3,warp:bool)->void:
 			break
 
 func _reuse(car: Node3D, at: Vector3, dir: Vector3) -> void:
+	game.vehicle_effects._finish_jolt(car)
 	car.remove_meta("wreck_contact")
 	if car.has_meta("stolen"):
 		game.street_keys.restore_ai(game,car)

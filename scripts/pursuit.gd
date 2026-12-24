@@ -287,6 +287,7 @@ func _park(g:Node3D,unit:Unit)->void:
 	unit.flash.update(false,0.,false)
 	g.rollovers.reset(car)
 	g.pushes.reset(car)
+	g.vehicle_effects._finish_jolt(car)
 	g.vehicle_effects.brake_lamps(car,false)
 	g.vehicle_effects.reverse_lamps(car,false)
 	g.vehicle_effects.running_lamps(car,false,false)
