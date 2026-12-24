@@ -37,11 +37,25 @@ func wheel_ranges()->void:
 	check(shared and series.size()>=11,"All four tires switch with the full car from every direction on all ten series and the wagon")
 	check(supported,"Contact patches line up with the wheels on all chassis, including the wagon offsets")
 
+# Recesses, open faces and handed meshes must survive indexing and
+# quantisation of Blender's exposure into the vertex alpha channel.
+func cast_shade(mesh:Mesh)->bool:
+	var tint:PackedColorArray=mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+	var shadow:=0
+	var light:=0
+	for c in tint:
+		if c.a<.08:return false
+		if c.a<.68:shadow+=1
+		if c.a>.90:light+=1
+	return shadow>tint.size()*.08 and light>tint.size()*.015
+
 func wheel_models() -> void:
 	var models := {}
 	var variants := {}
 	var aligned := true
 	var fitted := true
+	var recesses:=true
+	var coating:=true
 	var rolling := true
 	var mapped := true
 	for car: Node3D in g.vehicle_obstacles:
@@ -56,6 +70,7 @@ func wheel_models() -> void:
 			var key := model*2 + int(pivot.position.x < 0.)
 			if not models.has(key):
 				models[key] = hub.mesh
+				recesses=cast_shade(hub.mesh) and recesses
 			fitted = fitted and models[key] == hub.mesh and hub.get_active_material(0).resource_name == "casting"
 			var middle := pivot.get_node("StreetWheel") as MeshInstance3D
 			mapped = mapped and int(ObjectValues.read(middle, "wheel_series")) == id
@@ -75,6 +90,8 @@ func wheel_models() -> void:
 				if id != 10:
 					var saddle := pivot.get_node("BrakeSaddle") as MeshInstance3D
 					poses[saddle] = saddle.transform
+					var finish:=saddle.get_active_material(0) as ShaderMaterial
+					coating=coating and finish.shader==preload("res://scripts/rim.gdshader") and finish.get_shader_parameter("saddle")
 		if first:
 			g._animate_wheels(car,.2,.4,.1)
 			for part: Node3D in poses:
@@ -93,6 +110,8 @@ func wheel_models() -> void:
 					mapped = mapped and int(uv.y) == id
 			mapped = mapped and count > 0
 	check(models.size()==30 and fitted and g.art.rims.cache.size()==30,"All vehicles reuse the correct pair of Blender castings")
+	check(recesses and cast_shade(g.art.sedan_trim.brake),"Baked shadows in thirty castings and the brake saddle")
+	check(coating,"Brake paint receives street lighting independently of the active lamps")
 	check(aligned and rolling,"All 60 hubs face outward and spin independently of their brake saddles")
 	check(mapped,"Street and horizon wheels retain the correct face for every model")
 

@@ -69,7 +69,7 @@ func _init(world: Node3D) -> void:
 	preload("res://scripts/block_light.gd").apply(car_glass)
 	vehicle_shadow.shader = preload("res://scripts/vehicle_shadow.gdshader")
 	car_glass.set_shader_parameter("finish_map",preload("res://scripts/material_grain.gd").grain())
-	rims.casting.set_shader_parameter("wet", city.wet)
+	_update_wheel_weather()
 	city.rain_changed.connect(_update_wheel_weather)
 	for kind in 3:
 		var patch := ShaderMaterial.new()
@@ -86,6 +86,7 @@ func _init(world: Node3D) -> void:
 
 func _update_wheel_weather() -> void:
 	rims.casting.set_shader_parameter("wet", city.wet)
+	sedan_trim.saddle.set_shader_parameter("wet", city.wet)
 
 func person(root: Node3D, jacket: Color, variant: int, district := "", groom := false) -> void:
 	var model: Node3D = PEDESTRIAN.instantiate()
@@ -585,6 +586,7 @@ func update_glass_sky() -> void:
 		_reflection_sky(paint)
 	vehicle_shadow.set_shader_parameter("night", city.night)
 	rims.casting.set_shader_parameter("night",city.night)
+	sedan_trim.saddle.set_shader_parameter("night",city.night)
 
 func update_surface_weather(delta: float) -> void:
 	var moisture:=sqrt(city.weather.rain)

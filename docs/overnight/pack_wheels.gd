@@ -11,12 +11,14 @@ func casting(id: int, side: float) -> ArrayMesh:
 	var part := "caliper" if id < 0 else "wheel%02d"%id
 	for suffix in ([""] if id < 0 else ["", "_mid"]):
 		var data := FileAccess.get_file_as_bytes(DATA+part+suffix+".tri").to_float32_array()
-		if data.is_empty() or data.size()%27 != 0:
+		var ao:=FileAccess.get_file_as_bytes(DATA+part+suffix+".tri.ao")
+		if data.is_empty() or data.size()%27 != 0 or ao.size()*9!=data.size():
 			return null
 		for i in range(0, data.size(), 9):
 			@warning_ignore("integer_division")
 			var j := i + (1-(i/9)%3)*18 if side < 0. else i
-			tool.set_color(Color(data[j+6],data[j+7],data[j+8]))
+			@warning_ignore("integer_division")
+			tool.set_color(Color(data[j+6],data[j+7],data[j+8],ao[j/9]/255.))
 			tool.set_normal(Vector3(side*data[j+3],data[j+4],data[j+5]))
 			tool.add_vertex(Vector3(side*data[j],data[j+1],data[j+2]))
 		if suffix.is_empty():

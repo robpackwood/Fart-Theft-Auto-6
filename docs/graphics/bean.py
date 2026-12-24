@@ -89,6 +89,9 @@ def finish(name, hide=False):
     array = np.array(raw, dtype='<f4')
     assert len(raw) and np.isfinite(array).all()
     array.tofile(out / (name + '.tri'))
+    if name.endswith(('Rim0','Rim1')):
+        from wheel_finish import bake
+        bake(out / (name + '.tri'))
     print(name, len(raw)//3)
     return obj
 

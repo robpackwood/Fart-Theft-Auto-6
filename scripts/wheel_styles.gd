@@ -6,14 +6,18 @@ extends RefCounted
 const LIBRARY := preload("res://assets/detail/fleet_wheels.res")
 const WAGON := 10
 var cache: Dictionary = {}
-var casting := ShaderMaterial.new()
+var casting:=finish(false)
 
-func _init() -> void:
+static func finish(saddle:bool)->ShaderMaterial:
+	var casting:=ShaderMaterial.new()
 	casting.shader = preload("res://scripts/rim.gdshader")
-	casting.resource_name = "casting"
+	casting.resource_name = "BrakeEnamel" if saddle else "casting"
+	preload("res://scripts/block_light.gd").apply(casting)
+	casting.set_shader_parameter("saddle",saddle)
 	if RenderingServer.get_current_rendering_method()=="forward_plus":
 		casting.set_shader_parameter("lathe",load("res://assets/detail/burnish.res"))
 	casting.set_shader_parameter("finish_map",preload("res://scripts/material_grain.gd").grain())
+	return casting
 
 func build(donor: Mesh, id: int, side: float) -> ArrayMesh:
 	var key := id*2 + int(side < 0.)

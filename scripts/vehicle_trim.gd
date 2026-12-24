@@ -12,6 +12,7 @@ const BLACK := Color(0.003,0.004,0.008)
 var tool := SurfaceTool.new()
 var estate: ArrayMesh
 var brake: ArrayMesh
+var saddle:=preload("res://scripts/wheel_styles.gd").finish(true)
 
 func _init() -> void:
 	var finish := ShaderMaterial.new()
@@ -34,7 +35,7 @@ func _init() -> void:
 	estate.surface_set_material(0,finish)
 	tool = null
 	brake = preload("res://assets/detail/fleet_wheels.res").get_meta("brake").duplicate()
-	brake.surface_set_material(0,finish)
+	brake.surface_set_material(0,saddle)
 
 func fit_caliper(pivot: Node3D, scale_factor: Vector3) -> void:
 	# The disc spins with the wheel, the saddle steers but stays upright.

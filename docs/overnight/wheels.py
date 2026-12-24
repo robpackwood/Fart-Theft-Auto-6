@@ -7,6 +7,8 @@ import sys
 
 root = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(root/'docs'/'detail'))
+sys.path.insert(0, str(root/'docs'/'graphics'))
+import wheel_finish
 import parts as kit
 from parts import bpy, bmesh, solid, lathe
 
@@ -202,6 +204,10 @@ def casting(index,low):
 for index in range(len(MODELS)):
     for low in (False,True):casting(index,low)
 caliper().name="Brake saddle"
+for i in range(len(MODELS)):
+    for level in ('','_mid'):
+        wheel_finish.bake(kit.out/f'wheel{i:02d}{level}.tri')
+wheel_finish.bake(kit.out/'caliper.tri')
 for m in kit.colors.values():
     m.metallic=.8
     m.roughness=.265 if max(m.diffuse_color[:3])>.5 else .41

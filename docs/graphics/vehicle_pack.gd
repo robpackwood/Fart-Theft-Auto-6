@@ -15,6 +15,10 @@ func append(mesh:ArrayMesh,part:String,chassis:=false,flip:=false,middle:="")->v
 		if key.is_empty():break
 		var data:=FileAccess.get_file_as_bytes(source+key+".tri").to_float32_array()
 		assert(not data.is_empty() and data.size()%27==0)
+		var ao:=PackedByteArray()
+		if key.ends_with("Rim0") or key.ends_with("Rim1"):
+			ao=FileAccess.get_file_as_bytes(source+key+".tri.ao")
+			assert(ao.size()*9==data.size(),"Missing wheel exposure for "+key)
 		for i in range(0,data.size(),9):
 			@warning_ignore("integer_division")
 			var j:=i+(1-(i/9)%3)*18 if flip else i
@@ -26,7 +30,9 @@ func append(mesh:ArrayMesh,part:String,chassis:=false,flip:=false,middle:="")->v
 			elif flip:
 				point.x=-point.x
 				normal.x=-normal.x
-			tool.set_color(Color(data[j+6],data[j+7],data[j+8]))
+			@warning_ignore("integer_division")
+			var exposure:=ao[j/9]/255. if not ao.is_empty() else 1.
+			tool.set_color(Color(data[j+6],data[j+7],data[j+8],exposure))
 			tool.set_normal(normal.normalized())
 			tool.add_vertex(point)
 		if key==part:split=data.size()/9
