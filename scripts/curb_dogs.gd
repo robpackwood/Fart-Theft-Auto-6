@@ -1,6 +1,8 @@
 extends RefCounted
 
 const Cart:=preload("res://scripts/dog_cart.gd")
+const KITCHEN:=preload("res://assets/detail/pushcart.res")
+const PAINT:=[Color("ac3527"),Color("226681"),Color("236355"),Color("b17122"),Color("712f44")]
 const PRICE:=4
 const JUICE:=60
 # Prepare the vendor outside the last visible pixel. At most six stands
@@ -77,8 +79,16 @@ func _spot(city:Node3D,crossing:Vector2i,index:int)->Dictionary:
 func build(g:Node3D)->void:
 	var city:Node3D=g.city
 	var part:=Cart.new()
-	part.body()
-	var model:=part.bake()
+	var model:ArrayMesh=KITCHEN.get_meta("Pushcart")
+	var meals:Dictionary=KITCHEN.get_meta("specials")
+	var finishes:Array[ShaderMaterial]=[]
+	for color:Color in PAINT:
+		var mat:=ShaderMaterial.new()
+		mat.shader=preload("res://scripts/pushcart.gdshader")
+		mat.set_shader_parameter("pigment",color)
+		mat.set_shader_parameter("brushed",preload("res://assets/detail/brightwork.res"))
+		mat.set_shader_parameter("canvas",preload("res://assets/materials/rough_linen_diff.jpg"))
+		finishes.append(mat)
 	var root:=Node3D.new()
 	root.name="DogsOnTheGo"
 	city.add_child(root)
@@ -89,7 +99,7 @@ func build(g:Node3D)->void:
 		var prop:=MeshInstance3D.new()
 		prop.name="QuickBite"+str(index)
 		prop.mesh=model
-		prop.material_override=city.shopfronts.enamel
+		prop.material_override=finishes[index%finishes.size()]
 		prop.visibility_range_end=176.
 		prop.position=place.at
 		prop.position.y=.139 if maxf(absf(prop.position.x),absf(prop.position.z))<=115. else .036
@@ -100,10 +110,18 @@ func build(g:Node3D)->void:
 		place.body=city.street_objects.register(prop,&"dog_cart",&"metal",66.,.32,Vector3(1.736,2.98,.995))
 		city.obstacle(prop,Vector3.ZERO,Vector2(1.558,.824),place.body)
 		city.register_camera_prop(prop,Vector3.UP*.623,Vector3(1.62,1.243,.887),place.body)
-		part._sign(prop,place.title,Vector3(.0,1.955,.323),.201,1.243,Cart.CHALK)
+		part._sign(prop,place.title,Vector3(.0,1.963,.323),.193,1.211,Cart.CHALK)
 		part._sign(prop,place.item.to_upper(),Vector3(0,.791,.437),.184,1.,Cart.MUSTARD)
 		part._sign(prop,"$%d    •    +%d GAS"%[PRICE,JUICE],Vector3(0,.589,.437),.124,1.,Cart.CHALK)
 		for label:Label3D in prop.get_children():city.lettering.mount(label,55.)
+		# Keep the food on the cart when a vehicle hits it. Key the
+		# display by menu name so reordering corners never swaps meals.
+		var dish:=MeshInstance3D.new()
+		dish.name="Special"
+		dish.mesh=meals[place.item]
+		dish.material_override=prop.material_override
+		dish.visibility_range_end=61.
+		prop.add_child(dish)
 		places.append(place)
 
 func _clerk(g:Node3D)->Node3D:

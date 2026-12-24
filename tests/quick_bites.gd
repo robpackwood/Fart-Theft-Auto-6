@@ -51,6 +51,32 @@ func vendor_range(stand:Dictionary)->void:
 	g.camera.transform=old
 	g.player.position=origin
 
+func kitchens(spots:Array)->void:
+	var bodies:={}
+	var finishes:={}
+	var plates:={}
+	var fits:=true
+	var budget:=true
+	var marked:=true
+	for place:Dictionary in spots:
+		var cart:MeshInstance3D=place.cart
+		var meal:MeshInstance3D=cart.get_node("Special")
+		bodies[cart.mesh]=true
+		finishes[cart.material_override]=true
+		plates[meal.mesh]=true
+		var bounds:=meal.mesh.get_aabb()
+		fits=fits and is_equal_approx(bounds.position.y,1.1115) and bounds.end.y<1.54
+		fits=fits and bounds.position.x>-.54 and bounds.end.x<.26 and meal.transform==Transform3D.IDENTITY
+		marked=marked and meal.mesh.resource_name==place.item and cart.material_override==meal.material_override
+		marked=marked and cart.get_child(0).text==place.title and cart.get_child(1).text==place.item.to_upper()
+		for prop:MeshInstance3D in [cart,meal]:
+			var near:int=prop.mesh.surface_get_array_index_len(0)
+			var far:int=prop.mesh.get_meta("street_indices")
+			budget=budget and prop.mesh.get_surface_count()==1 and far>0 and far*6<near
+		budget=budget and meal.visibility_range_end<cart.visibility_range_end
+	check(fits and marked and plates.size()==25,"Each specialty rests on its matching counter under the correct sign")
+	check(bodies.size()==1 and finishes.size()==5 and budget,"Five finishes share a single cart body with simplified street meshes")
+
 func run()->void:
 	if not Driver.isolated_profile():
 		quit(2)
@@ -64,6 +90,7 @@ func run()->void:
 	g.campaign.resume_streets()
 	var dogs:=g.carts
 	var spots:Array=dogs.places
+	kitchens(spots)
 	var vendors:={}
 	var meals:={}
 	for cart:Dictionary in spots:
@@ -113,6 +140,8 @@ func run()->void:
 	for i in 3:g._process(.03)
 	check(multiplier>.81 and stand.body.displaced and g.city.clear_at(stand.at,.24),"A fast car knocks the cart aside")
 	check(dogs.counter.is_empty(),"Displaced carts stop serving")
+	var meal:MeshInstance3D=stand.cart.get_node("Special")
+	check(meal.global_transform==stand.cart.global_transform and meal.global_position!=stand.at,"Worktop follows its cart through an impact")
 	press(KEY_M)
 	check(atlas.pages[1].size()==count-1,"Out-of-service cart leaves the map")
 	press(KEY_ESCAPE)
