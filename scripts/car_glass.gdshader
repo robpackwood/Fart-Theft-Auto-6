@@ -2,6 +2,7 @@ shader_type spatial;
 #include "res://scripts/object_values.gdshaderinc"
 #include "res://scripts/vehicle_reflection.gdshaderinc"
 #include "res://scripts/bodywork.gdshaderinc"
+#include "res://scripts/wiper_motion.gdshaderinc"
 
 #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
 uniform sampler2D wiper_film : filter_linear_mipmap_anisotropic, repeat_enable;
@@ -25,6 +26,38 @@ void vertex() {
 
 float hash(vec3 p) {
 	return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453);
+}
+
+// A point on the glass remembers the most recent outward or return
+// pass analytically. Between wipes rain refills the edge first touched.
+vec2 front_wash(vec3 p,float detail){
+	int id=clamp(int(round(windscreen.x))-1,0,14);
+	vec4 fit=sweep_fit[id];
+	vec4 axis=sweep_tilt[id];
+	vec2 at_pane=vec2(p.x,dot(p.yz-axis.xy,axis.zw));
+	vec2 result=vec2(.0);
+	float turn=arm_angle(windscreen.y,fit.w);
+	for(int i=0;i<3;i++){
+		if(i==2 && id!=6){break;}
+		vec3 pivot=blade_polar(fit,i);
+		vec2 q=at_pane-pivot.xy;
+		float r=length(q)/pivot.z;
+		float a=atan(q.y,q.x+1e-6);
+		float travelled=clamp((a-PARKED)/(fit.w-PARKED),.0,1.);
+		float stroke=acos(1.-2.*travelled)/TAU;
+		float dt=windscreen.y-stroke;
+		if(windscreen.y>=1.-stroke)dt=windscreen.y-(1.-stroke);
+		if(dt<.0)dt=windscreen.z>.0?windscreen.z+windscreen.y-(1.-stroke):4.;
+		float rim=smoothstep(.093,.12,r)*(1.-smoothstep(.978,1.006,r));
+		float band=smoothstep(PARKED-.016,PARKED+.015,a)*(1.-smoothstep(fit.w-.021,fit.w+.019,a));
+		float clearance=1.-smoothstep(.034,1.244-.39*windscreen.w,dt);
+		float front=1.-smoothstep(.004,.016,abs(a-turn)*length(q));
+		float line=1.-smoothstep(.001,.009,abs(r-.998));
+		float water=(front*smoothstep(.04,.13,windscreen.y)*(1.-smoothstep(.92,1.,windscreen.y))+
+			line*clearance*.53)*detail*step(.098,r)*step(r,1.013);
+		result=max(result,vec2(rim*clearance,water)*band);
+	}
+	return result*smoothstep(.0,.119,windscreen.w);
 }
 
 void fragment() {
@@ -85,16 +118,22 @@ void fragment() {
 	float beads = drops * detail * smoothstep(seed * 0.46, seed * 0.46 + 0.32, wetness);
 	float rear_trace = 0.0;
 	float swept = 0.0;
-	if (rear_defroster) {
+	float windrow = 0.0;
+	if(windscreen.w>.001 && along<-.19 && side<.5){
+		vec2 cleared=front_wash(chassis_point(pane,sedan_rear_glass),detail);
+		swept=cleared.x;
+		windrow=cleared.y;
+	}
+	if (rear_defroster && along>.0) {
 		float rear = smoothstep(0.55, 0.80, abs(world_normal.y)) * step(1.12, pane.z);
 		vec2 from_pivot = vec2(pane.x + 0.13, (pane.y - 0.96) * 1.74);
 		float radius = length(from_pivot);
 		float bearing = atan(from_pivot.y, from_pivot.x + 0.0001);
 		float arc = smoothstep(0.02, 0.09, bearing) * (1.0 - smoothstep(wiper_clearance.x - 0.04, wiper_clearance.x + 0.04, bearing));
 		swept = rear * arc * smoothstep(0.11, 0.16, radius) * (1.0 - smoothstep(0.48, 0.52, radius)) * wiper_clearance.y;
-		beads *= 1.0 - swept * 0.86;
 		rear_trace = rear;
 	}
+	beads *= 1.0 - swept * 0.93;
 	float runnels = 0.0;
 	if (wetness > 0.0) {
 		// Sparse channels stay attached to the glass while the water moves downward.
@@ -170,6 +209,8 @@ void fragment() {
 	ALBEDO = mix(ALBEDO,art_color(vec3(0.044,0.065,0.079)),edge_dark);
 	ALBEDO += art_color(vec3(0.28,0.28,0.24))*haze;
 	ALPHA = mix(ALPHA,1.0,max(edge_dark,0.23*haze));
+	ALPHA=clamp(ALPHA*(1.-.18*swept)+.133*windrow,.0,1.);
+	EMISSION+=art_color(vec3(.231,.317,.433))*windrow;
 	ROUGHNESS = mix(0.175, 0.13, wetness) + beads * 0.12 - runnels * 0.035 + 0.23*haze;
 	METALLIC = 0.15;
 	if (cabin_density > 0.0) {

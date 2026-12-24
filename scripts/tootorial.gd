@@ -404,6 +404,7 @@ func advance(dt:float)->void:
 	g.heat=0.
 	g._orbit_input(dt)
 	g.vehicle_effects.advance(dt)
+	g._update_wagon_wipers(dt)
 	if g.boarding.locking():
 		if g.current_car:g.player.position=car.position
 	elif step in [DRIVE,BRAKE]:_drive(dt)

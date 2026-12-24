@@ -746,6 +746,7 @@ func make_car(pos: Vector3, color: Color, occupied: bool, series:=0, entrant:=""
 			"MARTY":plate="AIR-973"
 		art.license_plate(car, plate, 2.30*ratio)
 		art.outlets(car)
+		art.washers.install(car)
 		far_vehicles.install(car)
 		cars.append(car)
 		return car
@@ -866,6 +867,7 @@ func make_car(pos: Vector3, color: Color, occupied: bool, series:=0, entrant:=""
 	car.set_meta("axles", axles)
 	art.contact_shadow(car, Vector2(1.33, 2.45))
 	art.outlets(car)
+	art.washers.install(car)
 	far_vehicles.install(car)
 	cars.append(car)
 	return car
@@ -2511,6 +2513,7 @@ func _update_yield_feedback(yielded: bool, delta: float) -> void:
 		yield_notice_shown = true
 
 func _update_wagon_wipers(delta: float) -> void:
+	art.washers.step(self,delta)
 	var target := 0.0
 	var clearing := 0.0
 	if city.wet:

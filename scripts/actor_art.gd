@@ -19,6 +19,7 @@ var leather := ShaderMaterial.new()
 var cabin_parts := {}
 var wagon_body := preload("res://scripts/vehicle_wagon.gd").new()
 var car_glass := ShaderMaterial.new()
+var washers:=preload("res://scripts/windscreen.gd").new()
 var rearview := ShaderMaterial.new()
 var outfits: Array[ShaderMaterial] = []
 var clothing_wetness := 0.0
@@ -62,6 +63,7 @@ var street_cast: StreetCast
 func _init(world: Node3D) -> void:
 	city = world
 	car_glass.shader = preload("res://scripts/car_glass.gdshader")
+	washers.setup(car_glass)
 	rearview.shader = preload("res://scripts/rearview.gdshader")
 	preload("res://scripts/block_light.gd").apply(rearview)
 	if RenderingServer.get_current_rendering_method()=="forward_plus":
@@ -470,6 +472,7 @@ func estate(parent: Node3D, material: Material) -> MeshInstance3D:
 	var body := MeshInstance3D.new()
 	body.mesh = wagon_body.windows if material==car_glass else wagon_body.shell
 	body.set_meta("deformable", true)
+	body.set_meta("estate_panel", true)
 	body.material_override = material
 	if material!=car_glass:ObjectValues.write(body, "wagon_body",true)
 	parent.add_child(body)

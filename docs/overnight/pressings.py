@@ -517,11 +517,7 @@ class Shop:
         for i,p in enumerate(mouth):
             if i<13:p.x*=-1
         self.channel(mouth,.009,.023,BLACK)
-        # Parked wipers. Both blades sit slightly under the cowl edge.
-        for s in SIDES:
-            arm=[self.lid(s,self.start-.051,t)+UP*.021 for t in steps(.079,.812,9)]
-            self.channel(arm,.005,.006,SEAL)
-            self.body.beam(arm[5],arm[-1]+AFT*.045,.012,.007,DARK)
+        # The front wiper assemblies are fitted to the glass separately.
         if self.id in (1,2):
             # Thermal vents on the sports bonnets. Blades fall away
             # individually at the rear, letting the shadow show through.

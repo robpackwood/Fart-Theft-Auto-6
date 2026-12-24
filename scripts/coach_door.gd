@@ -11,7 +11,7 @@ const Parts:=preload("res://scripts/door_lining.gd")
 const DATA:="res://assets/doors/"
 const PARAMETERS:=[&"sedan_livery",&"sedan_rear_glass",&"chassis_ratio",&"side_limits",
 	&"crush_a",&"crush_b",&"crush_c",&"crash_flex",&"body_finish",&"wagon_body",
-	&"rear_defroster",&"cabin_density",&"window_travel",&"wiper_clearance"]
+	&"rear_defroster",&"cabin_density",&"window_travel",&"wiper_clearance",&"windscreen"]
 var pivot:Node3D
 var outer:Node3D
 var vehicle:Node3D
@@ -37,8 +37,10 @@ static func model(car:Node3D)->int:
 static func sources(car:Node3D)->Array[MeshInstance3D]:
 	var result:Array[MeshInstance3D]=[]
 	if car.has_meta("wagon"):
+		# Only the shell, window and belt trim span the seam. Deformable
+		# accessories like the wipers stay attached to the fixed body.
 		for panel in car.get_children():
-			if panel is MeshInstance3D and (panel.has_meta("deformable") or panel.name==&"EstateBodyTrim"):
+			if panel is MeshInstance3D and (panel.has_meta("estate_panel") or panel.name==&"EstateBodyTrim"):
 				result.append(panel)
 	else:result.append(car.get_meta("cabin_glass"))
 	return result
@@ -191,9 +193,10 @@ func move(v:float)->void:
 	var chassis:=glass.transform*rest(vehicle,glass).affine_inverse()
 	global_transform=vehicle.global_transform*chassis
 	pivot.rotation.y=side*amount*travel
-	var height=ObjectValues.read(glass, "window_travel")
-	if height!=null:
-		for unit in bindings:ObjectValues.write(unit, "window_travel",height)
+	for property in [&"window_travel",&"windscreen",&"wiper_clearance"]:
+		var value=ObjectValues.read(glass,property)
+		if value!=null:
+			for unit in bindings:ObjectValues.write(unit,property,value)
 
 func knob(inside:=false)->Vector3:
 	var grasp:=handle

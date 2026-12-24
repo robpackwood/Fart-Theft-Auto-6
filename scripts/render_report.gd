@@ -223,6 +223,7 @@ func _sample(now: int) -> void:
 	game.city.update_storm(dt)
 	game.city.update_weather(game.camera,game.wind)
 	game.art.update_surface_weather(dt)
+	game._update_wagon_wipers(dt)
 	game.city.pose_garden_flowers(game.wind,game.game_time)
 
 func _camera(t: float) -> void:

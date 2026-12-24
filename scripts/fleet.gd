@@ -67,6 +67,25 @@ func fit(car:Node3D,body:MeshInstance3D,trim:RefCounted) -> void:
 		part.custom_aabb=part.mesh.get_aabb()
 	trim.special(car,id)
 
+# Two crossed blades and their mounting arms are part of the donor's
+# black trim surface. Drop just those faces when forming the old saloons.
+# Other glass edges, wheel wells and belt seals share this material.
+static func _old_arm(p:Vector3)->bool:
+	var v:=Vector3(-p.z*1.065,p.y*.94,p.x*.94)
+	return absf(v.x)<.425 and v.y>1.011 and v.y<1.23 and v.z> -1.28 and v.z< -1.061
+
+static func _release_blades(a:Array)->void:
+	var pts:PackedVector3Array=a[Mesh.ARRAY_VERTEX]
+	var indices:PackedInt32Array=a[Mesh.ARRAY_INDEX] if a[Mesh.ARRAY_INDEX]!=null else PackedInt32Array()
+	if indices.is_empty():indices=PackedInt32Array(range(pts.size()))
+	var kept:=PackedInt32Array()
+	for j in range(0,indices.size(),3):
+		if _old_arm(pts[indices[j]]) and _old_arm(pts[indices[j+1]]) and _old_arm(pts[indices[j+2]]):continue
+		kept.push_back(indices[j])
+		kept.push_back(indices[j+1])
+		kept.push_back(indices[j+2])
+	a[Mesh.ARRAY_INDEX]=kept
+
 func _form(base:ArrayMesh,id:int) -> ArrayMesh:
 	var shape:=ArrayMesh.new()
 	for i in base.get_surface_count():
@@ -84,6 +103,8 @@ func _form(base:ArrayMesh,id:int) -> ArrayMesh:
 				p.y-=.072*(1.-smoothstep(-2.41,-1.62,p.x))
 			points[j]=p
 		a[Mesh.ARRAY_VERTEX]=points
+		var source:=base.surface_get_material(i)
+		if source and source.resource_name=="black.001":_release_blades(a)
 		shape.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a)
 		shape.surface_set_material(i,base.surface_get_material(i))
 	return shape
