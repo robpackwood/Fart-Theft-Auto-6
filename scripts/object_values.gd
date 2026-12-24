@@ -65,6 +65,16 @@ static func write(node: GeometryInstance3D, key: StringName, value: Variant) -> 
 	if node.is_inside_tree():
 		_queue(node)
 
+# Setting material_override, even back to the same material, overwrites
+# the GL draw's private RID. Keep that binding when only the mesh changed.
+# Recreate it when the base changes, even if the values stay identical.
+static func override_material(node:GeometryInstance3D,material:Material)->void:
+	if node.material_override==material:return
+	node.material_override=material
+	if _compat and node.has_meta(DATA) and node.is_inside_tree():
+		_forget(node.get_instance_id())
+		_queue(node)
+
 static func _queue(node: GeometryInstance3D) -> void:
 	if _waiting.is_empty() and not RenderingServer.frame_pre_draw.is_connected(_flush):
 		RenderingServer.frame_pre_draw.connect(_flush)

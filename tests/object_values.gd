@@ -77,6 +77,16 @@ void fragment() { ALBEDO = vec3(red,0.,1.-red) * power; }"""
 		Values.write(shape, &"red", 1.0 - float(Values.read(shape, &"red")))
 	shared.set_shader_parameter("power", .2)
 	check(matches(await capture(), true, true), "Local and shared changes arrive together")
+	# Swap geometry like a lead change in a car. Some shapes retain
+	# the same base, and some switch back before the next draw.
+	var spare:=shared.duplicate() as ShaderMaterial
+	var new_panel:=panel.duplicate() as QuadMesh
+	for i in range(0,N*N,3):
+		var shape:=container.get_child(i) as MeshInstance3D
+		shape.mesh=new_panel
+		if i%2==0:Values.override_material(shape,spare)
+		Values.override_material(shape,shared)
+	check(matches(await capture(),true,true),"A refit keeps both unchanged and reassigned overrides")
 	root.remove_child(container)
 	root.add_child(container)
 	check(matches(await capture(), true, true), "Tree re-entry restores both kinds of override")

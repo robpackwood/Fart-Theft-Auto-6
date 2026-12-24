@@ -179,7 +179,7 @@ func fit_driver()->void:
 			var size:="short_sleeves_"+str(id)
 			if not outfits.has(size):outfits[size]=Riders.new().short_sleeves(id==2)
 			driver.mesh=outfits[size]
-			driver.material_override=outfits["daily_jacket"]
+			ObjectValues.override_material(driver,outfits["daily_jacket"])
 			if not tee:
 				tee=MeshInstance3D.new()
 				driver.add_child(tee)
@@ -191,7 +191,7 @@ func fit_driver()->void:
 			tee.show()
 		else:
 			driver.mesh=outfits["driver"]
-			driver.material_override=outfits["lead_jacket"]
+			ObjectValues.override_material(driver,outfits["lead_jacket"])
 			ObjectValues.write(driver, "garment_tint",Hero.PURPLE)
 			if tee:tee.hide()
 		ObjectValues.write(driver, "complexion",avatar.face.complexion)

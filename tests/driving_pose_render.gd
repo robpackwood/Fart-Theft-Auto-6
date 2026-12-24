@@ -92,6 +92,7 @@ func run()->void:
 		var mesh:ArrayMesh=parts["traffic"] if id==0 else Riders.new().short_sleeves(id==2)
 		inspect(mesh,id)
 		driver.mesh=mesh
+		Values.override_material(driver,parts["daily_jacket"])
 		Values.write(driver,"driver_fit",id)
 		Values.write(driver,"garment_tint",Color("172034"))
 		for angle:float in [-.47,-.25,.0,.25,.47]:await pose(id,angle)

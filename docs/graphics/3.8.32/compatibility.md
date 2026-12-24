@@ -19,3 +19,11 @@ Run `tests/object_values.gd` on each renderer with a graphics device. The test r
 The full city OpenGL check on Mac rendered the cruiser from seven angles through a door swing, sunset, rain and both emergency flashes with no allocation errors. A separate city sample tracked 1,907 objects and 254 original materials. A 300-iteration timing measured 0.295 ms per idle synchronization on this machine. That timing excludes drawing, scene creation and changing values. It is not a Windows frame-time estimate.
 
 The patrol test fixes its viewport at 432 × 270. Its checks for the door lettering, shield and alternating light colors use rectangles in those coordinates.
+
+## Switching drivers
+
+| Before switching fix | After switching fix |
+| --- | --- |
+| ![Purple default after a swap](driver-refit-before.jpg) | ![Navy sleeves and fitted grip](driver-refit.jpg) |
+
+Both shots use OpenGL on the Mac after changing leads in the same sedan. Assigning the same material a second time had cleared its per-draw binding, which lost the shirt dye, arm fit, skin tone and steering controls. The cabin now changes the base material only when it changes identity. A different base triggers rebinding even when the stored values stay the same. The grid test changes meshes and cycles base materials within one frame. The driver test refits both sleeve meshes on the same vehicle.
