@@ -3827,6 +3827,27 @@ func street_floor(at: Vector3) -> float:
 	# The last 29 mm of the coping roll down to the vertical face.
 	return height-.033*(1.-smoothstep(0.,.029,inset))
 
+# Height of the tire centre above its flat-road position. A wheel
+# starts climbing a raised curb before the axle crosses the edge.
+# Include the rounded corner used by street_floor and a small radius
+# at the coping, so adjoining tire samples see a continuous profile.
+func tire_rise(at:Vector3,radius:float)->float:
+	if absf(at.x-184.)<7.675 and absf(at.z+91.232)<11.655:return .051
+	var tile:=Vector2i(floori(at.x/BLOCK),floori(at.z/BLOCK))
+	if not sidewalk_tiles.has(tile):return .0
+	var rel:=(Vector2(at.x,at.z)-(Vector2(tile)+Vector2(.5,.5))*BLOCK).abs()
+	var reach:=(rel-Vector2(6.67,6.67)).max(Vector2.ZERO).length()
+	var outside:=maxf(.0,reach-.313)
+	if outside>=radius:return .0
+	var plaza:=tile in PLAZAS
+	var rise:=.14 if plaza else .13
+	if plaza:
+		var bed:=(rel-Vector2(4.25,4.25)).abs()
+		var inset:=1.875-maxf(bed.x,bed.y)
+		outside=maxf(outside,inset)
+		if outside>=radius:return .0
+	return maxf(.0,rise+sqrt(maxf(.0,radius*radius-outside*outside))-radius)
+
 func wet_footstep_height(at: Vector3) -> float:
 	if absf(at.x-184.)<7.675 and absf(at.z+91.232)<11.655:return .074
 	var tile := Vector2i(floori(at.x / BLOCK), floori(at.z / BLOCK))

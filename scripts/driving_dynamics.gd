@@ -1,25 +1,16 @@
-extends RefCounted
+extends "res://scripts/chassis_response.gd"
 
 # Bicycle steering at parking speeds blends into a grip-limited arc at speed.
 # The body heading and the direction the tires are actually travelling can differ.
 # Speeds are metres/second and angles are radians. Positive rack is a right turn.
 const Relief := preload("res://scripts/relief.gd")
 const MAX_STEP := 1.0 / 90.0
-var speed := 0.0
 var slip_angle := 0.0
 var rack := 0.0
 var yaw_rate := 0.0
-var steer_angle := 0.0
 var tire_slip := 0.0
 var gear_delay := 0.0
-var lockup := 0.0
 var impact := 0.0
-var pitch := 0.0
-var bank := 0.0
-var pitch_rate := 0.0
-var bank_rate := 0.0
-var lift := 0.0
-var lift_rate := 0.0
 var position := Vector3.INF
 var heading := 0.0
 var wagon := false
@@ -117,12 +108,7 @@ func advance(dt: float) -> float:
 	tire_slip = clampf((absf(slip_angle)*2.85+lockup*0.82)*smoothstep(2.5,9.0,pace),0.0,1.0)
 	var accel := (speed-old)/dt
 	var side_accel := speed*(yaw_rate-slip_angle/lag)*0.25 + speed*yaw_rate*0.75
-	var pitch_target := clampf(accel*0.0014,-0.046,0.035)
-	var bank_target := clampf(-side_accel*(0.0023 if wagon else 0.0018),-0.074,0.074)
-	pitch_rate += ((pitch_target-pitch)*224.0-pitch_rate*19.0)*dt
-	bank_rate += ((bank_target-bank)*158.0-bank_rate*15.0)*dt
-	pitch = clampf(pitch+pitch_rate*dt,-0.064,0.048)
-	bank = clampf(bank+bank_rate*dt,-0.088,0.088)
+	transfer(dt,accel,side_accel)
 	impact = maxf(0.0,impact-dt*3.5)
 	return change
 
@@ -174,8 +160,6 @@ var spark_dir := Vector3.ZERO
 var yielded := false
 var impact_material: StringName = &"masonry"
 var scrape_delay := 0.0
-var travel := 0.0
-var turn_distance := 0.0
 
 func _contact(city: Node3D, car: Node3D, motion: Vector3, cars: Array[Node3D]) -> void:
 	var origin := car.position
@@ -352,6 +336,7 @@ func accept_impact(car:Node3D,kick:Vector3,point:Vector3)->void:
 
 func drive(game: Node3D, car: Node3D, walkers: Array[Node3D], dt: float) -> void:
 	var city: Node3D = game.city
+	if design<0:tune(preload("res://scripts/fleet.gd").design(car))
 	var previous: float = car.get_meta("speed",0.0)
 	var moved_externally := not position.is_equal_approx(car.position) or absf(angle_difference(heading,car.rotation.y))>0.001
 	if moved_externally or not is_equal_approx(previous,speed):
