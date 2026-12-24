@@ -75,13 +75,6 @@ func _initialize():
 			bake_tex("mature_"+slot, "skins/mindfront_skin_male_african_middleage/skin_male_african_middleage_"+slot+".png",true)
 		for label in data.skins:
 			bake_tex(label, data.skins[label], true)
-		var seen := {}
-		for preset in data.cast.values():
-			var hair:String = preset.hair
-			if hair!="short01" and not seen.has(hair):
-				var base := "afro" if hair=="afro01" else hair
-				bake_tex(hair, "hair/"+hair+"/"+base+"_diffuse.png")
-				seen[hair]=true
 		bake_tex("irises", "eyes/materials/brown_eye.png")
 		bake_tex("enamel", "teeth/teeth_base/teeth.png")
 		bake_fields()

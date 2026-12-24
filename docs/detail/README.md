@@ -73,12 +73,14 @@ mkdir -p assets/detail
 "$godot" --headless --path . --script res://docs/detail/knit.gd
 "$blender_python" -B docs/detail/parts.py
 "$blender_python" -B docs/detail/blocks.py
-"$godot" --headless --path . --script res://docs/detail/parts.gd -- alloy console surround crown clover railing
+"$godot" --headless --path . --script res://docs/detail/parts.gd -- console surround clover railing
 "$blender_python" -B docs/detail/surfaces.py
 "$blender_python" -B docs/graphics/paving.py
 "$godot" --windowed --resolution 432x270 --path . --script res://docs/surfaces/compile.gd -- --detail follicle twill touring limestone pinnae tar
 "$godot" --path . --windowed --audio-driver Dummy --script res://docs/portraits/callers.gd
 ```
+
+The original wheel and palm meshes remain in the Blender scenes for the gallery. Follow the [Street Details rebuild instructions](../overnight/README.md) for the current wheels and palms.
 
 The cumulative materials file is the last bake, `.build-tools/detail/tiles/tar.blend`. Publish it as `Materials.blend` alongside `players/Leads.blend`, `pattern/Cotton.blend` and the two files in `parts/`. Check all five using `"$blender_python" -B docs/detail/verify.py "dist/Gas City - Blender Details/Source"`.
 
