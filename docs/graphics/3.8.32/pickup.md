@@ -4,7 +4,7 @@ With the Classic Run active, expose three different pedestrians and get into BEA
 
 | Previous default | Parked in free roam |
 | --- | --- |
-| ![Previous passenger](pickup-before.jpg) | ![Empty cabin](pickup.jpg) |
+| ![Previous passenger](dutch-pickup-before.jpg) | ![Empty cabin](dutch-pickup.jpg) |
 | **Stop at the plaza** | **Wait for the passenger** |
 | ![Curb marker](plaza.jpg) | ![Boarding](boarding.jpg) |
 
