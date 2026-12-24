@@ -154,6 +154,7 @@ Press **Tab / Back** or choose **Phone** from Pause. Use **Q and E / L1 and R1**
 
 - Select **Put on hold** on the active job to free roam. Choose **Start now** or **Resume** to jump in, or **Set GPS** to make your own way there. At the marker press **Enter / R3**. Completed jobs offer **Replay**.
 - Use **View lead** to see the prerequisite for a locked job. The three Lunch Rush branches give you a key, a driver’s name and a dock number. Any two let you race the collectors in **Pier Pressure**.
+- To beat the main story, finish **Pier Pressure**, **Gas Tax**, **The Last Blast** and **Dead Air** in order. In Dead Air, mix the jingle and choose who gets the record. The credits play and you return to the street. The phone then marks the story complete. Finish all 28 jobs for the **Game Complete** heading. You can keep exploring or replay jobs afterward.
 - Open **Inbox** to hear messages. The finale puts your own mix here. Use **M / Triangle** on the phone to browse music. Press **1 / Square** there to use a bean paste packet for up to 40 gas.
 
 ### Stores and food

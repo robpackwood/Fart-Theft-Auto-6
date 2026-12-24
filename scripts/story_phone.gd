@@ -425,7 +425,9 @@ func _details()->void:
 	var accent:=MINT if complete or inbox else MUTED if locked else SUN
 	var sender:String=msg[0] if inbox else job.from
 	var words:String=msg[3] if inbox else job.text
-	_word(BAR_X,77,360,"DEAD AIR     /     "+act,19,MINT,T.BOLD)
+	if complete and id=="signal":words=Book.completion_text(logbook.done)
+	var heading:=Book.completion_heading(logbook.done)
+	_word(BAR_X,77,360,heading if heading!="" else "DEAD AIR     /     "+act,19,MINT,T.BOLD)
 	var n:int=logbook.done.size()
 	var space:=minf(12.,210./Book.ORDER.size())
 	for i in Book.ORDER.size():

@@ -194,5 +194,16 @@ static func recommend(done:Dictionary)->String:
 		if not done.has(key) and unlocked(key,done):return key
 	return ""
 
+static func completion_heading(done:Dictionary)->String:
+	if not done.has("signal"):return ""
+	if done.size()==ORDER.size():return "GAME COMPLETE     /     %d OF %d JOBS"%[done.size(),ORDER.size()]
+	return "STORY COMPLETE     /     DEAD AIR"
+
+static func completion_text(done:Dictionary)->String:
+	if not done.has("signal"):return ""
+	if done.size()==ORDER.size():
+		return "You beat the main story. All %d jobs are complete. Replay any job or keep exploring Gas City."%ORDER.size()
+	return "You beat the main story. %d of %d jobs are complete. Finish the remaining jobs or keep exploring Gas City."%[done.size(),ORDER.size()]
+
 static func title(id:String)->String:
 	return INFO[id].name if INFO.has(id) else "Free Roam"

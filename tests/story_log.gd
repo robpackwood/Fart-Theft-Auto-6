@@ -61,6 +61,12 @@ func run()->void:
 	for key in ["dock","tax","final","signal","wedding","classic","fondue","club"]+Book.INDOOR.keys()+["brown","alibi","riot","stunt","heist","watt","pest","tank"]:
 		finish(key)
 	verify(journal.done.size()==Book.ORDER.size() and journal.tracked=="" and journal.choices.get("signal")==2,"All jobs with a saved ending")
+	verify(Book.completion_heading(journal.done).contains("GAME COMPLETE") and Book.completion_text(journal.done).contains("All 28 jobs"),"Full completion is clearly identified")
+	var partial:=journal.done.duplicate()
+	partial.erase("pest")
+	verify(Book.completion_heading(partial).contains("STORY COMPLETE") and Book.completion_text(partial).contains("27 of 28"),"Optional jobs remain after the story")
+	partial.erase("signal")
+	verify(Book.completion_heading(partial)=="" and Book.completion_text(partial)=="","No ending before the live finale")
 	verify(journal.messages.count("van")==1 and journal.messages.count("dash")==1,"No duplicate texts")
 	var bad:=ConfigFile.new()
 	bad.set_value("story","version",1)
