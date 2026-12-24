@@ -15,6 +15,9 @@ const Load:=preload("res://scripts/chassis_response.gd")
 var support:=preload("res://scripts/wheel_support.gd").new()
 var centers:Array[Vector3]=[]
 var radii:=Vector4.ZERO
+var tires:Array[MeshInstance3D]=[]
+var pressures:=Vector4.ZERO
+var scrub:=.0
 var span:=2.7
 var design:=-1
 var last:=Vector3.INF
@@ -30,7 +33,8 @@ func mount(car: Node3D) -> void:
 	for i in wheels.size():
 		var hub:=wheels[i]
 		hubs.append(hub.position)
-		var tire:=hub.get_child(0) as Node3D
+		var tire:=hub.get_child(0) as MeshInstance3D
+		tires.append(tire)
 		centers.append(hub.position+tire.position)
 		radii[i]=tire.get_meta("roll_radius",.38)
 	support.fit(design,centers)
@@ -49,11 +53,31 @@ func _pose(car: Node3D, height: float, pitch: float, roll: float) -> void:
 			pieces[id] = part.transform
 		part.transform = frame*pieces[id]
 
+# The front and rear axles carry opposite amounts of dive. The load
+# comes from each spring after the bump stops have been applied. Keep
+# lateral tread movement separate from road camber and suspension lift.
+func _contact(driver:Load)->void:
+	var load:=(support.compression/support.travel).clamp(-Vector4.ONE,Vector4.ONE)
+	var shift:=snappedf(clampf(driver.bank/.042,-1.,1.),.025)
+	for i in 4:
+		var pressure:=snappedf(load[i],.025)
+		if pressures[i]!=pressure or scrub!=shift:
+			ObjectValues.write(tires[i],&"contact_load",Vector2(pressure,shift))
+			pressures[i]=pressure
+	scrub=shift
+
+static func airborne(car:Node3D,flying:bool)->void:
+	for hub:Node3D in car.get_meta("axles"):
+		ObjectValues.write(hub.get_child(0),&"contact_load",Vector2(-2.,.0) if flying else Vector2.ZERO)
+
 func settle(car: Node3D) -> void:
 	car.remove_meta("spring_rest")
 	for i in wheels.size():
 		wheels[i].rotation = Vector3.ZERO
 		wheels[i].position = hubs[i]
+		if pressures[i]!=.0 or scrub!=.0:ObjectValues.write(tires[i],&"contact_load",Vector2.ZERO)
+	pressures=Vector4.ZERO
+	scrub=.0
 	for part in car.get_children():
 		var id := part.get_instance_id()
 		if pieces.has(id):
@@ -97,6 +121,7 @@ func pose(car:Node3D,city:Node3D,driver:Load,dt:float,cake:Node3D,cargo:Node3D,i
 	ObjectValues.write(shadow,&"steering_pair",steering_pair)
 	var moved:=not last.is_finite() or car.position.distance_squared_to(last)>pow(1.8+pace*dt,2.)
 	support.advance(terrain,driver,dt,moved)
+	_contact(driver)
 	last=car.position
 	var pitch:=support.pose.y
 	var roll:=support.pose.z

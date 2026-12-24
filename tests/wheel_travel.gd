@@ -1,5 +1,6 @@
 extends SceneTree
 
+const Values:=preload("res://scripts/object_values.gd")
 const Driver:=preload("res://tests/test_driver.gd")
 const Fleet:=preload("res://scripts/fleet.gd")
 const Door:=preload("res://scripts/coach_door.gd")
@@ -53,7 +54,16 @@ func exercise(g:Driver,car:Node3D,id:int)->void:
 	car.position=Vector3(-1.85,.0,11.6)
 	rig.pose(car,g.city,dynamics,dt,null,null,false)
 	check(rig.support.pose.length()<.0005,"Do not carry curb travel over a respawn")
+	dynamics.pitch=-.010
+	dynamics.bank=-.018
+	rig.pose(car,g.city,dynamics,dt,null,null,false)
+	for i in 4:
+		var patch:Vector2=Values.read(rig.tires[i],"contact_load")
+		var expected:=rig.support.compression[i]/rig.support.travel
+		check(absf(patch.x-expected)<.013 and patch.y<-.4,"Individual rubber loading %d %d"%[id,i])
 	rig.settle(car)
+	for tire in rig.tires:
+		check(Values.read(tire,"contact_load")==Vector2.ZERO,"Restore the stationary tread %d"%id)
 	check(cab.transform.is_equal_approx(frame) and glass.transform.is_equal_approx(panels)
 		and not car.has_meta("spring_rest"),"Unload and restore the body")
 	car.transform=saved

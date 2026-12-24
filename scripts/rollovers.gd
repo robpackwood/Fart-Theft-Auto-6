@@ -7,6 +7,7 @@ const ObjectValues := preload("res://scripts/object_values.gd")
 # probes, lane steering, AI and minimap in the street plane.
 const GRAVITY := 15.0
 const PIVOT := 0.63
+const Suspension:=preload("res://scripts/vehicle_suspension.gd")
 const Underbody := preload("res://scripts/rollover_chassis.gd")
 
 class Roll:
@@ -75,6 +76,7 @@ func hit(game, car: Node3D, impulse_direction: Vector3, contact: Vector3, closin
 	var flight := 2.0*roll.rise/GRAVITY
 	roll.spin = roll.target/flight*(0.97+0.045*strength)
 	game.vehicle_effects._finish_jolt(car)
+	Suspension.airborne(car,true)
 	roll.shadow = car.get_meta("actor_shadow")
 	roll.shadow_y = roll.shadow.position.y
 	roll.chassis = underbody.attach(car,wagon)
@@ -98,6 +100,7 @@ func reset(car: Node3D) -> void:
 	roll.shadow.position.y = roll.shadow_y
 	ObjectValues.write(roll.shadow, "airborne",0.0)
 	roll.chassis.hide()
+	Suspension.airborne(car,false)
 	car.remove_meta("rolling")
 	car.set_meta("tire_sample",car.position)
 	car.set_meta("trail_heading",car.rotation.y)
@@ -214,6 +217,7 @@ func advance(game, dt: float) -> void:
 		if not roll.landed:
 			continue
 		if not landed:
+			Suspension.airborne(car,false)
 			_touch_down(game,car,roll,ground)
 		else:
 			var skidding := roll.lift<0.03 and roll.velocity.length_squared()>1.0

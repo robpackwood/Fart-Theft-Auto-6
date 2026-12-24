@@ -1,5 +1,10 @@
 shader_type spatial;
 #include "res://scripts/palette.gdshaderinc"
+#include "res://scripts/object_values.gdshaderinc"
+
+// Slot zero is reserved for steel_age on the rim of the same wheel.
+OBJECT_VALUE vec2 contact_load OBJECT_SLOT(1) = vec2(0.);
+varying float rubber_ao;
 
 #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
 uniform sampler2D tire_cast : filter_linear_mipmap_anisotropic, repeat_disable;
@@ -21,6 +26,38 @@ float tread_channel(float coordinate, float width) {
 void vertex() {
 	tire_normal = NORMAL;
 	local_at = VERTEX;
+	rubber_ao = 1.;
+	// Rotate world up back into the rolling wheel plane. The estate has
+	// its axle along local Y and the other wheels have nonuniform scale.
+	// Ignore the rim, keep the original mould coordinates for lettering.
+	mat3 wheel = mat3(MODEL_MATRIX);
+	vec2 radial = imported ? VERTEX.yz : VERTEX.xz;
+	float ratio = length(radial) / (imported ? .311 : .38);
+	vec2 vertical = vec2(imported ? wheel[1].y : wheel[0].y, wheel[2].y);
+	float scale_r = length(wheel[2]);
+	float clearance = (imported ? .332/1.065*scale_r : .37) + .010;
+	float h = dot(radial,vertical) + clearance;
+	if (contact_load.x > -1.5 && h < .168 && ratio > .68 && ratio < 1.04) {
+		vec2 up = vertical / max(.001, length(vertical));
+		float pressure = clamp(contact_load.x,-1.,1.);
+		float footprint = .011 + pressure*.007;
+		float shoulder = smoothstep(.68,.923,ratio);
+		float near_ground = 1.-smoothstep(.022,.168,h);
+		float stretch = near_ground*shoulder*(footprint + (imported ? .0115 : .0));
+		// Ease the casing into the road with a rounded transition to
+		// the footprint. The shoulder flexes out as pressure increases.
+		float fillet = max(.0,.006-abs(stretch-h));
+		float down = min(stretch,h)-fillet*fillet/.024;
+		float face = imported ? VERTEX.x : -VERTEX.y;
+		float scale_x = length(imported ? wheel[0] : wheel[1]);
+		float bulge = smoothstep(.70,.85,ratio)*(1.-smoothstep(.89,1.,ratio));
+		float flex = sign(face)*bulge*(.006+.004*pressure)*smoothstep(.035,.077,abs(face));
+		float shear = contact_load.y*(.0028+.001*pressure)*shoulder;
+		float shift = (flex+shear)*near_ground/scale_x;
+		vec2 rise = -up*(down/scale_r);
+		VERTEX += imported ? vec3(shift,rise) : vec3(rise.x,-shift,rise.y);
+		rubber_ao = mix(.38,1.,smoothstep(.0,.064,h-down));
+	}
 }
 
 void fragment() {
@@ -117,7 +154,7 @@ void fragment() {
 	vec3 u=cross(dy,NORMAL),v=cross(NORMAL,dx);
 	float det=dot(dx,u);
 	NORMAL=normalize(NORMAL-(dFdx(h)*u+dFdy(h)*v)*sign(det)/max(1.e-8,abs(det)));
-	ALBEDO*=1.-channels*.25;
+	ALBEDO*=rubber_ao*(1.-channels*.25);
 	ROUGHNESS = mix(0.78 + channels * 0.16 + road_dust * 0.16 - molded*0.2-ridge*0.21, 0.37, moisture) + 0.14*(pitting-0.53);
 #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
 	ROUGHNESS=clamp(ROUGHNESS-.172*raised_type,.224,.99);
