@@ -3,7 +3,7 @@
 | Round tire | With flex |
 | --- | --- |
 | ![Sedan](rest-before.jpg) | ![Stationary sedan, with contact](rest.jpg) |
-| ![Estate](estate-before.jpg) | ![Estate with contact](estate.jpg) |
+| ![Estate](rubber-estate-before.jpg) | ![Estate with contact](rubber-estate.jpg) |
 | ![Player tread](tread-before.jpg) | ![Cornering, front right](tread.jpg) |
 | ![Player car](contact-before.jpg) | ![Front wheel with lateral and vertical load](contact.jpg) |
 
