@@ -25,6 +25,26 @@ func _initialize() -> void:
 				img.premultiply_alpha()
 			img.generate_mipmaps()
 			images.append(img)
+	for person in 2:
+		for sheet in 2:
+			var page:=Image.create(768,384,false,Image.FORMAT_RGBA8)
+			for i in 12:
+				var file:="res://.build-tools/graphics/shift/corridor-%d-%02d.png"%[person,12*sheet+i]
+				var frame:=Image.load_from_file(file)
+				if not frame or frame.get_size()!=Vector2i(128,192):
+					push_error("Missing office worker "+file)
+					quit(1)
+					return
+				frame.convert(Image.FORMAT_RGBA8)
+				frame.premultiply_alpha()
+				var bounds:=frame.get_used_rect()
+				if bounds.position.x<3 or bounds.end.x>125 or bounds.position.y<3 or bounds.end.y>190 or bounds.size.y<149:
+					push_error("Clipped or missing body "+file+" "+str(bounds))
+					quit(1)
+					return
+				page.blit_rect(frame,Rect2i(0,0,128,192),Vector2i((i%6)*128,(i/6)*192))
+			page.generate_mipmaps()
+			images.append(page)
 	var floors := Texture2DArray.new()
 	var result := floors.create_from_images(images)
 	if result == OK:
@@ -39,7 +59,8 @@ func _initialize() -> void:
 			var frame := check.get_layer_data(i)
 			frame.resize(1, 1, Image.INTERPOLATE_LANCZOS)
 			var alpha := frame.get_pixel(0, 0).a
-			if (i % 2 == 0 and alpha < .99) or (i % 2 != 0 and (alpha < .03 or alpha > .85)):
+			var background:=i<16 and i%2==0
+			if (background and alpha < .99) or (not background and (alpha < .03 or alpha > .85)):
 				push_error("Check visibility on layer %d (alpha %.3f)" % [i, alpha])
 				quit(1)
 				return

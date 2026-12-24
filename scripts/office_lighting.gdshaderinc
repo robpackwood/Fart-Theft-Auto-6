@@ -20,7 +20,9 @@ vec3 office_span(vec2 grid, float bays, float level, vec2 origin, float row, vec
 	float index=floor(clamp(floor(grid.x),0.,bays-1.)*count/bays);
 	float left=ceil(index*bays/count);
 	float right=ceil((1.+index)*bays/count);
-	float side=2.+facade.x+facade.y*2.;
+	// The interpolated normal can miss the cardinal direction by an
+	// ulp. Round before the integer address conversion.
+	float side=2.+round(facade.x)+round(facade.y)*2.;
 	float tenant=office_key(origin,row,2.+index+side*16.);
 	return vec3(left,right-left,tenant);
 }

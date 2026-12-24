@@ -37,7 +37,7 @@ func run():
 	mat.shader=sh
 	preload("res://scripts/frontage.gd").new().skin_skyline(mat)
 	var panoramas:=mat.get_shader_parameter("night_floors") as Texture2DArray
-	if not panoramas or panoramas.get_layers()!=16 or not panoramas.has_mipmaps() or panoramas.get_width()!=768 or panoramas.get_height()!=384:
+	if not panoramas or panoramas.get_layers()!=20 or not panoramas.has_mipmaps() or panoramas.get_width()!=768 or panoramas.get_height()!=384:
 		push_error("Missing paired tower interiors")
 		quit(1)
 		return
@@ -46,7 +46,7 @@ func run():
 		img.resize(1,1,Image.INTERPOLATE_LANCZOS)
 		var pixel:=img.get_pixel(0,0)
 		var matte:=pixel.a
-		if (index%2==0 and (matte<.99 or pixel.get_luminance()<.12)) or (index%2==1 and (matte<.03 or matte>.85)):
+		if (index<16 and index%2==0 and (matte<.99 or pixel.get_luminance()<.12)) or ((index>=16 or index%2==1) and (matte<.03 or matte>.85)):
 			push_error("Blank wall or bad foreground cutout on office layer "+str(index))
 			quit(1)
 			return
@@ -183,6 +183,10 @@ func run():
 		return
 	scene.queue_free()
 	await process_frame
+	if not await corridor(panoramas):
+		push_error("Missing, clipped or sliding office worker")
+		quit(1)
+		return
 	if not await landmark_lights():
 		push_error("The landmark studio or observation lounge no longer responds to city power")
 		quit(1)
@@ -195,6 +199,75 @@ func run():
 	await create_timer(.52).timeout
 	print("PASS skyline_render")
 	quit()
+
+func corridor(panoramas:Texture2DArray)->bool:
+	root.content_scale_size=Vector2i(432,270)
+	root.content_scale_mode=Window.CONTENT_SCALE_MODE_VIEWPORT
+	var stage:=Node3D.new()
+	root.add_child(stage)
+	var camera:=Camera3D.new()
+	stage.add_child(camera)
+	camera.projection=Camera3D.PROJECTION_ORTHOGONAL
+	camera.size=3.08
+	camera.position.z=4.
+	var wall:=MeshInstance3D.new()
+	stage.add_child(wall)
+	var panel:=QuadMesh.new()
+	panel.size=Vector2(4.928,3.08)
+	wall.mesh=panel
+	var mat:=ShaderMaterial.new()
+	var sh:=Shader.new()
+	sh.code="""shader_type spatial;
+render_mode unshaded, fog_disabled;
+#include "res://scripts/palette.gdshaderinc"
+#include "res://scripts/island_rays.gdshaderinc"
+#include "res://scripts/interior.gdshaderinc"
+#include "res://scripts/night_floors.gdshaderinc"
+uniform float instant;
+uniform float office_id;
+void fragment(){
+	ALBEDO=late_worker(vec3(.99),vec2(UV.x,1.-UV.y),office_id,4.928,instant,.11,1.);
+}"""
+	mat.shader=sh
+	mat.set_shader_parameter("night_floors",panoramas)
+	wall.material_override=mat
+	var ok:=true
+	for take:Array in [[.3884735107421875,26.3363,1.2993,-1.],[.7035064697265625,12.38,1.2495,1.]]:
+		mat.set_shader_parameter("office_id",take[0])
+		var last:=.0
+		var first:=true
+		for t:float in [-7.,-1.2,-.8,-.4,.0,.4,.8,1.2,7.]:
+			var delay:float=(4.928-6.10829)*.5/take[2]
+			mat.set_shader_parameter("instant",take[1]+t+delay)
+			for i in 3:await RenderingServer.frame_post_draw
+			var output:=root.get_texture().get_image()
+			if output.get_size()!=Vector2i(432,270):
+				output.resize(432,270,Image.INTERPOLATE_BILINEAR)
+			var total:=0
+			var moment:=.0
+			var top:=270
+			var bottom:=0
+			for y in range(72,270,2):
+				for x in range(0,432,2):
+					if output.get_pixel(x,y).get_luminance()>.68:continue
+					total+=1
+					moment+=x
+					top=mini(top,y)
+					bottom=maxi(bottom,y)
+			if absf(t)>5.:
+				if total>0:ok=false
+				continue
+			var center:=moment/maxi(1,total)
+			if total<510 or top>138 or bottom<253:ok=false
+			if not first:
+				var stride:float=(center-last)*take[3]
+				if stride<30. or stride>60.:ok=false
+			first=false
+			last=center
+			print("Office worker ",t," x ",snappedf(center,.1)," samples ",total," y ",top,"–",bottom)
+	stage.queue_free()
+	await process_frame
+	return ok
 
 # Render the same 6-bay rooms on both drivers and verify illumination
 # through the glass independently from the station ident above it.
@@ -276,7 +349,7 @@ func office_sample(mat:ShaderMaterial,dye:Color) -> Image:
 	img.fill(dye)
 	img.generate_mipmaps()
 	var source:Array[Image]=[]
-	for i in 16:source.append(img)
+	for i in 20:source.append(img)
 	var override:=Texture2DArray.new()
 	override.create_from_images(source)
 	mat.set_shader_parameter("night_floors",override)

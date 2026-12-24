@@ -150,8 +150,8 @@ void fragment() {
 	}
 	float wall = 1.0-abs(face.y);
 	float glazing = line(pane.x,aperture.x,aa.x)*line(pane.y,aperture.y,aa.y)*wall;
-	float suite = room_lottery(floor(grid) + floor(origin*0.71)+face.xz*7.0);
-	float floor_seed = room_lottery(vec2(floor(grid.y)+floor_offset,style*39.0)+face.xz*3.7);
+	float suite = room_lottery(floor(grid) + floor(origin*0.71)+round(face.xz)*7.0);
+	float floor_seed = room_lottery(vec2(floor(grid.y)+floor_offset,style*39.0)+round(face.xz)*3.7);
 	float warm = step(office ? 0.71 : 0.39,suite);
 	float on = step(office ? 0.68 : 0.51, mix(suite,floor_seed,office?0.55:0.11));
 	float upper = smoothstep(0.0,42.0,world.y);
@@ -432,7 +432,7 @@ void fragment() {
 			vec2 drift=vec2(side?ray.z:ray.x,ray.y)/max(.18,abs(dot(face,ray)));
 			drift/=vec2(width/bays,3.08);
 			glass=office_glass(span,grid,drift,aa,floor_key,suite,tint_light,lamp_power,
-				reflected,grazing,art_color(coating));
+				reflected,grazing,art_color(coating),width*span.y/bays,TIME);
 			if(!gas_rt && range_m<217.){
 				vec3 opposite=opposite_wall(world,bounce,face,aa.y+.018);
 				glass+=opposite*(1.-on*.87)*(1.-smoothstep(124.,217.,range_m))*(.54+.46*grazing);
