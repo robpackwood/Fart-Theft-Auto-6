@@ -31,3 +31,5 @@ godot --headless --path . --script res://docs/graphics/pack_traffic_cabins.gd
 ```
 
 [Cabin checks](../../../tests/traffic_cabins.gd) cover fit, shared resources, speed, gear, revs and glass and metal clearance. [Cluster readback](../../../tests/cluster_render.gd) verifies both needle angles and changing digits on Metal and OpenGL. [Boarding](../../../tests/boarding.gd) checks opening and closing from either side of all 15 designs. [Driver checks](../../../tests/principals.gd) cover fitted wrists, both leads and their accessories.
+
+The boarding test also checks the three estate files as the driver approaches each side. In headless runs the dummy renderer occasionally reported an uninitialized mesh handle during concurrent loads, even on a successful gameplay assertion. Headless prediction now loads those panels in sequence. Metal and OpenGL keep asynchronous prediction. Verification included three full headless boarding runs and opening both doors on all 15 designs with each renderer (34 preloaded files per run).

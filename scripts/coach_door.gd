@@ -84,7 +84,13 @@ func predict(car:Node3D,where:Vector3)->void:
 	for k in (3 if id==10 else 1):
 		var path:=panel_path(car,direction,k)
 		if library.has(path) or pending.has(path) or pending.size()>=3:continue
-		if ResourceLoader.exists(path) and ResourceLoader.load_threaded_request(path)==OK:
+		if not ResourceLoader.exists(path):continue
+		# The headless renderer has no render queue. Loading multiple
+		# estate panels on workers can collide with a main-thread mesh
+		# allocation there. Retain prediction but build those RIDs in order.
+		if DisplayServer.get_name()=="headless":
+			library[path]=load(path)
+		elif ResourceLoader.load_threaded_request(path)==OK:
 			pending.append(path)
 
 func collect()->void:

@@ -111,6 +111,13 @@ func run():
 				g.camera.look_at(at+Vector3.UP)
 				var original:=g.camera.transform
 				b.begin(car,at,enter)
+				if enter and model==10:
+					for k in 3:
+						var path:=Door.panel_path(car,b.side,k)
+						if DisplayServer.get_name()=="headless":
+							expect(b.door.library.has(path),"Predicted estate trim available before the swing")
+						else:
+							expect(b.door.library.has(path) or b.door.pending.has(path),"Predicted estate trim queued")
 				var moved:=false
 				var opened:=.0
 				for i in 30:
