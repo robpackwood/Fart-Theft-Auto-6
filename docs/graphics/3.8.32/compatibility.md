@@ -12,9 +12,15 @@ Include `res://scripts/object_values.gdshaderinc` and use `OBJECT_VALUE` in plac
 - OpenGL uses a shallow material copy only for surfaces that consume a value set on the object. The copy shares textures and the shader. The rendering override leaves the original material accessible to weather, vehicle and lighting controllers. If a mesh changes its material, write its object values again.
 - Shared material updates propagate before drawing. Tree exit releases the draw copies. Re-entering rebuilds the bindings from the node. Hidden vehicles can still change livery, take damage and move their windows.
 
+## Forward+ capacity
+
+With the full city loaded, adding eleven civilian cars for the close-up wheel gallery pushed Metal past its original instance capacity. [Forward+ uses the project limit for its storage buffer](https://github.com/godotengine/godot/blob/4.7-stable/servers/rendering/renderer_rd/storage_rd/material_storage.cpp#L1391-L1397). The project now requests 131,072 entries. The OpenGL path still uses material overrides.
+
+The same 29 daylight and wet evening views passed on the Mac with the increase. Re-run the stress grid on both renderers before changing this limit or adding more per-object effects.
+
 ## Verification
 
-Run `tests/object_values.gd` on each renderer with a graphics device. The test reads all 576 cells of a two-color grid, updates a subset of the cells and the shared material together, reattaches the grid and checks teardown. Both surface and full material overrides are covered.
+Run `tests/object_values.gd` on each renderer with a graphics device. The test reads all 6,400 cells of a two-color grid, updates a subset of the cells and the shared material together, reattaches the grid and checks teardown. Both surface and full material overrides are covered.
 
 The full city OpenGL check on Mac rendered the cruiser from seven angles through a door swing, sunset, rain and both emergency flashes with no allocation errors. A separate city sample tracked 1,907 objects and 254 original materials. A 300-iteration timing measured 0.295 ms per idle synchronization on this machine. That timing excludes drawing, scene creation and changing values. It is not a Windows frame-time estimate.
 

@@ -3,7 +3,8 @@ extends SceneTree
 # Run on a real graphics device. The grid exceeds the Mac GL limit in
 # 3.8.31. Include both draw paths and a second copy of the material.
 const Values := preload("res://scripts/object_values.gd")
-const N := 24
+const N := 80
+const HALF := (N-1)*.5
 var failed := false
 
 func _initialize() -> void:
@@ -68,10 +69,10 @@ void fragment() { ALBEDO = vec3(red,0.,1.-red) * power; }"""
 		if i%3==0:
 			shape.material_override = shared
 		@warning_ignore("integer_division")
-		shape.position = Vector3(i%N-11.5, 11.5-i/N, 0.)
+		shape.position = Vector3(i%N-HALF, HALF-i/N, 0.)
 		container.add_child(shape)
 	root.add_child(container)
-	check(matches(await capture(), false, false), "576 unique draws on one shared material")
+	check(matches(await capture(), false, false), "%d unique draws on one shared material"%(N*N))
 	for i in range(0,N*N,5):
 		var shape := container.get_child(i) as MeshInstance3D
 		Values.write(shape, &"red", 1.0 - float(Values.read(shape, &"red")))
