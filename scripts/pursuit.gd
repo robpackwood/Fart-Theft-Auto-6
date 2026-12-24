@@ -25,6 +25,7 @@ const COUGHS:=[
 ]
 
 class Unit:
+	var spacing:=preload("res://scripts/patrol_spacing.gd").new()
 	var car:Node3D
 	var flash:Node3D
 	var cockpit:Node3D
@@ -306,6 +307,7 @@ func _park(g:Node3D,unit:Unit)->void:
 	unit.back=0.
 	unit.steering=0.
 	unit.waiting=0.
+	unit.spacing.clear()
 	unit.delay=.0
 	unit.stagger=0.
 	unit.lost=0.
@@ -500,6 +502,9 @@ func _drive(g:Node3D,u:Unit,to:Vector3,top:float,dt:float)->void:
 	var pace:=lerpf(top,minf(top,tight),smoothstep(.14,.78,absf(slip)))
 	pace=minf(pace,vec.length()*1.95)
 	var reversing:=u.back>0.
+	if u.showing and not reversing:
+		pace=u.spacing.limit(team,car,pace,grip)
+	else:u.spacing.clear()
 	if reversing:
 		pace=-4.6
 		u.back=maxf(0.,u.back-dt)
@@ -529,7 +534,7 @@ func _drive(g:Node3D,u:Unit,to:Vector3,top:float,dt:float)->void:
 		g.vehicle_effects.update_trail(car,before,car.position,true,false,g.camera,moved.length()/maxf(dt,.001))
 	else:
 		car.remove_meta("tire_sample")
-	if not reversing and top>2. and vec.length()>3. and absf(signed_speed)<.56:
+	if not reversing and not u.spacing.yielding and top>2. and vec.length()>3. and absf(signed_speed)<.56:
 		u.waiting+=dt
 		if u.waiting>.96:
 			u.back=.81
@@ -664,7 +669,7 @@ func _chase(g:Node3D,u:Unit,id:int,target:Node3D,dt:float)->bool:
 		# arrest radius when the driver brakes or turns across our path.
 		var opening:=maxf(.0,lead.dot(gap.normalized()))
 		var room:=maxf(.0,distance-5.17)
-		top=minf(top,sqrt(opening*opening+2.*12.*g.city.road_grip()*room))
+		top=minf(top,u.spacing.approach(opening,room,g.city.road_grip()))
 	elif u.seen and distance<3.04:
 		top=minf(top,lead.length()*.86)
 	_drive(g,u,aim,top,dt)
