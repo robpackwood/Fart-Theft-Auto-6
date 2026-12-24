@@ -100,6 +100,10 @@ func _profile(z: float) -> Array[Vector3]:
 	half[12].x += .197*cabin
 	for i in range(11,half.size()):
 		half[i].y -= cabin*.554
+	# Keep the dropped interior over the rear tires. The centre aisle
+	# stays low while the two outer rows follow the raised wheel tubs.
+	for i in [11,12,13]:
+		half[i].y=maxf(half[i].y,floor_y+.012)
 	var row: Array[Vector3] = []
 	for point: Vector2 in half:
 		row.append(Vector3(-point.x,point.y,z))

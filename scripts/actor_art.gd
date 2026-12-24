@@ -357,8 +357,11 @@ func _beater(parent: Node3D, id:int, color: Color, finish:int) -> void:
 
 func _wheels(parent:Node3D,id:int)->void:
 	var radius:=.399 if id in [6,9] else (.376 if id in [5,7] else .332)
+	# The older donor shell has a 630 mm opening at the rolled lip.
+	var vintage:=id in [3,4]
+	if vintage:radius=.298
 	var scale_factor:=radius/.332
-	var track:float=[1.112,1.164,1.168,1.125,1.125,1.146,1.144,1.164,1.091,1.189][id]
+	var track:float=[1.112,1.164,1.168,1.065,1.065,1.146,1.144,1.164,1.091,1.189][id]
 	var axles: Array[Node3D] = []
 	for center: Vector3 in sedan_wheels:
 		var pivot := Node3D.new()
@@ -368,7 +371,7 @@ func _wheels(parent:Node3D,id:int)->void:
 		wheel.mesh = rims.build(sedan_wheels[center],fleet.design(parent),center.x)
 		if id in [3,4]:
 			ObjectValues.write(wheel, "steel_age",.94 if id == 3 else .58)
-		wheel.scale = Vector3(1.32 if id in [1,2,6,9] else 1.23,1.065*scale_factor,1.065*scale_factor)
+		wheel.scale = Vector3(1.08 if vintage else (1.32 if id in [1,2,6,9] else 1.23),1.065*scale_factor,1.065*scale_factor)
 		for i in wheel.mesh.get_surface_count():
 			var source := wheel.mesh.surface_get_material(i)
 			if source.resource_name.begins_with("rubber"):
@@ -384,7 +387,7 @@ func _wheels(parent:Node3D,id:int)->void:
 		wheel.set_meta("roll_radius", radius)
 		pivot.add_child(wheel)
 		sedan_distance.wheel(wheel, pivot, id)
-		pivot.get_node("StreetWheel").scale=Vector3(scale_factor,1.,scale_factor)
+		pivot.get_node("StreetWheel").scale=Vector3(scale_factor,.88 if vintage else 1.,scale_factor)
 		sedan_trim.fit_caliper(pivot,wheel.scale)
 		axles.append(pivot)
 	parent.set_meta("axles", axles)
