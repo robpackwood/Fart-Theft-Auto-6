@@ -3,7 +3,8 @@ extends RefCounted
 # The lots, skyline grid and lift destinations describe habitable floors.
 # These decorative housings occupy only the existing parapet. The same
 # address always has the same outline and light colour on both renderers.
-const TYPES:=[&"Summit",&"FoldedGlass",&"Belvedere",&"Stacks",&"Terrace",&"TheDraft",&"SilverCrest"]
+const TYPES:=[&"Summit",&"FoldedGlass",&"Belvedere",&"Stacks",&"Terrace",&"TheDraft",&"SilverCrest",
+	&"CopperLantern",&"SkyTable",&"RelayHouse",&"Orangery"]
 # Keep the first five neighbourhood styles on their existing addresses.
 const LOCAL_COUNT:=5
 const STATION:=Vector2i(-4,-15)
@@ -24,6 +25,16 @@ func _init()->void:
 		counts[kind]=0
 
 static func family(tile:Vector2i,style:int,height:float)->int:
+	var original:=legacy_roof(tile,style,height)
+	if original>=0 or style!=2 or height<30. or height>54.:return original
+	# Keep all existing tall lanterns. Use the same address as upper_floors.
+	if height>44. and absi(hash(tile+Vector2i(1735,10)))%6==0:return -1
+	if absi(hash(tile+Vector2i(171,-75)))%10>=3:return -1
+	# Vary the outline between adjacent lots on either street.
+	var index:=posmod(tile.y+2*tile.x+floori(tile.x*.5),4)
+	return TYPES.find(&"CopperLantern")+index
+
+static func legacy_roof(tile:Vector2i,style:int,height:float)->int:
 	if style==0 or height<39.9:return -1
 	var address:=absi(hash(tile+Vector2i(643,319)))
 	if style==1:
@@ -51,6 +62,9 @@ func mount(grid:RefCounted,tile:Vector2i,style:int,roof:Vector3,plate:Vector3,he
 	var side:=address%4
 	var span:=Vector2(plate.x,plate.z) if side%2==0 else Vector2(plate.z,plate.x)
 	var height_factor:=clampf(height/69.,.71,1.3)*(.92+.233*tint.g)
+	if id>=TYPES.find(&"CopperLantern"):
+		# Preserve the ceiling height, even on a low-slung podium.
+		height_factor=clampf(.104*sqrt(span.x*span.y),.953,1.231)
 	if kind==&"TheDraft":height_factor=1.861
 	if kind==&"SilverCrest":height_factor=2.084
 	var scale:=Vector3(span.x/8.,height_factor,span.y/8.)

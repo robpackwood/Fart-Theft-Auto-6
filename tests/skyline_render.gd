@@ -189,7 +189,7 @@ func run():
 		quit(1)
 		return
 	if not await landmark_lights():
-		push_error("The landmark studio or observation lounge no longer responds to city power")
+		push_error("Rooftop lighting must respond to city power")
 		quit(1)
 		return
 	if not await night_exposure():
@@ -270,8 +270,8 @@ void fragment(){
 	await process_frame
 	return ok
 
-# Render the same 6-bay rooms on both drivers and verify illumination
-# through the glass independently from the station ident above it.
+# Compare the station rooms, rooftop glass and relay service lights
+# on both drivers, away from the station ident.
 func landmark_lights()->bool:
 	var kit:=preload("res://scripts/sky_crowns.gd").new()
 	var view:=Camera3D.new()
@@ -289,11 +289,16 @@ func landmark_lights()->bool:
 	data.set_instance_color(0,Color.WHITE)
 	draw.multimesh=data
 	var visible:=true
-	for tile:Vector2i in [kit.STATION,kit.CREST]:
-		var kind:StringName=kit.TYPES[kit.family(tile,2,87.)]
+	for scenario in [[kit.STATION,87.,2.59],[kit.CREST,87.,2.59],
+			[Vector2i(13,-16),36.96,2.47],[Vector2i(-13,-14),36.96,3.01],
+			[Vector2i(-15,0),36.96,2.49],[Vector2i(-9,-18),36.96,2.573]]:
+		var tile:Vector2i=scenario[0]
+		var address:int=kit.family(tile,2,scenario[1])
+		if address<0:return false
+		var kind:StringName=kit.TYPES[address]
 		data.mesh=kit.shapes[kind]
 		data.set_instance_custom_data(0,kit.light_color(tile,.58))
-		view.position=Vector3(0.,2.59,12.)
+		view.position=Vector3(0.,scenario[2],12.)
 		var levels:=[]
 		for supply:Vector4 in [Vector4(1.,0.,0.,-1.),Vector4(0.,1.,1.,1.)]:
 			RenderingServer.global_shader_parameter_set("gas_city_power",supply)

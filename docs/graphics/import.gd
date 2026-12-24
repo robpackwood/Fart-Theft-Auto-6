@@ -4,7 +4,8 @@ extends SceneTree
 const DIR:="res://.build-tools/graphics/models/"
 const DEST:="res://assets/missions/"
 const FIELDS:=20
-const ROOFS:=["Summit","FoldedGlass","Belvedere","Stacks","Terrace","TheDraft","SilverCrest"]
+const ROOFS:=["Summit","FoldedGlass","Belvedere","Stacks","Terrace","TheDraft","SilverCrest",
+	"CopperLantern","SkyTable","RelayHouse","Orangery"]
 const FRAMES:=["FlutedPier","SteelWing","Spandrel","Diagrid","LiftSpine"]
 # Only rigid models. Their silhouettes stay fixed as the camera crosses
 # the detailed mesh thresholds. Animated parts need their vertex shader.
@@ -103,4 +104,12 @@ func pack_mesh(key:String)->bool:
 	mesh.set_meta("indices",sizes)
 	print("DATA ",key," ",sizes," ",mesh.get_aabb()," bones ",bones.size())
 	var folder:="res://assets/detail/" if key=="Solar" or key in ROOFS or key in FRAMES else DEST
-	return mesh.get_surface_count()==1 and ResourceSaver.save(mesh,folder+key+".res",ResourceSaver.FLAG_COMPRESS)==OK
+	# Apple and Windows development filesystems can resolve a mesh name
+	# to an existing texture even when the spelling differs by case.
+	var file:=key+".res"
+	for old in DirAccess.get_files_at(folder):
+		if old.nocasecmp_to(file)!=0:continue
+		if old!=file or not ResourceLoader.load(folder+old,"",ResourceLoader.CACHE_MODE_IGNORE) is ArrayMesh:
+			push_error("Cannot replace "+folder+old+" with "+file)
+			return false
+	return mesh.get_surface_count()==1 and ResourceSaver.save(mesh,folder+file,ResourceSaver.FLAG_COMPRESS)==OK

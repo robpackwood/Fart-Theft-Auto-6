@@ -4,9 +4,7 @@ shader_type spatial;
 #include "res://scripts/power_grid.gdshaderinc"
 #include "res://scripts/interior.gdshaderinc"
 #include "res://scripts/night_floors.gdshaderinc"
-global uniform vec4 gas_sun;
-global uniform vec3 gas_sky;
-global uniform vec3 gas_horizon;
+#include "res://scripts/island_rays.gdshaderinc"
 global uniform vec4 gas_front;
 uniform sampler2D cladding:repeat_enable,filter_linear_mipmap_anisotropic;
 
@@ -42,6 +40,17 @@ void fragment(){
 	vec3 sky=mix(gas_horizon,gas_sky,smoothstep(.0,.6,reflected.y));
 	float rim=pow(1.-clamp(dot(NORMAL,VIEW),.0,1.),3.);
 	float fade=1.-smoothstep(264.,970.,range_m);
+	vec3 reflected_glass=vec3(0.);
+	if(part>=17 || part==4 || part==15 || part==12 || part==13 || part==14){
+		// Match the building glazing. Gas sky colors are stored in display
+		// space. A window reflecting the street must remain dark in sunlight.
+		sky=art_color(sky)*mix(.173,1.,smoothstep(-.23,.12,reflected.y));
+		if(gas_rt && range_m<112.){
+			vec3 glass=trace_city(world+reflected*.117,reflected,.119);
+			sky=mix(sky,glass,.943*(1.-smoothstep(65.,112.,range_m)));
+		}
+		sky*=vec3(.726,.839,.947);
+	}
 	if(part==12 || part==13){
 		// Single continuous rooms behind the physical 6-bay mullion grid.
 		bool fm=part==12;
@@ -56,14 +65,79 @@ void fragment(){
 		float lateral=1.-smoothstep(.53,.8,abs(f.y));
 		vec3 wash=fm?vec3(.91,.93,1.):vec3(1.,.92,.708);
 		vec3 office=art_color(inside)*wash*(.08+night*1.09)*(.93-.6*rim);
-		lit+=(sky*(.27+.526*rim)+office)*lateral;
+		reflected_glass+=sky*(.27+.526*rim)*lateral;
+		lit+=office*lateral;
 		albedo*=.186;
 		alloy=.211;
 		rough=.159;
+	}else if(part==16){
+		// Weathered copper. Water streaks run down the dome between ribs,
+		// with exposed bronze at the drip edge and top of the flashing.
+		float streak=texture(cladding,p.xz*vec2(.79,.65)+.437).g;
+		float bloom=smoothstep(.22,.78,metal.b*.91+streak*.79+.27*abs(f.y));
+		vec3 brass=art_color(vec3(.64,.372,.18));
+		albedo=mix(brass*.65,albedo*(.91+.49*metal.r),bloom);
+		alloy=mix(.83,.314,bloom);
+		rough=mix(.339,.668,bloom);
+		float pool=pow(max(.0,cos(12.*atan(p.x,p.z+.0001))*.5+.5),1.5);
+		lit+=night*albedo*vec3(1.,.894,.658)*(.33+1.26*pool)*exp(-.814*abs(p.y-3.64));
+		lit+=sky*(.06+.146*rim);
+	}else if(part==17 || part==18){
+		// Recess the two rooms inside the bay. Darken the return
+		// facing away from the main source.
+		bool garden=part==18;
+		bool side=abs(f.x)>abs(f.z);
+		vec2 size=garden?vec2(side?6.149:6.94,2.348):vec2(side?5.92:6.61,2.33);
+		vec2 start=(plane-vec2(.0,garden?2.608:2.99))/size+.5;
+		vec3 dir=p-eye;
+		vec2 skew=vec2(side?dir.z:dir.x,dir.y)/max(.25,abs(dot(dir,f)));
+		vec2 aa=max(dx/size,vec2(.0001));
+		float close_up=1.-smoothstep(.045,.211,max(aa.x,aa.y));
+		vec3 inside=fitted_office(clamp(start,vec2(.001),vec2(.999)),
+			skew*vec2(.52,1.17)*close_up,vec3(.0,1.,lamp.a),garden?24.:28.,aa);
+		float side_light=(side?.729:1.)*(1.-smoothstep(.51,.78,abs(f.y)));
+		vec3 bulb=garden?vec3(.936,1.,.867):vec3(1.,.811,.617);
+		vec3 room=art_color(inside)*bulb*(.243+night*.853)*(.934-.692*rim);
+		lit+=side_light*room;
+		reflected_glass+=side_light*sky*(.24+.56*rim);
+		albedo*=.17;
+		rough=.131;
+		alloy=.276;
+	}else if(part==19){
+		// Translucent panes in the vaulted roof, with light falling off
+		// into the ridge vent. The arched ends have a shallow internal veil.
+		float canopy=1.-smoothstep(3.74,6.394,p.y);
+		float fern=texture(cladding,vec2(p.x+p.z,p.y)*.231).b;
+		float silhouette=.58+.2*smoothstep(.4,.61,fern)+.22*canopy;
+		vec3 veil=vec3(.472,.416,.256)*silhouette;
+		reflected_glass+=sky*(.218+.552*rim);
+		lit+=veil*(.152+canopy*.42)*night*(1.-.69*rim);
+		albedo*=.521;
+		alloy=.391;
+		rough=.212;
+	}else if(part==20){
+		float radial=atan(p.x,p.z+.0001)*1.909859;
+		float aa=min(.5,length(fwidth(p.xz))*.712);
+		float pane=1.-smoothstep(.408-aa*.5,.457+aa*.5,abs(fract(radial)-.5));
+		float reveal=smoothstep(1.643,1.81,p.y)*(1.-smoothstep(3.011,3.264,p.y));
+		float up=pow(clamp((p.y-1.6)/1.58,.0,1.),1.46);
+		vec3 bulb=vec3(1.,.738,.483)*(.127+.431*up);
+		// Each of the twelve drum bays is lit through fluted glass.
+		float flute=1.-smoothstep(.136,.311,aa*7.);
+		float etch=1.-.184*flute*smoothstep(.28,.483,abs(fract(7.*radial)-.5));
+		float sill=1.-.572*smoothstep(.016,.079,abs(p.y-2.937));
+		float face=fract(floor(radial)*.6281+lamp.w*.253);
+		vec3 warm=bulb*(.89+.291*face+.38*sill)*etch;
+		reflected_glass+=sky*(.228+.624*rim);
+		lit+=(night+.086)*pane*reveal*warm*(1.-.7*rim);
+		alloy=.362;
+		rough=.151;
+		albedo*=.31;
 	}else if(part==14){
 		// Reflective metal-backed curved glass between the silver ribs.
 		float facet=.233+.767*smoothstep(.0,.52,reflected.y);
-		lit+=sky*facet*(.433+.6*rim)+light*(.028+.131*rim)*night;
+		reflected_glass+=sky*facet*(.412+.52*rim);
+		lit+=light*(.028+.131*rim)*night;
 		albedo*=.284;
 		alloy=.481;
 		rough=.136;
@@ -104,7 +178,8 @@ void fragment(){
 			vec3 fitted=office_view(clamp(space,vec2(.001),vec2(.999)),drift,vec3(left,bays,tenant),group,a);
 			room=mix(room,art_color(fitted)*mix(vec3(1.),interior,.38)*1.515,detail);
 		}
-		lit+=glass*(spec*.65+room*(.032+night*floor_lamp)*(.48+.52*sight));
+		reflected_glass+=glass*spec*.65;
+		lit+=glass*room*(.032+night*floor_lamp)*(.48+.52*sight);
 		albedo*=.17+.42*glass;
 		rough=.164+.127*(1.-glass);
 		alloy=.236;
@@ -149,7 +224,7 @@ void fragment(){
 	lit*=1.-.53*deck*night;
 	SPECULAR=.36-.153*deck;
 	ALBEDO=albedo;
-	EMISSION=lit*feed*(.417+.583*fade);
+	EMISSION=lit*feed*(.417+.583*fade)+reflected_glass;
 	METALLIC=alloy;
 	ROUGHNESS=rough*(1.-.29*gas_front.y);
 }

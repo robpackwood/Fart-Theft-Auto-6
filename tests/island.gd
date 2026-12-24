@@ -81,6 +81,10 @@ func roof_lights(city:Node3D)->void:
 	print("DATA crown distribution ",found," instances ",count," batches ",calls)
 	check(aligned and count>40 and calls<count and expected.size()==kit.TYPES.size() and expected==found and found==kit.counts,
 		"Matched, continuously visible Blender crowns fit the parapets for every design")
+	var secondary:=0
+	for style:StringName in [&"CopperLantern",&"SkyTable",&"RelayHouse",&"Orangery"]:
+		secondary+=found.get(style,0)
+	check(secondary==40 and count-secondary==121,"Forty planted, copper, dining or equipment roofs and all 121 existing silhouettes")
 	check(found.get(&"TheDraft")==1 and found.get(&"SilverCrest")==1
 		and kit.TYPES[kit.family(kit.STATION,2,29*3.08)]==&"TheDraft"
 		and kit.TYPES[kit.family(kit.CREST,2,28*3.08)]==&"SilverCrest",
