@@ -745,6 +745,7 @@ func make_car(pos: Vector3, color: Color, occupied: bool, series:=0, entrant:=""
 			"PIP":plate="INK-JET"
 			"MARTY":plate="AIR-973"
 		art.license_plate(car, plate, 2.30*ratio)
+		art.outlets(car)
 		far_vehicles.install(car)
 		cars.append(car)
 		return car
@@ -864,6 +865,7 @@ func make_car(pos: Vector3, color: Color, occupied: bool, series:=0, entrant:=""
 			wheel.add_child(hub)
 	car.set_meta("axles", axles)
 	art.contact_shadow(car, Vector2(1.33, 2.45))
+	art.outlets(car)
 	far_vehicles.install(car)
 	cars.append(car)
 	return car
@@ -1345,7 +1347,7 @@ func _process(delta: float) -> void:
 		update_car(delta, move)
 		if immersion.active:
 			terrain.finish_step(self)
-			vehicle_effects.project_lamps(self)
+			vehicle_effects.road_effects(self,delta)
 			immersion.tick(self,0.)
 			return
 	boxing.tick(self,delta)
@@ -1415,7 +1417,7 @@ func _process(delta: float) -> void:
 		_sync_cabin_glass(current_car, campaign.alibi.pressure*.0078 if sealed else cabin * 0.01 if passenger else 0.0)
 	sound.mix_for(self,delta)
 	terrain.finish_step(self)
-	vehicle_effects.project_lamps(self)
+	vehicle_effects.road_effects(self,delta)
 	wrecks.advance(delta)
 	if wrecks.dead:return
 	boarding.advance(delta)
@@ -1456,7 +1458,7 @@ func _passenger_frame(delta:float)->void:
 	if city.update_storm(delta):sound.thunder(metro.ride.aboard,city.weather.strike_gap)
 	sound.rain(city.wet,metro.ride.aboard,false,city.weather.rain)
 	terrain.finish_step(self)
-	vehicle_effects.project_lamps(self)
+	vehicle_effects.road_effects(self,delta)
 	wrecks.advance(delta)
 	city.island.ocean.track(self)
 

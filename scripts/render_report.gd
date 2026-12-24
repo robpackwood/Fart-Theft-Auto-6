@@ -218,7 +218,7 @@ func _sample(now: int) -> void:
 	game.game_time += dt
 	game._update_wind()
 	game._update_traffic(dt)
-	game.vehicle_effects.project_lamps(game)
+	game.vehicle_effects.road_effects(game,dt)
 	game.update_people(dt)
 	game.city.update_storm(dt)
 	game.city.update_weather(game.camera,game.wind)

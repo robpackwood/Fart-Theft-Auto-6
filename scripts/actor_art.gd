@@ -251,6 +251,26 @@ func license_plate(car: Node3D, registration: String, depth: float) -> void:
 		part.visibility_range_end = 32.0 if part == number else 24.0 if part == mount.get_child(0) else 14.0
 
 var coach_trim:=ShaderMaterial.new()
+var tail_stock:=ShaderMaterial.new()
+
+func outlets(car:Node3D)->void:
+	var id:int=fleet.design(car)
+	var sockets:Array=preload("res://scripts/exhaust_routes.gd").OUTLETS[id]
+	if sockets.is_empty():return
+	if not tail_stock.shader:
+		tail_stock.shader=preload("res://scripts/outlets.gdshader")
+		tail_stock.set_shader_parameter("grain",preload("res://scripts/material_grain.gd").grain())
+		preload("res://scripts/block_light.gd").apply(tail_stock)
+	var bank:=MeshInstance3D.new()
+	bank.name="ExhaustOutlets"
+	bank.mesh=preload("res://assets/detail/outlets.res").get_meta("Bank%d"%id)
+	bank.material_override=tail_stock
+	bank.set_meta("deformable",true)
+	bank.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	bank.visibility_range_end=26. if id==6 else 16.
+	ObjectValues.write(bank,"chassis_ratio",car.get_meta("length_ratio",1.))
+	car.add_child(bank)
+
 
 func sedan(parent:Node3D,color:Color,finish:int=0)->void:
 	var id:int=parent.get_meta("series",0)

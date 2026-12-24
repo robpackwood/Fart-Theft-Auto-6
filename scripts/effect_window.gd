@@ -34,11 +34,11 @@ func _init(parent: Node, label: String, mesh: Mesh, capacity: int, material: Sha
 func size() -> int:
 	return batch.visible_instance_count
 
-func emit(pose: Transform3D, data := Vector3.ZERO) -> void:
+func emit(pose: Transform3D, data := Vector3.ZERO, age := 0.0) -> void:
 	last = time
 	# Round to a representable half-float, including on drivers that
 	# truncate on upload. The resulting error is at most 1/1024 s.
-	var state := Color(snappedf(time,1./512.),data.x,data.y,data.z)
+	var state := Color(snappedf(time-age,1./512.),data.x,data.y,data.z)
 	slots[cursor] = state
 	batch.set_instance_transform(cursor,pose)
 	batch.set_instance_custom_data(cursor,state)
