@@ -29,9 +29,30 @@ func check_rim(cab: Cabin, actor: MeshInstance3D) -> void:
 		var local := Vector3(.15*side*cos(Rider.GRIP),.138*sin(Rider.GRIP),.0)
 		check(touched.distance_to(rim.transform*local)<.00001,"Both hand grips turn with the rim")
 
+func inspect_mirror(cab:Cabin,shell:PackedVector3Array,id:int)->void:
+	# A straight stalk could cut across the glass on the way from a
+	# shallow windscreen to the back of the mirror. Trace from both seats.
+	var housing:=cab.freshener
+	var checks:=[shell]
+	if id>10:
+		checks.append(housing.transform*housing.mesh.get_faces())
+	for points:PackedVector3Array in checks:
+		for j in range(0,points.size(),3):
+			if maxf(points[j].y,maxf(points[j+1].y,points[j+2].y))<1.1:continue
+			for side:float in [-1.,1.]:
+				var eye:=Vector3(.395*side,1.12,-.39)
+				for lift:float in [-.014,.0,.02]:
+					var goal:=housing.position+Vector3(.0,lift,.0263)
+					var hit:Variant=Geometry3D.segment_intersects_triangle(eye,goal,
+						points[j],points[j+1],points[j+2])
+					if hit!=null:
+						check(false,"Mirror obstructed on design %d at %s"%[id,hit])
+						return
+
 func inspect_seat(cab:Cabin,id:int)->void:
 	var seat:MeshInstance3D=cab.get_node("Touring" if id==11 else "Cabin")
 	var shell:=seat.mesh.get_faces()
+	inspect_mirror(cab,shell,id)
 	check(cab.driver.position.is_equal_approx(Rider.MOUNT),"Shared front track datum")
 	check(cab.steering_rim.position.distance_to(cab.driver.position)>.45,"Driver reach at least 45 cm")
 	for side:float in [-1.,1.]:
@@ -106,6 +127,12 @@ func run() -> void:
 		if models.has(id):continue
 		models[id]=car
 		var cab := car.get_node("Cockpit") as Cabin
+		var frame:=cab.freshener
+		var mirror:ArrayMesh=Cabin.MIRRORS.get_meta("standard" if id<=10 else "touring")
+		check(frame.mesh==mirror and frame.material_override==g.art.rearview
+			and mirror.get_surface_count()==1 and mirror.get_meta("far_count")<960
+			and mirror.surface_get_array_index_len(0)<=10800 and cab.published.is_finite(),
+			"Fitted mirror and card share a draw on design %d"%id)
 		check(cab.liners.size()==2 and cab.steering_rim!=null,"Driver and passenger door trim")
 		for s: float in [-1.,1.]:
 			var liner: MeshInstance3D = cab.liners[s]

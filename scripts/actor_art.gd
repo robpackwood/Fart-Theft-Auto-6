@@ -19,6 +19,7 @@ var leather := ShaderMaterial.new()
 var cabin_parts := {}
 var wagon_body := preload("res://scripts/vehicle_wagon.gd").new()
 var car_glass := ShaderMaterial.new()
+var rearview := ShaderMaterial.new()
 var outfits: Array[ShaderMaterial] = []
 var clothing_wetness := 0.0
 var glass_wetness := 0.0
@@ -61,6 +62,8 @@ var street_cast: StreetCast
 func _init(world: Node3D) -> void:
 	city = world
 	car_glass.shader = preload("res://scripts/car_glass.gdshader")
+	rearview.shader = preload("res://scripts/rearview.gdshader")
+	preload("res://scripts/block_light.gd").apply(rearview)
 	if RenderingServer.get_current_rendering_method()=="forward_plus":
 		car_glass.set_shader_parameter("wiper_film",load("res://assets/detail/wipers.res"))
 	preload("res://scripts/block_light.gd").apply(car_glass)
@@ -574,6 +577,7 @@ func update_glass_sky() -> void:
 	for patch in ground_materials:
 		patch.set_shader_parameter("night", city.night)
 	_reflection_sky(car_glass)
+	_reflection_sky(rearview)
 	for paint: ShaderMaterial in vehicle_paints.values():
 		_reflection_sky(paint)
 	vehicle_shadow.set_shader_parameter("night", city.night)

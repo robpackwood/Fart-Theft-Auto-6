@@ -345,6 +345,17 @@ def lining(style,far):
     beam((0,high-.012,mount),point(0,.014),.024,.025,SEAL)
 
 
+def mirror_stalk(post,far):
+    # A direct line from the header to the mirror crosses the viewing
+    # surface in the shallower windscreens. Hinge above and behind it.
+    corner=(0.,1.275,-.728)
+    beam(post,corner,.011,.012,INK)
+    beam(corner,(0.,1.227,-.732),.009,.009,STEEL)
+    if not far:
+        box(corner,(.034,.031,.028),SEAL,.007,segments=2)
+        box((0.,1.237,-.733),(.033,.024,.017),INK,.005)
+
+
 def fascia(style,far):
     base,pad,accent=style.palette
     classic=style.deck=='radio'
@@ -407,7 +418,7 @@ def fascia(style,far):
     post=(0,high-.011,mount)
     box(post,(.083,.032,.094),SEAL,.014)
     anchor=(0,1.209,-.719)
-    beam(post,anchor,.017,.018,STEEL)
+    mirror_stalk(post,False)
     box(anchor,(.28,.081,.031),black,.014,segments=3)
     box((0,1.21,-.702),(.259,.067,.01),'6b899c',.005,segments=2)
     box((.028,1.165,-.717),(.053,.012,.024),rubber,.004)
@@ -433,7 +444,7 @@ def cabin(style,far):
                 compact_seat(s*.405,.594 if style.style=='estate' else .779,style,True)
         box((0,.642,-.37),(.29,.139,.603),pad,.034)
         box((0,1.209,-.719),(.28,.081,.031),black,.014)
-        beam((0,style.header[1],style.header[0]),(0,1.209,-.719),.017,.018,STEEL)
+        mirror_stalk((0,style.header[1],style.header[0]),True)
         box((-.418,.91,-.917),(.308,.154,.127),black,.034)
     else:
         if style.style=='bench':

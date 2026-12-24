@@ -24,7 +24,10 @@ var car: Node3D
 var game: Node3D
 var glass: MeshInstance3D
 var opened := 0.0
-var swinging := 0.0
+const MIRRORS:=preload("res://assets/detail/rearview.res")
+var motion:=preload("res://scripts/cabin_motion.gd").new()
+var hanging_angle:=.0
+var published:=Vector3.INF
 var steering := 0.0
 var steering_rim: MeshInstance3D
 var liners: Dictionary = {}
@@ -102,7 +105,16 @@ func mount(parent: Node3D, upholstery: ShaderMaterial, parts: Dictionary) -> voi
 	ObjectValues.write(passenger, "garment_tint",Color(DYES[posmod(car.get_index(),DYES.size())]))
 	traffic_body = parts["traffic"]
 	passenger.visible = car.get_meta("occupied", false)
-	freshener = _add(parts["pine"],finish,Vector3(0,1.204,-.719 if live_panel else -.763))
+	# The traffic shells have their own mount. The touring and police
+	# interiors use the full assembly, with the same card and optics.
+	var mount_at:=Vector3(0.,1.209,-.719) if live_panel else Vector3(0.,1.233,-.759)
+	var key:="standard" if live_panel else "touring"
+	freshener=_add(MIRRORS.get_meta(key),game.art.rearview,mount_at)
+	freshener.name="Rearview"
+	freshener.extra_cull_margin=.072
+	freshener.visibility_range_end=13.
+	hanging_angle=sin(float(car.get_index())*21.67)*.219-.097
+	_pendulum(.0,1.)
 	# The passenger rides the body transform, including the move into
 	# the driver's seat on AI cars. The player's head follows steering.
 	var face_id:=car.get_index()
@@ -239,6 +251,14 @@ func _gauges(speed: float, rpm: float, gear: int, on: bool) -> void:
 	last_reading = reading
 	ObjectValues.write(cluster, "readings",reading)
 
+func _pendulum(speed:float,dt:float)->void:
+	if game.paused and published.is_finite():return
+	var pose:=motion.advance(dt,game.game_time,car.position,car.rotation.y,speed,
+		car.get_meta("side_speed",.0),car.get_meta("body_pitch",.0),car.get_meta("body_roll",.0),hanging_angle)
+	if pose.distance_squared_to(published)>.00000004:
+		ObjectValues.write(freshener,"pendulum",pose)
+		published=pose
+
 func _hands(actor: MeshInstance3D, angle: float, pitch: float) -> void:
 	steering_rim.basis = Basis(Vector3.RIGHT,Riders.TILT)*Basis(Vector3.BACK,angle)
 	ObjectValues.write(actor, "controls",Vector2(angle,pitch))
@@ -250,7 +270,7 @@ func traffic_pose(turn: float, speed: float, dt: float) -> void:
 	steering = lerpf(steering,look,1.-exp(-dt*10.))
 	_hands(passenger,steering*.46,0.)
 	rider.rotation = Vector3(.034,PI-.26*steering,.054*steering)
-	freshener.rotation.z = -.27*steering
+	_pendulum(speed,dt)
 	_gauges(speed,960.+absf(speed)*241.,1,true)
 
 func race_pose(turn:float,brake:float,hit:float,dt:float)->void:
@@ -263,7 +283,7 @@ func race_pose(turn:float,brake:float,hit:float,dt:float)->void:
 	rider.position=Vector3(.016*steering,.006-response*.017,-.036-response*.038)
 	var blink:=pow(maxf(0.,cos(2.33*t+float(car.get_index()))),420.)
 	rider.finish.set_shader_parameter("reaction",Vector3(.06*response,maxf(blink,response*.68),.0))
-	freshener.rotation.z=-steering*.36+.05*sin(t*4.)
+	_pendulum(car.get_meta("speed",.0),dt)
 
 func patrol_pose(turn:float,cough:float,dt:float)->void:
 	# Driven by the pursuit step, so animation freezes with the chase.
@@ -279,7 +299,7 @@ func patrol_pose(turn:float,cough:float,dt:float)->void:
 	if face!=rider.expression:
 		rider.expression=face
 		rider.finish.set_shader_parameter("reaction",face)
-	freshener.rotation.z=-steering*.32
+	_pendulum(car.get_meta("road_speed",.0),dt)
 
 func _process(dt: float) -> void:
 	if has_meta("door_moving"):
@@ -314,6 +334,8 @@ func _process(dt: float) -> void:
 			opened = next
 			ObjectValues.write(glass, "window_travel",opened)
 	if not driving:
+		if motion.rates!=Vector3.ZERO or absf(published.x)+absf(published.z)>.001:
+			_pendulum(.0,dt)
 		if last_reading.w>.0:
 			_gauges(.0,.0,0,false)
 		return
@@ -346,8 +368,7 @@ func _process(dt: float) -> void:
 			surface.set_shader_parameter("loose_ends",hair_drag)
 			surface.set_shader_parameter("parting_drag",hair_velocity*.044)
 	passenger.rotation = Vector3(-game.cabin*0.0012, -0.15+0.16*pulse, 0.04*pulse)
-	swinging = lerpf(swinging,yaw,1.0-exp(-dt*5.0))
-	freshener.rotation = Vector3(clampf(tilt*5.0,-0.4,0.4),pulse*0.42,0.04*pulse-swinging*0.61)
+	_pendulum(speed,dt)
 
 func _build(parts: Dictionary) -> void:
 	var finish := StandardMaterial3D.new()
@@ -361,9 +382,6 @@ func _build(parts: Dictionary) -> void:
 	parts["instruments"] = instruments
 	var panel := Parts.new()
 	var black := Color("191e27")
-	panel.oval(Vector3(0,1.233,-0.759),Vector3(0.135,0.044,0.034),black)
-	panel.oval(Vector3(0,1.235,-0.737),Vector3(0.12,0.033,0.017),Color("88bfd1"))
-	panel.sweep([Vector3(0,1.23,-0.75),Vector3(0,1.314,-0.695)],[0.012,0.021],black)
 	panel.oval(Vector3(-0.425,0.87,-1.04),Vector3(0.266,0.086,0.144),black)
 	panel.oval(Vector3(0,0.883,-1.063),Vector3(0.11,0.024,0.081),black)
 	for side: float in [-1.0,1.0]:
@@ -375,12 +393,6 @@ func _build(parts: Dictionary) -> void:
 			panel.curve([center+Vector3(-0.129,0,0),center+Vector3(-0.086,0.069,0),
 				center+Vector3(0.086,0.069,0),center+Vector3(0.129,0,0)],[0.004,0.004,0.004,0.004],Color("edb579"),0,0,5)
 	parts["dash"] = panel.bake()
-	var pine := Parts.new()
-	pine.sweep([Vector3.ZERO,Vector3.DOWN*0.129],[0.0016,0.0038],Color("f1deb4"),0,0,5)
-	for i in 3:
-		var y := -0.128+0.018*i
-		pine.shape([[y,0.035-i*0.006,0.004,0],[y+0.038,0.002,0.003,0]],Color("74d348"),0,0,8)
-	parts["pine"] = pine.bake()
 	# Three cached poses keep the driver gripping the same rim in both
 	# cars. Passengers keep their hands in their lap until assigned to traffic.
 	parts["driver"] = Riders.new().seated(true,true)
