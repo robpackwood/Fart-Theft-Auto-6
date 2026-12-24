@@ -20,7 +20,7 @@ These [inspection views](portrait_views.gd) use the live actors, their own cloth
 
 ## Rebuild and verify
 
-Start with the [street heads](../../portraits/README.md) and the [fitted player heads](../../detail/README.md). Keep those intermediate meshes in their original locations. Run these two steps after rebuilding either set.
+Start with the [street heads](../../portraits/README.md) and the [fitted player heads](../../detail/README.md). Keep those intermediate meshes in their original locations. Run these two steps after rebuilding either set. Follow with [the hair bake](hairshade.md) to complete the game heads.
 
 ```sh
 python -B docs/graphics/throats.py

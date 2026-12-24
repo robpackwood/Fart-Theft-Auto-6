@@ -101,7 +101,7 @@ void skin_folds(vec2 f,float face,float fine,float pore,float grain,vec3 dx,vec3
 		socket*=.44;
 		trough*=.18;
 		roll*=.42;
-		fold*=.27+.57*smile_push;
+		fold*=.39+.64*smile_push;
 		fan*=.41;
 		under*=.44;
 		alar*=.29;
@@ -141,7 +141,7 @@ void dermis(vec2 f,float face,float cheek,float nose,float ear,float lip,
 	if(lead_id==1)flush*=1.-.42*max(bone,cheek);
 	if(lead_id==2)flush*=.56;
 	float mottling=(.128*grain+.067*pore)*near_skin*(1.-.63*socket);
-	if(lead_id==2)mottling*=.51;
+	if(lead_id==2)mottling*=.71;
 	if(lead_id>0){
 		pigment*=vec3(1.016,1.011,1.018)+vec3(.039,-.022,-.031)*flush+.67*mottling;
 		pigment*=1.+.035*bridge-.043*orbit-.023*hollow-.045*arch-.069*ala;
@@ -231,7 +231,8 @@ void dermis(vec2 f,float face,float cheek,float nose,float ear,float lip,
 	sheen_light+=vec3(1.,.766,.53)*.124*grazing*grazing*max(.0,.48+top);
 	if(lead_id==2){
 		float cheek_turn=oval(f,vec2(.025,.094),vec2(.022,.009))*face;
-		sheen_light*=1.-.84*cheek_turn;
+		float cheek_side=oval(f,vec2(.022,.072),vec2(.018,.016))*face;
+		sheen_light*=1.-max(.84*cheek_turn,.61*cheek_side);
 	}
 	indirect+=(fill+sheen_light*(.29+.71*sun))*protect*cavity;
 	indirect+=street_reflection(n,eye,camera,sun,reaction.z)*protect*cavity*(.64+.27*ear);

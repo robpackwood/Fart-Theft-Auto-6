@@ -721,7 +721,7 @@ vec3 portrait_pigment(vec3 skin, vec2 f, float grain, float fine) {
 	vec3 tint=mix(vec3(local),field,.70);
 	// Hold the creases at the outer eye and the warm half-tones of the
 	// cheeks. The eyelid and lip masks keep moving edges on the rig.
-	float contour=clamp((woman?.53:.769)-.13*brows-.32*orbit+.057*tip,.36,.84);
+	float contour=clamp((woman?.635:.769)-.13*brows-.32*orbit+.057*tip,.36,.84);
 	vec3 base=performer_skin.rgb*(1.+contour*(tint-1.));
 	float canthus=oval(f,vec2(.05,.108),vec2(.015,.012));
 	// Hold contrast in brows and lip edges. Ease fixed creases from the
@@ -729,7 +729,7 @@ vec3 portrait_pigment(vec3 skin, vec2 f, float grain, float fine) {
 	float transfer=.982+.12*canthus-.26*orbit-.127*brows;
 	if(woman){
 		float under_eye=oval(f,vec2(.031,.099),vec2(.026,.010));
-		transfer*=.78-.49*under_eye-.31*fold+.078*brows;
+		transfer*=.963-.533*under_eye-.241*fold+.008*brows;
 	}
 	base*=1.+transfer*(high-1.);
 	base*=1.+vec3(.055,-.012,-.034)*oval(f,vec2(.044,.082),vec2(.025,.029));
@@ -835,7 +835,7 @@ void fragment() {
 #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
 		slope*=1.32;
 #endif
-		if(lead_id>0)slope*=lead_id==1?.88-.07*forehead:.567;
+		if(lead_id>0)slope*=lead_id==1?.88-.07*forehead:.822;
 		// A thin, interrupted crease under the eyes and short radiating lines
 		// follow the cheek. Forehead ridges increase with a startled reaction.
 		float lid_y = f.y-0.103-5.7*pow(abs(f.x-0.031),2.0);
@@ -1012,7 +1012,7 @@ void fragment() {
 			lipstick+=art_color(vec3(.24,.159,.164))*.36*gloss*(1.+1.51*channels);
 			float complexion=face*(1.-.55*socket)*(1.-smoothstep(.155,.196,f.y));
 			vec3 warmth=art_color(vec3(.88,.69,.592))*(1.+.09*pore+.043*soft_noise);
-			skin=mix(skin,warmth,complexion*(.166+.053*forehead));
+			skin=mix(skin,warmth,complexion*(.103+.042*forehead));
 			float upper_orbit=oval(f,vec2(.029,.123),vec2(.024,.014))*face;
 			skin=mix(skin,warmth,.19*upper_orbit);
 			ao=mix(ao,.956,.48*upper_orbit);
@@ -1025,7 +1025,7 @@ void fragment() {
 			ao=mix(ao,.965-.138*opening,perioral*.93);
 			skin*=vec3(1.006,1.04,1.056);
 			skin=mix(skin,skin*vec3(.937,.874,.837),smoothstep(.044,.059,f.x)*face*(1.-smoothstep(.036,.075,f.y)));
-			n=normalize(mix(n,normalize(NORMAL),.263+.23*perioral));
+			n=normalize(mix(n,normalize(NORMAL),.164+.18*perioral));
 		}
 		if(lead_id==0 && resident_tone.a>.5){
 			resident_skin(f,UV,face,lip,cheek,pore,soft_noise,channels,beard,skin,ao);
@@ -1074,7 +1074,7 @@ void fragment() {
 				float trough=oval(f,vec2(.029,.098),vec2(.024,.009))*face;
 				float chin=oval(f,vec2(.013,.024),vec2(.036,.015))*face;
 				vec3 even=performer_skin.rgb*vec3(1.073,1.01,.986)*(1.+.055*pore+.026*soft_noise);
-				skin=mix(skin,even,plain*(.206+.205*trough+.196*chin));
+				skin=mix(skin,even,plain*(.086+.19*trough+.098*chin));
 				skin*=1.+vec3(.083,.117,.111)*trough+.051*chin;
 				ao=mix(ao,.962,.271*trough);
 			}
@@ -1085,13 +1085,13 @@ void fragment() {
 			skin*=1.+sun*vec3(.051,-.031,-.039);
 			if(lead_id==2){
 				vec3 tissue_tone=performer_skin.rgb*vec3(1.,.79,.708)*(1.+.086*pore+.052*soft_noise);
-				skin=mix(skin,tissue_tone,.48*smile_pad*(1.-lip));
-				skin*=1.-vec3(.026,.104,.141)*smile_pad;
+				skin=mix(skin,tissue_tone,.265*smile_pad*(1.-lip));
+				skin*=1.-vec3(.021,.068,.091)*smile_pad;
 				// Follow the actual lip border even when a vowel changes
 				// its silhouette. Keep the inner mouth and teeth untouched.
 				skin*=1.+vec3(.013,-.122,-.071)*rose;
 				float high_cheek=oval(f,vec2(.047,.077+.31*(f.x-.047)),vec2(.018,.013))*face;
-				skin*=1.+vec3(.046,-.037,-.026)*high_cheek;
+				skin*=1.+vec3(.035,-.021,-.017)*high_cheek;
 				oil*=1.+.46*rose;
 			}
 			skin*=1.-(lead_id==2?.038+.153*expression:.074+.147*expression)*smile_turn;
@@ -1117,7 +1117,7 @@ void fragment() {
 				float bulb=oval(f,vec2(.0,.076),vec2(.0094,.008))*face;
 				vec3 flesh=performer_skin.rgb*vec3(1.03,.88,.848)*(1.+.1*pore+.095*soft_noise);
 				// Avoid double-darkening the shadow from the original scan.
-				skin=mix(skin,flesh,.82*max(wing,bulb));
+				skin=mix(skin,flesh,.62*max(wing,bulb));
 				skin*=1.+.091*bulb-.068*wing;
 				skin=mix(skin,performer_skin.rgb*vec3(.237,.111,.088),.43*floor_mask);
 				oil*=1.-max(floor_mask,inner);
@@ -1128,8 +1128,12 @@ void fragment() {
 				// Remove the fixed shadow in the source pigment between
 				// the nostrils. The actual septum still occludes the key.
 				float column=oval(f,vec2(.0,.065),vec2(.0049,.0062))*face;
-				skin=mix(skin,flesh,.93*column);
-				ao=mix(ao,.94,.85*column);
+				skin=mix(skin,flesh,.78*column);
+				ao=mix(ao,.94,.69*column);
+				// The portrait study is evenly lit below the nose. Restore
+				// the paired ridges on the moving lip and a shallow groove.
+				float local=face*close*(1.-rose);
+				skin*=1.+local*(.05*ridge-.075*phil+.044*border);
 			}else{
 				// Round the tip and preserve the separation between the
 				// two nostrils under the rim in side light.
@@ -1140,6 +1144,17 @@ void fragment() {
 				skin*=1.+vec3(.168,.006,-.023)*tip-.61*ridge-.067*opening;
 				oil*=1.+.38*tip-.55*ridge;
 			}
+		}
+		// Recover fine colour variation after matching the frontal
+		// study to the arm. These fields move with the expression.
+		if(lead_id==2){
+			float clear=face*(1.-rose)*(1.-socket)*close;
+			float tissue_mask=clear*(.48+.41*cheek+.36*nose+.26*forehead);
+			float mottled=.183*pore+.096*soft_noise+.121*dust;
+			vec3 capillary=vec3(.123,-.074,-.131)*capillaries.r;
+			vec3 melanin=vec3(.312,.412,.472)*max(.0,capillaries.g);
+			skin*=1.+tissue_mask*(mottled+capillary-melanin);
+			skin*=1.-vec3(.349,.471,.524)*fleck*clear;
 		}
 		// Gentle falloff along each brow. Colour is carried by the skin
 		// between individual strands, even when they are smaller than a pixel.
@@ -1226,7 +1241,11 @@ void fragment() {
 		if(lead_id==1)rough+=.049*lip+.034*forehead;
 		if(lead_id==2){
 			float hollow=oval(f,vec2(.026,.095),vec2(.022,.008))*face;
-			oil*=1.-.74*hollow;
+			// Retain the small, moving reflection on the ridge of the
+			// nose. The planes alongside it have a much broader lobe.
+			float plane=oval(f,vec2(.023,.074),vec2(.019,.015))*face;
+			oil*=1.-.74*hollow-.33*plane;
+			rough+=.041*plane;
 			rough+=.09*hollow;
 			float recess=oval(f,vec2(.008,.067),vec2(.013,.008))*face;
 			rough+=.136*recess+.041*lip;
@@ -1269,7 +1288,7 @@ void fragment() {
 			vec2 coord = vec2(rest.x,rest.y+.29*rest.z)/.054;
 			vec3 field = texture(follicles,coord).rgb;
 			float patch_weight = (1.-smoothstep(.00014,.00091,footprint))*midface*(1.-.76*lip);
-			if(lead_id==2)patch_weight*=.76;
+			if(lead_id==2)patch_weight*=.952;
 			// High-pass bands from Lee Perry-Smith's Infinite scan. Blend away
 			// from the eyelids and lip border so their own folds stay in place.
 			vec2 atlas=vec2(.5+rest.x/.192,rest.y/.192);
@@ -1277,7 +1296,7 @@ void fragment() {
 			float coverage=plain_orbit*(1.-lip)*(1.-.91*socket);
 			coverage*=smoothstep(.014,.043,f.y)*(1.-smoothstep(.15,.18,f.y));
 			float relief_mm = .054*field.r - .016*field.g;
-			relief_mm += coverage*dot(scan.xy,lead_id==2?vec2(.071,.054):vec2(.094,.087));
+			relief_mm += coverage*dot(scan.xy,lead_id==2?vec2(.085,.074):vec2(.094,.087));
 			rough+=patch_weight*coverage*(.122*scan.z-.062*scan.y);
 			color*=1.+patch_weight*coverage*.064*scan.y;
 			vec3 tx = cross(dy,n);
@@ -1408,7 +1427,15 @@ void fragment() {
 			float shadow=(.175+.544*exposure+.181*depth)*(.365+.635*upper)*(1.-.61*side);
 			shadow*=1.-.51*root-.096*contact;
 			vec3 ivory=art_color(mix(vec3(.907,.852,.759),vec3(.853,.854,.809),edge*.76));
-			if(lead_id==2)shadow=mix(shadow,.773-.388*side-.17*root-.027*contact,upper*exposure*.94);
+			if(lead_id==2){
+				// Keep the upper teeth under the lip even in direct sun.
+				shadow=mix(shadow,.773-.388*side-.17*root-.027*contact,upper*exposure*.94);
+				float arch=smoothstep(.003,.024,abs(rest.x));
+				float shade=.836-.038*arch-.146*smoothstep(.36,.71,UV.y);
+				// Compatibility works in sRGB. Convert this attenuation
+				// before applying it to already dark side teeth.
+				shadow*=OUTPUT_IS_SRGB?pow(shade,.455):shade;
+			}
 #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
 			// Oral shadow extends down each interdental contact. The centres
 			// are ivory and the thin edges transmit a little more cool light.

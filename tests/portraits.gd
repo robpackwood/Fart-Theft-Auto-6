@@ -49,6 +49,9 @@ func check_transport(shell:ArrayMesh, actor:String) -> void:
 	var data:=shell.surface_get_arrays(0)
 	var part:PackedVector2Array=data[Mesh.ARRAY_TEX_UV2]
 	var shade:PackedFloat32Array=data[Mesh.ARRAY_CUSTOM1]
+	var points:PackedVector3Array=data[Mesh.ARRAY_VERTEX]
+	var contact:PackedFloat32Array=data[Mesh.ARRAY_CUSTOM0]
+	var roots:=0
 	var thin:PackedFloat32Array=data[Mesh.ARRAY_CUSTOM2]
 	var poses:PackedFloat32Array=data[Mesh.ARRAY_CUSTOM3]
 	if poses.size()!=4*part.size():
@@ -63,6 +66,11 @@ func check_transport(shell:ArrayMesh, actor:String) -> void:
 	var clear:=0
 	for i in part.size():
 		if roundi(part[i].x)!=0:continue
+		var cavity:=contact[4*i+3]
+		if not (cavity>.0 and cavity<=1.001):
+			check(false,actor+" invalid skin visibility")
+			return
+		if points[i].y>.145 and cavity<.91:roots+=1
 		for channel in 3:
 			var code:=poses[4*i+channel]
 			if code<1. or code>16777215. or floorf(code)!=code:
@@ -85,6 +93,7 @@ func check_transport(shell:ArrayMesh, actor:String) -> void:
 	check(changes.min()>100 and recessed>100 and raised>100,
 		actor+" preserves blink, smile and jaw normals and signed skin curvature")
 
+	check(roots>1000,actor+" hair filters the light reaching the scalp")
 	check_neck(data,actor)
 
 func check_neck(data:Array,actor:String)->void:
