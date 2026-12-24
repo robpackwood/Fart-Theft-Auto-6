@@ -301,7 +301,23 @@ func _near()->Dictionary:
 	if shop.get("kind","")=="home" and g.campaign.logbook.active!="":return {}
 	return shop
 
+func _delivery_waiting()->bool:
+	if g.delivery_time>0. or g.wedding.active:return false
+	if g.mission==10:return g.replay_delivery>=0 and g.inspection_time<=0.
+	return g.ROUTES.has(g.mission)
+
+func _delivery_key()->String:
+	return "[X / Square]" if g.using_pad else "[Q]"
+
 func caption()->String:
+	if _delivery_waiting():
+		if g.current_car:
+			# Match the curb range used by refill(), even when gas is full.
+			for door:Vector3 in g.city.castle_stops:
+				if g.current_car.position.distance_squared_to(door)<100.:
+					return "SLIDER PALACE    /    %s   Start delivery    •    No purchase needed"%_delivery_key()
+		elif nearby.get("kind")=="castle":
+			return "Delivery    •    Press %s in a car at this curb, even with a full tank"%_delivery_key()
 	if nearby.is_empty():return ""
 	if nearby.kind=="visit":
 		var offer:String=Book.title("pest") if nearby.title==Book.INFO.pest.place else nearby.trade
@@ -327,11 +343,12 @@ func outside(dt:float)->void:
 	nearby=_near()
 	if g.pursuit.active or g.heat>0. or g.pursuit.pending>0.:nearby={}
 	g.carts.update(g,dt)
-	var dog:String=g.carts.prompt(g.using_pad)
-	if dog.is_empty():dog=g.midway.crowd.prompt()
-	door_prompt.visible=not nearby.is_empty() or dog!=""
+	var prompt:String=g.carts.prompt(g.using_pad)
+	if prompt.is_empty():prompt=g.midway.crowd.prompt()
+	if prompt.is_empty():prompt=caption()
+	door_prompt.visible=not prompt.is_empty()
 	if door_prompt.visible:
-		directions.text=dog if dog!="" else caption()
+		directions.text=prompt
 		T.fit(directions,18,556.)
 	if not operating.is_empty() and operating!=nearby:
 		var leaf:Node3D=operating.door
@@ -698,6 +715,12 @@ func _refresh(note:="")->void:
 	if note!="":feedback.text=note
 	feedback.add_theme_font_size_override("font_size",16 if feedback.text.length()>85 else 18)
 
+func _full_order(reason:String)->void:
+	if active.kind=="castle" and _delivery_waiting():
+		_refresh("No purchase needed. Pull up to the curb in a car and press %s to start the delivery."%_delivery_key())
+	else:
+		_refresh(reason)
+
 func buy()->void:
 	if duty>0.:return
 	var item:Array=catalog[current]
@@ -732,10 +755,10 @@ func buy()->void:
 		"meal":
 			var extra:=int(item[1]>=2)
 			if g.wallet.packets+extra>g.wallet.POCKET_LIMIT:
-				_refresh("Your pockets are full. Use a packet before buying more paste.")
+				_full_order("Your pockets are full. Use a packet before buying more paste.")
 				return
 			if g.gas>=99.995 and item[1]<2:
-				_refresh("You're full. Take a packet of paste for later.")
+				_full_order("You're full. Take a packet of paste for later.")
 				return
 			if not g.wallet.order(priced,extra,line):
 				_short()

@@ -83,10 +83,47 @@ func run()->void:
 		check(g.inspection_time>0. and g.gas==100.,label+"starts Air inspection")
 		g.inspection_time=.0
 		map._select_delivery(3)
+		g.stores.outside(.016)
+		check(g.stores.door_prompt.visible and g.stores.directions.text.contains("Start delivery"),label+"replay shows the curb action")
 		g.refill()
 		check(g.delivery_time>0. and g.replay_cargo!=null,label+"starts Crave Crate Express")
 		g.abandon_delivery_replay()
 	g.current_car=null
+	# Classic Run at the Bean Ave / Muffle St entrance with no room to buy anything.
+	var shop=g.stores
+	g.campaign.logbook.active="classic"
+	g.mission=3
+	g.player.position=Vector3(-11.5,0,40.46)
+	g.gas=100.
+	g.wallet.packets=g.wallet.POCKET_LIMIT
+	var cash:int=g.wallet.balance
+	g.using_pad=false
+	shop.outside(.1)
+	check(shop.door_prompt.visible and shop.directions.text.contains("[Q] in a car") and shop.directions.text.contains("full tank"),"Door explains how to start when full")
+	g.using_pad=true
+	shop.outside(.1)
+	check(shop.directions.text.contains("[X / Square]"),"Controller shows its curb button")
+	check(shop.enter(),"The restaurant stays open during pickup")
+	shop.passage.finish()
+	shop.menu()
+	for item in [0,3]:
+		shop.current=item
+		shop.buy()
+		check(shop.feedback.text.contains("No purchase needed") and shop.feedback.text.contains("[X / Square]"),"Full gas and full pockets both point outside")
+	shop.leave()
+	shop.passage.finish()
+	g.current_car=car
+	car.position=Vector3(-11.5,0,46.)
+	g.player.position=car.position
+	shop.outside(.1)
+	check(shop.door_prompt.visible and shop.directions.text.contains("Start delivery"),"Driver sees the start action at the curb")
+	var key:=InputEventKey.new()
+	key.keycode=KEY_Q
+	key.pressed=true
+	root.push_input(key,true)
+	shop.outside(.1)
+	check(g.delivery_time>0. and not shop.door_prompt.visible,"Q starts the timer and clears the pickup prompt")
+	check(g.wallet.balance==cash and g.gas==100. and g.wallet.packets==g.wallet.POCKET_LIMIT,"No purchase or inventory space needed")
 	await preload("res://tests/audio_shutdown.gd").finish(self,g)
 	if not failed:print("PASS roadside")
 	quit(int(failed))
