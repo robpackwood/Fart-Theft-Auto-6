@@ -127,7 +127,7 @@ func run():
 		return
 	var env:=world.environment
 	if method=="forward_plus":env.ssr_enabled=true
-	var grid:=Image.create(96,288,false,Image.FORMAT_RGBAF)
+	var grid:=Image.create(96,480,false,Image.FORMAT_RGBAF)
 	grid.fill(Color(0.,0.,0.,0.))
 	var atlas:=ImageTexture.create_from_image(grid)
 	RenderingServer.global_shader_parameter_set("gas_grid",atlas)

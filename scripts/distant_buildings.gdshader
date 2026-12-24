@@ -54,6 +54,48 @@ float line(float p, float width, float aa) {
 	return 1.0-smoothstep(width-0.45*aa,width+0.55*aa,abs(p));
 }
 
+// Balanced mode projects one opposite wall. It samples the neighboring
+// lot directly and skips the ray traversal and secondary building hits.
+// A distant sky remains visible through gaps and above the parapet.
+vec3 opposite_wall(vec3 point, vec3 ray, vec3 wall_normal, float blur){
+	if(textureSize(gas_grid,0).y<480 || blur>.20){return vec3(.0);}
+	float angle=dot(wall_normal,ray);
+	if(angle<=.16){return vec3(.0);}
+	vec3 step_ray=ray/angle;
+	vec2 center=floor(point.xz/23.)*23.+11.5+wall_normal.xz*23.;
+	float distance_m=dot(center-point.xz,wall_normal.xz)-5.4;
+	vec3 image=point+step_ray*distance_m;
+	ivec2 slot=ivec2(floor(image.xz/23.))+ivec2(48);
+	if(any(lessThan(slot,ivec2(0))) || any(greaterThanEqual(slot,ivec2(96)))){return vec3(.0);}
+	vec4 floors=texelFetch(gas_grid,slot+ivec2(0,384),0);
+	if(floors.z<.5){return opposite_windows(point,ray,wall_normal,blur)*.42*city_supply(image);}
+	bool raised=floors.y>.1 && image.y>floors.x+floors.y;
+	vec4 bounds=texelFetch(gas_grid,slot+ivec2(0,raised?288:0),0);
+	vec2 address=(bounds.xy+bounds.zw)*.5;
+	vec2 size=bounds.zw-bounds.xy;
+	bool side=abs(wall_normal.x)>.5;
+	float depth=side?size.x:size.y;
+	float width=side?size.y:size.x;
+	image=point+step_ray*(dot(address-point.xz,wall_normal.xz)-depth*.5);
+	vec2 uv=vec2(side?image.z-bounds.y:image.x-bounds.x,image.y-floors.x);
+	float pattern=office_key(address,0.,91.);
+	bool office=floors.z>2.5;
+	float pitch=office?office_module(address):(floors.z>1.5?mix(2.11,2.78,pattern):mix(2.61,3.39,pattern));
+	float bays=max(2.,round(width/pitch));
+	vec2 grid=vec2(uv.x*bays/width,uv.y/3.08);
+	float edge=min(min(grid.x,bays-grid.x),min(grid.y,floors.w-grid.y));
+	if(edge<=.0){return vec3(.0);}
+	float spread=.038+blur;
+	float key=room_lottery(floor(grid)+floor(address*.71)-wall_normal.xz*7.);
+	float clear=1.-smoothstep(.035,.2,blur);
+	vec3 light=office?reflected_office(grid,bays,address,-wall_normal.xz,vec3(.0),key,spread,clear,1.):
+		reflected_flat(grid,-wall_normal.xz,pattern,vec3(.0),key,spread,clear,1.);
+	vec2 pane=abs(fract(grid)-.5);
+	float width_uv=office?.402:.29;
+	float glass=1.-smoothstep(width_uv-spread,width_uv+spread,max(pane.x,pane.y));
+	return art_color(light)*(.436*clear*glass*smoothstep(.16,.48,angle)*city_supply(image));
+}
+
 void fragment() {
 	float range_m = distance(world,CAMERA_POSITION_WORLD);
 	float close_up = 1.0 - smoothstep(98.0,268.0,range_m);
@@ -65,14 +107,14 @@ void fragment() {
 	float width = side ? mass.z : mass.x;
 	// Keep the same arrangement of bays and trim through a stepped tower,
 	// even when the upper plate has a different centre and width.
-	float style = room_lottery(floor(skin.gb*791.0));
+	float style = office_key(origin,0.,91.);
 	float design = fract(13.7*skin.g+7.15*skin.b);
 	float pattern_id = floor(fract(skin.b*17.32+skin.g*6.13)*8.0);
 	float ribbon = step(0.67,design);
 	float pier = 1.0-step(0.27,design);
 	// Whole bays from corner to corner. Full floors line up with physical
 	// balcony slabs and the projecting entrance canopy on each parcel.
-	float pitch = warehouse ? mix(2.61,3.39,style) : (office ? mix(1.58,2.61,style) : mix(2.11,2.78,style));
+	float pitch = warehouse ? mix(2.61,3.39,style) : (office ? office_module(origin) : mix(2.11,2.78,style));
 	float bays = max(2.0,round(width/pitch));
 	vec2 grid = vec2((along/width+0.5)*bays, (local.y+mass.y*0.5-0.10)/3.08);
 	vec2 cell = fract(grid);
@@ -109,7 +151,7 @@ void fragment() {
 	float wall = 1.0-abs(face.y);
 	float glazing = line(pane.x,aperture.x,aa.x)*line(pane.y,aperture.y,aa.y)*wall;
 	float suite = room_lottery(floor(grid) + floor(origin*0.71)+face.xz*7.0);
-	float floor_seed = room_lottery(vec2(floor(grid.y),style*39.0)+face.xz*3.7);
+	float floor_seed = room_lottery(vec2(floor(grid.y)+floor_offset,style*39.0)+face.xz*3.7);
 	float warm = step(office ? 0.71 : 0.39,suite);
 	float on = step(office ? 0.68 : 0.51, mix(suite,floor_seed,office?0.55:0.11));
 	float upper = smoothstep(0.0,42.0,world.y);
@@ -142,7 +184,7 @@ void fragment() {
 	vec3 ray = normalize(world-CAMERA_POSITION_WORLD);
 	// Thin glass bows between its spacers. Reflections shift by panel
 	// even on the sky fallback and independently from window interiors.
-	vec2 bow = (cell-.5)*(.011+.014*suite) + vec2(suite-.5,floor_seed-.5)*.013;
+	vec2 bow = (cell-.5)*(.0036+.0052*suite) + vec2(suite-.5,floor_seed-.5)*.0081;
 	vec3 bow_world = side ? vec3(0.,bow.y,bow.x) : vec3(bow,0.);
 	vec3 film=vec3(.0);
 	if(range_m<103. && glazing>.01){
@@ -392,7 +434,7 @@ void fragment() {
 			glass=office_glass(span,grid,drift,aa,floor_key,suite,tint_light,lamp_power,
 				reflected,grazing,art_color(coating));
 			if(!gas_rt && range_m<217.){
-				vec3 opposite=opposite_windows(world,bounce,face,aa.y+.018);
+				vec3 opposite=opposite_wall(world,bounce,face,aa.y+.018);
 				glass+=opposite*(1.-on*.87)*(1.-smoothstep(124.,217.,range_m))*(.54+.46*grazing);
 			}
 			glass*=1.-.35*smoothstep(119.,681.,range_m);
@@ -410,7 +452,7 @@ void fragment() {
 		glass=mix(distant_light,close_light,interior);
 		if (glazing>.01 && range_m<217.) {
 			if (!gas_rt) {
-				vec3 opposite=opposite_windows(world,bounce,face,aa.y+.018);
+				vec3 opposite=opposite_wall(world,bounce,face,aa.y+.018);
 				glass+=opposite*(1.-on*.87)*(1.-smoothstep(124.,217.,range_m))*(.54+.46*grazing);
 			}
 			float glow=ceiling_wash(cell,suite,aa.y);

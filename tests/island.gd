@@ -258,6 +258,27 @@ func apartments(world:RefCounted,book:RefCounted)->void:
 	check(ok and counts==PackedInt32Array([241,251,290,288,186,189,174,153]) and occupied.size()==1772,
 		"Ground-floor rooms match the directory at 1,070 apartments and 702 offices")
 
+func reflected_floors(world:RefCounted)->void:
+	var ok:=true
+	var offices:=0
+	var setbacks:=0
+	for key:Vector2i in world.plates:
+		var k:=key+Vector2i(48,48)
+		var box:Color=world.grid.get_pixel(k.x,k.y+288)
+		var profile:Color=world.grid.get_pixel(k.x,k.y+384)
+		var roof:float=world.grid.get_pixel(k.x,k.y+96).r
+		var lot:Dictionary=world.plates[key]
+		var center:Vector3=lot.base+lot.setback
+		var half:Vector3=lot.upper*.5
+		ok=ok and absf(box.r-center.x+half.x)<.001 and absf(box.b-center.x-half.x)<.001
+		ok=ok and absf(box.g-center.z+half.z)<.001 and absf(box.a-center.z-half.z)<.001
+		ok=ok and absf(profile.r-lot.base.y)<.001 and absf(profile.g-lot.podium*3.08)<.001
+		ok=ok and absf(profile.r+profile.a*3.08-roof)<.001 and roundi(profile.b)==lot.style+1
+		if profile.b>2.5:offices+=1
+		if profile.g>.0:setbacks+=1
+	print("Reflections ",world.plates.size()," floor plans, ",setbacks," setbacks, ",offices," offices")
+	check(ok and offices>100 and setbacks>50,"All reflection volumes match the tower mesh and its floor addresses")
+
 func test() -> void:
 	if not Driver.isolated_profile():
 		quit(2)
@@ -281,7 +302,8 @@ func test() -> void:
 	back_streets(city)
 	landform(city)
 	check(world.lots.size()>2000 and world.palms.size()>1000,"New districts have buildings and trees")
-	check(world.traced and world.atlas.get_size()==Vector2(96,288),"Ray tracing has a floating-point island acceleration grid")
+	check(world.traced and world.atlas.get_size()==Vector2(96,480),"Ray tracing has a floating-point island acceleration grid")
+	reflected_floors(world)
 	var valid:=true
 	for key:Vector2i in world.lots:
 		var rect:Rect2=world.lots[key]

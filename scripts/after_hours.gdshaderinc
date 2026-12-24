@@ -4,32 +4,7 @@
 #ifndef AFTER_HOURS
 #define AFTER_HOURS
 
-vec3 suite_lamps(float tenant, float floor_key, float building, bool office) {
-	float group = fract(9.71*floor_key+building);
-	float warm = office ? mix(group,tenant,.25) : fract(tenant*9.84+group*.26);
-	vec3 incandescent = mix(vec3(1.,.56,.278),vec3(1.,.83,.619),fract(tenant*21.33));
-	vec3 neutral = mix(vec3(.585,.83,1.),vec3(.95,1.,.92),fract(group*5.81+tenant*.65));
-	vec3 color = mix(incandescent,neutral,smoothstep(office?.33:.67,office?.49:.78,warm));
-	// A screen lights the occasional apartment, tinted through the curtains.
-	if (!office && warm>.94) color=mix(vec3(.43,.67,1.),vec3(.86,.49,.96),building);
-	return color;
-}
-
-float suite_power(float bay,float tenant,float floor_key,float building,bool office) {
-	float group=fract(17.91*floor_key+.371*floor(bay*.3333)+building);
-	float shift=fract(tenant*83.17+floor_key*.14);
-	float occupancy=office ? .48*floor_key+.20*group+.32*tenant : .84*tenant+.16*group;
-	float cut=office ? .612 : .52;
-	cut+=.135*(building-.5);
-	float level=step(cut,occupancy);
-	if (shift<.14) {
-		float phase=fract(TIME*(46./3600.)+tenant*17.+building);
-		float activity=smoothstep(.005,.019,phase)*(1.-smoothstep(.63,.647,phase));
-		level=mix(level,1.-level,activity);
-	}
-	float dimmer=mix(.53,1.08,fract(tenant*7.92+floor_key));
-	return level*dimmer;
-}
+#include "res://scripts/office_lighting.gdshaderinc"
 
 // The main street uses real meshes for every pane, even when the wall
 // starts on the next floor. Use its centre, never a fragment position.

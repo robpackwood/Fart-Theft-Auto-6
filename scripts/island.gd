@@ -36,7 +36,7 @@ var parks: Dictionary[Vector2i,bool] = {}
 var coast := PackedVector2Array()
 var loop := PackedVector2Array()
 var coast_grid := AStarGrid2D.new()
-var grid := Image.create(GRID, GRID*3, false, Image.FORMAT_RGBAF)
+var grid := Image.create(GRID, GRID*5, false, Image.FORMAT_RGBAF)
 var atlas: ImageTexture
 var traced := true
 var _city: Node3D
@@ -108,6 +108,20 @@ func _record(tile: Vector2i, bounds: Rect2, roof: float, tone: Color) -> void:
 	grid.set_pixel(k.x,k.y,Color(bounds.position.x,bounds.position.y,bounds.end.x,bounds.end.y))
 	grid.set_pixel(k.x,k.y+GRID,Color(roof,tone.r,tone.g,tone.b))
 
+# The first three planes hold ground footprints, roof and tint, and palms.
+# The final two carry the elevated footprint and its floor datum. Keep
+# these in the same texture for renderers with limited sampler slots.
+func _record_plates()->void:
+	for tile:Vector2i in plates:
+		var k:=tile+Vector2i(GRID/2,GRID/2)
+		var plate:Dictionary=plates[tile]
+		var base:Vector3=plate.base
+		var center:Vector3=base+plate.setback
+		var half:Vector3=plate.upper*.5
+		var terrace:float=plate.podium*plate.pitch
+		grid.set_pixel(k.x,k.y+3*GRID,Color(center.x-half.x,center.z-half.z,center.x+half.x,center.z+half.z))
+		grid.set_pixel(k.x,k.y+4*GRID,Color(base.y,terrace,1.+plate.style,plate.floors))
+
 func trace_core() -> void:
 	for mass: AABB in _city.street_shadows.volumes:
 		if minf(mass.size.x,mass.size.z) < 3.8 or mass.end.y < 2.2:
@@ -124,6 +138,7 @@ func trace_core() -> void:
 		for x in range(floori(bounds.position.x/CELL),floori(bounds.end.x/CELL)+1):
 			for y in range(floori(bounds.position.y/CELL),floori(bounds.end.y/CELL)+1):
 				_record(Vector2i(x,y),bounds,25.0,Color("eadbc5"))
+	_record_plates()
 	atlas=ImageTexture.create_from_image(grid)
 	RenderingServer.global_shader_parameter_set("gas_grid",atlas)
 	set_tracing(traced)

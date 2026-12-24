@@ -2,51 +2,7 @@
 // color temperature have a stable address even when the camera crosses town.
 uniform sampler2DArray night_floors : filter_linear_mipmap, repeat_disable;
 
-// Multimesh tint precision differs on GL and Metal. Use the 23 m city
-// grid for the light switches so both builds give the same tenant a key.
-float office_key(vec2 origin, float level, float stream){
-	ivec2 tile=ivec2(floor(origin/23.))+ivec2(128);
-	uint code=uint(tile.x+tile.y*256)+uint(level)*65536u+uint(stream)*4194304u;
-	code^=code>>16u;
-	code*=0x7feb352du;
-	code^=code>>15u;
-	code*=0x846ca68bu;
-	code^=code>>16u;
-	return float(code&65535u)*(1./65536.);
-}
-
-vec3 office_span(vec2 grid, float bays, float level, vec2 origin, float row, vec2 facade) {
-	// Distribute any spare bays instead of clipping the end of a room.
-	float count=max(1.,round(bays/mix(2.41,3.78,level)));
-	float index=floor(clamp(floor(grid.x),0.,bays-1.)*count/bays);
-	float left=ceil(index*bays/count);
-	float right=ceil((1.+index)*bays/count);
-	float side=2.+facade.x+facade.y*2.;
-	float tenant=office_key(origin,row,2.+index+side*16.);
-	return vec3(left,right-left,tenant);
-}
-
-vec4 office_lamp(vec3 span, float level, float address, float bay) {
-	float tenant=span.z;
-	// Some floors are left to the cleaners, others run late. Neighboring
-	// desks share lights. Closed doors and dimmer settings break long runs.
-	float business=fract(7.63*address+.11);
-	float shift=.47*level+.38*tenant+.15*business;
-	float occupancy=step(.571,shift);
-	float linger=fract(tenant*43.13);
-	if(linger<.112){
-		float phase=fract(TIME*(37./3600.)+level+tenant*8.34);
-		float active_time=smoothstep(.008,.04,phase)*(1.-smoothstep(.42,.452,phase));
-		occupancy=mix(occupancy,1.-occupancy,active_time);
-	}
-	float light=mix(.39,1.14,fract(tenant*5.117+address+.32*level));
-	light*=mix(.86,1.05,fract(bay*13.79+tenant));
-	float standby=step(.83,fract(tenant*3.378+level*2.14))*.077;
-	float warm=fract(address*6.29+level*.371)*.68+tenant*.32;
-	vec3 color=mix(vec3(.625,.81,1.),vec3(.989,.98,.874),smoothstep(.17,.57,warm));
-	color=mix(color,vec3(1.,.653,.347),smoothstep(.58,.811,warm));
-	return vec4(color,mix(standby,light,occupancy));
-}
+#include "res://scripts/office_lighting.gdshaderinc"
 
 // Intersect the whole suite as a single box. The rear image sees the same
 // furniture shadows as the front image. The foreground pass has pre-

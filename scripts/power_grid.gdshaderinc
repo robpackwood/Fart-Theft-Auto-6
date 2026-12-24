@@ -1,3 +1,5 @@
+#ifndef GAS_CITY_SUPPLY
+#define GAS_CITY_SUPPLY
 // X selects the blackout sequence, Y the deli, Z the street lamps
 // and W the advancing front of power through the office districts.
 global uniform vec4 gas_city_power;
@@ -18,3 +20,4 @@ float lamp_supply(vec2 p){
 	float line=clamp(.089+(139.-p.x)*.00372+abs(p.y)*.0021,.05,.93);
 	return smoothstep(line-.04,line+.033,gas_city_power.z);
 }
+#endif
