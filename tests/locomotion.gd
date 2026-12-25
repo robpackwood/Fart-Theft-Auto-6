@@ -117,12 +117,49 @@ func sample(actor:Node3D, action:StringName, rate:float, seated:=false) -> Vecto
 			shifts_weight=shifts_weight and shift>.02 and shift<.09
 	return peaks
 
+func check_contacts() -> void:
+	var camera:=Camera3D.new()
+	camera.position=Vector3(0,1,4)
+	stage.add_child(camera)
+	camera.make_current()
+	var actor:=person(5)
+	art.contact_shadow(actor,Vector2(.46,.43))
+	var projection=actor.get_meta("actor_shadow")
+	var animator:AnimationPlayer=actor.get_meta("animation")
+	animator.play(Art.Pose.WALK)
+	animator.advance(.0)
+	var rig:Skeleton3D=projection.rig
+	var stride:=.0
+	var state:=true
+	for k in 16:
+		animator.seek(animator.current_animation_length*float(k)/16.,true)
+		projection.capture()
+		var points:PackedVector3Array=projection.material_override.get_shader_parameter("joints")
+		if points.size()!=17:
+			state=false
+			break
+		var pose:=actor.global_transform.affine_inverse()*rig.global_transform
+		for i in [5,6,12,13]:
+			var actual:=pose*rig.get_bone_global_pose(projection.indices[i]).origin
+			# The contact plane rides 9 mm above the local street.
+			actual.y-=projection.position.y-.009
+			state=state and points[i].distance_to(actual)<.001
+		stride=maxf(stride,absf(points[5].z-points[12].z))
+	print("Ankle span ",stride," projected in pavement coordinates ",state)
+	check(state and stride>.32,"Heel and toe projections follow both planted and swinging legs")
+	camera.position.z=29.
+	projection.capture()
+	check(projection.material_override==art.ground_materials[0],"Across the avenue, walkers return to the shared patch")
+	actor.free()
+	camera.free()
+
 func run() -> void:
 	if not OS.get_user_data_dir().replace("\\","/").contains("/.build-tools/test-runs/"):
 		quit(2)
 		return
 	root.add_child(stage)
 	art=Art.new(stage)
+	check_contacts()
 	var standing:={}
 	var moving:={}
 	var riding:={}

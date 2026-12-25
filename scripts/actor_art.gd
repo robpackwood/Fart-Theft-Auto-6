@@ -492,10 +492,10 @@ func contact_shadow(parent: Node3D, size: Vector2) -> void:
 				cap.visibility_range_end = minf(24.,cap.visibility_range_end) if cap.visibility_range_end > 0. else 24.
 	if parent.has_meta("cabin_glass"):
 		preload("res://scripts/vehicle_cabin.gd").new().mount(parent,leather,cabin_parts)
-	var shadow := MeshInstance3D.new()
+	var kind := 2 if size.x > 1.0 else (1 if parent.has_meta("cartoon_hero") else 0)
+	var shadow: MeshInstance3D = preload("res://scripts/sole_shadow.gd").new() if kind==0 else MeshInstance3D.new()
 	shadow.mesh = shadow_plane
 	shadow.position.y = 0.032
-	var kind := 2 if size.x > 1.0 else (1 if parent.has_meta("cartoon_hero") else 0)
 	var radius := size if kind == 2 else Vector2.ONE * (1.14 if kind == 1 else 0.83)
 	shadow.scale = Vector3(radius.x, 1.0, radius.y)
 	shadow.extra_cull_margin = 1.5
@@ -516,6 +516,8 @@ func contact_shadow(parent: Node3D, size: Vector2) -> void:
 	parent.set_meta("actor_shadow", shadow)
 	if kind == 1:
 		parent.get_meta("cartoon_hero")._update_shadow()
+	elif kind==0 and parent.has_meta("actor_model"):
+		shadow.bind_model(parent.get_meta("actor_model"))
 
 
 

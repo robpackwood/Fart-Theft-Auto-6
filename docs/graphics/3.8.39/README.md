@@ -29,3 +29,14 @@ The arcade throws magenta light across the pavement and the coupe. A few blocks 
 | Coffee | [![Old coffee shop](coffee-before.jpg)](coffee-before.jpg) | [![Coffee shop](coffee.jpg)](coffee.jpg) |
 
 [spill_views.gd](spill_views.gd) places the playable character and coupe beside the real doors at 10:10 PM. The game reuses a pool of wide, unshadowed lights around the camera. A wall facing the sun provides an approximation of reflected daylight. Night lighting uses the shop trim, opening schedule and the building circuit from Critical Ass. The lighting and critical_ass suites exercise both the pool and its power supply.
+
+## Ground contact
+
+Nearby residents use the final animated ankle and toe poses for their shadows. Soles cast a crisp contact edge with a softer shadow that weakens as the shoe rises. Compatibility also projects the limbs and vehicle body along the current sun direction. The tire contact patch is shorter and darker under the compressed tread and follows the steering angles. A jump lifts the car's contact shadow. The tank keeps its continuous tread footprint.
+
+| View | 3.8.38 | 3.8.39 |
+| --- | --- | --- |
+| Walking | [![Earlier stride](stride2-before.jpg)](stride2-before.jpg) | [![Sole contacts](stride2.jpg)](stride2.jpg) |
+| Front wheel | [![Earlier tire](rubber-before.jpg)](rubber-before.jpg) | [![Tire contact](rubber.jpg)](rubber.jpg) |
+
+[contact_views.gd](contact_views.gd) samples the same walker at three points in a stride. The locomotion suite checks both shoes against the animated rig. Fleet, footwork, impacts and panic cover axle positions, gait, rollover and recovery.

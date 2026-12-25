@@ -23,7 +23,11 @@ void vertex() {
 	local_light = vec2(dot(light, right), dot(light, back));
 	local = VERTEX.xz * extents * 2.0;
 	if (actor_kind == 1) {
-		local = VERTEX.xz * (3.64 + lift * 0.42) + local_light * (0.58 + lift * 0.55);
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+		local = VERTEX.xz * 2.36;
+#else
+		local = VERTEX.xz * (4.12 + lift * 0.52) + local_light * (0.67 + lift * 0.55);
+#endif
 	} else if (actor_kind == 0) {
 		local = VERTEX.xz * 2.35 + local_light * 0.55;
 	}
@@ -40,7 +44,7 @@ float segment(vec2 p, vec2 a, vec2 b) {
 
 vec2 project_joint(int index) {
 	vec3 joint = joints[index];
-	return joint.xz + local_light * (joint.y + lift) * 0.77;
+	return joint.xz + local_light * (joint.y + lift) * clamp(length(gas_sun.xz)/max(gas_sun.y,.19),.52,1.08);
 }
 
 float soft_box(vec2 p, vec2 half_size, float softness) {
@@ -80,11 +84,12 @@ void fragment() {
 			float distance=length(local-ankle.xz-u*span);
 			float height=max(0.,lift+mix(ankle.y-.098,toe.y-.052,u));
 			float width=.049+.014*smoothstep(.19,.81,u);
-			float sole=1.-smoothstep(width*.47,width+.075+.37*height,distance);
-			contact+=sole*.82*exp(-13.*height);
+			float sole=1.-smoothstep(width*.72,width+.029+.41*height,distance);
+			float penumbra=1.-smoothstep(.009,width+.146+.64*height,distance);
+			contact+=sole*.67*exp(-22.*height)+penumbra*.40*exp(-8.*height);
 		}
-		contact += 0.25 * exp(-8.0 * dot(local, local) - 3.0 * lift);
-		contact = min(contact, 0.88);
+		contact += 0.159 * exp(-5.4 * dot(local, local) - 3.0 * lift);
+		contact = min(contact, 0.978);
 		soft += 0.033 * smoothstep(0.03, 1.1, dot(local, local_light));
 		shade = (1.0 - smoothstep(-soft, soft, silhouette)) * (1.0 - 0.29 * lift);
 	} else {
@@ -104,7 +109,7 @@ void fragment() {
 	// The moving model casts its own shadow. Keep a small contact patch
 	// directly under the shoe, including during a jump or in deep shade.
 	ALBEDO = vec3(0.005, 0.003, 0.019);
-	ALPHA = contact * 0.74;
+	ALPHA = contact * 0.867;
 #else
 	ALBEDO = vec3(0.065, 0.035, 0.149);
 	ALPHA = max(contact, shade * (night ? 0.13 : 0.50));

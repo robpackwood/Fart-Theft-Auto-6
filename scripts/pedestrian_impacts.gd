@@ -11,9 +11,7 @@ const FALL_SPEED := 4.4
 const GET_UP := 1.24
 
 class Fall extends Residents.Take:
-	const JOINTS := [&"Hips", &"Neck", &"HeadTop_End",
-		&"LeftUpLeg", &"LeftLeg", &"LeftFoot", &"LeftToeBase", &"LeftArm", &"LeftForeArm", &"LeftHand",
-		&"RightUpLeg", &"RightLeg", &"RightFoot", &"RightToeBase", &"RightArm", &"RightForeArm", &"RightHand"]
+	const JOINTS := preload("res://scripts/sole_shadow.gd").JOINTS
 	var joints := PackedVector3Array()
 	var crouch := 0.0
 	var curl := 0.0
