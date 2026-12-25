@@ -176,6 +176,8 @@ func clouds_and_cargo() -> void:
 	var rig = w.props
 	check(rig.cake.get_child_count()==3 and rig.cake.has_node("FondantTop/FirstDance")
 			and rig.cake.get_child(1).mesh.resource_name=="FondantMiddle","Three Blender tiers with the dancing couple fixed to the removable top")
+	for tier:MeshInstance3D in rig.cake.get_children():
+		check(tier.lod_bias>2. and tier.material_override.get_shader_parameter("ganache")==Color("702e18"),"Chocolate glazing and fine piping on "+tier.name)
 	rig.cake.show()
 	rig.ribbons.show()
 	ride.set_meta("yaw_rate",0.8)

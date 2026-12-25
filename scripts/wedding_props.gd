@@ -33,11 +33,12 @@ const WIG_START := Vector3(-1.1, 1.71, -1.7)
 static func dress_cake(board:Node3D)->void:
 	var icing:=ShaderMaterial.new()
 	icing.shader=preload("res://scripts/fondant.gdshader")
-	icing.set_shader_parameter("sugar",preload("res://assets/missions/Scuffs.res"))
+	icing.set_shader_parameter("ganache",Color("702e18"))
 	var stack:=[preload("res://assets/detail/FondantBase.res"),
 			preload("res://assets/detail/FondantMiddle.res"),preload("res://assets/detail/FondantTop.res")]
 	for i in stack.size():
 		var tier:=preload("res://scripts/mission_prop.gd").mount(board,stack[i],icing,Vector3.UP*.32*i)
+		tier.lod_bias=2.6
 		if i==2:
 			preload("res://scripts/mission_prop.gd").mount(tier,preload("res://assets/detail/FirstDance.res"),icing,Vector3.UP*.32)
 
