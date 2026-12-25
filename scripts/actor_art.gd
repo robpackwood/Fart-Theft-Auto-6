@@ -307,12 +307,12 @@ func _modern(parent:Node3D,id:int,color:Color,finish:int)->void:
 		if close:
 			parent.set_meta("roll_envelope",panel.mesh.get_meta("roll_envelope"))
 			panel.name="Coachwork"
-			panel.visibility_range_end=34.
+			panel.visibility_range_end=sedan_distance.BODY_RANGE
 			panel.set_meta("deformable",true)
 			parent.set_meta("cabin_glass",panel)
 		else:
 			panel.name="StreetBody"
-			panel.visibility_range_begin=34.
+			panel.visibility_range_begin=sedan_distance.BODY_RANGE
 			panel.custom_aabb=parent.get_meta("cabin_glass").get_aabb()
 		for i in mats.size():panel.set_surface_override_material(i,mats[i])
 		parent.add_child(panel)

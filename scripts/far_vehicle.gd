@@ -7,8 +7,9 @@ const ObjectValues := preload("res://scripts/object_values.gd")
 const BLACK:=Color("121625")
 const SILVER:=Color("818988")
 const LIMIT:=178.
-const SHIFT:=56.
-const WAGON_SHIFT:=33.
+const SHIFT:=67.
+const WAGON_SHIFT:=47.
+const BLEND:=5.
 var shader:=ShaderMaterial.new()
 var models:Dictionary={}
 var tire:=CylinderMesh.new()
@@ -129,6 +130,10 @@ func install(car:Node3D)->void:
 	var near:=WAGON_SHIFT if id==-1 else SHIFT
 	far.visibility_range_begin=near
 	far.visibility_range_end=LIMIT
+	var blend:=RenderingServer.get_current_rendering_method()=="forward_plus"
+	if blend:
+		far.visibility_range_begin_margin=BLEND
+		far.visibility_range_fade_mode=GeometryInstance3D.VISIBILITY_RANGE_FADE_DEPENDENCIES
 	car.add_child(far)
 	for part:GeometryInstance3D in car.find_children("*","GeometryInstance3D",true,false):
 		if part==car.get_meta("actor_shadow"):
@@ -140,7 +145,7 @@ func install(car:Node3D)->void:
 			# Let the complete car replace them together, with enough
 			# spare range that no axle or end panel cuts out on its own.
 			part.visibility_parent=part.get_path_to(far)
-			part.visibility_range_end=near+4.
+			part.visibility_range_end=near+4.+(BLEND if blend else 0.)
 			part.visibility_range_end_margin=0.
 		if part.name==&"StreetBody":
 			var bounds:=part.custom_aabb if part.custom_aabb.has_volume() else part.get_aabb()

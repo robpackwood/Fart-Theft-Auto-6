@@ -1,5 +1,24 @@
 extends RefCounted
 
+# A disabled fade uses its margin for hysteresis. Only Forward+ provides
+# a real transition. Keep the same screen coverage on Compatibility.
+static func soften(part:GeometryInstance3D,span:float)->void:
+	if part.visibility_range_end<=0.:return
+	part.visibility_range_end+=span
+	if RenderingServer.get_current_rendering_method()=="forward_plus":
+		part.visibility_range_end_margin=span
+		part.visibility_range_fade_mode=GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+
+# Let the detailed mesh fade over its own silhouette. A second end
+# test on the detailed instance can cull it before the parent fades in.
+static func grove(nearby:GeometryInstance3D,distant:GeometryInstance3D)->void:
+	nearby.lod_bias=1.35
+	if RenderingServer.get_current_rendering_method()!="forward_plus":return
+	distant.visibility_range_begin_margin=14.
+	distant.visibility_range_fade_mode=GeometryInstance3D.VISIBILITY_RANGE_FADE_DEPENDENCIES
+	nearby.visibility_range_end=0.
+	nearby.visibility_parent=nearby.get_path_to(distant)
+
 # Apply once, after the shops, street furniture and junctions are built.
 # A lot of small fittings on an open boulevard remain in the camera's
 # frustum from the opposite side of the island. Keep the architecture,
@@ -11,7 +30,7 @@ static func prepare(city:Node3D)->void:
 		light.distance_fade_begin=maxf(64.,light.omni_range*9.)
 		light.distance_fade_length=32.
 	for part:GeometryInstance3D in city.find_children("*","GeometryInstance3D",true,false):
-		if part.visibility_range_begin>0. or part.visibility_range_end>0.:continue
+		if not part.visibility_parent.is_empty() or part.visibility_range_begin>0. or part.visibility_range_end>0.:continue
 		if not (part is MeshInstance3D or part is MultiMeshInstance3D):continue
 		var mat:=part.material_override
 		if city.tower_trim.has(mat):continue
@@ -44,3 +63,4 @@ static func prepare(city:Node3D)->void:
 		if limit>0.:
 			part.visibility_range_end=limit
 			part.visibility_range_end_margin=limit*.09
+			soften(part,minf(32.,limit*.13))

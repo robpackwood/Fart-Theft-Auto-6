@@ -267,6 +267,14 @@ func _batch(parent: Node3D, kind: StringName, entries: Array, finish: Material, 
 	if distance > 0.0 and start == 0.0 and kind != &"Fronds":
 		part.visibility_range_end_margin = 15.0
 	if start > 0.0 or PENTHOUSES.has(kind) or crowns.shapes.has(kind) or frames.shapes.has(kind) or upper_floors.meshes.has(kind) or kind in [&"Trim",&"AirHandlers",&"SolarRacks",&"SeaOats",&"OatShade",&"Grass",&"HouseCoolers"]: part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# A parcel at the near edge of a sector can be several houses closer
+	# than its centre. Cover that edge before fading the small fittings.
+	if distance>0. and start==0. and kind not in [&"Fronds",&"Trim"]:
+		var half_span:Vector3=draw.get_aabb().size*.5
+		part.visibility_range_end+=minf(52.,Vector2(half_span.x,half_span.z).length())
+		preload("res://scripts/street_detail.gd").soften(part,clampf(distance*.14,16.,48.))
+	if crowns.shapes.has(kind) or frames.shapes.has(kind) or PENTHOUSES.has(kind) or upper_floors.meshes.has(kind):
+		part.lod_bias=1.45
 	parent.add_child(part)
 	if kind in suburbs.FITTINGS or kind==&"Fronds":
 		# Keep each caster on the coarse silhouette even at the front step.
@@ -671,6 +679,7 @@ func build(city: Node3D) -> void:
 					var changeover: float = city.boulevard.PALM_SWITCH + minf(32.0, bounds.size.length() * 0.5)
 					_batch(block,key,group[key],city.boulevard._palm_finish,tree_mesh,changeover,0.,bounds)
 					_batch(block,&"Groves",group[key],city.boulevard._palm_finish,tree_mesh.get_meta("grove"),688,changeover,bounds)
+					preload("res://scripts/street_detail.gd").grove(block.get_node("Fronds"),block.get_node("Groves"))
 	_groups.clear()
 	_roof_stamps.clear()
 	preload("res://scripts/coastal_landmarks.gd").new().build(city)

@@ -158,7 +158,8 @@ func _mount_section(route:Node3D,groups:Dictionary)->void:
 		if id=="Ties":
 			Kit.sleepers(batch)
 			item.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			item.visibility_range_end=128.+(positions.size()-1)*11.5
+			item.visibility_range_end=168.+(positions.size()-1)*11.5
+			preload("res://scripts/street_detail.gd").soften(item,32.)
 		else:
 			Kit.shadow(item,batch.mesh,positions)
 		route.add_child(item)

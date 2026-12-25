@@ -632,9 +632,9 @@ func _select_quality(balanced: bool) -> void:
 	# Reduce 3D cost independently of the dashboard on high-density Mac displays.
 	viewport.msaa_3d = Viewport.MSAA_DISABLED if balanced else Viewport.MSAA_2X
 	viewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
-	# Avoid shading subpixel triangles in traffic. The playable heads
-	# retain their independent high-detail bias at portrait distance.
-	viewport.mesh_lod_threshold = 2.2 if balanced else 1.82
+	# Keep silhouette changes close to a pixel, including on an approach
+	# with a narrow lens. Balanced still retires fine geometry earlier.
+	viewport.mesh_lod_threshold = 1.88 if balanced else 1.32
 	pacing.reset(balanced)
 	pacing.apply(viewport,city.forward_lighting)
 	set_meta("quality_name","Balanced" if balanced else "High")

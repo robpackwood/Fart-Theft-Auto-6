@@ -130,6 +130,8 @@ func finish(city: Node3D) -> void:
 		if group.radius > 0.0:
 			item.visibility_range_end = group.radius + _span * 0.71
 			item.visibility_range_end_margin = 8.0
+			if group.kind != Kind.SHADOW:
+				preload("res://scripts/street_detail.gd").soften(item,26.)
 		match group.kind:
 			Kind.LENS:
 				city.lamp_lenses.append(item)

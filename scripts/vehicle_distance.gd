@@ -4,8 +4,8 @@ const ObjectValues := preload("res://scripts/object_values.gd")
 
 # At street distance, use a shared shell with the same paint, glass and live
 # lights. Build it in the local coordinates of the imported car (X is length).
-const BODY_RANGE := 32.0
-const WHEEL_RANGE := 24.0
+const BODY_RANGE := 45.0
+const WHEEL_RANGE := 31.0
 var shell := ArrayMesh.new()
 var materials: Array[int] = []
 var drum := CylinderMesh.new()

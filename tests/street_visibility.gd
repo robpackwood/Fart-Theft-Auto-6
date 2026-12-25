@@ -205,8 +205,13 @@ func sectors() -> void:
 		aligned=aligned and proxy.multimesh.mesh==far_tree.multimesh.mesh and proxy.custom_aabb==far_tree.custom_aabb
 		aligned=aligned and near_tree.multimesh.mesh.get_meta("grove")==far_tree.multimesh.mesh
 		aligned = aligned and near_tree.custom_aabb.has_volume() and near_tree.custom_aabb == far_tree.custom_aabb
-		aligned = aligned and near_tree.visibility_range_end == far_tree.visibility_range_begin
-		aligned = aligned and near_tree.visibility_range_end >= 100.0 and near_tree.visibility_range_end <= 136.0
+		var shift:=far_tree.visibility_range_begin
+		aligned = aligned and shift >= 100.0 and shift <= 136.0
+		if RenderingServer.get_current_rendering_method()=="forward_plus":
+			aligned = aligned and near_tree.visibility_range_end==0. and near_tree.get_node_or_null(near_tree.visibility_parent)==far_tree
+			aligned = aligned and far_tree.visibility_range_begin_margin>=10. and far_tree.visibility_range_fade_mode==GeometryInstance3D.VISIBILITY_RANGE_FADE_DEPENDENCIES
+		else:
+			aligned = aligned and near_tree.visibility_range_end==shift and near_tree.visibility_parent.is_empty()
 		pairs += 1
 	check(streets.size()==3 and groves.size()==3,"All three palm species planted downtown and around the island")
 	check(aligned and pairs > 50, "Palm detail and fallback share bounds and a single bounded changeover")

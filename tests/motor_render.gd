@@ -133,7 +133,7 @@ func run() -> void:
 	scene.add_child(camera)
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	camera.size = 2.22
-	camera.position = Vector3(0,.79,67)
+	camera.position = Vector3(0,.79,Fleet.SHIFT+Fleet.BLEND+2.)
 	var light := DirectionalLight3D.new()
 	light.rotation_degrees = Vector3(-25,12,0)
 	light.light_energy = .78
@@ -149,6 +149,10 @@ func run() -> void:
 	scene.add_child(car)
 	car.rotation.y = -PI*.5
 	var far := build()
+	if RenderingServer.get_current_rendering_method()=="forward_plus":
+		check(far.visibility_range_begin_margin==Fleet.BLEND and far.visibility_range_fade_mode==GeometryInstance3D.VISIBILITY_RANGE_FADE_DEPENDENCIES,"One blended transition for every wheel and panel")
+	else:
+		check(far.visibility_range_begin_margin==0.,"Compatibility switches the entire vehicle together")
 	var shot := await picture()
 	var paint := sample(shot,-1.36,1.16)
 	var rear := sample(shot,1.36,1.16)
@@ -163,14 +167,14 @@ func run() -> void:
 		var rubber := sample(shot,x,.60,1)
 		print("Wheel ",[hub,rubber])
 		check(hub.v>rubber.v+.085,"Different metal and rubber on wheel "+str(x))
-	for offset: float in [-.4,.4]:
+	for offset: float in [-Fleet.BLEND-.4,Fleet.BLEND+.4]:
 		camera.position.z = Fleet.SHIFT + offset
 		shot = await picture()
 		var left := sample(shot,-1.4,.33)
 		var right := sample(shot,1.4,.33)
 		check((left.g>.6)==(offset<0.) and (right.g>.6)==(offset<0.),
 			"Wheel markers switch together at "+str(camera.position.z)+" m")
-	camera.position.z = 67.
+	camera.position.z = Fleet.SHIFT+Fleet.BLEND+2.
 	ObjectValues.write(far, "braking",true)
 	car.set_meta("body_color",Color("fb2814"))
 	Fleet.decorate(car,0)

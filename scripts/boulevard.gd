@@ -376,6 +376,7 @@ func palm(parent: Node3D, at: Vector3, size: float) -> void:
 	distant.visibility_range_end_margin=20.
 	distant.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(distant)
+	preload("res://scripts/street_detail.gd").grove(tree,distant)
 	var height := PALM_HEIGHT * size
 	city.register_camera_prop(parent, at + Vector3.UP * height * 0.5, Vector3(0.29, height, 0.29))
 	city.street_shadows.box(point + Vector3.UP * height * 0.5, Vector3(0.18, height, 0.18))
