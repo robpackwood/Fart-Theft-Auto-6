@@ -212,6 +212,116 @@ func solid_wall() -> void:
 		return
 	check(false,"A clear wall approach exists on the island")
 
+func maintenance()->void:
+	var works:RefCounted=city.public_works
+	var all_clear:=true
+	var bounded:=true
+	var visible:=true
+	var tiers:PackedInt32Array=works.KIT.get_meta("indices")
+	for zone:MeshInstance3D in works.sites:
+		var p:=zone.global_position
+		var bypass:=p+Vector3.FORWARD*1.135
+		all_clear=all_clear and city.prop_path_clear(bypass-Vector3.RIGHT*1.86,bypass+Vector3.RIGHT*1.86,.42)
+		for i in range(-6,7):
+			var q:=bypass+Vector3.RIGHT*.31*i
+			if not city.clear_at(q,.42) or absf(city.street_floor(q)-p.y)>.001:all_clear=false
+		for x:float in [-1.224,.0,1.279]:
+			var q:=p+Vector3.RIGHT*x
+			if city.clear_at(q,.0) or city.prop_path_clear(q+Vector3.BACK*2.,q,.21):bounded=false
+			for d in [-.49,.49]:
+				if absf(city.street_floor(q+Vector3.BACK*d)-p.y)>.001:bounded=false
+		var aim:=p+Vector3(-1.224,.695,.0)
+		var eye:Vector3=city.camera_clearance(aim+Vector3.BACK*1.872,aim-Vector3.BACK*.36)
+		visible=visible and eye.z>aim.z+.208 and zone.mesh==works.KIT
+	check(works.sites.size()==4 and all_clear,"Every site retains a continuous playable path behind the cones")
+	check(bounded and visible,"Street and camera collision fit the kerb equipment")
+	check(tiers[0]>tiers[1] and tiers[1]>tiers[2],"Water main tools have three Blender detail levels")
+
+func hand_surface(crew:Node3D,shirt:MeshInstance3D,rig:Skeleton3D)->Vector2:
+	# Test actual skin against both 17.5 mm grips. A correct wrist
+	# target alone cannot tell us when a finger crosses the bar.
+	var skin:=shirt.skin
+	var to_handle:Transform3D=crew.tool.global_transform.affine_inverse()*rig.global_transform
+	var pose:Array[Transform3D]=[]
+	for j in skin.get_bind_count():
+		pose.append(to_handle*rig.get_bone_global_pose(rig.find_bone(skin.get_bind_name(j)))*skin.get_bind_pose(j))
+	var data:=shirt.mesh.surface_get_arrays(0)
+	var v:PackedVector3Array=data[Mesh.ARRAY_VERTEX]
+	var bones:PackedInt32Array=data[Mesh.ARRAY_BONES]
+	var weights:PackedFloat32Array=data[Mesh.ARRAY_WEIGHTS]
+	var low:=Vector2(INF,INF)
+	for i in v.size():
+		if absf(v[i].z)<.767/22.:continue
+		var q:=Vector3.ZERO
+		for k in 4:q+=(pose[bones[i*4+k]]*v[i])*weights[i*4+k]
+		if absf(absf(q.z)-.229)>.066:continue
+		var side:=int(q.z>.0)
+		low[side]=minf(low[side],Vector2(q.x,q.y-.926).length())
+	return low
+
+func crews()->void:
+	var works:RefCounted=city.public_works
+	var minute:float=city.clock_minutes
+	var now:float=game.game_time
+	var camera:Camera3D=game.camera
+	var transform:=camera.global_transform
+	var max_slip:=.0
+	var drift:=.0
+	var manages:=true
+	var samples:=0
+	var closest:=INF
+	var widest:=.0
+	for i in works.operators.size():
+		var crew=works.operators[i]
+		var p:Vector3=crew.global_position
+		city.set_clock(781.)
+		camera.position=p+Vector3(1.645,1.45,3.13)
+		camera.look_at(p+Vector3.UP)
+		works.attend(city,camera,now)
+		manages=manages and crew.visible and crew.animator.active
+		var shirt:MeshInstance3D=crew.face.outfit
+		var rig:Skeleton3D=shirt.get_node(shirt.skeleton)
+		var unit:=rig.global_basis.x.length()
+		var bind:={}
+		for j in shirt.skin.get_bind_count():
+			bind[shirt.skin.get_bind_name(j)]=shirt.skin.get_bind_pose(j)
+		var feet:={}
+		for k in 121:
+			crew.animate(k*.05,.0)
+			if k in [0,18,72]:
+				var low:=hand_surface(crew,shirt,rig)
+				closest=minf(closest,minf(low.x,low.y))
+				widest=maxf(widest,maxf(low.x,low.y))
+			for id in 2:
+				var side:=2.*id-1.
+				var prefix:="Left" if id==0 else "Right"
+				var bone:=prefix+"Hand"
+				var wrist:Transform3D=rig.global_transform*rig.get_bone_global_pose(rig.find_bone(bone))*bind[bone]
+				var handle:=Vector3(-.041,1.223,.8*side)/unit
+				var anchor:Vector3=crew.tool.to_global(Vector3(.0,.926,.229*side))
+				max_slip=maxf(max_slip,anchor.distance_to(wrist*handle))
+				var ankle:=rig.get_bone_global_pose(rig.find_bone(prefix+"Foot"))
+				if not k:feet[id]=ankle
+				drift=maxf(drift,unit*ankle.origin.distance_to(feet[id].origin))
+				samples+=1
+		city.set_clock(1306.)
+		works.attend(city,camera,now+1.)
+		manages=manages and crew.visible
+		camera.look_at(p+Vector3.BACK*18.)
+		works.attend(city,camera,now+2.)
+		manages=manages and not crew.visible and not crew.animator.active
+		camera.position=p+Vector3.UP*105.
+		works.attend(city,camera,now+3.)
+		manages=manages and not crew.assigned
+	print("Breaker samples ",samples," worst grip and ankle travel in mm ",Vector2(max_slip,drift)*1000.)
+	print("Surface radius mm ",closest*1000.," to ",widest*1000.)
+	check(closest>.015 and widest<.020,"The hands of all four operators meet the rubber near its surface")
+	check(samples==968 and max_slip<.0015 and drift<.0001,"Both hands follow the steel bar and both feet hold through each stroke")
+	check(manages,"Crews keep shifts out of sight, then stop and release camera bounds")
+	camera.global_transform=transform
+	city.set_clock(minute)
+	works.attend(city,camera,now)
+
 func test() -> void:
 	if not Driver.isolated_profile():
 		quit(2)
@@ -228,6 +338,8 @@ func test() -> void:
 		vehicle.hide()
 	for pedestrian: Node3D in game.people:
 		pedestrian.hide()
+	maintenance()
+	crews()
 	controls()
 	beach()
 	ground_contacts()

@@ -61,22 +61,13 @@ func install(model: Node3D, rig: Skeleton3D, skin: Skin, variant: int, apron:=fa
 	player.add_animation_library(&"",libraries[code])
 
 func _motion(original: Animation, rig: Skeleton3D, skin: Skin, stance: int, action:StringName,seated:=false,seat_height:=.0,apron:=false) -> Animation:
-	var motion := Animation.new()
-	motion.length = 9.13 + stance*.317
-	motion.loop_mode = Animation.LOOP_LINEAR
-	var bind := {}
-	var parents := {}
-	for i in skin.get_bind_count():
-		var key := skin.get_bind_name(i)
-		bind[key] = skin.get_bind_pose(i).basis.inverse().orthonormalized()
-		var parent := rig.get_bone_parent(rig.find_bone(key))
-		parents[key] = rig.get_bone_name(parent) if parent >= 0 else &""
+	var duration:=9.13+stance*.317
 	var frames := []
 	var unit:=rig.global_basis.x.length()
 	if action!=IDLE:
 		var rate := Gait.SPRINT if action==SPRINT else (Gait.RUN if action==RUN else Gait.WALK)
 		var gait := Gait.new(skin,unit,stance,rate)
-		motion.length=gait.duration
+		duration=gait.duration
 		gait.apron=apron
 		for sample in 48:frames.append(gait.sample(TAU*sample/48.))
 	else:
@@ -84,6 +75,19 @@ func _motion(original: Animation, rig: Skeleton3D, skin: Skin, stance: int, acti
 		idle.seat_height=seat_height
 		idle.apron=apron
 		for sample in 64:frames.append(idle.rest(TAU*sample/64.,seated))
+	return keyframes(original,rig,skin,frames,duration,GRIP[action])
+
+static func keyframes(original:Animation,rig:Skeleton3D,skin:Skin,frames:Array,duration:float,curl:float)->Animation:
+	var motion:=Animation.new()
+	motion.length=duration
+	motion.loop_mode=Animation.LOOP_LINEAR
+	var bind := {}
+	var parents := {}
+	for i in skin.get_bind_count():
+		var key := skin.get_bind_name(i)
+		bind[key] = skin.get_bind_pose(i).basis.inverse().orthonormalized()
+		var parent := rig.get_bone_parent(rig.find_bone(key))
+		parents[key] = rig.get_bone_name(parent) if parent >= 0 else &""
 	frames.append(frames[0])
 	for i in original.get_track_count():
 		var type := original.track_get_type(i)
@@ -104,7 +108,7 @@ func _motion(original: Animation, rig: Skeleton3D, skin: Skin, stance: int, acti
 				var bend:=Basis.IDENTITY
 				if bone.ends_with("HandIndex1"):
 					var side:=-1. if bone.begins_with("Left") else 1.
-					bend=Basis(Vector3.RIGHT,side*GRIP[action])
+					bend=Basis(Vector3.RIGHT,side*curl)
 				var local:Basis=bind[parent].transposed()*bend*bind[bone]
 				motion.rotation_track_insert_key(track,.0,local.get_rotation_quaternion())
 				continue

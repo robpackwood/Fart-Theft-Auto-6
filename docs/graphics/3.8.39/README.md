@@ -915,3 +915,14 @@ The shoulder, elbow and wrist blend the two captured greetings as unit rotations
 Six of the eight working pickups and vans run their existing routes with Slider Palace cold stores, GC Post parcels or Pizza Butt catering crates. The other two have clear rear windows. The player's car, private vehicles and mission pickups retain their original fittings. The new racks clamp onto the tonneau ribs and follow suspension compression, impacts and repairs. Open loads share the vehicle's rain, road dust and cleaning history. Enclosed cargo stays dry.
 
 Run `deliveries.py` in Blender Python and import `ColdChain RushParcels StoreRun`. Each load uses one surface with three levels of detail. The `fleet` test checks body and deck clearance, deliveries by route, suspension transforms, deposit registration, damage and repair. `freight_views.gd` photographs the same moving vehicles staged on the same crossing in each build.
+
+## Water main repairs
+
+| Before | Day shift |
+| --- | --- |
+| ![Open pavement](watermain-before.jpg) | ![Street crew repairing a water main](watermain.jpg) |
+| ![Handle and throttle](breaker.jpg) | ![Battery beacon at night](roadworks.jpg) |
+
+Four curb sites leave the inner walk open. The reflective barricade, cones, wheeled power unit, aggregate and cut are a single draw per site. The amber battery lamps follow game time. Operators work staggered day shifts and stay off wet pavement. A shift change waits until the crew is out of shot. Only active sites add the operator's camera bounds, hand tool and posing work.
+
+Run `roadworks.py` with Blender Python, then import `WaterMain PavementBreaker`. The compiled six-second operator clip transfers the load into the trunk, holds the feet, and solves both wrists at the handles. `street_objects` tests the bypass with a 42 cm player radius, camera and solid boundaries, shift transitions, and 968 paired hand/ankle samples across the four actors. Peak wrist target error was under 0.02 mm and ankle drift under 0.001 mm. The test also checks skinned finger and palm clearance in three poses per operator. The nearest points were 15.6–17.7 mm from the axes of the 17.5 mm rubber grips. Use `paving_views.gd` for daytime, hand and night views.
