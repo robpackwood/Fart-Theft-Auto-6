@@ -1210,6 +1210,7 @@ func _process(delta: float) -> void:
 		return
 	if stores.inside:
 		if not campaign.shifts.playing and not paused:
+			city.advance_clock(delta)
 			_forecast(delta,true)
 			sound.rain(city.wet,true,false,city.weather.rain,true)
 			if city.weather.lightning(city,delta):sound.thunder(true,city.weather.strike_gap)
@@ -1273,6 +1274,10 @@ func _process(delta: float) -> void:
 	if dash.active:
 		dash.step(delta)
 		return
+	# Street time is independent of the weather and its manual lock.
+	# Races stage their own light, and Night Shift must stay dark.
+	if not campaign.race.active and not has_meta("render_benchmark") and not (delivery_time > 0.0 and (mission == 8 or replay_delivery == 8)):
+		city.advance_clock(delta)
 	if immersion.active:
 		if coastal_drive:coast_elapsed+=delta
 		immersion.tick(self,delta)
@@ -1655,7 +1660,7 @@ func _return_title() -> void:
 	set_process_unhandled_input(false)
 	paused = true
 	sound.suspend()
-	_save_side_progress()
+	_save_side_progress(true)
 	record_timer = 0
 	_save_record()
 	game_interface.show_loading()
@@ -4252,7 +4257,7 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST and has_meta("render_benchmark"):
 		return
 	if what == NOTIFICATION_WM_CLOSE_REQUEST and is_node_ready():
-		_save_side_progress()
+		_save_side_progress(true)
 	if what == NOTIFICATION_WM_CLOSE_REQUEST and score > best_score:
 		var record := ConfigFile.new()
 		record.set_value("records", "score", score)
@@ -6218,6 +6223,7 @@ func honk() -> void:
 const SIDE_SAVE := "user://side-progress.cfg"
 var side_save_timer := 2.0
 var saved_side_progress: Dictionary = {}
+var saved_minute := city.START_MINUTE
 
 func _side_progress() -> Dictionary:
 	var found: Array[int] = []
@@ -6300,20 +6306,30 @@ func _side_progress() -> Dictionary:
 		"slalom_wet": city.slalom.wet_best
 	}
 
-func _save_side_progress() -> void:
+func _save_side_progress(leaving := false) -> void:
 	if tootorial:return
 	var values := _side_progress()
-	if values == saved_side_progress:
+	var minute := int(city.clock_minutes)
+	# Save time on a regular save, at the hour or on exit. Do not rewrite
+	# the activities file every time the clock label changes.
+	var clock_due := minute != saved_minute if leaving else minute / 60 != saved_minute / 60
+	if values == saved_side_progress and not clock_due:
 		return
 	var file := ConfigFile.new()
+	file.set_value("activities", "minute", minute)
 	for key in values:
 		file.set_value("activities", key, values[key])
 	if file.save(SIDE_SAVE) == OK:
 		saved_side_progress = values
+		saved_minute = minute
 
 func _load_side_progress() -> void:
 	var file := ConfigFile.new()
 	if file.load(SIDE_SAVE) == OK:
+		var minute: Variant = file.get_value("activities", "minute", city.START_MINUTE)
+		if minute is int and minute >= 0 and minute < 1440:
+			saved_minute = minute
+			city.set_clock(minute)
 		quiet_test_passed = file.get_value("activities", "quiet_test_passed", false) == true
 		if quiet_test_passed:
 			city.quiet_park_trial_sign.text = "CERTIFICATE PRINTED QUIETLY"

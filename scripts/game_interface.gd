@@ -13,6 +13,9 @@ var shop:=preload("res://scripts/performance_shop.gd").new()
 var shop_button:Button
 var cash_card:Control
 var cash_label:Label
+var clock_label:Label
+var sun_icon:Control
+var moon_icon:Control
 var earnings:Label
 var pay_timer:=0.
 var settings_panel:=preload("res://scripts/city_settings.gd").new()
@@ -120,6 +123,7 @@ func build(game: Node3D) -> void:
 	Press.strip(cash_card,Rect2(0,0,151,32),Color("100e24ee"),7.)
 	Press.strip(cash_card,Rect2(0,0,9,32),Press.MINT,7.)
 	cash_label=Press.text(cash_card,"",Rect2(10,-1,125,33),23,Press.MINT,true,HORIZONTAL_ALIGNMENT_RIGHT)
+	_build_clock(game.city)
 	earnings=Press.outline(Press.text(cash_card,"",Rect2(-268,30,403,36),19,Press.MINT,false,HORIZONTAL_ALIGNMENT_RIGHT),4)
 	game.wallet.changed.connect(_update_cash)
 	game.wallet.paid.connect(_show_pay)
@@ -146,6 +150,33 @@ func _process(delta: float) -> void:
 		earnings.position.y=(100. if story_owner.pursuit.active else 30.)-4.*smoothstep(2.5,3.6,pay_timer)
 	if title_screen.visible:title_screen.advance(delta)
 	theme_player.mix_for(story_owner,theme_on,delta)
+
+func _build_clock(city:Node3D)->void:
+	# Share the money row so wanted levels and passengers move both together.
+	var card:=Press.card(cash_card,Rect2(-136,0,136,32))
+	var backing:=Color("100e24")
+	Press.strip(card,Rect2(0,0,136,32),backing,7.)
+	sun_icon=Press.card(card,Rect2(9,1,30,30))
+	Press.disc(sun_icon,Vector2(15,15),5.5,GOLD)
+	for i in 8:
+		var ray:=Press.strip(sun_icon,Rect2(15,15,3,2),GOLD,0.)
+		ray.position+=Vector2(8,-1).rotated(i*TAU/8.)
+		ray.rotation=i*TAU/8.
+	moon_icon=Press.card(card,Rect2(9,1,30,30))
+	Press.disc(moon_icon,Vector2(15,15),9.,TEAL)
+	Press.disc(moon_icon,Vector2(19,11),8.,backing)
+	clock_label=Press.text(card,"",Rect2(38,-1,88,33),19,CREAM,false,HORIZONTAL_ALIGNMENT_CENTER)
+	city.minute_changed.connect(_set_clock)
+	_set_clock(int(city.clock_minutes))
+
+func _set_clock(minute:int)->void:
+	var city:Node3D=story_owner.city
+	var hour:=minute/60
+	var dark:bool=city.night
+	sun_icon.visible=not dark
+	moon_icon.visible=dark
+	clock_label.text="%d:%02d %s"%[1+posmod(hour-1,12),minute%60,"AM" if hour<12 else "PM"]
+	clock_label.modulate=TEAL if dark else GOLD if city.golden_hour else Color.WHITE
 
 func _update_cash()->void:
 	cash_label.text=story_owner.wallet.dollars(story_owner.wallet.balance)

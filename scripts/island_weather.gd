@@ -143,6 +143,8 @@ func publish()->void:
 func lighting(c:Node3D)->void:
 	var dark:bool=c.night
 	var dusk:bool=c.golden_hour and not dark
+	var transition:float=0. if dark else c.twilight
+	RenderingServer.global_shader_parameter_set("gas_twilight",transition)
 	var cover:=clampf(air.x,.0,1.)
 	var haze:=air.z
 	var light:=air.w
@@ -155,10 +157,16 @@ func lighting(c:Node3D)->void:
 	var cloud:=Color("181e36") if dark else Color("6c6b96") if dusk else Color("526487")
 	var low:=Color("303c59") if dark else Color("847890") if dusk else Color("96a4b7")
 	var mist:=Color("404858") if dark else Color("dbaca3") if dusk else Color("bfcbd2")
+	if transition>.0:
+		blue=blue.lerp(Color("091037"),transition)
+		pale=pale.lerp(Color("42567c"),transition)
+		cloud=cloud.lerp(Color("181e36"),transition)
+		low=low.lerp(Color("303c59"),transition)
+		mist=mist.lerp(Color("404858"),transition)
 	var zenith:=blue.lerp(cloud,cover).lerp(mist,haze*.54)
 	var horizon:=pale.lerp(low,cover).lerp(mist,haze*.799)
 	var fog:=Color("273963") if dark else Color("e67885") if dusk else Color("88b5ed")
-	fog=fog.lerp(low,cover*.76).lerp(mist,haze)
+	fog=fog.lerp(Color("273963"),transition).lerp(low,cover*.76).lerp(mist,haze)
 	var shade:=clampf(.489*cover+.527*haze-.185*air.w,.0,.873)
 	var daylight:=.49 if dark else 1.63 if dusk else 1.54
 	sun.light_energy=daylight*(1.-shade*(.625 if dark else 1.))+.46*glow
@@ -206,13 +214,23 @@ func lighting(c:Node3D)->void:
 		sun.shadow_opacity=(.61 if dark else .92)*(1.-shade*.924)*moon
 		if sun.shadow_enabled!=(moon>.0):sun.shadow_enabled=moon>.0
 		sun.shadow_blur=(1.67 if dusk else 1.29)+.69*shade
+	if transition>.0:
+		# Ease the sunlight into moonlight without changing the storm or
+		# rebuilding every light, shop sign and window as the sun sets.
+		var moonlight:=.49*(1.-shade*.625)+.46*glow
+		if f.active:moonlight*=1.+(1.-shade)*.17
+		sun.light_energy=lerpf(sun.light_energy,moonlight,transition)
+		sun.light_color=sun.light_color.lerp(Color("89a6ff").lerp(Color("95acdf"),shade),transition)
+		fill.light_energy=lerpf(fill.light_energy,.29*(1.+.136*cover),transition)
+		env.ambient_light_color=env.ambient_light_color.lerp(Color("829fdb"),transition)
+		if f.active:env.fog_light_color=env.fog_light_color.lerp(fog.lerp(Color("183776"),.65*(1.-haze)),transition)
 	env.fog_density=density+.0009*rain+.00062*cover+.0113*haze*haze
 	env.fog_sky_affect=haze*.49
 	c.skyline.sky_horizon_color=horizon
 	c.skyline.sky_top_color=zenith
 	c.skyline_buildings.set_shader_parameter("horizon",horizon)
 	c.outer_terrain.set_shader_parameter("horizon",horizon)
-	c.island.sky(sun.global_basis.z,zenith,horizon,.0 if dark else 1.-shade)
+	c.island.sky(sun.global_basis.z,zenith,horizon,.0 if dark else (1.-shade)*(1.-transition))
 
 func wind(base:Vector3,time:float)->Vector3:
 	var shear:=sin(time*.084)*(.30+.4*rain)

@@ -7,6 +7,7 @@ global uniform vec4 gas_air;
 global uniform vec4 gas_front;
 global uniform vec4 gas_strike;
 global uniform vec3 gas_horizon;
+global uniform float gas_twilight;
 uniform sampler2D other_plate : filter_linear_mipmap, repeat_enable;
 uniform sampler2D plate : filter_linear_mipmap, repeat_enable;
 uniform vec3 solar;
@@ -65,7 +66,8 @@ void sky() {
 	float pale = clamp(-gas_front.x,0.,1.);
 	float cover = clamp(gas_front.x,0.,1.);
 	float haze = gas_front.z;
-	float warmth = gas_front.w * (night ? 0. : 1.);
+	float darkness = night ? 1. : gas_twilight;
+	float warmth = gas_front.w * (1.-darkness);
 	float blur = AT_CUBEMAP_PASS ? 2.3 : .32;
 	vec3 clear_sky = vec3(0.);
 	float rain_cover = cover;
@@ -103,7 +105,8 @@ void sky() {
 		rain_cover=clamp(cover+4.*cover*(1.-cover)*optical,0.,1.);
 	}
 	vec3 sky_rgb=mix(clear_sky,veil,rain_cover);
-	if (night) {
+	if (darkness > 0.) {
+		vec3 daylight = sky_rgb;
 		// The daytime HDR plate contains a solar disc many stops above
 		// white. Squaring that radiance in the night cloud pass creates a
 		// second sun in the filtered sky reflections. Compress only the
@@ -121,9 +124,11 @@ void sky() {
 			float moon = length(d-normalize(vec3(-bearing.x,0.35,-bearing.y)));
 			sky_rgb += (1.-cover)*vec3(0.69,0.81,1.0)*(0.25*exp(-moon*9.0)+1.0-smoothstep(0.020,0.022,moon));
 		}
-	} else if (cover<.997) {
+		sky_rgb = mix(daylight,sky_rgb,darkness);
+	}
+	if (cover<.997 && darkness<1.) {
 		vec3 sun_color = sunset ? vec3(1.0,0.44,0.16) : vec3(1.0,0.91,0.74);
-		sun_color*=1.-smoothstep(.273,.918,cover);
+		sun_color*=(1.-darkness)*(1.-smoothstep(.273,.918,cover));
 		sun_color*=mix(vec3(1.),vec3(1.53,1.086,.774),warmth);
 		sky_rgb += sun_color*(0.28*exp(-sun_distance*6.0)+0.48*exp(-sun_distance*28.0));
 		sky_rgb += sun_color*(1.0-smoothstep(0.011,0.014,sun_distance))*2.2;
@@ -136,17 +141,17 @@ void sky() {
 		float intensity=warmth*gas_front.y*smoothstep(.0,.111,height);
 		sky_rgb+=band*vec3(.53,.487,.471)*intensity;
 	}
-	vec3 fog=night?vec3(.063,.074,.119):sunset?vec3(.738,.432,.373):vec3(.542,.647,.716);
+	vec3 fog=mix(sunset?vec3(.738,.432,.373):vec3(.542,.647,.716),vec3(.063,.074,.119),darkness);
 	sky_rgb=mix(sky_rgb,fog,haze*(.534+.466*exp(-height*4.)));
 	if (gas_air.w>.001) sky_rgb+=gas_air.w*strike(d)*(.35+1.25*min(.88,dot(veil,vec3(.27,.55,.18))));
 #if CURRENT_RENDERER == RENDERER_COMPATIBILITY
 	sky_rgb = pow(max(sky_rgb,vec3(0.0)),vec3(0.45455));
 #endif
-	vec3 ground = night ? vec3(0.016,0.024,0.065) : vec3(0.17,0.175,0.19);
+	vec3 ground = mix(vec3(0.17,0.175,0.19),vec3(0.016,0.024,0.065),darkness);
 	vec3 low=gas_horizon;
 #if CURRENT_RENDERER != RENDERER_COMPATIBILITY
 	low=pow(low,vec3(2.2));
 #endif
 	vec3 haze_line = mix(ground,low,smoothstep(-0.19,0.0,d.y));
-	COLOR = mix(haze_line,sky_rgb,smoothstep(-0.009,night?.148:.084,d.y));
+	COLOR = mix(haze_line,sky_rgb,smoothstep(-0.009,mix(.084,.148,darkness),d.y));
 }

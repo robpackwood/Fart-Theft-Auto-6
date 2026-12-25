@@ -109,7 +109,6 @@ func emote(by: int) -> void:
 
 func cycle_light(game: Node3D) -> void:
 	if game.city.night:
-		game.city.golden_hour = false
 		game.city.change_time()
 	elif game.city.golden_hour:
 		game.city.change_time()

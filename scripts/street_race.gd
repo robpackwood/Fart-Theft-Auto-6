@@ -74,11 +74,7 @@ var outlook:={}
 func _lights()->void:
 	var damp:bool=spec.lights=="rain"
 	g.city.weather.select(g.city,g.camera,g.city.weather.STORM if damp else g.city.weather.BREEZE)
-	var setting:bool=spec.lights=="sunset"
-	if g.city.night or g.city.golden_hour!=setting:
-		g.city.night=false
-		g.city.golden_hour=setting
-		g.city._apply_time()
+	g.city.set_lighting(false,spec.lights=="sunset")
 
 func enter(event:String)->void:
 	id=event
@@ -382,6 +378,7 @@ func retire()->void:
 	g.vehicle_effects.release_driver(player.car)
 	g.close_camera=previous_camera
 	g.city.weather.resume(g.city,g.camera,outlook)
+	g.city.sync_clock()
 	g.nitrous.cut()
 	_clear()
 	g.mission=10

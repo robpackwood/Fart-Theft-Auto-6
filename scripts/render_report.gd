@@ -177,10 +177,8 @@ func _next_pass() -> void:
 	if step == PASSES.size():
 		_finish()
 		return
-	if step == 1:
-		game.city.toggle_golden_hour()
-	elif step == 2:
-		game.city.change_time()
+	game.city.set_lighting(step == 2, step == 1)
+	if step == 2:
 		game.city.toggle_rain(game.camera)
 		game._update_headlights(game.cars[0])
 	_camera(0.0)

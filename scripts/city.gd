@@ -6,6 +6,7 @@ const Units := preload("res://scripts/units.gd")
 
 signal rain_changed
 signal time_changed(is_night: bool)
+signal minute_changed(minute: int)
 
 const ROAD := Color("444d69")
 const CURB := Color("d2bbab")
@@ -92,6 +93,13 @@ var flash_left := 0.0
 var thunder_delay := 0.0
 var night := false
 var golden_hour := false
+const MORNING := 6 * 60
+const SUNSET := 18 * 60
+const NIGHTFALL := 19 * 60
+const START_MINUTE := 14 * 60
+const MINUTES_PER_SECOND := 2.0
+var clock_minutes := float(START_MINUTE)
+var twilight := 0.0
 var quiet_park_trial_sign: Label3D
 var echo_station_indicator: MeshInstance3D
 var echo_station_pulse: Tween
@@ -2580,13 +2588,48 @@ func update_draft_prompts(collected: Dictionary) -> void:
 		prompt.text = "✓  EDITION READ  [G]" if read else "[G] READ"
 		prompt.modulate = Color("9db6aa") if read else CREAM
 
+func advance_clock(dt: float) -> void:
+	set_clock(clock_minutes + dt * MINUTES_PER_SECOND)
+
+func set_clock(minutes: float) -> void:
+	var before := int(clock_minutes)
+	# Fractional frame steps can land a few nanoseconds shy of an hour.
+	if absf(minutes - roundf(minutes)) < 0.000001:
+		minutes = roundf(minutes)
+	clock_minutes = fposmod(minutes, 1440.0)
+	sync_clock()
+	if int(clock_minutes) != before:
+		minute_changed.emit(int(clock_minutes))
+
+func sync_clock() -> void:
+	# Only switch the street lamps, window materials and shadow maps at
+	# phase boundaries. Let the open sky and sunlight fade in between.
+	var dark := clock_minutes >= NIGHTFALL or clock_minutes < MORNING
+	var gold := clock_minutes >= SUNSET and not dark
+	var fade := 0.0
+	if gold:
+		fade = smoothstep(NIGHTFALL - 20.0, NIGHTFALL, clock_minutes)
+	elif not dark and clock_minutes < MORNING + 20:
+		fade = 1.0 - smoothstep(MORNING, MORNING + 20.0, clock_minutes)
+	set_lighting(dark, gold, snappedf(fade, 0.01))
+
+# Races and staged scenes can hold a lighting preset without changing
+# street time. On exit sync_clock restores even a partially faded sky.
+func set_lighting(dark: bool, gold: bool, fade := 0.0) -> void:
+	var previous := twilight
+	twilight = fade
+	if night != dark or golden_hour != gold:
+		night = dark
+		golden_hour = gold
+		_apply_time()
+	elif twilight != previous:
+		weather.lighting(self)
+
 func change_time() -> void:
-	night = not night
-	_apply_time()
+	set_clock(8 * 60 if night else 21 * 60)
+
 func toggle_golden_hour() -> void:
-	golden_hour = not golden_hour or night
-	night = false
-	_apply_time()
+	set_clock(START_MINUTE if golden_hour and not night else SUNSET)
 
 func _apply_time() -> void:
 	comedy_club.update_marquee(night)

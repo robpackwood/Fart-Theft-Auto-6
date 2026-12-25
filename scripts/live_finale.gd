@@ -19,7 +19,6 @@ var active:=false
 var side:=1
 var pressing:Dictionary={}
 var first:=true
-var lights:=[false,false]
 var outlook:={}
 var easier:=false
 var tester:=0
@@ -75,7 +74,6 @@ func enter()->void:
 	g.pursuit.pause(true)
 	g.game_interface.hide()
 	prev_cam=Vector2(g.camera.h_offset,g.camera.v_offset)
-	lights=[g.city.night,g.city.golden_hour]
 	outlook=g.city.weather.save_front()
 	_sunset(true,false)
 	room.build()
@@ -93,10 +91,7 @@ func enter()->void:
 
 func _sunset(gold:bool,night:bool)->void:
 	g.city.weather.select(g.city,g.camera,g.city.weather.BREEZE)
-	if g.city.golden_hour==gold and g.city.night==night:return
-	g.city.night=night
-	g.city.golden_hour=gold
-	g.city._apply_time()
+	g.city.set_lighting(night,gold)
 
 func _change(next:int)->void:
 	phase=next
@@ -332,7 +327,7 @@ func retire()->void:
 	g.game_interface.show()
 	g.player.show()
 	g.mission=10
-	_sunset(lights[1],lights[0])
+	g.city.sync_clock()
 	g.city.weather.resume(g.city,g.camera,outlook)
 	g.update_camera(1.)
 	g.city.update_weather(g.camera,g.wind)

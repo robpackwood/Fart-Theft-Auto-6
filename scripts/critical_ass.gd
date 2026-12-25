@@ -20,8 +20,6 @@ var panel:=Controls.new()
 var grid:=Blackout.new()
 var tower_steam:MultiMeshInstance3D
 var shore:=AudioStreamPlayer.new()
-var night:=false
-var dusk:=false
 var stage:=0
 var ascending:=false
 var outage:=-1.
@@ -49,8 +47,6 @@ func setup(manager:Node)->void:
 	add_child(shore)
 
 func enter(progress:int)->void:
-	night=g.city.night
-	dusk=g.city.golden_hour
 	g.camera.far=maxf(g.camera.far,2449.)
 	g.camera.near=.104
 	g.immersion.freeze(true)
@@ -79,9 +75,7 @@ func reset(progress:int)->void:
 	# The station is already offline during the crossing, before the
 	# three district breakers take control of the street lights.
 	tower_steam.hide()
-	g.city.night=stage>=3
-	g.city.golden_hour=not g.city.night
-	g.city._apply_time()
+	g.city.set_lighting(stage>=3,stage<3)
 	plant.reset()
 	crossing.reset(stage)
 	shore.stream_paused=false
@@ -98,9 +92,7 @@ func leave()->void:
 	course.water.end(g)
 	grid.release()
 	tower_steam.show()
-	g.city.night=night
-	g.city.golden_hour=dusk
-	g.city._apply_time()
+	g.city.sync_clock()
 
 func action(k:int,b:int)->void:
 	if ascending or outage>=.0:return
@@ -121,9 +113,7 @@ func _seat(from_sea:bool)->void:
 	if from_sea:
 		stage=3
 		host.checkpoint(3)
-		g.city.night=true
-		g.city.golden_hour=false
-		g.city._apply_time()
+		g.city.set_lighting(true,false)
 		chair=.452
 	ascending=false
 	grid.begin(stage)

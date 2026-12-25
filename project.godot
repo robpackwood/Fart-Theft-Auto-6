@@ -16,7 +16,7 @@ compatibility/default_parent_skeleton_in_mesh_instance_3d=true
 
 config/name="Fart Theft Auto 6: Gas City"
 config/name.macos="Gas City"
-config/version="3.8.35"
+config/version="3.8.36"
 config/name.gas_metal="Gas City Metal"
 config/use_custom_user_dir.gas_metal=true
 config/custom_user_dir_name.gas_metal="Godot/app_userdata/Gas City"
@@ -102,6 +102,10 @@ gas_sun={
 gas_sky={
 "type": "vec3",
 "value": Vector3(0.26, 0.6, 0.95)
+}
+gas_twilight={
+"type": "float",
+"value": 0.0
 }
 gas_horizon={
 "type": "vec3",
