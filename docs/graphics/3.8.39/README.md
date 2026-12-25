@@ -559,3 +559,18 @@ The bridge graphics test pans across a uniform bright background in nine steps. 
 | Arch | 3.020 → 2.538 | 6.51% → 4.56% |
 | Suspension | 5.686 → 4.157 | 18.66% → 8.59% |
 | Hangers | 5.854 → 4.479 | 17.58% → 9.80% |
+
+## Lightning from the storm front
+
+| View | Earlier in this build | Same instant, directional flash |
+| --- | --- | --- |
+| Bridge | [![Earlier night river](flash-river-before.jpg)](flash-river-before.jpg) | [![Lit river and steel](flash-river.jpg)](flash-river.jpg) |
+| Crosswalk | [![Earlier street](flash-bean-before.jpg)](flash-bean-before.jpg) | [![Car and pavement](flash-bean.jpg)](flash-bean.jpg) |
+
+[Between strikes](flash-intermission.jpg) · [Above the city](flash-high.jpg) · [Repeat the four views](storm_views.gd)
+
+The existing 447 ms flash and delayed thunder now drive a separate street light from 73% of the way up the channel in the cloud dome. It has no extra shadow maps. It follows the bolt through the storm and switches off between flashes or when a weather override takes over. The sun, moon, grid power, thunder delay and frequency stay independent.
+
+[The sky and its reflection](../../../scripts/storm.gdshaderinc) share the same channel. Wet pavement, windows, mirrors and the river broaden its image with roughness. Direct sky draws the four fine branches. Vehicle paint receives the broad sky and specular light only. Adding the fractal to its existing damage, clear coat, traffic and building calculations made the Metal compiler exit on the M5 Max. The isolated material checks and full scene both exercise this path.
+
+The graphics test scans a mirror before, during and after a flash. The mean red peak across the channel rose from 0.040 to 0.801 on Metal and 0.016 to 0.414 on Compatibility. Inserting a solid building between the mirror and sky left the sampled reflection unchanged with the flash on or off. The weather and lighting suites check the position, timing, return to normal exposure and manual interruption.

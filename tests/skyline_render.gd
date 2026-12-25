@@ -218,6 +218,10 @@ func run():
 		push_error("The daytime HDR disc leaks into the night sky or the moon was lost")
 		quit(1)
 		return
+	if not await cloud_reflection():
+		push_error("Missing or unoccluded reflected lightning channel")
+		quit(1)
+		return
 	for i in 8:await RenderingServer.frame_post_draw
 	await create_timer(.52).timeout
 	print("PASS skyline_render")
@@ -373,6 +377,59 @@ func night_exposure()->bool:
 	world.queue_free()
 	print("Night sky, moon and daylight ",levels)
 	return levels[0]>.075 and levels[0]<.57 and levels[1]>levels[0]+.24 and levels[2]>.7
+
+# Scan the reflected sky with a mirror and then place a full block
+# between the mirror and the flash. No mesh covers the camera.
+func cloud_reflection()->bool:
+	var camera:=Camera3D.new()
+	var plane:=MeshInstance3D.new()
+	plane.mesh=QuadMesh.new()
+	plane.position=Vector3.FORWARD
+	var material:=ShaderMaterial.new()
+	material.shader=Shader.new()
+	material.shader.code="""
+shader_type spatial;
+render_mode unshaded, cull_disabled, depth_test_disabled;
+#include "res://scripts/palette.gdshaderinc"
+#include "res://scripts/island_rays.gdshaderinc"
+void vertex(){POSITION=vec4(VERTEX.xy*2.,.5,1.);}
+void fragment(){
+	vec3 ray=normalize(vec3((UV.x-.5)*1.1,.6-UV.y*.376,-1.));
+	ALBEDO=trace_city(vec3(11.,2.,-1.),ray,.08);
+}"""
+	plane.material_override=material
+	await process_frame
+	root.add_child(camera)
+	camera.make_current()
+	camera.add_child(plane)
+	var grid:=Image.create(96,480,false,Image.FORMAT_RGBAF)
+	grid.fill(Color(0.,0.,0.,0.))
+	var atlas:=ImageTexture.create_from_image(grid)
+	RenderingServer.global_shader_parameter_set("gas_grid",atlas)
+	RenderingServer.global_shader_parameter_set("gas_sky",Vector3(.031,.05,.12))
+	RenderingServer.global_shader_parameter_set("gas_horizon",Vector3(.045,.08,.17))
+	var results:=[]
+	for i in 5:
+		if i==3:
+			grid.set_pixel(48,47,Color(.2,-19.,22.,-10.))
+			grid.set_pixel(48,143,Color(22.,.5,.5,.5))
+			atlas.update(grid)
+		RenderingServer.global_shader_parameter_set("gas_air",Vector4(0.,0.,0.,.0 if i in [0,4] else .58))
+		RenderingServer.global_shader_parameter_set("gas_strike",Vector4(0.,1. if i==1 else -1.,8.35,.81))
+		for frame in 4:await RenderingServer.frame_post_draw
+		var shot:=root.get_texture().get_image()
+		shot.resize(108,68,Image.INTERPOLATE_BILINEAR)
+		var brightest:=.0
+		var total:=.0
+		for y in range(8,60):
+			var peak:=.0
+			for x in range(40,68):peak=maxf(peak,shot.get_pixel(x,y).r)
+			brightest+=peak
+			total+=shot.get_pixel(95,y).r
+		results.append(Vector2(brightest,total)/52.)
+	camera.queue_free()
+	print("Lightning core vs edge, off / behind / ahead / blocked / off ",results)
+	return results[2].x>results[0].x+.35 and results[2].x>results[1].x+.25 and results[2].x>results[2].y+.14 and results[3].distance_to(results[4])<.04
 
 func tower_sample(mat:ShaderMaterial,first:int,past:int) -> Image:
 	var img:=Image.create(8,4,false,Image.FORMAT_RGBA8)

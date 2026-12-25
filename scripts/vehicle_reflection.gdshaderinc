@@ -28,6 +28,9 @@ vec3 virtual_avenue(vec3 ray, vec3 world, float blur) {
 	float align_sun = max(0.0,dot(gas_sun.xyz,ray));
 	float halo = pow(align_sun,22.0) * 0.39 + pow(align_sun,13.0/blur)*1.4;
 	sky += sun_tint.rgb*halo*sun_strength;
+#ifndef FROSTED_COAT
+	sky+=reflected_strike(ray,blur);
+#endif
 	float haze = smoothstep(0.70,1.0,sin(13.4*ray.z+ray.x*8.1)*0.45+0.54+0.20*sin(ray.y*40.5+ray.x*21.4));
 	sky = mix(sky, horizon_color.rgb+0.22*sun_tint.rgb, 0.29*haze*sun_strength);
 	vec3 reflection = mix(art_color(vec3(0.034,0.046,0.075)),sky,road);

@@ -190,7 +190,7 @@ void fragment(){
 	vec3 ray=reflect(-view,n);
 	float facing=clamp(dot(view,n),.0,1.);
 	float fresnel=.042+.89*pow(1.-facing,4.5);
-	vec3 sky=art_color(mix(gas_horizon,gas_sky,smoothstep(0.,.68,ray.y)));
+	vec3 sky=art_color(mix(gas_horizon,gas_sky,smoothstep(0.,.68,ray.y)))+reflected_strike(ray,.172);
 	if(gas_rt && depth<155. && dist<292. && dot(ray.xz,p)<0.){
 		// Reflect the skyline regardless of which towers are on screen.
 		vec3 hit=trace_city(vec3(p.x,max(.18,world.y+.12),p.y),ray,.172);

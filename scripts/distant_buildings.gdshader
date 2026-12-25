@@ -233,6 +233,7 @@ void fragment() {
 	vec3 bounce = reflect(ray, normalize(face + bow_world*wall*structure));
 	float elevation=clamp(bounce.y+.046*(suite-.5),0.0,1.0);
 	vec3 reflected=mix(horizon.rgb,haze.rgb,smoothstep(.03,.84,elevation));
+	reflected+=reflected_strike(bounce,.077);
 	reflected*=.73+upper*.27;
 	float sun_glint=pow(max(0.0,dot(bounce,gas_sun.xyz)),175.0);
 	float window_facing=dot(face,gas_sun.xyz);

@@ -1,4 +1,7 @@
 shader_type spatial;
+// Keep only the broad sky lobe and direct illumination on painted
+// panels. The extra fractal channel exceeds Metal's complexity here.
+#define FROSTED_COAT
 #include "res://scripts/object_values.gdshaderinc"
 #include "res://scripts/vehicle_reflection.gdshaderinc"
 #include "res://scripts/bodywork.gdshaderinc"

@@ -2,7 +2,7 @@
 // Return horizontal derivatives and elevation, plus orbital displacement.
 // The hull filters out wavelengths too short to pitch the entire boat.
 global uniform float gas_tide_time;
-global uniform vec4 gas_air;
+#include "res://scripts/storm.gdshaderinc"
 float tide_clock(float fallback){
 	return gas_tide_time>=0.?gas_tide_time:fallback;
 }

@@ -47,11 +47,14 @@ func run()->void:
 	var low:float=c.sun.light_energy
 	var strength:float=c.rain_material.get_shader_parameter("strength")
 	var rain_sheet_id:int=c.rain_sheets.get_instance_id()
-	check(not c.update_storm(16.04) and w.glow>.0 and c.sun.light_energy>low,"The flash precedes the sound when a large step crosses the strike")
+	check(not c.update_storm(16.04) and w.glow>.0 and w.discharge.visible and w.discharge.light_energy>low,"The flash precedes the sound when a large step crosses the strike")
+	var axis:=Vector3(w.bolt.x,w.bolt.w*.73,w.bolt.y).normalized()
+	check(w.discharge.global_basis.z.dot(axis)>.999 and not w.discharge.shadow_enabled
+		and is_equal_approx(c.sun.light_energy,low),"Cloud light follows the bolt without turning or brightening the sun")
 	var replies:=0
 	for i in 62:
 		if c.update_storm(.09):replies+=1
-	check(replies==1 and is_equal_approx(c.sun.light_energy,low),"One delayed thunderclap with normal lighting restored")
+	check(replies==1 and not w.discharge.visible and is_zero_approx(w.discharge.light_energy) and is_equal_approx(c.sun.light_energy,low),"One delayed thunderclap with normal lighting restored")
 	key(KEY_R)
 	check(not c.wet and not w.locked and is_equal_approx(c.sun.light_energy,sun),"R returns to fair weather")
 	var seen:={}

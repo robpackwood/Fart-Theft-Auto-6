@@ -3,6 +3,9 @@
 // Palms occupy the third plane. Upper walls and floor heights follow.
 #ifndef ISLAND_RAYS
 #define ISLAND_RAYS
+#ifndef FROSTED_COAT
+#include "res://scripts/storm.gdshaderinc"
+#endif
 #include "res://scripts/office_lighting.gdshaderinc"
 #include "res://scripts/power_grid.gdshaderinc"
 #ifdef REFLECT_SHOPS
@@ -148,6 +151,12 @@ vec3 query_city(vec3 origin, vec3 ray, float blur, bool shadow_ray) {
 				float glass = (1.-smoothstep(aperture-spread,aperture+spread,max(pane.x,pane.y))) * (roof?0.0:1.0);
 				float sunward = max(0.0,dot(n,gas_sun.xyz));
 				vec3 surface = data.yzw * (0.19 + day * (0.52+0.44*sunward));
+#ifndef FROSTED_COAT
+				if(gas_air.w>.001){
+					vec3 source=normalize(vec3(gas_strike.x,gas_strike.w*.73,gas_strike.y));
+					surface+=data.yzw*vec3(.43,.54,.75)*gas_air.w*max(.0,dot(n,source));
+				}
+#endif
 				float tenant = room_lottery(floor(grid)+vec2(cell)*1.8);
 				float supply=city_supply(p);
 				float lamps=step(.52,tenant)*supply;
@@ -189,7 +198,11 @@ vec3 query_city(vec3 origin, vec3 ray, float blur, bool shadow_ray) {
 		vec3 street_tone = mix(vec3(0.19,0.20,0.22),vec3(0.49,0.45,0.41),smoothstep(4.0,4.5,min(street.x,street.y)));
 		sky = mix(sky,street_tone*(day*0.83+0.17),smoothstep(0.0,0.11,-ray.y));
 	}
-	return art_color(sky);
+	vec3 color=art_color(sky);
+#ifndef FROSTED_COAT
+	color+=reflected_strike(ray,blur);
+#endif
+	return color;
 }
 vec3 trace_city(vec3 origin, vec3 ray, float blur) {
 	return query_city(origin,ray,blur,false);

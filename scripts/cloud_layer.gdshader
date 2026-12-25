@@ -3,9 +3,9 @@ shader_type sky;
 // Keep the cloud domes fixed in world space and move the direct light.
 // The globals animate the sky between environment updates without a
 // per-frame change to a sky material parameter (and a new HDR convolution).
-global uniform vec4 gas_air;
+#define CLOUD_DOME
+#include "res://scripts/storm.gdshaderinc"
 global uniform vec4 gas_front;
-global uniform vec4 gas_strike;
 global uniform vec3 gas_horizon;
 global uniform float gas_twilight;
 uniform sampler2D other_plate : filter_linear_mipmap, repeat_enable;
@@ -22,40 +22,6 @@ float stars(vec2 st) {
 	a += dot(a,a.yzx+19.19);
 	float rnd = fract((a.x+a.y)*a.z);
 	return (1.0-smoothstep(0.0,0.16,length(fract(st)-0.5)))*smoothstep(0.93,1.0,rnd);
-}
-
-float spark(float i) {
-	return fract(sin((i+gas_strike.z)*47.151)*169.423);
-}
-float step_noise(float n) {
-	return mix(spark(floor(n)),spark(1.+floor(n)),fract(n));
-}
-float fork(float y) {
-	return dot(vec4(.122,.043,.022,.012),vec4(step_noise(6.4*y),step_noise(18.2*y),step_noise(47.*y),step_noise(112.*y))-.5);
-}
-vec3 strike(vec3 d) {
-	vec2 axis=gas_strike.xy;
-	float ahead=dot(d.xz,axis);
-	float y=d.y/max(.38,ahead);
-	float s=dot(d.xz,vec2(-axis.y,axis.x))/max(.38,ahead);
-	vec3 cloud=vec3(.135,.225,.446)*(.45+1.86*pow(max(.0,dot(normalize(vec3(axis.x,.52,axis.y)),d)),8.));
-	if (ahead>.535 && abs(s)<.414 && y<.941 && y>.013) {
-		float arc=fork(y);
-		float dist=abs(s-arc);
-		float fade=1.-smoothstep(gas_strike.w-.136,gas_strike.w,y);
-		float hot=.84*exp(-dist*65.)+1.57*(1.-smoothstep(.00065,.0028,dist));
-		for (int i=0;i<4;i++) {
-			float t=.173+.134*float(i);
-			float dy=t-y;
-			if(dy>0. && dy<.235) {
-				float offset=fork(t)+(mod(float(i),2.)-.5)*dy*1.41+(arc-fork(t))*.676;
-				float branch=abs(s-offset);
-				hot+=(1.-smoothstep(.0002,.0018,branch))*(1.-smoothstep(0.,.199,dy));
-			}
-		}
-		cloud+=vec3(.77,.862,1.)*hot*fade;
-	}
-	return cloud;
 }
 
 void sky() {
@@ -150,7 +116,7 @@ void sky() {
 	}
 	vec3 fog=mix(mix(vec3(.542,.647,.716),vec3(.738,.432,.373),amber),vec3(.063,.074,.119),darkness);
 	sky_rgb=mix(sky_rgb,fog,haze*(.534+.466*exp(-height*4.)));
-	if (gas_air.w>.001) sky_rgb+=gas_air.w*strike(d)*(.35+1.25*min(.88,dot(veil,vec3(.27,.55,.18))));
+	if (gas_air.w>.001) sky_rgb+=gas_air.w*strike(d,.0)*(.35+1.25*min(.88,dot(veil,vec3(.27,.55,.18))));
 #if CURRENT_RENDERER == RENDERER_COMPATIBILITY
 	sky_rgb = pow(max(sky_rgb,vec3(0.0)),vec3(0.45455));
 #endif

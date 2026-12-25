@@ -64,7 +64,7 @@ void fragment(){
 	vec3 ray=reflect(-view,n);
 	float fresnel=.08+.91*pow(1.0-max(0.0,dot(n,view)),3.65);
 	float day=gas_sun.w;
-	vec3 reflection=art_color(mix(gas_horizon,gas_sky,smoothstep(0.0,.6,ray.y)));
+	vec3 reflection=art_color(mix(gas_horizon,gas_sky,smoothstep(0.0,.6,ray.y)))+reflected_strike(ray,.19);
 	if(gas_rt && distance_m<190.0){
 		vec3 bounce=trace_city(world+vec3(.0,.067,.0),ray,.19);
 		reflection=mix(reflection,bounce,1.0-smoothstep(120.0,190.0,distance_m));

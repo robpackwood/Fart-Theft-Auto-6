@@ -227,11 +227,13 @@ func test() -> void:
 		city.update_storm(16.04)
 		lights.set_balanced(false)
 		city.update_storm(0.16)
+		check(city.weather.discharge.visible,"Quality switch preserves a live flash")
 		city.toggle_rain(game.camera)
 	city.toggle_golden_hour()
 	check(matches_reflections(city, false) and sky.volumetric_fog_enabled == forward
 		and sky.ssao_enabled == forward and is_equal_approx(sun.light_energy, daylight),
 		"Weather and quality switches leave no stale storm effects")
+	check(not city.weather.discharge.visible,"Manual weather changes interrupt the flash")
 	game.queue_free()
 	await process_frame
 	await process_frame

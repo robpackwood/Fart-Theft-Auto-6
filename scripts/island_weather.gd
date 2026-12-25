@@ -33,6 +33,7 @@ var locked:=false
 var drift:=Vector2.ZERO
 var waves:=.36
 var glow:=.0
+var discharge:DirectionalLight3D
 var step_left:=.0
 var wet_clock:=.0
 var applied:=-1.
@@ -140,7 +141,27 @@ func sync(c:Node3D,camera:Camera3D,force:=false)->void:
 func publish()->void:
 	RenderingServer.global_shader_parameter_set("gas_air",Vector4(drift.x,drift.y,waves,glow))
 
+# A distant sheet of cloud scatters the flash. Keep its bearing locked
+# to the channel drawn in the cloud dome, without moving the sun atlas.
+func _discharge(c:Node3D)->void:
+	if not discharge:
+		discharge=DirectionalLight3D.new()
+		discharge.name="CloudFlash"
+		discharge.sky_mode=DirectionalLight3D.SKY_MODE_LIGHT_ONLY
+		discharge.light_cull_mask=1
+		discharge.light_color=Color("b5caff")
+		discharge.light_volumetric_fog_energy=.39
+		discharge.light_specular=.46
+		discharge.hide()
+		c.add_child(discharge)
+	discharge.light_energy=glow*1.94
+	discharge.visible=glow>.001
+	if discharge.visible:
+		var axis:=Vector3(bolt.x,bolt.w*.73,bolt.y).normalized()
+		discharge.global_basis=Basis.looking_at(-axis)
+
 func lighting(c:Node3D)->void:
+	_discharge(c)
 	var dark:bool=c.night
 	var amber:float=c.low_sun
 	var transition:float=0. if dark else c.twilight
@@ -169,7 +190,7 @@ func lighting(c:Node3D)->void:
 	fog=fog.lerp(Color("273963"),transition).lerp(low,cover*.76).lerp(mist,haze)
 	var shade:=clampf(.489*cover+.527*haze-.185*air.w,.0,.873)
 	var daylight:=.49 if dark else lerpf(1.54,1.57,amber) * (1.0 - .14 * (1.0 - smoothstep(.18,.36,sun.global_basis.z.y)))
-	sun.light_energy=daylight*(1.-shade*(.625 if dark else 1.))+.46*glow
+	sun.light_energy=daylight*(1.-shade*(.625 if dark else 1.))
 	var warmth:=Color("89a6ff") if dark else Color("fff1db").lerp(Color("ffbd7a"),light).lerp(Color("ffb26e"),amber)
 	sun.light_color=warmth.lerp(Color("95acdf") if dark else Color("c1d1de"),shade)
 	fill.light_energy=(.29 if dark else lerpf(.39,.41,amber))*(1.+.136*cover)
@@ -217,13 +238,19 @@ func lighting(c:Node3D)->void:
 	if transition>.0:
 		# Ease the sunlight into moonlight without changing the storm or
 		# rebuilding every light, shop sign and window as the sun sets.
-		var moonlight:=.49*(1.-shade*.625)+.46*glow
+		var moonlight:=.49*(1.-shade*.625)
 		if f.active:moonlight*=1.+(1.-shade)*.17
 		sun.light_energy=lerpf(sun.light_energy,moonlight,transition)
 		sun.light_color=sun.light_color.lerp(Color("89a6ff").lerp(Color("95acdf"),shade),transition)
 		fill.light_energy=lerpf(fill.light_energy,.29*(1.+.136*cover),transition)
 		env.ambient_light_color=env.ambient_light_color.lerp(Color("829fdb"),transition)
 		if f.active:env.fog_light_color=env.fog_light_color.lerp(fog.lerp(Color("183776"),.65*(1.-haze)),transition)
+	if glow>.0:
+		# Broad sky response for rough clear coats, distant haze and
+		# water beyond the reflection grid. Glass resolves the channel.
+		zenith=zenith.lerp(Color("a2c1ff"),glow*.21)
+		horizon=horizon.lerp(Color("748fcc"),glow*.26)
+		env.fog_light_color=env.fog_light_color.lerp(Color("889fdb"),glow*.19)
 	env.fog_density=density+.0009*rain+.00062*cover+.0113*haze*haze
 	env.fog_sky_affect=haze*.49
 	c.skyline.sky_horizon_color=horizon
