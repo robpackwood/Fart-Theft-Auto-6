@@ -82,17 +82,15 @@ func build(game:Node3D,map:Plan,number:="3195")->void:
 	ink.cull_mode=BaseMaterial3D.CULL_DISABLED
 	ink.vertex_color_use_as_albedo=true
 	ink.vertex_color_is_srgb=true
-	for i in 10:
+	# Bounded density volumes live entirely on the mission layer. No
+	# city-space collision tests, no street emitters or secondary blasts.
+	for i in 7:
 		var cloud:=MeshInstance3D.new()
-		cloud.mesh=QuadMesh.new()
-		var gas:=ShaderMaterial.new()
-		gas.shader=preload("res://scripts/gas_plume.gdshader")
-		preload("res://scripts/gas_plume.gd").bind_cloud(gas)
-		gas.set_shader_parameter("phase",3.71*i)
-		gas.set_shader_parameter("face_viewer",true)
-		gas.set_shader_parameter("strength",.78)
-		cloud.material_override=gas
-		cloud.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var fog:=preload("res://scripts/gas_plume.gd").fit(cloud)
+		var angle:=TAU*(i-1)/6.+.274
+		fog.set_shader_parameter("circulation",Basis(Vector3.UP,angle))
+		fog.set_shader_parameter("shear",Vector3(.091*sin(angle),.057,.084*cos(angle)))
+		cloud.hide()
 		add_child(cloud)
 		motion.append(cloud)
 	for item in find_children("*","GeometryInstance3D",true,false):item.layers=LAYER
@@ -251,12 +249,45 @@ func paint(job:Node3D)->void:
 	halo.light_energy=.62+sin(time*4.88)*.192
 	flash.position=floor_at(job.pos,1.5)
 	flash.light_energy=2.8*(.5+.5*sin(time*19.)) if job.busted>.0 else .0
+	_disperse(job.map,job.puff_at,job.gas_left/1.24,.87,false)
+
+# Clip the footprint of each billow against solid partitions as it grows.
+# Doors still pass gas. Low furniture stays inside the volume and occludes
+# it per pixel, while high counters push the flow up their faces.
+static func _confine(plan:Plan,at:Vector2,r:float)->Rect2:
+	var box:=Rect2(at-Vector2.ONE*r,Vector2.ONE*2.*r)
+	for wall:Rect2 in plan.cover:
+		if not box.intersects(wall):continue
+		var delta:=at-at.clamp(wall.position,wall.end)
+		if delta.is_zero_approx():return Rect2()
+		var edge:=box.end
+		var axis:=delta.abs().max_axis_index()
+		if delta[axis]<.0:edge[axis]=wall.position[axis]
+		else:box.position[axis]=wall.end[axis]
+		box.end=edge
+	return box
+
+func _disperse(plan:Plan,source:Vector2,left:float,radius:float,wide:bool)->void:
 	for i in motion.size():
 		var puff:=motion[i]
-		var age:float=1.-job.gas_left/1.24-i*.029
-		puff.visible=age>.0 and age<.716 and job.gas_left>.0
+		var age:=1.-left-(.024*i if wide else .035*i)
+		var span:=.862 if wide else .747
+		puff.visible=left>.0 and age>0. and age<span
 		if not puff.visible:continue
-		var axis:=Vector2.from_angle(i*2.401)
-		puff.position=floor_at(job.puff_at+axis*(.048+.75*age),.691+age*(.5+.43*axis.x))
-		puff.scale=Vector3.ONE*(.351+.814*age)
-		puff.material_override.set_shader_parameter("age",age/.716)
+		age/=span
+		var axis:=Vector2.from_angle(TAU*(i-1)/6.+.274)
+		var spread:=radius*(.416+.312*smoothstep(.0,.64,age))
+		var offset:=axis*spread if i else Vector2.ZERO
+		var stop:=plan.reach(source,offset) if i else 1.
+		var travel:=offset*stop*.974
+		var r:=minf(radius,.142+radius*(.312 if i else .588)*(.59+age))
+		var box:=_confine(plan,source+travel,r)
+		if not box.has_area() or minf(box.size.x,box.size.y)<.052:
+			puff.hide()
+			continue
+		var lift:=(.17+.245*axis.x)*age+.414*age*age+.288*(1.-stop)
+		var height:=minf(2.18,(.291+r*1.725)*(1.+.442*(1.-stop)))
+		puff.position=floor_at(box.get_center(),maxf(.481+height*.156+lift,height*.503))
+		puff.scale=Vector3(box.size.x,height,box.size.y)
+		var density:=(.786 if i else .986) if wide else (.625 if i else .873)
+		puff.material_override.set_shader_parameter("state",Vector4(age,density,.833+3.681*i,.189 if wide else .294))

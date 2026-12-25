@@ -134,7 +134,13 @@ func run()->void:
 	leg(1,3.41)
 	press(KEY_F)
 	check(j.counts.y==1 and j.quiet and j._cover()==0,"Washer masks the release")
+	tick(6)
+	var haze:MeshInstance3D=j.house.motion[0]
+	check(haze.visible and haze.layers==j.house.LAYER and haze.mesh is BoxMesh and
+			haze.material_override.shader==preload("res://scripts/pulse.gdshader"),"The distraction uses indoor density and depth")
+
 	task.retry()
+	check(not haze.visible,"Retry clears the distraction")
 	check(j.counts==Vector3i.ZERO,"Fresh full attempt clears previous totals")
 	full_route()
 	check(task.finished and task.won and g.wallet.balance==money+815 and c.logbook.best.has("heist"),"Single first payment and uninterrupted timer")

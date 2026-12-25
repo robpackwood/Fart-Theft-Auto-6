@@ -144,6 +144,11 @@ func run()->void:
 	await snap("laundry")
 	press(KEY_F)
 	tick(8)
+	var overhead:=true
+	for puff:MeshInstance3D in job.house.motion:
+		overhead=overhead and puff.visible and puff.mesh is BoxMesh and puff.layers==job.house.LAYER
+		overhead=overhead and puff.material_override.shader==preload("res://scripts/pulse.gdshader")
+	check(overhead and job.house.motion.size()==7,"The expanding front carries seven bounded density fields")
 	await snap("gas")
 	tick(18)
 	check(job.stage==1 and from_disk().pest_rooms==1,"Laundry cleared by the expanding gas")

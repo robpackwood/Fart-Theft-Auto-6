@@ -103,14 +103,4 @@ func render(job:Node3D)->void:
 			if spotted:_loop(bugs.queen.pos,.68,.055,AMBER,true,job.time*1.68)
 		if front:_front(job,job.source,job.radius,Color(GREEN,job.cloud_left/job.LIFE),false)
 		trail.surface_end()
-	for i in motion.size():
-		var puff:=motion[i]
-		var f:float=1.-job.cloud_left/job.LIFE
-		var age:=f-i*.019
-		puff.visible=front and age>.0 and age<.81
-		if not puff.visible:continue
-		var axis:Vector2=Vector2.from_angle(i*2.4)*job.radius*(.28 if i%3==0 else .71)
-		var distance:float=bugs.map.reach(job.source,axis)
-		puff.position=floor_at(job.source+axis*distance,.57+age*.72)
-		puff.scale=Vector3.ONE*(.6+job.radius*.62)*(.71+age*.46)
-		puff.material_override.set_shader_parameter("age",age/.81)
+	_disperse(bugs.map,job.source,job.cloud_left/job.LIFE,job.radius,true)

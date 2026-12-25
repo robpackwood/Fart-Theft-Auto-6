@@ -27,6 +27,18 @@ func _initialize()->void:
 	check(map.reach(Vector2(-3.,.0),Vector2(2.,.0))<.3,"saw through wall")
 	check(not map.audible(Vector2(-3.,.0),Vector2(-1.,.0),3.),"hearing through wall")
 	check(map.audible(Vector2(-3.,1.6),Vector2(-1.,1.6),3.),"did not hear through door")
+	const Room:=preload("res://scripts/heist_set.gd")
+	var bounds:=true
+	for p:Vector2 in test:
+		for i in 16:
+			var at:=p+Vector2.from_angle(TAU*i/16.)*.25
+			for r:float in [.24,.79,1.54]:
+				var cloud:=Room._confine(map,at,r)
+				bounds=bounds and cloud.has_area() and cloud.has_point(at)
+				for wall:Rect2 in map.cover:
+					bounds=bounds and not cloud.grow(-.0001).intersects(wall)
+	check(bounds,"Indoor gas crossed a wall or a high fixture")
+	check(Room._confine(map,Vector2(-3.,1.88),.68).has_point(Vector2(-2.35,1.88)),"Doorway stopped a visible plume")
 	if issues==0:
 		print(test.size()*test.size()," routes, 4000 bumps and 3 sensory tests")
 		print("PASS heist_floor")

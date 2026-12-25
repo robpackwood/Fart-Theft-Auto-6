@@ -993,3 +993,14 @@ The `windscreen` test now distinguishes the three body panels cut at the door fr
 The camera slides with the walk up the pier. Cut behind the crew and then to the wind meter, return to the player and lock the view before the timed voice cue. During the reaction the character turns at the hips, follows the sleeve with their eyes and neck, and turns back with a slight grin. The portrait focus follows the actual face. Both optional edits can be skipped using Space, Enter or A. The omitted time still counts toward the finish time. Neither input fires a gust.
 
 Build `field_camera.py` and import `NewsCamera`. The three-level tripod, focus rings, tally light and waveform monitor are a single 13,722 / 6,028 / 1,164 triangle mesh. Run `forecast_views.gd` for the day sequence or pass `--cast=evening` for the other lead after dark. The `forecast` test covers both skips, muted retries, cue framing, eyelines, pause, lens restoration, payouts and record time. `locals` and `portraits` check street faces after sharing the look target code.
+
+## Room-scale gas
+
+| Before | Dense centre and six trailing volumes |
+| --- | --- |
+| ![Sofa with sprites](eviction-cloud-before.jpg) | ![Gas curving around the sofa](eviction-cloud.jpg) |
+| ![Hall](hall-cloud-before.jpg) | ![Hall from above](hall-cloud.jpg) |
+
+The exterminator and clock missions now use the Blender smoke cache. The game clips each growing volume at the same partitions and high furniture used for line of sight. Each pixel stops at the first opaque surface. Only the original gameplay radius decides who is hit and who hears the blast. The house renders at most seven local volumes in the private mission layer. Their age follows the mission, so it freezes on pause.
+
+Run `heist_floor`, `burglary` and `pest_control` for room confinement, open doors, timing, restarts and both jobs. `extermination_views.gd` reproduces the blast series and the queen's escape using an isolated checkpoint.
