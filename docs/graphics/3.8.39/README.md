@@ -898,3 +898,7 @@ Use `shift_views.gd` to photograph the real windows. `walk_in` advances past bot
 Twelve food counter staff get separate bibs, straps, brass eyelets, waist tapes and double pockets, fitted over the simulated street shirts. The woven border and shop colours follow the garment as the staff walk and reach. Five non-food employees retain their own outfits. Kitchen staff have extra elbow clearance in the idle and walking poses.
 
 To rebuild, run `resident_patterns.gd -- --dressed`, then `line_cook.py` in Blender Python and `line_cook.gd` in Godot. The editable file is [Line Cooks.blend](../sources/Line%20Cooks.blend). Run `apron_survey.gd` on an isolated profile, then `apron_contact.py` with Blender Python on the same workspace. No apron intersections with the shirt or sleeves were found in 288 sampled skinned poses (12 idle and 12 walking per cook, before shader surface detail). `walk_in` also verifies the fit, bone bindings and cloth coordinates of every uniform and its assignment in every store. Use `shift_views.gd` for the window photographs.
+
+## Greeting motion
+
+The shoulder, elbow and wrist blend the two captured greetings as unit rotations. This keeps their scale stable even when a greeting starts on a paused frame and the player turns to different speakers. The `locals` test repeats 180 standing and passing poses and checks that all three rotation determinants remain within 0.0000021 of one. Both forms of the wave also run through the `performers` reach tests.

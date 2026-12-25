@@ -555,6 +555,12 @@ func _support(at: float, shift: float, walk: float, spread: float, airborne: flo
 		shoe_targets[i] = step
 	return height
 
+# The greeting is a rotation over the walking pose. Basis.slerp also
+# interpolates scale, which accumulates error when Euler edits reuse a joint.
+func _gesture(joint:Node3D,target:Basis,weight:float)->void:
+	var start:=joint.basis.get_rotation_quaternion()
+	joint.basis=Basis(start.slerp(target.get_rotation_quaternion(),weight).normalized())
+
 func _pose(kick: float) -> void:
 	var run := smoothstep(0.6, 1.0, speed)
 	var move := smoothstep(0.0, 0.62, speed)
@@ -739,11 +745,11 @@ func _pose(kick: float) -> void:
 			var fore:=Capture.direction(clip,time,1)
 			var arm_basis:=Basis(Quaternion(Vector3.DOWN,upper))
 			var fore_basis:=Basis(Quaternion(upper,fore))*arm_basis
-			arms[i].basis=arms[i].basis.slerp(arm_basis,weight)
-			elbows[i].basis=elbows[i].basis.slerp(arm_basis.transposed()*fore_basis,weight)
-			var palm:=fore_basis.transposed()*Vector3(.24,.91,-.34).normalized()
+			_gesture(arms[i],arm_basis,weight)
+			_gesture(elbows[i],arm_basis.transposed()*fore_basis,weight)
+			var palm:=(fore_basis.transposed()*Vector3(.24,.91,-.34)).normalized()
 			var lifted:=Basis(Quaternion(Vector3.DOWN,palm))*Basis(Vector3.UP,.56)
-			wrists[i].basis=wrists[i].basis.slerp(lifted,weight*smoothstep(-.29,.32,fore.y))
+			_gesture(wrists[i],lifted,weight*smoothstep(-.29,.32,fore.y))
 		if fighting>0.:
 			var active:=side==shift_side
 			var reach:float=bout.glove if active else 0.

@@ -168,6 +168,19 @@ func attention()->void:
 		hero.listen_to(voice.speaker_face(),1./60.)
 		hero._pose(.0)
 	check(hero.head.rotation.y+hero.body.rotation.y<-.31 and g.player.global_transform==heading and g.camera.global_transform==camera,"A right side reply leaves facing and camera unchanged")
+	var greeting:float=hero.greeting
+	var passing:bool=hero.passing_by
+	var max_drift:=.0
+	for frame in 180:
+		hero.passing_by=frame>=90
+		hero.greeting=maxf(.0,(frame%90-30)/36.)
+		hero.listen_to(voice.speaker_face(),1./60.)
+		hero._pose(.0)
+		for joint:Node3D in [hero.arms[1],hero.elbows[1],hero.wrists[1]]:
+			max_drift=maxf(max_drift,absf(joint.basis.determinant()-1.))
+	check(hero.lead_id>0 and max_drift<.0000021,"Greeting and passing preserve joint scale through repeated dialogue poses")
+	hero.greeting=greeting
+	hero.passing_by=passing
 	p.global_position=hero.to_global(Vector3(.0,.0,1.45))
 	hero.listen_to(face,1./60.)
 	check(not hero.face.partner_eye.is_finite(),"Ignore a speaker behind the player")
