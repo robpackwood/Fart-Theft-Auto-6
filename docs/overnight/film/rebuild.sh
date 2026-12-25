@@ -4,7 +4,7 @@
 set -eu
 cd "$(dirname "$0")/../../.."
 root="$PWD"
-version=${1:?usage: bash docs/overnight/film/rebuild.sh 3.8.23 capture|edit|phone|verify}
+version=${1:?usage: bash docs/overnight/film/rebuild.sh 3.8.23 capture|edit|phone|menu|verify}
 action=${2:?specify a step}
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 2
 snapshot="$root/.build-tools/graphics/baseline${version//./}"
@@ -44,6 +44,7 @@ take() {
     if [[ -f "$work/$2.pass" && -s "$work/negatives/$2.avi" ]];then return;fi
     echo "Recording $2 at $3 Hz"
     bash "$prod/record.sh" "$@" >"$work/$2.session" || { tail -18 "$work/$2.session";exit 1; }
+    python3 -B "$prod/check_takes.py" "$2"
     grep 'frames at .*recorded in' "$work/$2.log" |tee "$work/$2.pass"
     test -s "$work/$2.pass"
 }
@@ -71,6 +72,7 @@ capture)
     take action units01 30 1920x1080 cops escort
     ;;
 edit)
+    python3 -B "$prod/check_takes.py"
     swift -module-cache-path .build-tools/overnight/swiftcache "$prod/ribbon.swift"
     "$voice" -B "$prod/booth.py"
     python3 -B "$prod/edit.py"
@@ -78,6 +80,9 @@ edit)
     "$voice" -B "$prod/mix.py"
     python3 -B "$prod/edit.py" deliver
     "$voice" -B "$prod/check.py"
+    ;;
+menu)
+    python3 -B "$prod/menu_movie.py"
     ;;
 phone)
     python3 -B "$prod/iphone.py" 2>"$work/phone.log" || { tail -c 560 "$work/phone.log";exit 1; }

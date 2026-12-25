@@ -25,7 +25,9 @@ cp project.godot main.tscn "$base/"
 sed -i '' "s|window/size/mode=3|window/size/mode=0|;s|window/size/viewport_width=.*|window/size/viewport_width=${size%x*}|;s|window/size/viewport_height=.*|window/size/viewport_height=${size#*x}|" "$base/project.godot"
 mkdir -p "$base/production"
 cp docs/overnight/film/*.gd "$base/production/"
-profile="$base/.build-tools/test-runs/$tag"
+# A retake must not inherit a mission checkpoint from the earlier pass.
+mkdir -p "$base/.build-tools/test-runs"
+profile=$(mktemp -d "$base/.build-tools/test-runs/$tag.XXXXXX")
 mkdir -p "$profile/Library/Application Support"
 export HOME="$profile" CFFIXED_USER_HOME="$profile"
 engine=".build-tools/native/Godot.app/Contents/MacOS/Godot"
