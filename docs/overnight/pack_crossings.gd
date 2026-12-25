@@ -34,14 +34,21 @@ func _initialize()->void:
 	for key:String in LIMITS:
 		var error:=Vector2(.006,.028)
 		if key in ["Arch","Suspension","Lintel"]:error=Vector2(.008,.043)
-		# bridge_panels.py tags the instanced scrollwork in UV2. Keep the
-		# original shadow source and every other bridge component intact.
-		var folder:="res://.build-tools/overnight/inserts/" if key=="Rail" else DIR
+		# bridge_panels.py tags scrollwork and paired hangers in UV2.
+		# Keep the original shadow source for all three assemblies.
+		var folder:="res://.build-tools/overnight/inserts/" if key in ["Rail","Arch","Suspension"] else DIR
 		var mesh:=Kit.part(folder,key,LIMITS[key],0,error)
 		if not verify(mesh,key) or not Kit.caster(DIR,key,mesh):
 			push_error("Bridge geometry, light, budget or clearance failed for "+key)
 			quit(1)
 			return
+		if key in ["Arch","Suspension"]:
+			var ends:=FileAccess.get_file_as_bytes(folder+key+".seats").to_vector2_array()
+			if ends.size()!=(13 if key=="Arch" else 15):
+				push_error("Incorrect cable count")
+				quit(1)
+				return
+			mesh.set_meta("seats",ends)
 		library.set_meta(key,mesh)
 	var error:=ResourceSaver.save(library,"res://assets/detail/crossings.res",ResourceSaver.FLAG_COMPRESS)
 	if error==OK:print("PASS three levels, guide lights, lane clearance and bridge shadows")

@@ -15,7 +15,7 @@ OUT.mkdir(exist_ok=True)
 W,H,SS=1024,320,3
 
 
-def select(tri):
+def pieces(tri):
     # Follow welded positions through the bevels on each casting. Flat
     # normals and pigment split these corners in the final game mesh.
     _, ids=np.unique(np.round(tri[:,:,:3].reshape(-1,3),4),axis=0,return_inverse=True)
@@ -23,11 +23,16 @@ def select(tri):
     g=csr_matrix((np.ones(ids.size),(ids.flatten(),np.roll(ids,1,axis=1).flatten())),
                  shape=(ids.max()+1,)*2)
     count,labels=csgraph.connected_components(g,directed=False)
-    result=np.zeros(len(tri),bool)
     for k in range(count):
         piece=labels[ids[:,0]]==k
         coords=tri[piece,:,:3].reshape(-1,3)
         low,high=coords.min(0),coords.max(0)
+        yield piece,low,high
+
+
+def select(tri):
+    result=np.zeros(len(tri),bool)
+    for piece,low,high in pieces(tri):
         # The end posts start at or below 154 mm and the cap above 950 mm.
         if low[1]>.19 and high[1]<.948:
             result[piece]=True
@@ -67,7 +72,36 @@ def elevation(tri):
     return np.rint(avg*255.).clip(0,255).astype('uint8')
 
 
+def hangers(name,count):
+    # A pair of ropes on every seat, a single thin bar on the coarse
+    # casting. Keep the exact seat X and highest ferrule at each hanger.
+    anchors=None
+    for k in (2,1,0):
+        mesh=np.fromfile(DATA/(name+'%d.office'%k),dtype='<f4').reshape(-1,3,13)
+        assert not np.any(mesh[:,:,11:])
+        points={}
+        for piece,low,high in pieces(mesh):
+            center=(high+low)*.5
+            w,h,d=high-low
+            rope=(k==0 or mesh[piece,0,9].min()==4)
+            if rope and w<.082 and h>.297 and .993<low[1]<1.018 and high[1]>1.3:
+                x=round(float(center[0])*100000)
+                points.setdefault(x,[]).append(float(high[1]))
+                mesh[piece,:,11]=2.
+                mesh[piece,:,12]=center[0]
+        print(name,k,len(points))
+        assert len(points)==count and all(len(v)==(2 if k else 1) for v in points.values())
+        if k==2:
+            anchors=np.array([(x*.00001,max(points[x])) for x in sorted(points)],dtype='<f4')
+            anchors.tofile(OUT/(name+'.seats'))
+        else:
+            assert np.allclose(anchors,[(x*.00001,max(points[x])) for x in sorted(points)],atol=.002)
+        mesh.tofile(OUT/(name+'%d.office'%k))
+
+
 def main():
+    hangers('Arch',13)
+    hangers('Suspension',15)
     for k in (0,1,2):
         mesh=np.fromfile(DATA/('Rail%d.office'%k),dtype='<f4').reshape(-1,3,13)
         assert not np.any(mesh[:,:,11:])

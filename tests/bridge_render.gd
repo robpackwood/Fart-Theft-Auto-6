@@ -30,6 +30,37 @@ func image(step_m:float,sense:float)->Image:
 	check(result!=null and result.get_size()==VIEW,"Invalid bridge readback")
 	return result
 
+func hangers(stage:Node3D,key:String)->void:
+	river._mount(stage,key,[Transform3D.IDENTITY],River.RED)
+	var assembly:=stage.get_node(NodePath(key)) as MultiMeshInstance3D
+	var wires:MultiMeshInstance3D=assembly.get_node("Hangers")
+	var seats:PackedVector2Array=assembly.multimesh.mesh.get_meta("seats")
+	check(wires.multimesh.instance_count==seats.size(),"Missing paired suspension cables")
+	for i in seats.size():
+		var t:=wires.multimesh.get_instance_transform(i)
+		check((t*Vector3.UP).distance_to(Vector3(seats[i].x,seats[i].y,0.))<.002,"Detached cable")
+	for pixel:float in [.025,.03195,.03205,.084,.152,.229]:
+		var low:=1.
+		var high:=.0
+		view.size=VIEW.y*pixel
+		for i in 9:
+			# One central attachment with a camera facing it square-on.
+			# Measure the total dark width as it passes between pixels.
+			view.position=Vector3(pixel*i*.125,2.42,pixel*1500.)
+			view.rotation=Vector3.ZERO
+			view.reset_physics_interpolation()
+			for f in 2:await RenderingServer.frame_post_draw
+			var frame:=root.get_texture().get_image()
+			var total:=.0
+			var white:=frame.get_pixel(212,135).get_luminance()
+			for x in range(213,219):total+=1.-frame.get_pixel(x,135).get_luminance()/white
+			total*=pixel
+			low=minf(low,total)
+			high=maxf(high,total)
+		print(key," pitch ",pixel," m, min / max projected thickness ",low," / ",high)
+		check(high<.13 and (pixel<.032 or (low>.024 and high-low<.017)),"Check suspended wire continuity")
+	assembly.hide()
+
 func run()->void:
 	root.mode=Window.MODE_WINDOWED
 	root.size=VIEW
@@ -92,6 +123,11 @@ func run()->void:
 			var response:=lit.get_pixelv(at).r-off.get_pixelv(at).r
 			print("Marker ",pixel," ",x," ",response)
 			check(response>.19,"Missing marker or power signal")
+	frame.hide()
+	env.background_color=Color.WHITE
+	RenderingServer.global_shader_parameter_set("gas_city_power",Vector4.ZERO)
+	RenderingServer.global_shader_parameter_set("gas_sun",Vector4(.22,.71,.38,1.))
+	for kind in ["Arch","Suspension"]:await hangers(stage,kind)
 	# A headless MultiMesh doesn't retain the individual transforms.
 	# Read back both coastal spans here to protect the sheared centres.
 	for z:float in [River.NORTH,River.SOUTH]:

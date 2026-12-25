@@ -13,9 +13,12 @@ v, u = np.mgrid[10:H-10:2, 10:W-10:2].astype('f')
 x, y = (u+.5-W/2)/f, (v+.5-H/2)/f
 
 
-def project(i):
+def project(i, yaw=False):
     angle = (i-11.5)*.48/f
     s, c = sin(angle), cos(angle)
+    if yaw:
+        t = f/(c-x*s)
+        return (y*t+H/2-.5, (x*c+s)*t+W/2-.5)
     t = f/(c-y*s)
     return ((y*c+s)*t+H/2-.5, x*t+W/2-.5)
 
@@ -26,11 +29,12 @@ def luma(frame):
 
 def score(path):
     raw = np.memmap(path, mode='r', shape=(28, H, W, 3), dtype='uint8')
+    yaw = path.stem.endswith(('-hanger','-arch','-cable'))
     aligned = []
     edges = []
     for i in range(24):
         image = luma(raw[i])
-        aligned.append(map_coordinates(image, project(i), order=3))
+        aligned.append(map_coordinates(image, project(i, yaw), order=3))
         edges.append(np.abs(np.diff(image, axis=0)).mean() + np.abs(np.diff(image, axis=1)).mean())
     # Isolate temporal instability after registering the camera rays.
     # This also includes animated signs and independently moving objects.
@@ -46,6 +50,9 @@ def score(path):
             print(path.stem, label, 'sigma %.2f p95 %.2f >10 %.2f%%' %
                   (roi.mean(), np.percentile(roi,95), 100*np.mean(roi>10)))
     crops = {
+        'hanger': [('stays', 1160, 1342, 697, 745)],
+        'cable': [('stays', 1217, 1345, 703, 739)],
+        'arch': [('stays', 834, 1030, 720, 789)],
         'steel': [('rail', 1100, 1510, 785, 814)],
         'channel': [('rail', 985, 1540, 894, 951)],
         'wall': [('97.3', 660, 754, 282, 398), ('spires', 1300, 1720, 290, 495)],

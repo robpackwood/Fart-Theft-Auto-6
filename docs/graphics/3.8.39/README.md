@@ -543,3 +543,19 @@ A camera ray at the brightest streaks traced back to rooftops near (−81, 57, 2
 All 408 bridge sections retain the solid main posts, deck shoes, cap rails and original shadow silhouettes. The close view uses the detailed geometry. Between 5 and 10.5 mm per pixel a filtered view of the same 2.7 m grille comes in. One additional draw per visible span covers both sides. The coastal sections share their curved frames with the physical posts. The bridge graphics suite checks all 48 curved bays on both rendering paths, their alignment within 5 mm of the road boundary, and the lamp response from 6.9 to 32 mm per pixel.
 
 After [the existing Blender export](../../overnight/riverworks.py), run [bridge_panels.py](bridge_panels.py) with NumPy and SciPy. It classifies welded pieces in the three original levels and rasterizes the full fan at nine samples per texel. The channels contain painted steel, brass, reflector and total coverage. Run [pack_fields.gd](pack_fields.gd) with `-- fanlight` and [pack_crossings.gd](../../overnight/pack_crossings.gd) to rebuild both files. [The camera test](motion_views.gd) accepts `--standard --no-bench --river`. On Metal the 24-frame registered deviation fell from 7.203 to 5.787 levels across the daylight rail and 1.749 to 1.310 by the night markers. River reflections are moving in both tests.
+
+## Cable silhouettes in motion
+
+| Earlier in this build | With cable coverage | At the deck |
+| --- | --- | --- |
+| [![Suspension before](hangers-before.jpg)](hangers-before.jpg) | [![Suspension after](hangers.jpg)](hangers.jpg) | [![Hangers](rib.jpg)](rib.jpg) [Railing detail](rail-close.jpg) |
+
+[The same conversion](bridge_panels.py) records the axis and length of each pair of suspenders in Arch.seats and Suspension.seats. At 32 mm per pixel [bridge_wire.gdshader](../../../scripts/bridge_wire.gdshader) takes over from the modeled strands. The 298 pairs follow their original mountings. Integrating the width of the two ropes over a pixel accounts for the viewing angle and the overlap as one passes behind the other.
+
+The bridge graphics test pans across a uniform bright background in nine steps. At 229 mm per pixel, apparent suspension thickness varies between 35.79 and 35.86 mm on Metal and 37.20 and 37.91 mm on Compatibility. [Game views](span_views.gd) show both close and distant components. [The motion survey](motion_views.gd) with `--standard --stays --no-bench` checks the cables against traffic, buildings and water. Here are the 24-frame Metal results at 2560 × 1440. The improvement is local. Across the whole views the deviation changed by at most 0.01 levels.
+
+| Cable crop | Temporal deviation in display levels | Pixels with deviation over 10 levels |
+| --- | --- | --- |
+| Arch | 3.020 → 2.538 | 6.51% → 4.56% |
+| Suspension | 5.686 → 4.157 | 18.66% → 8.59% |
+| Hangers | 5.854 → 4.479 | 17.58% → 9.80% |

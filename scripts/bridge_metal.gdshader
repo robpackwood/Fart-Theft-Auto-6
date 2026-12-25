@@ -23,7 +23,10 @@ uniform sampler2D rail_mill : repeat_enable,filter_linear_mipmap_anisotropic;
 void vertex(){
 	// UV2.x tags only the scrolls between structural posts. The near
 	// geometry stays opaque until the filtered elevation covers the bay.
-	if(UV2.x>.5 && insert_mix(MODELVIEW_MATRIX,PROJECTION_MATRIX,VIEWPORT_SIZE.y)>=1.){
+	if(UV2.x>1.5){
+		float pixel=stay_pixel(MODELVIEW_MATRIX,PROJECTION_MATRIX,VIEWPORT_SIZE.y,vec3(UV2.y,1.012,0.));
+		if(pixel>=STAY_PITCH)VERTEX=vec3(.0);
+	}else if(UV2.x>.5 && insert_mix(MODELVIEW_MATRIX,PROJECTION_MATRIX,VIEWPORT_SIZE.y)>=1.){
 		VERTEX=vec3(.0);
 	}
 	world=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;

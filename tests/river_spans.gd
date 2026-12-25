@@ -30,6 +30,10 @@ static func verify(city:Node3D)->bool:
 				if not inserts or inserts.material_override!=river.infill or inserts.multimesh.mesh!=river.panel:return false
 				if inserts.multimesh.instance_count!=24 or not is_zero_approx(inserts.visibility_range_end):return false
 				if inserts.cast_shadow!=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:return false
+			if key in ["Arch","Suspension"]:
+				var stays:=draw.get_node_or_null("Hangers") as MultiMeshInstance3D
+				if not stays or stays.material_override!=river.hanger or stays.multimesh.mesh!=river.wire:return false
+				if stays.multimesh.instance_count!=(26 if key=="Arch" else 30) or not is_zero_approx(stays.visibility_range_end):return false
 			count[key]=count.get(key,0)+batch.instance_count
 			if not real:continue
 			var anchors:={}

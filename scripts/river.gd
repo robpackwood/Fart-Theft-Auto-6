@@ -58,6 +58,8 @@ const BRIDGES:=preload("res://assets/detail/crossings.res")
 var steelwork:=ShaderMaterial.new()
 var panel:=QuadMesh.new()
 var infill:=ShaderMaterial.new()
+var wire:=QuadMesh.new()
+var hanger:=ShaderMaterial.new()
 var quays := ShaderMaterial.new()
 var current := ShaderMaterial.new()
 var walk:=preload("res://scripts/river_walk.gd").new()
@@ -66,6 +68,9 @@ var groups := {}
 var mesh:=BoxMesh.new()
 
 func fit_steelwork()->void:
+	wire.size=Vector2.ONE
+	wire.center_offset=Vector3.UP*.5
+	hanger.shader=preload("res://scripts/bridge_wire.gdshader")
 	panel.size=Vector2(2.7,.84)
 	panel.center_offset=Vector3.UP*.57
 	infill.shader=preload("res://scripts/bridge_fan.gdshader")
@@ -210,6 +215,28 @@ func _mount(bank:Node3D,key:String,poses:Array,paint:Color)->void:
 		fan.material_override=infill
 		fan.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		model.add_child(fan)
+	elif source.has_meta("seats"):
+		var seats:PackedVector2Array=source.get_meta("seats")
+		var rows:=MultiMesh.new()
+		rows.transform_format=MultiMesh.TRANSFORM_3D
+		rows.use_custom_data=true
+		rows.mesh=wire
+		rows.instance_count=poses.size()*seats.size()
+		var i:=0
+		var cable:=key=="Suspension"
+		for frame:Transform3D in poses:
+			for at in seats:
+				var length_m:=at.y-1.012
+				var axis:=Basis.from_scale(Vector3(1.,length_m,1.))
+				rows.set_instance_transform(i,frame*Transform3D(axis,Vector3(at.x,1.012,.0)))
+				rows.set_instance_custom_data(i,Color(.023,.055,0.) if cable else Color(.028,.108,0.))
+				i+=1
+		var rods:=MultiMeshInstance3D.new()
+		rods.name="Hangers"
+		rods.multimesh=rows
+		rods.material_override=hanger
+		rods.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		model.add_child(rods)
 
 static func _axis(z:float,x:float)->float:
 	return coast_z(AXIS+x,z>0.)-z if absf(z)>590. else .0

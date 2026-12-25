@@ -93,6 +93,12 @@ func run()->void:
 	await finish()
 
 func pans(m:String)->void:
+	if OS.get_cmdline_user_args().has("--stays"):
+		g.city.set_clock(843.)
+		await pass_view(m,"hanger",Vector3(133.,6.1,105.),Vector3(138.,4.5,0.),true)
+		await pass_view(m,"arch",Vector3(124.,6.33,-51.),Vector3(138.,3.,69.),true)
+		await pass_view(m,"cable",Vector3(144.,8.1,225.),Vector3(138.,5.1,0.),true)
+		return
 	if OS.get_cmdline_user_args().has("--river"):
 		g.city.set_clock(875.)
 		await pass_view(m,"handrail",Vector3(119.88,1.581,8.2),Vector3(136.,.742,6.12))
@@ -113,9 +119,9 @@ func pans(m:String)->void:
 	await pass_view(m,"avenue",Vector3(-.7,1.95,13.5),Vector3(1.,4.,-21.))
 	await pass_view(m,"sky",Vector3(-18.,36.,90.),Vector3(14.,22.,-18.))
 
-# Use camera-local rotation about X. No translation or parallax, so a
+# Use camera-local rotation about X or Y. No translation or parallax, so a
 # single pinhole transform maps all static surfaces between samples.
-func pass_view(m:String,area:String,eye:Vector3,aim:Vector3)->void:
+func pass_view(m:String,area:String,eye:Vector3,aim:Vector3,yaw:=false)->void:
 	var name:=m+"-"+area
 	var cam:Camera3D=g.camera
 	cam.fov=50.
@@ -128,7 +134,7 @@ func pass_view(m:String,area:String,eye:Vector3,aim:Vector3)->void:
 	var file:=FileAccess.open("user://"+name+".rgb",FileAccess.WRITE)
 	for i in range(-28,46):
 		var t:float=clampf(i,-14.,23.)
-		cam.basis=home*Basis(Vector3.RIGHT,(t-11.5)*.48/focal)
+		cam.basis=home*Basis(Vector3.UP if yaw else Vector3.RIGHT,(t-11.5)*.48/focal)
 		await RenderingServer.frame_post_draw
 		if i<0 or i>23 and i not in [24,27,33,45]:continue
 		var frame:=root.get_texture().get_image()
