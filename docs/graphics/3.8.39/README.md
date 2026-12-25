@@ -163,3 +163,15 @@ The [Blender study](../sources/Brows.blend) holds two cropped orbital surfaces a
 | Heartbreaker | [![Old arch over frames](cast2-eyes-before.jpg)](cast2-eyes-before.jpg) | [![Refitted brows above the aviators](cast2-eyes.jpg)](cast2-eyes.jpg) |
 
 Start with [the contact bake](../3.8.32/hairshade.md). Run [brows.py](brows.py) with Blender's Python, NumPy and SciPy, then `godot --headless --path . --script res://docs/graphics/3.8.39/pack_brows.gd`. The packer checks the prior head topology, positions and all four custom channels outside the refit before building either model. Run portraits, principals, wardrobe, cast and the standalone performers test. Inspect the result with eye_render, portrait_render, driving_pose_render and [cast views](cast_views.gd).
+
+## Acting and articulation
+
+Both leads now release the lip seal gradually, roll the corners into the cheeks on a laugh, and move the tongue separately on spoken vowels. A small change to the bevel and height of the incisors breaks up the straight edge. In a full smile the central 2 mm of Heartbreaker's visible enamel measured about 4.7 mm high, down from 6.3 mm.
+
+| Expression | 3.8.38 | 3.8.39 |
+| --- | --- | --- |
+| Partial laugh | [![Sides opening first](cast1-grin61-before.jpg)](cast1-grin61-before.jpg) | [![Gradual release](cast1-grin61.jpg)](cast1-grin61.jpg) |
+| Full smile | [![Previous smile](cast2-grin100-before.jpg)](cast2-grin100-before.jpg) | [![Rounded smile](cast2-grin100.jpg)](cast2-grin100.jpg) |
+| Dialogue | [![Previous vowel](cast2-word58-before.jpg)](cast2-word58-before.jpg) | [![Vowel with tongue lift](cast2-word58.jpg)](cast2-word58.jpg) |
+
+[Smile views](smile_views.gd) shows five expressions, two angles and three speech shapes on each live player. [Smile render](../../../tests/smile_render.gd) measures geometry with a colour key after the live deformation. The separate portrait_render test measures the actual enamel in colour. Run both as part of `-CheckGraphics` on each renderer.

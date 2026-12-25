@@ -605,6 +605,55 @@ void vertex() {
 			}
 		}
 	}
+	if(lead_id>0 && part==0){
+		// The upper and lower lip meet in bind space. Use the jaw
+		// attachment to distinguish them even on duplicated UV seams.
+		float x=abs(rest.x);
+		float lower=smoothstep(.005,.016,-CUSTOM2.y);
+		float lips=smoothstep(.068,.09,rest.z)*(1.-smoothstep(.022,.034,x));
+		lips*=1.-smoothstep(.006,.017,abs(rest.y-.048));
+		float centre=1.-smoothstep(.0,.016,x);
+		float release=smoothstep(.012,.137,jaw_open);
+		float laughter=effort.z*(1.-smoothstep(.0,.28,speech.x+speech.y));
+		if(lead_id==2){
+			// Round the middle of the lower lip into the flatter section
+			// over the lateral incisors. Hold the lip seal during a pause.
+			float rise=.00031+.00135*centre;
+			VERTEX.y+=lips*release*lower*rise*(.71+.29*laughter);
+			VERTEX.y+=lips*release*(1.-lower)*(.00042*centre*laughter+.00086*speech.x);
+			VERTEX.y+=lips*release*lower*(.00034*centre-.00044*smoothstep(.009,.019,x));
+			VERTEX.z+=lips*(.00065+.00077*lower)*centre;
+		}else{
+			float notch=smoothstep(.002,.013,x);
+			VERTEX.y+=lips*release*(.00076*centre-.00069*notch*(1.-lower));
+			VERTEX.y+=lips*(1.-release)*.00068*notch*lower;
+			VERTEX.y+=lips*lower*notch*.00049*(1.-smoothstep(.37,.58,laughter));
+			VERTEX.z+=lips*(.00093-.00042*lower)*centre;
+		}
+	}
+	if(lead_id>0 && part==5 && UV2.y>1.5){
+		// The tongue lifts toward the palate on a spoken vowel. A
+		// rounded mouth holds it back. Laughter leaves the jaw free.
+		float vowel=smoothstep(.21,.67,speech.x)*(1.-.76*speech.y);
+		float front=1.-smoothstep(.007,.024,abs(rest.x));
+		if(UV2.y>3.5){
+			VERTEX.y+=(lead_id==2?.0071:.0031)*vowel*front;
+			VERTEX.z+=.00196*vowel*front;
+		}else if(UV2.y<2.5){
+			VERTEX.y+=(lead_id==2?.0062:.0041)*vowel*front;
+		}
+	}
+	if(lead_id>0 && part==5 && UV2.y>.5 && UV2.y<1.5){
+		// Small differences in length at the lateral and central
+		// incisors. Roll both corners back toward the gum.
+		float edge=1.-smoothstep(.0,.36,UV.y);
+		float bevel=pow(abs(2.*UV.x-1.),2.);
+		float lateral=smoothstep(.006,.011,abs(rest.x))*(1.-smoothstep(.013,.019,abs(rest.x)));
+		float step_height=.00023*lateral+.00011*smoothstep(.0,.005,rest.x);
+		step_height-=.00027*smoothstep(.007,.018,abs(rest.x));
+		VERTEX.y+=edge*(step_height+.00036*bevel-(lead_id==1?.00064:.00067));
+		VERTEX.z-=edge*bevel*.00034;
+	}
 	if(lead_id>0 && !short_root && !((part==3 || part==8) && CUSTOM0.w<0.))fit_lead_hair(rest,part,UV,VERTEX,NORMAL);
 	facial_planes(rest,part,expression,VERTEX,NORMAL);
 	// Pull the front of the dense cut just above the rows of fine
@@ -1467,7 +1516,9 @@ void fragment() {
 		if(UV2.y>3.5){
 			vec3 mucosa=art_color(vec3(.453,.158,.135));
 			float centre=1.-smoothstep(.002,.007,abs(rest.x));
-			color=mucosa*(.58+.31*UV.y-.17*centre)*depth;
+			float furrow=1.-smoothstep(.0002,.00156,abs(rest.x));
+			float rim=smoothstep(.002,.012,abs(rest.x));
+			color=mucosa*(.59+.25*UV.y-.063*centre-.163*furrow-.24*rim)*depth;
 			bounce=color*.09;
 			shine=.17;
 			rough=.52;
@@ -1517,6 +1568,21 @@ void fragment() {
 			ivory=mix(ivory,ivory*vec3(.81,.898,1.042),layer.b);
 			shadow*=1.+.209*warmth-.083*contact*layer.b;
 #endif
+			if(lead_id>0){
+				// Thin incisal edges transmit cool light. Warmer dentin
+				// deepens under the lip, especially beside the canines.
+				float lateral=smoothstep(.008,.022,abs(rest.x));
+				float glaze=1.-smoothstep(.005,.18,UV.y+.048*contact);
+				ivory=mix(ivory,ivory*vec3(.812,.926,1.089),glaze*.57);
+				ivory*=1.-vec3(.042,.069,.105)*lateral;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+				shadow*=1.-.14*root-.054*side-.056*upper;
+#else
+				// Preserve translucent enamel on the receding arch in
+				// Compatibility's gamma-encoded lighting path.
+				shadow*=.972+.29*side*upper;
+#endif
+			}
 			color=ivory*shadow;
 			bounce=color*art_color(vec3(.48,.44,.41));
 			if(lead_id>0)bounce+=color*vec3(.107,.097,.09)*upper*exposure;

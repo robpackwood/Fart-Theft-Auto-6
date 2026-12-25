@@ -77,11 +77,16 @@ vec3 act(int region, float dental_slot, vec3 p, vec3 blink_delta, vec3 grin_delt
 	float breath=work*(.16+.047*sin(time*10.68));
 	float laugh=laughter*(.418+.054*cos(time*18.67));
 	if(lead_id==0)laugh*=.74*(1.-clamp(speech.x+speech.y,.0,1.));
-	if(lead_id==1)laugh*=smoothstep(.46,.96,laughter)*.64;
+	if(lead_id==1){
+		// Let the centre part before the corners. Jaw movement is a
+		// gradual response to laughter, independent of frame phase.
+		float speak=smoothstep(.0,.095,dot(speech.xyz,speech.xyz));
+		laugh=(.267+.013*cos(16.2*time))*smoothstep(.23,1.,laughter)*(1.-speak);
+	}
 	if(lead_id==2){
 		// The resting lip seal stays closed. Release it gradually on a
 		// laugh, yielding to speech before a consonant or rounded vowel.
-		laugh=.266*smoothstep(.16,.96,laughter)*(1.-smoothstep(.0,.075,dot(speech.xyz,speech.xyz)));
+		laugh=.249*smoothstep(.16,.96,laughter)*(1.-smoothstep(.0,.075,dot(speech.xyz,speech.xyz)));
 	}
 	float open=max(max(laugh,breath)*(1.-squeeze),speech.x*(1.-.42*alarm));
 	// Distinguish a spoken vowel from surprise. Round vowels need less
@@ -186,6 +191,21 @@ vec3 act(int region, float dental_slot, vec3 p, vec3 blink_delta, vec3 grin_delt
 			position.y-=.00165*speech.x*dimple*(1.-alarm);
 			position.x+=sign(p.x)*.00086*dimple*speech.z;
 			position.y+=(side-.5)*.00082*smiling*dimple;
+			// Follow the pull of the corners into the cheek. Let the two
+			// sides settle at slightly different rates between words.
+			float ease=1.-smoothstep(.01,.52,speech.x+speech.y);
+			float curl=laughter*ease*(1.-alarm);
+			vec2 edge=(f-vec2(.026,.048))*vec2(87.,69.);
+			float corner=face*exp(-dot(edge,edge));
+			float balance=side-.5;
+			float rise_corner=(lead_id==2?.00192:.00118)+balance*.00067*sin(time*3.72);
+			position.y+=corner*rise_corner*curl;
+			position.x+=sign(p.x)*corner*curl*(lead_id==2?.00235:.00137);
+			position.z-=corner*.00109*curl;
+			if(lead_id==1){
+				float tilt=face*exp(-pow(abs(f.y-.048)*73.,2.))*(1.-smoothstep(.027,.048,f.x));
+				position.y-=balance*.00083*tilt*(.65+.35*ease);
+			}
 			position.z+=.0032*cheek;
 			// Lift the corners with the cheek, leaving the centre of the
 			// lips sealed. The speech envelope releases both together.
