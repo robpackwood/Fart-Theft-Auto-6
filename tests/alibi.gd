@@ -45,6 +45,18 @@ func run()->void:
 	c.join("alibi")
 	tick(2)
 	check(a.active and a.stage==0 and a.feed.pose.visible and a.guard.visible and a.car.has_meta("reserved"),"Barry and the guard are at holding cells")
+	var rear=a.feed
+	var seat:MeshInstance3D=rear.display.get_node("CruiserInterior")
+	var cabin:Node3D=a.car.get_node("Cockpit")
+	check(seat.mesh==cabin.get_node("Cabin").mesh
+		and seat.position.is_equal_approx(-rear.pose.position)
+		and is_equal_approx(rear.pose.position.z-cabin.driver.position.z,.953)
+		and is_equal_approx(rear.pose.position.x,-cabin.driver.position.x),
+		"Rear feed uses the cruiser bench in the same frame as the in-car passenger")
+	check(rear.pose.mesh==g.art.cabin_parts.guests[0] and rear.chair.mesh==rear.pose.mesh
+		and rear.copy.mesh==rear.head.mesh and rear.chair.rotation.is_equal_approx(rear.pose.rotation)
+		and rear.display.render_target_update_mode==SubViewport.UPDATE_WHEN_VISIBLE,
+		"Booking camera mirrors the seated passenger and his outfit")
 	check(a.guard.in_reach() and g.destination_map.mission_stop()==a.anchor,"Approach with mission GPS")
 	press(KEY_E)
 	check(not g.current_car,"Guard prevents an instant theft")
@@ -105,7 +117,8 @@ func run()->void:
 	check(not a.active and not a.guard.visible and not a.feed.visible and not a.car.has_meta("reserved") and not a.feed.pose.visible,"Suspend releases car, guard, passenger and camera")
 	c.join("alibi")
 	tick(6)
-	check(a.stage==2 and a.active and a.car==g.current_car and a.feed.pose.visible,"Resume last checkpoint in the same car")
+	check(a.stage==2 and a.active and a.car==g.current_car and a.feed.pose.visible and a.feed==rear
+		and not a.car.get_node("Cockpit").passenger.visible,"Resume in the same cruiser with only the rear passenger")
 	g.terrain.begin_step()
 	a.car.position=a.DROP
 	g.player.position=a.DROP

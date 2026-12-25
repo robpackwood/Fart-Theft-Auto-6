@@ -9,6 +9,10 @@ const T:=preload("res://scripts/air_type.gd")
 const Portrait:=preload("res://scripts/portrait.gd")
 const DYE:=Color("e89e2d")
 const NUMBER:=77
+# Seat backs in the cruiser model are at -126 mm and +827 mm.
+const ROW_SPACING:=.953
+const FRONT:=preload("res://scripts/rider_clothes.gd").MOUNT
+const REAR:=Vector3(-FRONT.x,FRONT.y,FRONT.z+ROW_SPACING)
 var display:=SubViewport.new()
 var screen:=TextureRect.new()
 var chair:=MeshInstance3D.new()
@@ -40,7 +44,8 @@ func setup(host:Node3D,car:Node3D)->void:
 	g=host
 	var cabin:Node3D=car.get_node("Cockpit")
 	var parts:Dictionary=g.art.cabin_parts
-	pose=cabin._add(parts.visitor,parts.daily_jacket,Vector3(.394,.994,.371))
+	# Use the relaxed henley pose, independent of the rotating front seat.
+	pose=cabin._add(parts.guests[0],parts.daily_jacket,REAR)
 	pose.name="Barry Beans"
 	ObjectValues.write(pose, "garment_tint",DYE)
 	head.in_cabin=true
@@ -51,6 +56,7 @@ func setup(host:Node3D,car:Node3D)->void:
 	head.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	head.finish.set_shader_parameter("smile",.08)
 	ObjectValues.write(pose, "complexion",head.complexion)
+	ObjectValues.write(pose,"tailoring",float(str(head.mesh.get_meta("skin")).ends_with("_female")))
 	cabin.add_child(tank)
 	tank.position=Vector3(0.,1.009,-.037)
 	tank.fill(true)
@@ -58,11 +64,11 @@ func setup(host:Node3D,car:Node3D)->void:
 	mouse_filter=MOUSE_FILTER_IGNORE
 	g.game_interface.gameplay.add_child(self)
 	g.game_interface.gameplay.move_child(self,g.destination_map.get_index())
-	_mirror()
+	_mirror(cabin.get_node("Cabin"))
 	_ui()
 	end()
 
-func _mirror()->void:
+func _mirror(interior:MeshInstance3D)->void:
 	display.size=Vector2i(384,206)
 	display.own_world_3d=true
 	display.render_target_update_mode=SubViewport.UPDATE_DISABLED
@@ -80,6 +86,8 @@ func _mirror()->void:
 	display.add_child(lens)
 	lens.position=Vector3(-.15,.133,-.615)
 	lens.look_at(Vector3(0.,.079,-.026))
+	# Look from the rear side of the security grille.
+	lens.near=.184
 	lens.fov=35.
 	lens.current=true
 	for light:DirectionalLight3D in [key,halo]:display.add_child(light)
@@ -91,28 +99,20 @@ func _mirror()->void:
 	chair.material_override=pose.material_override
 	ObjectValues.write(chair, "garment_tint",DYE)
 	ObjectValues.write(chair, "complexion",head.complexion)
+	ObjectValues.write(chair, "tailoring",ObjectValues.read(pose,"tailoring"))
 	chair.add_child(copy)
 	copy.mesh=head.mesh
 	copy.material_override=head.finish
 	Portrait.attach_groom(copy)
-	# Embossed vinyl backrest behind the passenger.
-	var cushion:=BoxMesh.new()
-	cushion.size=Vector3(1.2,.52,.1)
-	var pad:=StandardMaterial3D.new()
-	pad.albedo_color=Color("1d2633")
-	pad.roughness=.53
-	cushion.material=pad
+	# Share the modeled rear bench and its upholstery. Its transform
+	# stays in the car frame when the passenger flinches or turns.
 	var seat:=MeshInstance3D.new()
+	seat.name="CruiserInterior"
+	seat.mesh=interior.mesh
+	seat.material_override=interior.material_override
+	seat.transform=Transform3D(Basis.IDENTITY,-REAR)*interior.transform
+	seat.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	display.add_child(seat)
-	seat.position=Vector3(0.,-.218,.225)
-	seat.mesh=cushion
-	var neck:=BoxMesh.new()
-	neck.size=Vector3(.289,.218,.165)
-	neck.material=pad
-	var rest:=MeshInstance3D.new()
-	display.add_child(rest)
-	rest.position=Vector3(0.,.124,.22)
-	rest.mesh=neck
 
 func _ui()->void:
 	panel=T.frame(self,Rect2(485,16,309,118),Color("0b1025f8"),17,2,Color("a2b7ca"))
