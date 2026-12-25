@@ -973,3 +973,7 @@ The player can regain up to a 16% reserve after resting for two seconds. On the 
 Build `strand.py` and import `Parasol BeachTowel`. Tension holds each panel at the bent cane. A gust moves the scallops, with the same constraint on both rows of piping. The cloth and the telescopic frame stay in one moving batch. The towels stay behind when the canopy rolls down the beach. Both meshes have three levels of detail, down to 508 / 60 triangles. Open fabric panels have consistent outward normals so neighbouring strips light together.
 
 Use `strand_views.gd` for both renderers. The `island` and `street_objects` suites include all 138 beach placements, matched collision extents, fringe clearance and a 23 m/s collision followed by an offscreen reset.
+
+## Coastal rain covers in renderer tests
+
+The graphics fixture now builds the actual shelter index alongside each bridge. The GPU readback checks both curved railings and all twelve rain slabs per crossing. `bridge_render` passed on Metal and Compatibility.

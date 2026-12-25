@@ -1,4 +1,8 @@
 extends SceneTree
+
+class Waterfront extends Node3D:
+	var shelters:=preload("res://scripts/shelters.gd").new()
+
 # Look through the ironwork from both roadsides. A uniform backing
 # isolates coverage from the moving boats and glitter on the river.
 const River:=preload("res://scripts/river.gd")
@@ -69,7 +73,7 @@ func run()->void:
 	root.scaling_3d_scale=1.
 	root.msaa_3d=Viewport.MSAA_DISABLED
 	root.screen_space_aa=Viewport.SCREEN_SPACE_AA_DISABLED
-	var stage:=Node3D.new()
+	var stage:=Waterfront.new()
 	root.add_child(stage)
 	stage.add_child(view)
 	var env:=Environment.new()
@@ -131,7 +135,9 @@ func run()->void:
 	# A headless MultiMesh doesn't retain the individual transforms.
 	# Read back both coastal spans here to protect the sheared centres.
 	for z:float in [River.NORTH,River.SOUTH]:
+		var covers:int=stage.shelters.counts.get(&"Bridge",0)
 		river._bridge(z,stage,stage)
+		check(stage.shelters.counts.get(&"Bridge",0)-covers==12,"Missing shelter under coastal slabs")
 		var path:=NodePath("Bridge%d/Rail"%river.decks.size())
 		var rail:=stage.get_node(path) as MultiMeshInstance3D
 		var fans:=rail.get_node("Pickets") as MultiMeshInstance3D
