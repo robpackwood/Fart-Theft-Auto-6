@@ -90,6 +90,8 @@ func reset(stage:int,start:float)->void:
 	missed=0
 	water.jet_age=9.
 	water.clock=.0
+	water.foam.reset()
+	water.sea.material.set_shader_parameter("churn_area",Vector4.ZERO)
 	water.tick(.0)
 	spray.clear()
 	for i in FOOD.size():cans[i].visible=stage<3 and FOOD[i].x>=start-1.

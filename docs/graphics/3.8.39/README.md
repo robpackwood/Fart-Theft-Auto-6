@@ -724,3 +724,14 @@ The renderer samples nine positions and tangents along 80 m of the actual route.
 | [![Launch](spray-bow-before.jpg)](spray-bow-before.jpg) | [![Across the cutwater](spray-bow.jpg)](spray-bow.jpg) |
 
 [Drop shader](../../../scripts/bow_spray.gdshader) estimates the water height and slope at launch on each side of the hull, then integrates gravity, velocity and wind. Individual streaks and soft mist share one batch of 1,900 quads. Its contribution fades by 82 m and the draw retires at 88 m. The harbor test compares both bows with and without spray, changes only the crosswind, then checks a repeated frame with the clock held. Metal measured a 0.0045 and 0.0100 change in mean luminance with the wind. Both paths gave zero for a repeat.
+
+## Swimming with the pod
+
+| [Crossing](swim_views.gd) | Earlier wake | With surface history |
+| --- | --- | --- |
+| Turn from above | [![Straight wake](loft193-before.jpg)](loft193-before.jpg) | [![Trails](loft193.jpg)](loft193.jpg) |
+| Re-entry | [![Previous](swim190-before.jpg)](swim190-before.jpg) | [![Bubbles](swim190.jpg)](swim190.jpg) |
+
+The mission keeps 2.42 seconds of disturbances on a 32 m square of ocean. One 512² canvas pass accumulates height, bubbles and boost tint for all four travellers, including entry points from animated wrists, vents and beaks. Surface slopes, short waves and submerged bubbles break up this sheet in the ocean shader. Samples stay at their original locations when a swimmer changes direction. The patch expires on the ladder and frees its viewport on departure.
+
+At 30, 60 and 144 Hz the largest position difference from the reference path was 0.069 mm. The two renderers each counted 1,653 bubble pixels and 278 carrying dye. Shifting the patch with a fixed observer changed mean image luminance by less than 0.00000003. The expired image matched the clean control. The campaign test also covers pause, resume, splash types and exit.

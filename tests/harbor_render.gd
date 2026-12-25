@@ -406,6 +406,46 @@ func cutwater(sea:RefCounted)->void:
 	cam.fov=fov
 	fleet.track(cam.position,-90.,5.)
 
+func foam_sheet(sea:RefCounted)->void:
+	var start:=cam.transform
+	var fov:=cam.fov
+	var foam:=preload("res://scripts/swim_foam.gd").new()
+	foam.begin(cam.get_parent(),sea.material)
+	RenderingServer.global_shader_parameter_set("gas_tide_time",5.)
+	var p:=Island.shore(.97,-26.)
+	cam.position=Vector3(p.x,5.,p.y)
+	cam.look_at(cam.position+Vector3.DOWN,Vector3.FORWARD)
+	cam.fov=52.
+	sea.shipping.track(cam.position,-90.,5.)
+	var clean:=await photo("clean")
+	foam.emit(p+Vector2(-1.35,.38),Vector2.RIGHT,4.76,1.12,1.,foam.DIVE)
+	foam.emit(p+Vector2(.21,-.92),Vector2.RIGHT,4.51,.42,.77,foam.HAND)
+	foam.emit(p+Vector2(1.74,.28),Vector2.DOWN,4.41,.71,.89,foam.TRAIL,1.)
+	foam.draw(sea.material,p,5.)
+	var lit:=await photo("surface")
+	var field:=foam.window.get_texture().get_image()
+	var bubbles:=0
+	var dye:=0
+	for j in field.get_height():
+		for i in field.get_width():
+			var c:=field.get_pixel(i,j)
+			if c.g>.12:bubbles+=1
+			if c.b>.12:dye+=1
+	var delta:=change(clean,lit)
+	foam.draw(sea.material,p+Vector2(2.3,-.9),5.)
+	var shift:=change(lit,await photo("shift"))
+	foam.draw(sea.material,p,8.)
+	var fade:=change(clean,await photo("fade"))
+	print("Foam pixels ",bubbles," boosted ",dye," contrast ",delta," drift ",shift," expired ",fade)
+	check(bubbles>350 and dye>50 and dye<bubbles*.5 and delta>.002,"Separate wake, boost and impact coverage")
+	check(shift<.0001 and fade<.0001,"Foam stays in ocean coordinates and completely disperses")
+	foam.end(sea.material)
+	await process_frame
+	RenderingServer.global_shader_parameter_set("gas_tide_time",-1.)
+	cam.transform=start
+	cam.fov=fov
+	sea.shipping.track(cam.position,-90.,5.)
+
 func run()->void:
 	if DisplayServer.get_name()=="headless":
 		quit(2)
@@ -472,6 +512,7 @@ func run()->void:
 	await hull_fields(sea)
 	await headland(sea)
 	await cutwater(sea)
+	await foam_sheet(sea)
 	await bridge_windows(fleet,t,false)
 	cam.transform=side
 	cam.fov=42.

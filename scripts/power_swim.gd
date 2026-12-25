@@ -222,6 +222,8 @@ func _pose(dt:float,change:Vector2)->void:
 	if swimmer.entry>=0 and below<.13:
 		var pt:Vector2=Course.flat(host.hero.wrists[swimmer.entry].global_position)
 		var spot:=Course.point(pt,track.water.height(pt)+.021)
+		var foam:=track.water.foam
+		foam.emit(pt,facing,track.water.clock,.412,.772+.186*jet,foam.HAND)
 		track.spray.emit_at(track.water.clock,spot,-facing,.598+.212*jet)
 		if splash<=.0:
 			splash=.316

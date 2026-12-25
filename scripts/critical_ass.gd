@@ -194,6 +194,9 @@ func step(dt:float)->void:
 		if chair>.0:
 			shade=smoothstep(.0,.271,chair)
 			chair=maxf(.0,chair-dt)
+	var water:=course.water
+	if stage<3 or water.foam.live>0:
+		water.foam.draw(water.sea.material,crossing.pos,water.clock)
 	g.city.update_weather(g.camera,g.wind)
 
 func celebrate(dt:float,elapsed:float)->void:

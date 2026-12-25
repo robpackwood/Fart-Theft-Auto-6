@@ -10,6 +10,7 @@ const K:=[.246,.423,.73,1.12]
 const AMPLITUDE:=[.39,.186,.093,.038]
 const AXIS:=[Vector2(-.893,.45),Vector2(.362,.932),Vector2(-.184,.983),Vector2(.772,-.636)]
 const BOUNDS:=Vector2(834.,667.)
+var foam:=preload("res://scripts/swim_foam.gd").new()
 var shore:RefCounted
 var sea:Ocean
 var original:Array[MeshInstance3D]=[]
@@ -92,6 +93,7 @@ func build(game:Node3D)->void:
 func begin(game:Node3D)->void:
 	if registered:return
 	registered=true
+	foam.begin(self,sea.material)
 	saved_visible.clear()
 	for panel in original:
 		saved_visible.append(panel.visible)
@@ -107,6 +109,7 @@ func begin(game:Node3D)->void:
 func end(game:Node3D)->void:
 	if not registered:return
 	registered=false
+	foam.end(sea.material)
 	for i in original.size():original[i].visible=saved_visible[i]
 	for key in saved_rip:sea.material.set_shader_parameter(key,saved_rip[key])
 	saved_rip.clear()
@@ -126,6 +129,7 @@ func jet(at:Vector2)->void:
 	jet_age=.0
 
 func wake(at:Vector2,axis:Vector2,pace:float,angle:float,boost:float,amount:float)->void:
+	foam.track(0,at,clock,amount*minf(1.,pace*.256),boost)
 	sea.material.set_shader_parameter("swimmer",Vector4(at.x,at.y,axis.x,axis.y))
 	sea.material.set_shader_parameter("stroke",Vector4(pace,angle,boost,amount))
 	sea.material.set_shader_parameter("exhaust",Vector4(boost_at.x,boost_at.y,jet_age,1. if jet_age<2. else .0))

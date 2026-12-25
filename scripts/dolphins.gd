@@ -93,14 +93,18 @@ func update(dt:float,p:Vector2,speed:float,host:Node)->void:
 		var point:=Vector2(contact.x,contact.z)
 		var y:=course.water.height(point)
 		var above:=contact.y-y
+		var foam:=course.water.foam
 		if previous[i]<.0 and above>=.0 and phase<.0:
+			foam.emit(point,course.axis,course.water.clock,.781*body.scale.x,.98,foam.BREACH)
 			course.spray.emit_at(course.water.clock,course.point(point,y),-course.axis,.75)
 			course.spray.emit_at(course.water.clock,contact,Vector2.ZERO,.49)
 			host.sound("whistle"+str(i%2),-17.5,.937 if i!=2 else .787)
 		if previous[i]>.0 and above<=.0 and phase>=.0 and phase<1.:
+			foam.emit(point,course.axis,course.water.clock,1.154*body.scale.x,1.,foam.DIVE)
 			course.spray.emit_at(course.water.clock,course.point(point,y),course.axis,1.514)
 			host.sound("whitecap",-16.71 if i==2 else -19.,.92 if i==2 else 1.09)
 		previous[i]=above
 		var strength:=(1.-smoothstep(.08,.99,absf(lift)))*smoothstep(0.,.45,t)*(1.-smoothstep(span-.44,span,t))
+		foam.track(i+1,pos,course.water.clock,strength)
 		wakes[i]=Vector4(pos.x,pos.y,strength,body.scale.x)
 	course.water.sea.material.set_shader_parameter("pod_trails",wakes)

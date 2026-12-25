@@ -24,6 +24,8 @@ uniform vec4 swimmer = vec4(0.);
 uniform vec4 stroke = vec4(0.);
 uniform vec4 exhaust = vec4(0.);
 uniform vec4 pod_trails[3];
+uniform sampler2D churn_map : filter_linear, repeat_disable;
+uniform vec4 churn_area = vec4(.0);
 uniform vec4 tin_ring = vec4(0.);
 
 uniform sampler2D water_detail: repeat_enable,filter_linear_mipmap_anisotropic;
@@ -101,6 +103,26 @@ void fragment(){
 	vec3 wake=broken_water(p,froth);
 	float shade=0.;
 	float trail=.0;
+	float cloud=.0;
+	if(churn_area.z>.0 && dist<75.){
+		vec2 st=(p-churn_area.xy)/churn_area.z;
+		vec2 margin=min(st,1.-st);
+		float border=smoothstep(.002,.071,min(margin.x,margin.y));
+		if(border>.0){
+			vec2 dx=vec2(churn_area.w,.0);
+			// Wave orbital motion breaks the ring edge into foam patches.
+			st+=(.29*(waves.xy-.5)+.116*(detail.yx-.5)+.16*chop.xy)/churn_area.z;
+			vec3 sheet_foam=texture(churn_map,st).rgb*border;
+			vec2 gradient=vec2(texture(churn_map,st+dx).r-texture(churn_map,st-dx).r,
+			                   texture(churn_map,st+dx.yx).r-texture(churn_map,st-dx.yx).r);
+			wake.xy+=gradient*border*(.28+.39*fizz.x);
+			cloud=sheet_foam.y;
+			// A layer of submerged bubbles survives between white crests.
+			float churn=smoothstep(.037,.67,cloud+.47*(fizz.y-.5)+.29*(detail.a-.5));
+			wake.z+=cloud*(.11+.39*fizz.x+.25*froth)*(.23+.89*churn);
+			trail=sheet_foam.b;
+		}
+	}
 	if(stroke.w>.0 && dist<77.){
 		vec2 d=p-swimmer.xy;
 		vec2 side=vec2(-swimmer.w,swimmer.z);
@@ -109,32 +131,27 @@ void fragment(){
 		float aft=max(.0,behind);
 		float edge=abs(u)-(.285+.198*aft);
 		float swirl=sin(8.*edge-3.86*tide_clock(TIME)+fizz.g*2.7);
-		float wing=exp(-abs(edge)*3.6)*exp(-aft*.28)*smoothstep(-.72,.55,behind);
-		float centre=exp(-abs(u)*1.89-aft*.316)*smoothstep(-.81,.27,behind);
+		float wing=exp(-abs(edge)*3.6)*exp(-aft*1.43)*smoothstep(-.72,.55,behind);
+		float centre=exp(-abs(u)*1.89-aft*1.072)*smoothstep(-.81,.27,behind);
 		float shoulder=exp(-2.84*length(vec2(u-.45*cos(stroke.y),behind+.67)));
 		float form=clamp(stroke.x*.21,.09,1.14);
 		float splash=(wing*.552+centre*.312+shoulder*.562)*form*stroke.w;
 		float fade=1.-smoothstep(.27,1.97,exhaust.z);
 		float ring=length(p-exhaust.xy);
 		float front=exp(-abs(ring-.62-exhaust.z*2.7)*4.06);
-		trail=exhaust.w*fade*(.62*front+1.23*exp(-ring*1.29));
-		trail+=stroke.z*centre;
+		float jet=exhaust.w*fade*(.62*front+1.23*exp(-ring*1.29));
+		jet+=stroke.z*centre;
+		trail+=jet;
 		wake.xy+=side*sign(u)*swirl*splash*.491;
-		wake.z+=(splash*(.213+fizz.g+fizz.x*.443)+trail)*(.55+.53*fizz.x);
+		wake.z+=(splash*(.213+fizz.g+fizz.x*.443)+jet)*(.55+.53*fizz.x);
 		shade=.58*exp(-3.2*length(vec2(u,behind*.43)))*stroke.w;
-		// Foam on the displaced ocean surface, tied to the swim clock.
+		// The body darkens nearby water. Its trace and the rings from
+		// each breach remain independent of the player's orientation.
 		for(int i=0;i<3;i++){
 			vec4 dolphin=pod_trails[i];
 			if(dolphin.z<=0.)continue;
 			vec2 delta=(p-dolphin.xy)/dolphin.w;
-			float along=-dot(delta,swimmer.zw);
-			float width=dot(delta,side);
-			float crest=abs(width)-(.17+.153*max(.0,along));
-			float strength=dolphin.z*smoothstep(-.78,.26,along)*(1.-smoothstep(.7,4.95,along));
-			float white=exp(-8.7*abs(crest))*strength;
-			wake.xy+=side*sign(width)*.32*white;
-			wake.z+=white*(.17+froth*.54+.53*fizz.g);
-			shade+=.27*strength*exp(-2.1*abs(width));
+			shade+=.27*dolphin.z*exp(-2.13*dot(delta,delta));
 		}
 		if(tin_ring.w>.0){
 			vec2 offset=p-tin_ring.xy;
@@ -243,7 +260,7 @@ void fragment(){
 	water=mix(shelf,water,smoothstep(-1.5,3.,line));
 	water+=art_color(vec3(.09,.57,.5))*max(.0,breaker+.53*chop.w)*hours*.31;
 	water=mix(water,art_color(vec3(.018,.073,.145))+water*.14,night);
-	water+=art_color(vec3(.261,.568,.608))*microbubbles*(.07+.71*hours);
+	water+=art_color(vec3(.261,.568,.608))*(microbubbles+.84*cloud)*(.07+.71*hours);
 	water*=1.-.64*clamp(shade,.0,1.);
 	solar*=1.-surface;
 	silver*=1.-surface;

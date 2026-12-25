@@ -1,7 +1,30 @@
 extends SceneTree
 const Stroke:=preload("res://scripts/front_crawl.gd")
 const Water:=preload("res://scripts/swim_water.gd")
+func trace_error(hz:int)->float:
+	var foam:=preload("res://scripts/swim_foam.gd").new()
+	var base:=Vector2(286.,-791.)
+	var v:=Vector2(-1.4,-4.76)
+	for i in (hz*2+1):
+		var t:=float(i)/hz
+		foam.track(0,base+v*t,t,1.)
+	if foam.cursor!=floori(2./foam.INTERVAL):return INF
+	var drift:=.0
+	for i in foam.cursor:
+		var item:=foam.marks[i]
+		drift=maxf(drift,item.at.distance_to(base+v*(i+1)*foam.INTERVAL))
+	foam.track(0,base,2.01,1.)
+	foam.track(0,base,2.1,1.)
+	if foam.cursor!=floori(2./foam.INTERVAL):return INF
+	return drift
+
 func _initialize()->void:
+	for hz:int in [30,60,144]:
+		var drift:=trace_error(hz)
+		print("Foam path at ",hz," Hz error ",drift)
+		if drift>.001:
+			quit(1)
+			return
 	var min_dot:=1.
 	var error:=.0
 	var highest:=.0

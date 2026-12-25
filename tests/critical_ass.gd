@@ -72,6 +72,7 @@ func restored(street:Vector3,light:bool,fov:float,env:Environment)->void:
 	check(g.city.night==light and not j.grid.active and j.grid.energy==j.grid.NORMAL and g.city.window_spill.supply==j.grid.NORMAL,"Power and street lighting restored")
 	check(supply(true) and tower_steam.is_visible_in_tree(),"Cooling towers run again on the street")
 	check(posters(not light),"Street adverts restored on exit")
+	check(j.course.water.foam.window==null and j.course.water.foam.live==0,"Release foam viewport and path on departure")
 	check(not j.crossing.lagoon.submerged and not j.course.water.visible and not j.course.water.registered,"Diving and wave overrides cleared")
 	check(g.player.position.distance_to(street)<.55,"Returned to the ferry gate")
 	check(absf(g.camera.fov-fov)<.7 and g.camera.environment==env,"Street camera restored")
@@ -152,11 +153,19 @@ func run()->void:
 	check(m.clear_lane>0 and m.grazed==0 and m.bursts>=3,"Shoulder button boosts and dive avoids the collision")
 	check(j.stage==2 and not m.lagoon.submerged and g.camera.environment==env,"Surface and checkpoint past both lanes")
 	sail(179.)
+	var foam:RefCounted=channel.water.foam
+	var splashes:=PackedInt32Array([0,0,0,0])
+	for item in foam.marks:
+		if channel.water.clock-item.start<foam.LIFE:splashes[item.kind]+=1
+	print("Foam history ",splashes)
+	check(splashes[0]>18 and splashes[1]>0 and splashes[2]+splashes[3]>0,"Strokes and dolphin breaches leave distinct water contacts")
+	var last_mark:int=foam.cursor
 	var phase:float=m.pod.age
 	var stock:Quaternion=m.pod.pod[0].get_bone_pose_rotation(3)
 	check(phase>1. and not stock.is_equal_approx(Quaternion.IDENTITY),"Encounter is moving alongside the swimmer")
 	press(KEY_ESCAPE)
 	tick(12)
+	check(foam.cursor==last_mark and foam.live>0,"Paused crossing holds its foam history")
 	check(g.paused and m.pod.age==phase and stock==m.pod.pod[0].get_bone_pose_rotation(3),"Pause freezes the dolphin stroke")
 	press(KEY_ESCAPE)
 	if g.paused:g._toggle_pause()
@@ -204,6 +213,7 @@ func run()->void:
 	c.hold()
 	restored(gate,night,fov,env)
 	c.join("watt")
+	check(foam.cursor==0 and foam.live==0,"Resuming clears the old swim path")
 	check(j.stage==1 and not task.full_run,"Resume by the second shipping lane")
 	sail(129.,false,false,false)
 	task.retry()
