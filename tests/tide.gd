@@ -120,7 +120,7 @@ func run()->void:
 	g.wedding.tour_active=false
 	g.wedding.restore()
 	plunge(Vector3(east.x,0,east.y),-PI/2.,21.,false)
-	g.sound.suspend()
+	await g.finish_playback()
 	g.queue_free()
 	await process_frame
 	await create_timer(.25).timeout

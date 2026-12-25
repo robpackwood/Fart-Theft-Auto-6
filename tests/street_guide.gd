@@ -180,6 +180,7 @@ func run() -> void:
 	button(JOY_BUTTON_LEFT_STICK)
 	check(not guide.horn_car, "A mission horn does not arm a chase")
 	test_deli()
+	await g.finish_playback()
 	g.queue_free()
 	await process_frame
 	await create_timer(0.3).timeout

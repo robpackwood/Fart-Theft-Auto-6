@@ -631,3 +631,7 @@ A 9 × 9 m patch of Blender Ocean provides 128 time samples at 16 Hz. The bake r
 [The shader](../../../scripts/wind_sea.gdshaderinc) blends adjacent samples and adds smaller ripples on a different bearing at a second playback rate near the viewer. These waves vary reflections and whitecaps while the original swell still controls boat, swimmer and waterline height. The game needs no Blender process.
 
 The harbor test holds the camera 6.74 m above the water and samples seven frames at 48 Hz spanning the end of the first eight-second cycle. Mean luminance changes were 0.0124–0.0137 on Metal and 0.0131–0.0142 on Compatibility. Freezing the tide clock gave zero change in both runs. Replacing only the wave array with neutral values changed mean luminance by 0.0374 and 0.0381 respectively.
+
+## Accelerated test playback
+
+The tide, impact and street guide tests can load and start several positional sounds within one physics tick. They now suspend playback and let the mixer receive and retire those streams before freeing the scene. All three passed together without resource warnings. A separate verbose tide run also showed no remaining audio resources. The game audio path is unchanged.

@@ -278,6 +278,7 @@ func test() -> void:
 	vehicles()
 	pedestrians()
 	boosted_impact()
+	await g.finish_playback()
 	g.queue_free()
 	await process_frame
 	await create_timer(0.3).timeout

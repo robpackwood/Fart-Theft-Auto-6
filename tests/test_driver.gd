@@ -21,6 +21,18 @@ func stop_title_audio() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 
+# Replaying seconds of collisions or rescues inside a single frame
+# queues positional streams before the mixer has serviced a physics tick.
+# Keep the scene alive for that tick and explicitly retire the voices.
+func finish_playback() -> void:
+	sound.suspend()
+	await get_tree().physics_frame
+	for player in find_children("*", "", true, false):
+		if player is AudioStreamPlayer or player is AudioStreamPlayer3D or player is AudioStreamPlayer2D:
+			player.stop()
+	await get_tree().physics_frame
+	await get_tree().process_frame
+
 func pressed(key: Key, _button: JoyButton = JOY_BUTTON_INVALID) -> bool:
 	return keys.has(key)
 
