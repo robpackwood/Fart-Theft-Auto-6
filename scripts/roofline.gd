@@ -7,7 +7,6 @@ const BRONZE:=Color("cd965a")
 const COPPER:=Color("589c91")
 const HEARTWOOD:=Color("956746")
 const STAVES:=16
-const CLOCK:=17
 const PRISM:=18
 const SHADE:=19
 
@@ -83,40 +82,3 @@ func lantern()->void:
 		for h:float in [1.74,3.79]:
 			beam(out*2.42+Vector3.UP*h,out*2.52+Vector3.UP*h,.132,.141,LIGHT,LAMP)
 	_ring(10.297,.564,.113,BRONZE,STEELWORK,12)
-
-func clock_tower()->void:
-	_box(Vector3.UP*2.519,Vector3(4.844,5.218,4.844),WHITE,TRIM)
-	_box(Vector3.UP*2.817,Vector3(4.903,4.396,4.903),SAND,CLOCK)
-	_box(Vector3.UP*.431,Vector3(5.426,.373,5.426),WHITE,TRIM)
-	_box(Vector3.UP*5.194,Vector3(5.497,.337,5.497),WHITE,TRIM)
-	_box(Vector3.UP*5.476,Vector3(5.811,.218,5.811),COPPER,PATINA)
-	for i in 4:
-		var facing:=Vector3.BACK.rotated(Vector3.UP,i*PI*.5)
-		var right:=Vector3.UP.cross(facing)
-		var p:=facing*2.923+Vector3.UP*5.552
-		var q:=facing*.67+Vector3.UP*8.463
-		_face(p-right*2.923,p+right*2.923,q+right*.67,q-right*.67,COPPER,PATINA)
-		beam(p-right*2.923,q-right*.67,.171,.162,BRONZE,STEELWORK)
-		_box((facing+right)*2.369+Vector3.UP*2.73,Vector3(.383,4.854,.383),WHITE,TRIM)
-	_turned([Vector2(1.04,8.351),Vector2(.768,8.797),Vector2(.597,9.051),
-		Vector2(.452,9.72),Vector2(.11,10.513)],BRONZE,STEELWORK,12)
-	oval(Vector3.UP*10.63,Vector3.ONE*.327,BRONZE,0,0,STEELWORK,12)
-	far_shape()
-	for h:float in [.579,5.164]:
-		_box(Vector3.UP*h,Vector3(5.536,.066,5.536),BRONZE,STEELWORK)
-	for i in 4:
-		var facing:=Vector3.BACK.rotated(Vector3.UP,i*PI*.5)
-		var right:=Vector3.UP.cross(facing)
-		var p:=facing*2.94+Vector3.UP*5.578
-		var q:=facing*.703+Vector3.UP*8.479
-		for j:float in [-1.,1.]:
-			var post:=facing*2.484+right*2.052*j
-			_box(post+Vector3.UP*2.824,Vector3(.152,4.437,.152),HONEY,STEELWORK)
-			_box(post+Vector3.UP*.704,Vector3(.246,.195,.249),LIGHT,LAMP)
-			beam(p+right*j*1.47,q+right*j*.354,.099,.103,COPPER,TRIM)
-	mid_shape()
-	for i in 4:
-		var facing:=Vector3.BACK.rotated(Vector3.UP,i*PI*.5)
-		var right:=Vector3.UP.cross(facing)
-		for j in range(-8,9):
-			_box(facing*2.621+right*j*.298+Vector3.UP*4.939,Vector3(.137,.241,.138),WHITE,TRIM)

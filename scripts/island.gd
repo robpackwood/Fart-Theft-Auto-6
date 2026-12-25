@@ -636,7 +636,8 @@ func build(city: Node3D) -> void:
 				_batch(block,key,group[key],crowns.finish,crowns.shapes[key],0.)
 				continue
 			if upper_floors.meshes.has(key):
-				_batch(block,key,group[key],upper_floors.material,upper_floors.meshes[key],upper_floors.REACH[key])
+				var finish:=upper_floors.clock if key==&"ClockTowers" else upper_floors.material
+				_batch(block,key,group[key],finish,upper_floors.meshes[key],upper_floors.REACH[key])
 				continue
 			match key:
 				&"SeaOats":

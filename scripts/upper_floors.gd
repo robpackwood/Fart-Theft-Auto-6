@@ -11,8 +11,18 @@ const FLOOR:=3.08
 var meshes:Dictionary={}
 var material:=ShaderMaterial.new()
 var stats:Dictionary={}
+var clock:=ShaderMaterial.new()
+
+func show_time(minutes:float)->void:
+	var minute:=TAU*fposmod(minutes,60.)/60.
+	var hour:=TAU*fposmod(minutes,720.)/720.
+	clock.set_shader_parameter("hands",Vector4(sin(minute),cos(minute),sin(hour),cos(hour)))
 
 func _init()->void:
+	clock.shader=preload("res://scripts/civic_clock.gdshader")
+	clock.set_shader_parameter("patina",preload("res://assets/detail/quay_rust.res"))
+	clock.set_shader_parameter("steel",preload("res://assets/detail/brightwork.res"))
+	clock.set_shader_parameter("sandstone",preload("res://assets/materials/gravel_concrete_03_diff.jpg"))
 	material.shader=preload("res://scripts/high_street.gdshader")
 	preload("res://scripts/surface_library.gd").metal(material)
 	material.set_shader_parameter("grain_map",preload("res://assets/materials/gravel_concrete_03_diff.jpg"))
@@ -28,8 +38,9 @@ func _init()->void:
 			&"Lanterns":kit.lantern()
 			&"LoadingDocks":kit.dock()
 			&"Arcades",&"Galleries":kit.promenade(kind==&"Galleries")
-			&"ClockTowers":kit.clock_tower()
-		meshes[kind]=kit.mesh()
+			&"ClockTowers":
+				meshes[kind]=preload("res://assets/detail/CivicClock.res")
+		if kind!=&"ClockTowers":meshes[kind]=kit.mesh()
 		stats[kind]=0
 
 static func facing(tile:Vector2i)->int:
@@ -55,6 +66,11 @@ func crown(city_grid:RefCounted,tile:Vector2i,style:int,at:Vector3,plate:Vector3
 	else:return false
 	var size:=clampf(minf(plate.x,plate.z)/7.,.82,1.321)
 	var up:=Vector3(size,(.83+.28*tint.b)*size,size)
+	# The dials must be circular from all four streets. Preserve the
+	# spindle height and reduce the footprint on wider roofs.
+	if kind==&"ClockTowers":
+		up=Vector3.ONE*minf(up.y,up.x)
+		size=up.x
 	city_grid._instance(kind,at,up,Color(paint,tint.g),facing(tile)*PI*.5)
 	city_grid.stamp_roof(at,1+CROWNS.find(kind),size)
 	stats[kind]+=1

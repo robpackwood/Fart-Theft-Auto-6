@@ -38,6 +38,8 @@ func upper_facades(city:Node3D)->void:
 				valid=valid and block.visibility_range_end==0. and mesh.use_colors and mesh.use_custom_data
 				tiers+=mesh.instance_count
 			if not kit.REACH.has(block.name):continue
+			if block.name==&"ClockTowers":
+				check(block.visibility_range_end==.0 and block.material_override==kit.clock,"Civic clock stays in the skyline beyond the street-detail range")
 			found[block.name]=found.get(block.name,0)+mesh.instance_count
 			valid=valid and mesh.mesh==kit.meshes[block.name] and mesh.use_custom_data
 			valid=valid and is_equal_approx(block.visibility_range_end,kit.REACH[block.name])

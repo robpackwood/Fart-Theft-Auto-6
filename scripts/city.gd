@@ -636,6 +636,7 @@ func _build_lighting() -> void:
 	fill.name = "SkyBounce"
 	fill.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
 	add_child(fill)
+	island.upper_floors.show_time(clock_minutes)
 	_move_sun(clock_minutes, false)
 	cloud_layer_material.shader = preload("res://scripts/cloud_layer.gdshader")
 	sky.sky_material = cloud_layer_material
@@ -2635,6 +2636,7 @@ func set_clock(minutes: float) -> void:
 		minute_changed.emit(int(clock_minutes))
 
 func sync_clock() -> void:
+	island.upper_floors.show_time(clock_minutes)
 	# Switch lamps and window materials at phase boundaries. The sun
 	# and its shadows move every tick, independently of those changes.
 	var dark := clock_minutes >= NIGHTFALL or clock_minutes < MORNING

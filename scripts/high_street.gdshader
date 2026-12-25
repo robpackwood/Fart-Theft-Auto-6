@@ -41,13 +41,6 @@ void vertex() {
 	}
 }
 
-float hand(vec2 d,float clock,float r,float w,float aa){
-	vec2 axis=vec2(sin(clock*TAU),cos(clock*TAU));
-	float cap=dot(d,axis);
-	vec2 near_point=clamp(cap,-.24,r)*axis;
-	return 1.-smoothstep(w-aa*.5,w+aa*.5,length(d-near_point));
-}
-
 void fragment(){
 	vec3 seed=COLOR.rgb;
 	float kind=material;
@@ -143,27 +136,6 @@ void fragment(){
 		seed=mix(seed,vec3(.34,.35,.331),address*.41);
 		seed*=.63+.37*smoothstep(0.,.88,5.42-local.y);
 		gloss=.74;
-	}else if(kind==17. && abs(side.y)<.33){
-		vec2 p=vec2(side.z*local.x-side.x*local.z,local.y-2.817);
-		float r=length(p);
-		float a=atan(p.x,p.y)/TAU;
-		float tick=.5-abs(fract(a*60.)-.5);
-		float nums=.5-abs(fract(a*12.)-.5);
-		float m=1.-smoothstep(.041,.071+footprint*4.,tick);
-		float h=1.-smoothstep(.016,.027+footprint,nums);
-		float marks=max(smoothstep(1.513,1.536,r)*m*detail,smoothstep(1.243,1.267,r)*h);
-		float rim=1.-smoothstep(.029,.044+footprint,abs(r-1.585));
-		float dial=1.-smoothstep(1.684-footprint,1.684+footprint,r);
-		float clock=TIME/300.+.85;
-		float needle=max(hand(p,clock,1.39,.043,footprint),hand(p,clock/12.,.973,.078,footprint));
-		float pivot=1.-smoothstep(.109,.122+footprint,r);
-		float ink=max(max(marks,rim),max(needle,pivot));
-		float lip=smoothstep(1.721-footprint,1.721+footprint,r)*(1.-smoothstep(1.896,1.919+footprint,r));
-		seed=mix(seed,vec3(.29,.211,.143),lip);
-		vec3 cream=vec3(1.,.872,.592);
-		seed=mix(seed,mix(cream,vec3(.088,.09,.147),ink),dial);
-		glow=art_color(cream)*dial*(1.-ink*.97)*night*(.58+.46*smoothstep(1.,1.55,r));
-		gloss=.4;
 	}else if(kind==18.){
 		float facet=atan(local.z,local.x)/TAU*16.;
 		float ridge=.5-abs(fract(facet)-.5);

@@ -30,6 +30,12 @@ func run()->void:
 	var ui:=g.game_interface
 	var story:=g.campaign
 	var label:=ui.clock_label
+	var borough:=city.island.upper_floors
+	var clocks:=0
+	for set_piece in city.find_children("ClockTowers","MultiMeshInstance3D",true,false):
+		if set_piece.material_override==borough.clock and set_piece.multimesh.mesh==preload("res://assets/detail/CivicClock.res"):
+			clocks+=set_piece.multimesh.instance_count
+	check(clocks==4,"All four civic towers use the same running clock and separate hand geometry")
 	story.start_as(1)
 	g._process(.5)
 	check(label.text=="2:00 PM" and city.clock_minutes==840.,"Phone holds new game time")
@@ -38,6 +44,9 @@ func run()->void:
 	g._process(.5)
 	g._toggle_pause()
 	check(city.clock_minutes==840.,"Pause holds the clock")
+	var two:=Vector4(.0,1.,sqrt(.75),.5)
+	var dial:Vector4=borough.clock.get_shader_parameter("hands")
+	check(dial.is_equal_approx(two),"Paused hands agree at two o'clock")
 	city.time_changed.connect(func(_night:bool):switches+=1)
 	city.weather.select(city,g.camera,city.weather.CLEAR)
 	g._process(.5)
@@ -66,6 +75,8 @@ func run()->void:
 	check(lamps!=null and not lamps.visible and not city.street_lights[0].visible and not city.boulevard._neon_finish.get_shader_parameter("night"),"Headlights, street lights and neon switch off")
 	city.advance_clock(180.)
 	check(label.text=="12:00 PM" and not city.night and city.twilight==.0,"Noon uses PM and daylight")
+	dial=borough.clock.get_shader_parameter("hands")
+	check(dial.is_equal_approx(Vector4(0.,1.,0.,1.)),"Both hands point up at noon")
 	key(KEY_K)
 	check(city.golden_hour and label.text=="6:00 PM","K moves the clock to golden hour")
 	key(KEY_N)
@@ -77,6 +88,8 @@ func run()->void:
 	city.set_clock(720.)
 	g._load_side_progress()
 	check(city.night and label.text=="11:07 PM","Side progress restores time to the minute")
+	dial=borough.clock.get_shader_parameter("hands")
+	check(dial.is_equal_approx(Vector4(sin(TAU*7./60.),cos(TAU*7./60.),sin(TAU*667./720.),cos(TAU*667./720.))),"Loaded time sets both hands to the exact minute including the hour's fractional rotation")
 	story.join("final")
 	g._process(.25)
 	check(story.race.active and not city.night and city.golden_hour and city.clock_minutes==1387.,"A sunset race holds street time")

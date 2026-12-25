@@ -131,3 +131,14 @@ The island has 392 loading canopies, 34 wheeled bins and 72 deliveries on exchan
 | Pallet | [![Old sill](dock13-before.jpg)](dock13-before.jpg) | [![Packing bands and freight](dock13.jpg)](dock13.jpg) |
 
 Use [receiving.py](receiving.py) for `DockSeal RefuseSkip ShippingPallet`. The four bits after the paving style, stored as multiples of 1/64 in the palm band, select the orientation and load type. The ground can now shade the footprint without another texture lookup. [Service views](service_views.gd) checks the actual instance transforms before capturing six addresses. The island, traffic, driving and lighting suites check placement, collision, clearance and power.
+
+## Civic clocks
+
+Four copper lanterns now tell the same time as the phone and HUD. The four faces of each tower have raised Roman numerals, brass bezels, glass dials and separate hands with counterweights. One pair of rotations drives all sixteen dials. Clock motion follows simulation time through a pause, time jump or blackout. Power only affects illumination.
+
+| Local time | 3.8.38 | 3.8.39 |
+| --- | --- | --- |
+| 10:10 AM | [![Previous tower](clock-0-610-before.jpg)](clock-0-610-before.jpg) | [![Lantern and two dials](clock-0-610.jpg)](clock-0-610.jpg) |
+| 8:22 PM | [![Previous dial](clock-0-1222-dial-before.jpg)](clock-0-1222-dial-before.jpg) | [![Night dial](clock-0-1222-dial.jpg)](clock-0-1222-dial.jpg) |
+
+Rebuild `CivicClock` with [civic.py](civic.py) and the district importer. The [view script](civic_views.gd) records the front and side hands at both times. Check the city_clock, island, street_visibility, lighting, metro and critical_ass suites.
