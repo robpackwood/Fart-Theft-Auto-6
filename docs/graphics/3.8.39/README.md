@@ -888,3 +888,13 @@ Run `kitchen.py` in Blender Python, then import `DanishPlate DoubleSlider Street
 Street windows and shop interiors share the same cast and laundry drums. The visible employee walks between the ends of the counter and the register, with a slower pace between meal rushes. When the door opens, that employee continues in the walkable room and returns to the register. After the player walks away all the offscreen animations stop. The laundry drums run during open hours in the window and on demand inside, provided the power is on.
 
 Use `shift_views.gd` to photograph the real windows. `walk_in` advances past both stations, cuts and restores power, checks the late shift, streams out the employee and tests continuity across the door. `thresholds` checks the shopkeeper pool throughout moving camera shots, including skipped entrances and exits.
+
+## Kitchen uniforms
+
+| Before | Fartisan Coffee | Taco Hut |
+| --- | --- | --- |
+| ![Counter staff in street clothes](linen-before.jpg) | ![Fitted linen with brass eyelets](linen.jpg) | ![Taco Hut uniform](taco-uniform.jpg) |
+
+Twelve food counter staff get separate bibs, straps, brass eyelets, waist tapes and double pockets, fitted over the simulated street shirts. The woven border and shop colours follow the garment as the staff walk and reach. Five non-food employees retain their own outfits. Kitchen staff have extra elbow clearance in the idle and walking poses.
+
+To rebuild, run `resident_patterns.gd -- --dressed`, then `line_cook.py` in Blender Python and `line_cook.gd` in Godot. The editable file is [Line Cooks.blend](../sources/Line%20Cooks.blend). Run `apron_survey.gd` on an isolated profile, then `apron_contact.py` with Blender Python on the same workspace. No apron intersections with the shirt or sleeves were found in 288 sampled skinned poses (12 idle and 12 walking per cook, before shader surface detail). `walk_in` also verifies the fit, bone bindings and cloth coordinates of every uniform and its assignment in every store. Use `shift_views.gd` for the window photographs.

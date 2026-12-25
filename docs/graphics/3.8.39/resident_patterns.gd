@@ -6,6 +6,7 @@ const OUTPUT:="res://assets/detail/resident_cut.res"
 func _initialize()->void:
 	DirAccess.make_dir_recursive_absolute(DIR)
 	var packed:=Resource.new()
+	var dressed:="--dressed" in OS.get_cmdline_user_args()
 	var compiling:="--compile" in OS.get_cmdline_user_args()
 	for fit in 2:
 		for build in range(-2,3):
@@ -23,8 +24,9 @@ func _initialize()->void:
 				suit.size=clampf(float(build),-1.23,1.32)
 				suit.taper=1. if build==1 else (-1. if build==2 else (-.55 if build==-1 else .0))
 				suit.fitted=float(fit)
+				if dressed:suit.drape_offset=Tailor.FORMS.get_meta(key)
 				suit._body()
-				var stream:=FileAccess.open(DIR+key+".pattern",FileAccess.WRITE)
+				var stream:=FileAccess.open(DIR+key+(".drape" if dressed else ".pattern"),FileAccess.WRITE)
 				for point in suit.cloth.positions.slice(0,24*36):
 					stream.store_float(point.x)
 					stream.store_float(point.y)

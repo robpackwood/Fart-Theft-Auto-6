@@ -161,7 +161,7 @@ func _arm_at_rest(pose:Dictionary,prefix:String,side:float,trunk:Vector3,yaw:Bas
 	var swing:=-.078+.14*weight+.076*sin(phase+2.*side)
 	var flex:=.361+swing+.055*breath-.064*weight
 	pose[prefix+"Shoulder"]=turn*collar
-	pose[prefix+"Arm"]=turn*yaw*Basis(Vector3.BACK,swing)*Basis(FORWARD,side*(1.216+.02*weight))
+	pose[prefix+"Arm"]=turn*yaw*Basis(Vector3.BACK,swing)*Basis(FORWARD,side*(1.216+.02*weight-(.168 if apron else .0)))
 	pose[prefix+"ForeArm"]=turn*yaw*Basis(Vector3.BACK,flex)*Basis(FORWARD,side*1.493)*Basis(Vector3.BACK,.185)
 	pose[prefix+"Hand"]=turn*yaw*Basis(Vector3.BACK,flex*.59)*Basis(FORWARD,side*1.51)*Basis(Vector3.BACK,.324)
 	# A gesture specifies the wrist point, direction of the fingers and
@@ -241,6 +241,16 @@ func _arm_at_rest(pose:Dictionary,prefix:String,side:float,trunk:Vector3,yaw:Bas
 					fingers=Vector3(-.418,.74,.626)
 					back=Vector3(.15,.0,-1.)
 	if target!=Vector3.ZERO:
+		# The rigid crest, bib and raised pockets sit beyond the shirt.
+		if apron:
+			match gesture:
+				RIGHT_HIP, LEFT_HIP:target+=Vector3(.047,.0,.043*side)
+				COLLAR:target.x+=.072
+				CLASP:
+					target+=Vector3(.135,.026,.0)
+					pole=Vector3(.32,-.83,side*1.58)
+				SLEEVE,CROSS_ARMS:target.x+=.032
+				CHIN:target.x+=.032 if side<0. else .0
 		var to:=target-socket if gesture==LAP else yaw*target-socket
 		_reach(pose,prefix,side,amount,to,yaw*pole,yaw*fingers,yaw*back)
 

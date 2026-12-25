@@ -19,6 +19,7 @@ var turn := Basis(Vector3.UP,-PI*.5)
 var joints: Dictionary
 var scale:float
 var stance:int
+var apron:=false
 var body:float
 var jog:float
 var dash:float
@@ -204,6 +205,7 @@ func _arm(pose:Dictionary, prefix:String, side:float, phase:float, yaw:Basis,arm
 	# Open the rear elbow slightly as the wrist passes the belt.
 	var sweep:=smoothstep(.08,.831,-swing)*(.376*jog+.624*dash)
 	var spread:=1.22-side*.38*arm.z-.027*body-.053*jog+.024*dash-.091*sweep
+	if apron:spread-=.169
 	var inward:=smoothstep(-.13,.951,follow)*jog
 	var stroke:=.047*swing+.052*jog*follow-3.1*shoulder.z
 	pose[prefix+"Shoulder"]=yaw*Basis(Vector3.UP,side*stroke)*Basis(FORWARD,side*lift)

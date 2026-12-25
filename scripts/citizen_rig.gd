@@ -61,7 +61,7 @@ func assemble(model: Node3D, body_mesh: MeshInstance3D, jacket: ShaderMaterial, 
 	body_mesh.set_meta("cut",cut)
 	preload("res://scripts/performer.gd").dress_resident(rig,body_mesh,fitted)
 	body_mesh.mesh = _garment(body_mesh.skin,cut)
-	posture.install(model,rig,body_mesh.skin,variant)
+	posture.install(model,rig,body_mesh.skin,variant,model.get_parent().has_meta("line_cook"))
 	# Caps were fitted to cropped and faded cuts only. A varsity jacket
 	# no longer implies the cap fits this particular head.
 	var capped:=kind in [0,4,6]

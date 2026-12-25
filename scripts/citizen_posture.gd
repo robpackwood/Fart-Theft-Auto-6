@@ -33,33 +33,34 @@ func sit(person:Node3D,variant:int,seat_height:=.0)->void:
 	player.play(IDLE)
 	player.seek(person.get_meta("rest_phase")*player.current_animation_length,true)
 
-func install(model: Node3D, rig: Skeleton3D, skin: Skin, variant: int) -> void:
+func install(model: Node3D, rig: Skeleton3D, skin: Skin, variant: int, apron:=false) -> void:
 	var player: AnimationPlayer = model.find_children("*", "AnimationPlayer", true, false)[0]
 	# Offset each group of eight, and the next wardrobe repeat, so
 	# a familiar face can reappear with a different stance and pace.
 	var stance := posmod(variant*3+variant/8+variant/24,8)
-	if not libraries.has(stance):
+	var code:=stance+8*int(apron)
+	if not libraries.has(code):
 		var source := player.get_animation_library(&"")
 		var library := AnimationLibrary.new()
-		var pace:=stance%4
+		var pace:=code%4+4*int(apron)
 		if not strides.has(pace):
 			var loops:={}
 			for action:StringName in [WALK,RUN,SPRINT]:
 				var track := source.get_animation(RUN if action==SPRINT else action)
-				loops[action]=_motion(track,rig,skin,pace,action)
+				loops[action]=_motion(track,rig,skin,pace%4,action,false,.0,apron)
 			strides[pace]=loops
 		for key in source.get_animation_list():
 			if key in [WALK,RUN,SPRINT]:continue
 			var clip := source.get_animation(key)
-			if key==IDLE:clip=_motion(clip,rig,skin,stance,IDLE)
+			if key==IDLE:clip=_motion(clip,rig,skin,stance,IDLE,false,.0,apron)
 			library.add_animation(key,clip)
 		for key in strides[pace]:
 			library.add_animation(key,strides[pace][key])
-		libraries[stance] = library
+		libraries[code] = library
 	player.remove_animation_library(&"")
-	player.add_animation_library(&"",libraries[stance])
+	player.add_animation_library(&"",libraries[code])
 
-func _motion(original: Animation, rig: Skeleton3D, skin: Skin, stance: int, action:StringName,seated:=false,seat_height:=.0) -> Animation:
+func _motion(original: Animation, rig: Skeleton3D, skin: Skin, stance: int, action:StringName,seated:=false,seat_height:=.0,apron:=false) -> Animation:
 	var motion := Animation.new()
 	motion.length = 9.13 + stance*.317
 	motion.loop_mode = Animation.LOOP_LINEAR
@@ -76,10 +77,12 @@ func _motion(original: Animation, rig: Skeleton3D, skin: Skin, stance: int, acti
 		var rate := Gait.SPRINT if action==SPRINT else (Gait.RUN if action==RUN else Gait.WALK)
 		var gait := Gait.new(skin,unit,stance,rate)
 		motion.length=gait.duration
+		gait.apron=apron
 		for sample in 48:frames.append(gait.sample(TAU*sample/48.))
 	else:
 		var idle:=Rest.new(skin,unit,stance)
 		idle.seat_height=seat_height
+		idle.apron=apron
 		for sample in 64:frames.append(idle.rest(TAU*sample/64.,seated))
 	frames.append(frames[0])
 	for i in original.get_track_count():

@@ -45,6 +45,7 @@ func run()->void:
 	expect(sign.number.text=="HORN","Horn has its own response")
 	sign.tick(5.)
 	expect(sign.number.text=="42" and sign.elapsed<0.,"Deli resets even on a long frame")
+	_aprons()
 	await _workday(spots.laundry)
 	var door:Dictionary=spots.bell
 	var preview:=g.city.counter_windows
@@ -62,7 +63,7 @@ func run()->void:
 	var occupied:=0
 	for member:Node3D in s.team.values():
 		if member.get_meta("animation").active:occupied+=1
-	expect(s.team.size()==12 and occupied==1,"Only the visible clerk animates in the shared cast")
+	expect(s.team.size()==17 and occupied==1,"Only the visible clerk animates in the shared cast")
 	expect(preview.room.visible and preview.address==door.step and not s.room.visible and s.operating.is_empty(),"Moving past the window shows a furnished Taco Hut without opening it")
 	expect(stocked!=null and stocked.resource_path==furniture.cache_path(door.step) and stocked.get_meta("door")==door.step,"Street windows load this branch's baked layout")
 	preview.update(g.city,street_eye+Vector3.UP*25.)
@@ -120,6 +121,7 @@ func run()->void:
 		s.walk_in()
 		if s.inside:
 			visited.append(key)
+			expect(s.clerk.has_meta("apron")==(store.style in s.crew.SHIRTS),"Uniform for "+key)
 			if key=="deli":_deli_returns(store)
 			s._look(Vector2(1.15,.4))
 			s.tick(.12)
@@ -169,6 +171,26 @@ func run()->void:
 	await create_timer(.2).timeout
 	if not failed:print("PASS walk_in")
 	quit(failed)
+
+func _aprons()->void:
+	var dressed:=0
+	var fits:=true
+	for member:Node3D in s.team.values():
+		if not member.has_meta("apron"):continue
+		dressed+=1
+		var shirt:MeshInstance3D=member.get_meta("portrait").outfit
+		var apron:MeshInstance3D=member.get_meta("apron")
+		var shape:Vector3i=shirt.get_meta("cut")
+		var key:="Form%d"%(shape.x+2+shape.y*5)
+		fits=fits and shape.z==5 and apron.mesh==s.crew.LINEN.get_meta(key)
+		fits=fits and apron.skin==shirt.skin and apron.get_node(apron.skeleton)==shirt.get_node(shirt.skeleton)
+		var a:=apron.mesh.surface_get_arrays(0)
+		var points:PackedVector3Array=a[Mesh.ARRAY_VERTEX]
+		var warp:PackedFloat32Array=a[Mesh.ARRAY_CUSTOM0]
+		for i in range(0,points.size(),7):
+			var p:=Vector3(warp[4*i],warp[4*i+1],warp[4*i+2])
+			if p.distance_to(points[i]*22.)>.00001:fits=false
+	expect(dressed==12 and fits,"Every cook has a skinned apron and stable stitching coordinates for the correct body")
 
 func _workday(shop:Dictionary)->void:
 	var preview:=g.city.counter_windows

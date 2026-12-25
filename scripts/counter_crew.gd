@@ -7,6 +7,27 @@ const ShiftProps:=preload("res://scripts/shift_props.gd")
 const REGISTER:=Vector3(.07,.16,-1.065)
 const STAFF:={"laundry":7,"coffee":9,"tower":2,"deli":5,"bell":4,"castle":3,
 	"pizza":5,"tailor":1,"pranks":6,"oven":10,"tickets":8}
+const LINEN:=preload("res://assets/detail/line_cooks.res")
+const DRY_GOODS:=["laundry","tower","tailor","pranks","tickets"]
+const SHIRTS:={3:Color("e6dbc7"),14:Color("d7e2e6"),15:Color("e4dad0"),
+	16:Color("d1baa6"),17:Color("dfd6bf"),18:Color("f1e3c9")}
+
+func _apron(member:Node3D)->void:
+	var body:MeshInstance3D=member.get_meta("portrait").outfit
+	var cut:Vector3i=body.get_meta("cut")
+	var linen:=MeshInstance3D.new()
+	linen.name="Apron"
+	linen.mesh=LINEN.get_meta("Form%d"%(cut.y*5+cut.x+2))
+	linen.transform=body.transform
+	linen.skin=body.skin
+	linen.skeleton=body.skeleton
+	var dye:=ShaderMaterial.new()
+	dye.shader=preload("res://scripts/line_cook.gdshader")
+	preload("res://scripts/surface_library.gd").cloth(dye)
+	linen.material_override=dye
+	body.get_parent().add_child(linen)
+	member.set_meta("apron",linen)
+
 var g:Node3D
 var cast:Dictionary={}
 var clerk:Node3D
@@ -18,21 +39,25 @@ var displayed:=false
 
 func setup(game:Node3D,room:Node3D)->void:
 	g=game
-	# Pre-fit all twelve during loading. Driving past a window must not
+	# Pre-fit the kitchen and street staff during loading. Driving past a window must not
 	# assemble a new outfit, skeleton or gait on the rendering frame.
-	for id in 12:
+	for slot in 12+DRY_GOODS.size():
+		var id:int=slot if slot<12 else STAFF[DRY_GOODS[slot-12]]
 		var member:=Node3D.new()
 		room.add_child(member)
 		member.hide()
-		g.art.person(member,Color.WHITE,id)
+		if slot<12:member.set_meta("line_cook",true)
+		g.art.person(member,Color.WHITE,id,"Street kitchen" if slot<12 else "")
+		if slot<12:_apron(member)
 		g.art.pause_when_hidden(member)
-		cast[id]=member
+		cast[slot]=member
 	tumble=ShiftProps.moving_loads(room,g.city.counter_windows.wood)
 	tumble.hide()
 
 func assign(room:Node3D,shop:Dictionary,finish:Material,window:bool)->Node3D:
 	var avatar:int=STAFF[shop.kind]
-	if shop.kind in ["bell","castle","pizza"]:avatar=posmod(hash(shop.step),cast.size())
+	if shop.kind in ["bell","castle","pizza"]:avatar=posmod(hash(shop.step),12)
+	elif shop.kind in DRY_GOODS:avatar=12+DRY_GOODS.find(shop.kind)
 	if clerk and clerk!=cast[avatar]:clerk.hide()
 	clerk=cast[avatar]
 	if clerk.get_parent()!=room:clerk.reparent(room,false)
@@ -45,7 +70,11 @@ func assign(room:Node3D,shop:Dictionary,finish:Material,window:bool)->Node3D:
 		g.art.animate(clerk,.0)
 		phase=fposmod(hash(branch)*.00000027,14.)
 		if window:_stage(.0,true)
-	clerk.get_meta("clothing").set_shader_parameter("jacket",Shop.PAINT[shop.style])
+	clerk.get_meta("clothing").set_shader_parameter("jacket",SHIRTS.get(shop.style,Shop.PAINT[shop.style]))
+	if clerk.has_meta("apron"):
+		var dye:ShaderMaterial=clerk.get_meta("apron").material_override
+		dye.set_shader_parameter("dye",Shop.PAINT[shop.style].darkened(.25))
+		dye.set_shader_parameter("welt",Shop.TRIM[shop.style])
 	clerk.show()
 	clerk.reset_physics_interpolation()
 	displayed=window
