@@ -6,6 +6,7 @@ const DEST:="res://assets/missions/"
 const FIELDS:=20
 const ROOFS:=["Summit","FoldedGlass","Belvedere","Stacks","Terrace","TheDraft","SilverCrest",
 	"CopperLantern","SkyTable","RelayHouse","Orangery"]
+const DISTRICTS:=["FoundryFrame","FreightHoist","SwitchBoard"]
 const FRAMES:=["FlutedPier","SteelWing","Spandrel","Diagrid","LiftSpine"]
 # Only rigid models. Their silhouettes stay fixed as the camera crosses
 # the detailed mesh thresholds. Animated parts need their vertex shader.
@@ -62,6 +63,7 @@ func pack_mesh(key:String)->bool:
 	elif key=="Solar":thresholds=Vector2(.009,.024)
 	elif key in ["ControlGate","GeneratingHall","AirCooler"]:thresholds=Vector2(.018,.062)
 	elif key in ROOFS:thresholds=Vector2(.024,.062)
+	elif key in DISTRICTS:thresholds=Vector2(.021,.068)
 	elif key in FRAMES:thresholds=Vector2(.052,.146)
 	var split:=sizes[0]+sizes[1]
 	arrays[Mesh.ARRAY_INDEX]=indices.slice(0,sizes[0])
@@ -103,7 +105,7 @@ func pack_mesh(key:String)->bool:
 		mesh.set_meta("caster",caster)
 	mesh.set_meta("indices",sizes)
 	print("DATA ",key," ",sizes," ",mesh.get_aabb()," bones ",bones.size())
-	var folder:="res://assets/detail/" if key=="Solar" or key in ROOFS or key in FRAMES else DEST
+	var folder:="res://assets/detail/" if key=="Solar" or key in ROOFS or key in FRAMES or key in DISTRICTS else DEST
 	# Apple and Windows development filesystems can resolve a mesh name
 	# to an existing texture even when the spelling differs by case.
 	var file:=key+".res"

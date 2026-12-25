@@ -40,3 +40,25 @@ Nearby residents use the final animated ankle and toe poses for their shadows. S
 | Front wheel | [![Earlier tire](rubber-before.jpg)](rubber-before.jpg) | [![Tire contact](rubber.jpg)](rubber.jpg) |
 
 [contact_views.gd](contact_views.gd) samples the same walker at three points in a stride. The locomotion suite checks both shoes against the animated rig. Fleet, footwork, impacts and panic cover axle positions, gait, rollover and recovery.
+
+## Freight District
+
+Walk behind Air Biscuit Express to see the cantilevered hoist and a meter cabinet on the rear wall. Cast bases, weathered steel, brick piers, opal lamps and a concrete coping replace the striped corner blocks. The new fittings use the same city power and rain signals as the other buildings.
+
+| Scene | 3.8.38 | 3.8.39 |
+| --- | --- | --- |
+| Upper storey | [![Earlier frame](mill-close-before.jpg)](mill-close-before.jpg) | [![Riveted steel](mill-close.jpg)](mill-close.jpg) |
+| Freight entrance | [![Earlier rear wall](mill-back-before.jpg)](mill-back-before.jpg) | [![Hoist and switchgear](mill-back.jpg)](mill-back.jpg) |
+
+Use [district_views.gd](district_views.gd) with `--blocks=mill` after the Godot argument separator for the matched views. The island suite checks that cabinets are solid and hoists clear pedestrians. A camera exclusion box follows each hoist.
+
+### Rebuilding the fittings
+
+The [Blender source objects](../sources/) have named components and materials. In a Python environment with Blender 4.5 bpy, NumPy and SciPy, run the commands below from the repository root. Substitute a local Godot 4.7 executable for `godot` as needed.
+
+```sh
+python3 docs/graphics/3.8.39/districts.py FoundryFrame FreightHoist SwitchBoard
+godot --headless --path . --script res://docs/graphics/import.gd -- FoundryFrame FreightHoist SwitchBoard
+```
+
+The Blender script exports three independent meshes with baked short-range occlusion. The Godot importer indexes the meshes and packs the three levels into one compressed resource per model. Only the packed assets are required at runtime.

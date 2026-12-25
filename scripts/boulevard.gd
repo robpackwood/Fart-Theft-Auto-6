@@ -12,6 +12,7 @@ const PALM_HEIGHT := 4.7
 const PALM_SWITCH := 104.0
 
 var city: Node3D
+var districts := preload("res://scripts/district_details.gd").new()
 var _palm_mesh:ArrayMesh=preload("res://assets/detail/coconut.res")
 var _distant_palm:ArrayMesh=_palm_mesh.get_meta("grove")
 var _palm_finish := ShaderMaterial.new()
@@ -241,12 +242,7 @@ func architecture(lot: Node3D, tile: Vector2i, height: float, color: Color, down
 			_roof_burger(lot, height)
 		return
 	if industrial:
-		# The city mounts the sawtooth roof on the same datum as the deck.
-		for x: float in [-4.23, 4.23]:
-			for z: float in [-4.23, 4.23]:
-				city.block(lot, Vector3(x, height * 0.5 + 0.14, z), Vector3(0.64, height, 0.64), INK, false)
-				for i in 3:
-					city.block(lot, Vector3(x, 0.38 + i * 0.39, z), Vector3(0.69, 0.16, 0.69), SUN, false)
+		districts.foundry(city,lot,tile)
 		return
 
 	# Stepped cornices, raised pilasters, and illuminated pinstripes.

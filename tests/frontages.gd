@@ -2,7 +2,35 @@ extends RefCounted
 
 const ObjectValues := preload("res://scripts/object_values.gd")
 
+static func districts(city:Node3D, check:Callable)->void:
+	var kit=city.boulevard.districts
+	var meters:=0
+	var hoists:=0
+	var clear:=true
+	for part:MeshInstance3D in city.find_children("*","MeshInstance3D",true,false):
+		if part.material_override!=kit.finish:continue
+		var shape:=part.mesh
+		if shape==kit.SWITCH:
+			meters+=1
+			var point:=part.to_global(shape.get_aabb().get_center())
+			clear=clear and not city.clear_at(point,.19)
+			var lot:=part.get_parent()
+			for side in 4:
+				var post:=lot.get_node_or_null("FoundryFrame"+str(side))
+				clear=clear and post!=null and post.mesh==kit.FRAME
+		if shape==kit.HOIST:
+			hoists+=1
+			clear=clear and shape.get_aabb().position.y>2.53 and absf(part.position.z)<4.51
+	check.call(meters>=5 and hoists>=2 and clear,"Mill frames, power cabinets and overhead pulleys preserve sidewalk clearance")
+	var budget:=true
+	for mesh:ArrayMesh in [kit.FRAME,kit.HOIST,kit.SWITCH]:
+		var counts:PackedInt32Array=mesh.get_meta("indices")
+		budget=budget and counts.size()==3 and counts[0]<16000 and counts[0]>counts[1] and counts[1]>counts[2]
+		budget=budget and mesh.get_surface_count()==1 and mesh.get_aabb().has_volume()
+	check.call(budget,"Each industrial fitting has one surface and three decreasing triangle budgets")
+
 static func exercise(game: Node3D, check: Callable) -> void:
+	districts(game.city,check)
 	var city: Node3D = game.city
 	var clear: bool = not city.shop_nameplates.is_empty() and not city.restaurant_signs.is_empty()
 	var signs := {}
