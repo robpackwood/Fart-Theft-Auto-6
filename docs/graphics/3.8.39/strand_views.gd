@@ -25,29 +25,8 @@ func shot(tag:String,eye:Vector3,aim:Vector3,fov:float,bank:=.0)->void:
 		await process_frame
 		RenderingServer.force_draw(false,1./30.)
 	var image:=root.get_texture().get_image()
-	if tag=="cast2-sweep":check_seam(image)
 	if image.get_size()!=Vector2i(2560,1440) or image.save_png("user://"+tag+".png")!=OK:failed=true
 	print("VIEW ",tag, " ",image.get_size()," draws ",RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)," triangles ",RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
-
-# Green marks the mobile rear locks. Gold is individual hair, blue the
-# scalp layer. Measure the exposed guide ends in a fixed camera.
-func check_seam(pic:Image)->void:
-	var w:=pic.get_width()
-	var h:=pic.get_height()
-	var tips:=0
-	var locks:=0
-	var mass:=0
-	var fine:=0
-	for x in range(roundi(.209*w),roundi(.644*w),2):
-		for y in range(roundi(.106*h),roundi(.83*h),2):
-			var c:=pic.get_pixel(x,y)
-			if c.b>.46 and c.r<.35:mass+=1
-			if c.g>.43 and c.r<.32 and c.b<.39 and y<h*.65:locks+=1
-			if c.r>.60 and c.g>.42 and c.b<.36:
-				fine+=1
-				if x>.577*w and x<.604*w and y<h*.229:tips+=1
-	print("BIND ",mass," cap, ",fine," fibres, ",locks," high rear strands, ",tips," loose ends")
-	if mass<2200 or fine<2200 or tips>54 or locks>500:failed=true
 
 func finish()->void:
 	RenderingServer.render_loop_enabled=true
@@ -100,57 +79,19 @@ func run()->void:
 	if not setup():return
 	g._start_run(true)
 	g.game_interface.hide()
-	for car in g.vehicle_obstacles:car.hide()
-	var p:=Vector3(1.52,0.,11.75)
-	var wardrobe=g.stores.wardrobe
-	g.player.position=p
-	g.player.rotation.y=.0
-	g.game_time=1.729
-	RenderingServer.global_shader_parameter_set("gas_portrait_time",.65)
-	var scope:="everybody"
-	for arg in OS.get_cmdline_user_args():
-		if arg.begins_with("--cast="):scope=arg.trim_prefix("--cast=")
-	var people:Array[int]=[1,2]
-	if scope=="locals":people.clear()
-	g.city.set_clock(916.)
-	for id in people:
-		if scope in ["1","2"] and id!=int(scope):continue
-		wardrobe.cast_lead(id)
-		g.player.show()
-		var hero=wardrobe.hero
-		hero.set_process(false)
-		hero.clock=.0
-		g.art.animate(g.player,.0)
-		for i in 25:hero._process(.016)
-		var face:MeshInstance3D=hero.face
-		face.set_process(false)
-		face.finish.set_shader_parameter("pose_time",.65)
-		face.finish.set_shader_parameter("attention",Vector2(.00007,-.00013))
-		face.finish.set_shader_parameter("effort",Vector4.ZERO)
-		var aim:=face.to_global(Vector3(0.,.089,.067))
-		var frame:="cast%d-"%id
-		var code:=preload("res://scripts/portrait.gdshader").code
-		code=code.replace("render_mode cull_disabled","render_mode unshaded, cull_disabled")
-		code=code.replace("ALBEDO=max(color,vec3(0.0));","""
-		vec3 info=vec3(.0);
-		if(part==3 || part==8 || part==9){
-			info=cavity>1.5?vec3(1.):cavity< -1.5?vec3(1.,0.,0.):cavity<0.?vec3(.02,.77,.03):part==3?vec3(.05,.12,.73):vec3(.92,.57,.014);
-			info*=.23+.77*(1.-UV.y);
-		}
-		ALBEDO=info;""").replace("EMISSION=bounce;","EMISSION=vec3(.0);")
-		var shader:=Shader.new()
-		shader.code=code
-		var study:=ShaderMaterial.new()
-		study.shader=shader
-		for item in face.finish.shader.get_shader_uniform_list():
-			var value=face.finish.get_shader_parameter(item.name)
-			if value!=null:study.set_shader_parameter(item.name,value)
-		face.material_override=study
-		face.get_node("Groom").material_override=study
-		var brow:=aim+Vector3(.0,.067,.0)
-		await shot(frame+"roots",brow+Vector3(-.41,.253,-1.018),brow,8.04)
-		await shot(frame+"sweep",brow+Vector3(.94,.481,-.691),brow,10.86)
-		await shot(frame+"back",aim+Vector3(.0,.32,1.12),aim+Vector3(.0,.0,.117),16.9)
-		await shot(frame+"locks",aim+Vector3(-.778,.024,-1.314),aim,15.)
-		g.player.hide()
+	g.player.hide()
+	var c:Node3D=g.city
+	c.weather.select(c,g.camera,c.weather.CLEAR)
+	c.set_clock(846.)
+	var closest:Vector3=c.street_objects.umbrellas.keys()[0]
+	var target:=Vector3(220.,0.,-630.)
+	for at:Vector3 in c.street_objects.umbrellas:
+		if at.distance_squared_to(target)<closest.distance_squared_to(target):closest=at
+	var rig:Transform3D=c.street_objects.umbrellas[closest].home
+	print("POLE ",rig," ",c.street_objects.umbrellas.size())
+	await shot("shoreline",rig*Vector3(-3.27,1.64,3.32),rig*Vector3(.0,1.22,.0),38.)
+	await shot("hub",rig*Vector3(.559,1.231,.958),rig*Vector3(.0,2.151,.0),48.)
+	await shot("scallop",rig*Vector3(1.838,2.394,1.678),rig*Vector3(.793,2.128,.582),32.)
+	await shot("blanket",rig*Vector3(.064,1.064,-.733),rig*Vector3(1.147,.0,.0),49.)
+	await shot("bird",rig*Vector3(3.418,4.871,-1.615),rig*Vector3(.142,1.5,.0),44.)
 	await finish()

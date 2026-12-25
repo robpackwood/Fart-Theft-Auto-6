@@ -8,8 +8,8 @@ var blade := ArrayMesh.new()
 var low_grass := ArrayMesh.new()
 var meadow := ShaderMaterial.new()
 var shade := PlaneMesh.new()
-var parasol := ArrayMesh.new()
-var towel := ArrayMesh.new()
+const PARASOL:=preload("res://assets/detail/Parasol.res")
+const TOWEL:=preload("res://assets/detail/BeachTowel.res")
 var finish := ShaderMaterial.new()
 var brush := SurfaceTool.new()
 
@@ -21,7 +21,9 @@ static func boarding(at:Vector2)->bool:
 
 func populate(city:Node3D) -> void:
 	finish.shader=preload("res://scripts/dunes.gdshader")
-	finish.set_shader_parameter("fabric",preload("res://assets/materials/denim_fabric_diff.jpg"))
+	const Surface:=preload("res://scripts/surface_library.gd")
+	Surface.timber(finish)
+	Surface.cloth(finish)
 	var random:=RandomNumberGenerator.new()
 	random.seed=69373
 	var island=city.island
@@ -31,7 +33,6 @@ func populate(city:Node3D) -> void:
 	_build_grass(random)
 	_seed_verges(city)
 	_plant_lawns(city)
-	_build_umbrella()
 	for i in 1230:
 		var angle:=TAU*i/1230.0
 		var edge:Vector2=island.shore(angle,random.randf_range(20.0,30.7))
@@ -227,40 +228,3 @@ func _build_grass(random: RandomNumberGenerator) -> void:
 		_grass_blade(outward*(0.087+0.119*sin(23.99*i)),outward*(0.111+0.055*cos(i*19.19)),side,0.186+sin(i*13.01)*0.077,tint,2)
 	brush.index()
 	low_grass = brush.commit()
-
-func _build_umbrella() -> void:
-	brush.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in 12:
-		var a:=Vector3.RIGHT.rotated(Vector3.UP,i*TAU/12.0)
-		var b:=Vector3.RIGHT.rotated(Vector3.UP,(i+1.0)*TAU/12.0)
-		var rib:=(a+b).normalized()
-		var accent:=Color(1,1,1,0) if i%2==1 else Color("fff1d1")
-		var pole:=Color("905831")
-		var tip:=Vector3.UP*2.48
-		_triangle(a*0.045,b*0.045,tip+a*0.042,rib,pole)
-		_triangle(tip+a*0.042,tip+b*0.042,b*0.045,rib,pole)
-		var prev_a:=tip
-		var prev_b:=tip
-		for step in 5:
-			var radius:=float(step+1)*0.29
-			var peak:=Vector3.UP*(2.48-radius*radius*0.24)
-			var left:=peak+a*radius
-			var right:=peak+b*radius
-			var normal:=(Vector3.UP+rib*radius*0.54).normalized()
-			if step>0: _triangle(prev_a,prev_b,left,normal,accent)
-			_triangle(prev_b,right,left,normal,accent)
-			prev_a=left
-			prev_b=right
-		var hem:=(prev_a+prev_b)*0.5-Vector3.UP*0.16
-		_triangle(prev_a,prev_b,hem,rib,accent)
-	brush.index()
-	parasol=brush.commit()
-	brush.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in 12:
-		var left:=Vector3(0.36+i*0.137,0.006,-0.39)
-		var right:=left+Vector3.RIGHT*0.137
-		var tint:=Color("fff1d1") if i%3!=0 else Color(1,1,1,0)
-		_triangle(left,right,right+Vector3.BACK*0.78,Vector3.UP,tint)
-		_triangle(left,left+Vector3.BACK*0.78,right+Vector3.BACK*0.78,Vector3.UP,tint)
-	brush.index()
-	towel=brush.commit()

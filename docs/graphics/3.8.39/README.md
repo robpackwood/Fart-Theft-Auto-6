@@ -961,3 +961,15 @@ The `open_city` test walked through all 2,160 addresses on the new build. The 42
 ## Fairground purchase regression
 
 The player can regain up to a 16% reserve after resting for two seconds. On the midway route that lifted gas from 15% to 16% before the third order. The `midway` suite now checks the reserve after waiting, then the precise $2 debit and 32-point refill across two button presses at each of the six stalls. Both `midway` and `sprint` pass without changing recovery or purchase rules.
+
+## The North Pier strand
+
+| Before | After |
+| --- | --- |
+| ![Beach pole](shade-before.jpg) | ![Seamed canvas](shade.jpg) |
+| ![Underside](stretchers-before.jpg) | ![Stretchers and runner](stretchers.jpg) |
+| ![Mat](terry-before.jpg) | ![Bound towel with fringe](terry.jpg) |
+
+Build `strand.py` and import `Parasol BeachTowel`. Tension holds each panel at the bent cane. A gust moves the scallops, with the same constraint on both rows of piping. The cloth and the telescopic frame stay in one moving batch. The towels stay behind when the canopy rolls down the beach. Both meshes have three levels of detail, down to 508 / 60 triangles. Open fabric panels have consistent outward normals so neighbouring strips light together.
+
+Use `strand_views.gd` for both renderers. The `island` and `street_objects` suites include all 138 beach placements, matched collision extents, fringe clearance and a 23 m/s collision followed by an offscreen reset.

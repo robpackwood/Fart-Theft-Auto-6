@@ -88,6 +88,26 @@ func start(at: Vector3, heading: float, speed: float) -> RefCounted:
 
 func beach() -> void:
 	check(not objects.umbrellas.is_empty(),"Beach umbrellas are registered")
+	const Dunes:=preload("res://scripts/dunes.gd")
+	var linked:=true
+	var tower:=Dunes.PARASOL.get_aabb()
+	var towel:=Dunes.TOWEL.get_aabb()
+	var beach_bodies:=0
+	for shade in objects.umbrellas.values():
+		var extent:Vector3=shade.half*2.
+		linked=linked and shade.batch.mesh==Dunes.PARASOL and shade.slot<shade.batch.instance_count and shade.slot>=0
+		linked=linked and tower.position.y>=-.002 and (tower.size-extent).length()<.025
+	for batch:MultiMeshInstance3D in city.find_children("Towels","MultiMeshInstance3D",true,false):
+		linked=linked and batch.multimesh.mesh==Dunes.TOWEL
+		beach_bodies+=batch.multimesh.instance_count
+	check(linked and beach_bodies==objects.umbrellas.size() and beach_bodies==138,
+			"Each of the 138 moving parasols fits its collider and keeps one towel on the sand")
+	check(towel.position.x>.294 and towel.end.x<2.061 and towel.position.y>=-.001 and towel.end.y<.064,
+			"Folds and fringe lie outside the pole and clear of the sand")
+	for mesh:ArrayMesh in [Dunes.PARASOL,Dunes.TOWEL]:
+		var levels:PackedInt32Array=mesh.get_meta("indices")
+		check(mesh.get_surface_count()==1 and levels[0]>levels[1] and levels[1]>levels[2] and levels[2]<1600,
+				"One batched beach surface with two coarser levels")
 	var pole = objects.umbrellas.values()[0]
 	var at: Vector3 = pole.home.origin
 	var camera_from := at+Vector3(0,1.0,1.3)
