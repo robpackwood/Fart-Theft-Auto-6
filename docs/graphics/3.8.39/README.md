@@ -838,3 +838,13 @@ Both rendering methods produced all 14 views. `street_visibility` checks downtow
 [Bake three items](errands.py) and import `SidewalkCoffee TextMessage Groceries` with [import.gd](../import.gd). Editable [cup](../sources/SidewalkCoffee.blend), [phone](../sources/TextMessage.blend) and [bag](../sources/Groceries.blend). [Six people in three poses](carry_views.gd) on Metal and Compatibility. The upper arm, forearm, palm and fingers solve to the handle or case. An idle customer raises a cup to the fitted lip point. A phone invites a glance when the owner is free. The canvas bag swings as a damped pendulum. Reactions, the beach and fighting clear the hand. Releasing a rig back to the pool clears its motion.
 
 The recycle suite checks 2,304 poses across 24 carriers. The largest resting gap between the drinking slot and lip target was 0.009 mm. This checks attachment points, excluding expression displacement in the face shader. Eight phone fits had zero hand vertices through the display and 41–59 within 3 mm of the case. Maximum overlap at a grip was under 1.8 mm. The bag reached 0.188 radians of swing. All three items reuse a single material and one mesh per type.
+
+## Elbows and wrists in close shots
+
+| Before the arm refit | Same raised phone, fitted rig |
+| --- | --- |
+| ![The elbow spike and overlapping forearm](elbow-before.jpg) | ![Reweighted elbow and continuous arm](elbow-after.jpg) |
+
+The same Blender arm surface now runs from the shoulder to the hand. The previous extra skin sleeve crossed the underlying forearm. A short transition joins its actual open boundary to the 40-point hand at all three levels of detail. The inner elbow follows the arm exclusively, including when it drops below the collarbone mask. The phone shot above uses `carry_views.gd`, resident 39, stage 1, Metal. Both views include the new hand props.
+
+After `docs/performers/bake.py`, pass `-- --residents` to `docs/performers/compile.gd` to rebuild just these two meshes. Run `performers`, `wardrobe` and `recycle` for both rig weights, all joins and finger clearance. For a mesh survey run `arm_survey.gd` in a fresh disposable profile with the `.build-tools/performers` directory, then `arm_overlap.py` with Blender Python. The survey counts right-arm triangles touching a non-neighbour once per pose, including covered skin and natural contact. It covers 25 residents in bind and twelve samples each of idle, walk and run. Incidences fell from 122,458 to 1,206. Beyond the 602 mm station they fell from 105,827 to zero. The remaining intersections occur inside the deep elbow folds on two raised arms, residents 20 and 30.

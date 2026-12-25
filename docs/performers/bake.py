@@ -195,6 +195,10 @@ def bind(p, arm, along, female, hero):
     sole = smooth(148,56,y)
     clavicle = smooth(112 if hero else 129,218 if hero else 232,span)*smooth(1160,1280,y)
     influence = np.maximum(clavicle,arm)
+    if not hero:
+        # The underside of a straight arm can sit below the shoulder mask.
+        # Its vertices must follow the arm even when the elbow is raised.
+        influence = np.maximum(influence,smooth(230,322,span)*smooth(980,1140,y))
     core = (1.-thigh)*(1.-influence)
     spine = [np.ones(len(p)),smooth(hip-30,hip+158,y),smooth(997,1141,y),
              smooth(1114,1286,y),smooth(1345,1444,y),np.zeros(len(p))]
@@ -211,6 +215,11 @@ def bind(p, arm, along, female, hero):
         elbow = 289 if hero else 274
         fore = smooth(elbow-65,elbow+65,along+.27*z)
         hand = smooth(482 if hero else 515,520 if hero else 575,along)
+        if not hero:
+            # Blend across more rings at the inner elbow. Use the final
+            # stretched station on the posed arm, centred on the actual hinge.
+            fore = smooth(370.,566.,span+.13*(z+37.))*smooth(282.,363.,span)
+            hand = np.zeros_like(fore)
         upper = smooth(shoulder-48,shoulder+96,span+np.clip((1318-y)*.26,-19,40))
         upper = np.maximum(upper,fore)
         set_weight('Shoulder',influence*(1.-upper))
@@ -357,11 +366,62 @@ def fit_wrists(p, along, arm, female):
         p[mask,1:] += amount*(base*radius[:,None]-q)
 
 
+def street_arms(p, triangles, arm, prefix):
+    # Preserve the underlying sculpt through the forearm. Ease the cuff
+    # toward the scanned palm's 60 x 44 mm opening. Stop 20 mm short of
+    # the hand ring so the irregular open edge never crosses the wrist.
+    for side in [-1,1]:
+        span=p[:,0]*side
+        mask=(arm>.5)&(span>532.)
+        x=span[mask].copy()
+        d=p[mask,2]
+        h=p[mask,1]
+        # Depth and height of the moving wrist centre, in millimetres.
+        u=smooth(555.,722.,x)
+        a=(d+34+7*smooth(595.,718.,x))/30.
+        b=(h-1295+22*smooth(549.,725.,x))/22.
+        size=np.maximum(.01,np.hypot(a,b))
+        a/=size
+        b/=size
+        w=(1.05+.12*smooth(715.,575.,x))
+        p[mask,2]=d*(1-u)+(-42.+30.*a*w)*u
+        p[mask,1]=h*(1-u)+(1274.+22.*b*w)*u
+        p[mask,0]=side*(x-34.*smooth(563.,736.,x))
+        # Sort along the directed boundary. Godot preserves open edges
+        # in both lower-detail index buffers. Negative values stand for
+        # the forty vertices added by CitizenTailor after fitting the hand.
+        edges=np.vstack([triangles[:,[k,(k+1)%3]] for k in range(3)])
+        pairs,first,count=np.unique(np.sort(edges,axis=1),axis=0,return_index=True,return_counts=True)
+        boundary=edges[first[(count==1)&(span[pairs[:,0]]>630.)]]
+        links=dict(boundary)
+        ring=[boundary[0,0]]
+        for _ in range(len(boundary)-1):ring.append(links[ring[-1]])
+        assert links[ring[-1]]==ring[0] and len(set(ring))==len(ring)
+        angle=side*np.arctan2((p[ring,1]-1274.)/22.,(p[ring,2]+42.)/30.)
+        start=np.argmin(np.abs(angle))
+        ring=np.roll(ring,-start)
+        phase=np.unwrap(np.roll(angle,-start))/(2.*np.pi)
+        assert np.diff(phase).min()>-.001
+        faces=[]
+        i=j=0
+        while i<len(ring) or j<40:
+            faces.extend([ring[i%len(ring)],-1-j%40])
+            if j==40 or i<len(ring) and phase[(i+1)%len(ring)]+(i+1==len(ring))<(j+1)/40.:
+                i+=1
+                faces.append(ring[i%len(ring)])
+            else:
+                j+=1
+                faces.append(-1-j%40)
+        np.array(faces,dtype='<i4').tofile(prefix.with_suffix('.left' if side<0 else '.right'))
+
+
 def build(female, hero, base):
     label=('player_' if hero else 'resident_')+('woman' if female else 'man')
     p,triangles,arm,along=dress(*base,female,hero)
     joints,weights=bind(p,arm,along,female,hero)
     tailor(p,triangles,arm,along,female,hero)
+    if not hero:
+        street_arms(p,triangles,arm,WORK/label)
     if hero:
         fit_wrists(p,along,arm,female)
         # Rebuild the denim profile below the high waistband. The pockets

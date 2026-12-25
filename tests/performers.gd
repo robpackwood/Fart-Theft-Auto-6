@@ -204,6 +204,15 @@ func run():
 		var src:=base.surface_get_arrays(0)
 		var dst:=mesh.mesh.surface_get_arrays(0)
 		var count:=base.surface_get_array_len(0)
+		var independent:=true
+		for i in count:
+			var p:Vector3=src[Mesh.ARRAY_VERTEX][i]
+			if absf(p.z)<.34 or p.y<1.1:continue
+			for k in 4:
+				if src[Mesh.ARRAY_WEIGHTS][i*4+k]<.0001:continue
+				var slot:int=src[Mesh.ARRAY_BONES][i*4+k]
+				if slot not in ([8,9,10] if p.z<0. else [20,21,22]):independent=false
+		check(independent,"Both exposed arms move independently from the spine")
 		check(mesh.skin==base.get_meta("armature") && dst[Mesh.ARRAY_BONES].slice(0,count*4)==src[Mesh.ARRAY_BONES],"Outfit retains original bone indices")
 		check(dst[Mesh.ARRAY_INDEX].slice(0,base.surface_get_array_index_len(0))==src[Mesh.ARRAY_INDEX],"Outfit contains the whole body")
 		var anim:AnimationPlayer=person.get_meta("animation")

@@ -6,6 +6,7 @@ const OUT := "res://assets/performers/"
 func _initialize():
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
 	for label in ["player_man","player_woman","resident_man","resident_woman"]:
+		if "--residents" in OS.get_cmdline_user_args() and not label.begins_with("resident_"):continue
 		if "--players" in OS.get_cmdline_user_args() and not label.begins_with("player_"):continue
 		compile(label)
 	print("PASS body meshes")
@@ -97,6 +98,10 @@ func compile(label:String):
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
 		mesh.set_meta("street",builder.get_surface_lod_indices(0,1))
 		mesh.set_meta("distant",builder.get_surface_lod_indices(0,3))
+		for side in ["left","right"]:
+			var seam:=FileAccess.get_file_as_bytes(path+"."+side).to_int32_array()
+			assert(seam.size()>120 and seam.size()%3==0)
+			mesh.set_meta(side+"_wrist",seam)
 	mesh.set_meta("armature",skin)
 	mesh.set_meta("parents",parents)
 	mesh.resource_name=label

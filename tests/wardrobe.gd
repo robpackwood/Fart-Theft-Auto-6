@@ -54,6 +54,50 @@ func _cut(body:MeshInstance3D) -> bool:
 	print("Detail levels ",body.get_meta("cut"),"   ",tris," / ",street.size()/6," / ",afar.size()/6)
 	return true
 
+func _check_rim(body:MeshInstance3D)->void:
+	# Merge the split UV seam by position. Each of the forty palm edges
+	# must meet a forearm triangle in the opposite direction at every LOD.
+	var a:=body.mesh.surface_get_arrays(0)
+	var vertices:PackedVector3Array=a[Mesh.ARRAY_VERTEX]
+	var detail:PackedVector2Array=a[Mesh.ARRAY_TEX_UV2]
+	var palm:={}
+	var wrist:={}
+	for i in vertices.size():
+		var key:=roundi(detail[i].y)-3
+		if key==Tailor.HAND_SKIN:palm[vertices[i]]=i
+		if key==Tailor.BARE:wrist[vertices[i]]=i
+	var remap:={}
+	for p:Vector3 in palm:
+		if wrist.has(p):
+			remap[wrist[p]]=palm[p]
+			remap[palm[p]]=palm[p]
+	var lods:Array=body.mesh.get("_surfaces")[0]["lods"]
+	var levels:Array=[a[Mesh.ARRAY_INDEX]]
+	for blob:PackedByteArray in [lods[1],lods[3]]:
+		var list:=PackedInt32Array()
+		for k in range(0,blob.size(),2):list.append(blob.decode_u16(k))
+		levels.append(list)
+	var ok:=true
+	for list:PackedInt32Array in levels:
+		var edges:={}
+		var joins:=0
+		for j in range(0,list.size(),3):
+			for k in 3:
+				var x:=list[j+k]
+				var y:=list[j+(k+1)%3]
+				if not remap.has(x) or not remap.has(y):continue
+				var key:=Vector2i(remap[x],remap[y])
+				if edges.has(key):ok=false
+				edges[key]=x==remap[x]
+		# Simplification can introduce extra palm-only diagonals between
+		# two boundary points. Count just the arm-to-palm pairs.
+		for e:Vector2i in edges:
+			var reverse:=Vector2i(e.y,e.x)
+			if not edges.has(reverse):ok=false
+			elif edges[e]!=edges[reverse]:joins+=1
+		if joins!=4*Tailor.HAND.get_meta("rim").size():ok=false
+	check(ok,"Both hand rims close on the Blender forearms at all three distances")
+
 func _check_hands(body:MeshInstance3D)->void:
 	var arrays:=body.mesh.surface_get_arrays(0)
 	var vertices:PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
@@ -343,6 +387,8 @@ func run() -> void:
 	check(garments.size()==7 && fits,"Seven street patterns with normalized skinning and two lighter levels each")
 	var first:MeshInstance3D=residents[2].get_meta("outfit_mesh")
 	_check_hands(first)
+	_check_rim(first)
+	_check_rim(residents[1].get_meta("outfit_mesh"))
 	var duplicate_person:=add_person(2,"Central Gas City")
 	var copy:MeshInstance3D=duplicate_person.get_meta("outfit_mesh")
 	check(copy.mesh==first.mesh && copy.skin==first.skin,"Matching cuts share their mesh and bone bindings")

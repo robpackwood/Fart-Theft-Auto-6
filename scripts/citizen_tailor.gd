@@ -59,7 +59,7 @@ var rest := PackedVector2Array()
 var cuts := PackedVector2Array()
 var base := 0
 var side := 0.0
-var cuff_start:=-1
+var foundation:ArrayMesh
 var mitten:=false
 # The offsets were sampled on these exact 24 rings. Apply before
 # binding so lapels, pocket edges and buttons follow the new front.
@@ -137,6 +137,7 @@ func make(source: Mesh, skin: Skin, build: int, fitted_coat: bool, cut := Cut.SP
 # The tailor runs only on a cache miss, never as part of an animation.
 func _foundation(female:bool)->void:
 	var mesh:ArrayMesh=preload("res://scripts/performer.gd").RESIDENTS[int(female)]
+	foundation=mesh
 	var data:=mesh.surface_get_arrays(0)
 	cloth.positions=data[Mesh.ARRAY_VERTEX]
 	cloth.normals=data[Mesh.ARRAY_NORMAL]
@@ -191,7 +192,8 @@ func _foundation(female:bool)->void:
 			var fore:=clampf((span-.468)/.284,0.,1.)
 			var axis:=Vector3(-.016-.021*along-.003*fore,1.348-.048*along-.029*fore,p.z)
 			var fit:=lerpf(.42,.93+size*.066,smoothstep(reveal-.073,reveal+.005,span))
-			fit*=1.-.54*smoothstep(.628,.703,span)
+			if mitten:fit*=1.-.54*smoothstep(.628,.703,span)
+			else:fit=lerpf(fit,1.,smoothstep(.588,.687,span))
 			p=axis+(p-axis)*fit
 			p.y=minf(p.y,1.38)
 		else:
@@ -712,10 +714,7 @@ func _rolled_sleeve(rows:Array) -> void:
 		var taper := lerpf(weight,1.,smoothstep(.62,.73,row[0]))
 		row[1] *= taper
 		row[2] *= taper
-	if not mitten:
-		bare.resize(bare.size()-4)
-	_loft(bare,24,BARE,true)
-	if not mitten:cuff_start=cloth.positions.size()-24
+	if mitten:_loft(bare,24,BARE,true)
 	if tee:
 		rows.resize(9)
 		rows.append_array([[.359,.064*weight,.073*weight,-.022,1.319],
@@ -773,38 +772,28 @@ func _hand()->void:
 	# Match the last exposed arm loop to the same hand at all resolutions.
 	# Duplicate the rim for the forearm's bind-space UVs, sharing positions,
 	# normals and skin weights exactly across the UV seam.
-	if cuff_start>=0:
-		var edge:=cloth.positions.size()
-		var rim:PackedInt32Array=HAND.get_meta("rim")
-		for i in rim.size():
-			var idx:=start+rim[i if side>.0 else posmod(-i,rim.size())]
-			var p:=cloth.positions[idx]
-			cloth.positions.append(p)
-			cloth.normals.append(cloth.normals[idx])
-			cloth.styles.append(Vector2(BARE,0.))
-			rest.append(Vector2(-p.z,p.x))
-			cuts.append(Vector2(p.y,3.+BARE))
-			_blend(fore,palm,smoothstep(.711,.788,absf(p.z)))
-		cloth.radial.resize(cloth.positions.size())
-		cloth.colors.resize(cloth.positions.size())
-		_cuff_indices(cloth.triangles,edge,24,rim.size())
-		_cuff_indices(cloth.street,edge,12,rim.size())
-		_cuff_indices(cloth.distant,edge,8,rim.size())
-		cuff_start=-1
+	var edge:=cloth.positions.size()
+	var rim:PackedInt32Array=HAND.get_meta("rim")
+	for i in rim.size():
+		var idx:=start+rim[i if side>.0 else posmod(-i,rim.size())]
+		var p:=cloth.positions[idx]
+		cloth.positions.append(p)
+		cloth.normals.append(cloth.normals[idx])
+		cloth.styles.append(Vector2(BARE,0.))
+		rest.append(Vector2(-p.z,p.x))
+		cuts.append(Vector2(p.y,3.+BARE))
+		_blend(fore,palm,smoothstep(.711,.788,absf(p.z)))
+	cloth.radial.resize(cloth.positions.size())
+	cloth.colors.resize(cloth.positions.size())
+	# Stitch the actual Blender boundary directly to the palm. No second
+	# skin shell or hidden overlap as the wrist twists under the sleeve.
+	var seam:PackedInt32Array=foundation.get_meta("left_wrist" if side<0. else "right_wrist").duplicate()
+	for i in seam.size():
+		if seam[i]<0:seam[i]=edge-1-seam[i]
+	cloth.triangles.append_array(seam)
+	cloth.street.append_array(seam)
+	cloth.distant.append_array(seam)
 	base=cloth.positions.size()
-
-func _cuff_indices(dest:PackedInt32Array,edge:int,a:int,b:int)->void:
-	var i:=0
-	var j:=0
-	while i<a or j<b:
-		dest.append(cuff_start+(i%a)*(24/a))
-		dest.append(edge+j%b)
-		if (i+1)*b<=(j+1)*a:
-			i+=1
-			dest.append(cuff_start+(i%a)*(24/a))
-		else:
-			j+=1
-			dest.append(edge+j%b)
 
 func _hand_indices(dest:PackedInt32Array,start:int,indices:PackedInt32Array)->void:
 	var offset:=dest.size()
