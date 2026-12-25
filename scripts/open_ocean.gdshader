@@ -5,6 +5,8 @@ render_mode unshaded, cull_disabled;
 #include "res://scripts/river_channel.gdshaderinc"
 #include "res://scripts/surface_wake.gdshaderinc"
 #include "res://scripts/swell.gdshaderinc"
+#include "res://scripts/surface_grain.gdshaderinc"
+#include "res://scripts/impact_rings.gdshaderinc"
 #include "res://scripts/wind_sea.gdshaderinc"
 #include "res://scripts/harbor_wake.gdshaderinc"
 uniform bool storm=false;
@@ -188,13 +190,10 @@ void fragment(){
 	// Short travelling rain rings interrupt the sun track during storms.
 	float drops=0.;
 	if(storm && dist<56.){
-		vec2 q=p*1.92;
-		float seed=room_lottery(floor(q));
-		float t=fract(tide_clock(TIME)*1.93+17.57*seed);
-		vec2 radial=fract(q)-vec2(.25+seed*.5,.28+fract(27.*seed)*.44);
-		float along=length(radial)-t*.35;
-		drops=step(1.-gas_front.y,fract(seed*31.84))*sin(along*82.)*(1.-t)*exp(-abs(along)*23.)*(1.-smoothstep(30.,56.,dist));
-		slope+=radial*drops*1.7;
+		vec2 at=p+.22*chop.xy+.067*sea_slope;
+		vec3 ring=rain_pattern(at*1.38,footprint*1.38,1.-smoothstep(29.,56.,dist),t_sea);
+		slope+=ring.xy*.082;
+		drops=ring.z*.43;
 	}
 	vec3 n=normalize(vec3(-slope.x,1.,-slope.y));
 	vec3 ray=reflect(-view,n);

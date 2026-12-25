@@ -646,3 +646,13 @@ The tide, impact and street guide tests can load and start several positional so
 [Swash](swash.py) solves transport and decay in a moving 28 × 8.41 m strip over three breaking waves. Wind eddies, a slower current in the roller and the return flow carry new bubbles into thinning foam behind the wave. After one warm-up period the maximum error on wrap was 1.33 × 10⁻⁸. Run with NumPy and SciPy, then [pack_fields.gd](pack_fields.gd) with `-- swash`. The 96-frame array is read on both renderers. Its placement follows the actual bent wave phase and closes around the island after 168 repeats.
 
 At 19 m above the breakers the harbor test compares against empty foam channels. The bright span down each column varies from 57 to 109 pixels on Metal and 43 to 86 on Compatibility (10th–90th percentile). Frame changes stayed within 0.0134–0.0143 through the loop at 48 Hz and dropped to zero with a fixed tide time.
+
+## Rain on swells
+
+| Identical storm, near water crop | |
+| --- | --- |
+| [![Regular rings](sea-rings-before.jpg)](sea-rings-before.jpg) | [![Variable rain impacts](sea-rings.jpg)](sea-rings.jpg) |
+
+[Shared capillary waves](../../../scripts/impact_rings.gdshaderinc) now take an explicit time, so the asphalt still uses the scene clock while the sea uses the swimmer's. The ocean samples the rain field twice with different scales, bearings and rates. Each new impact has its own position. The surface slope and the smaller wind waves distort the response.
+
+The harbor test isolates the ripple pass in a storm. After half a second, 0 of 786 strong responses remained in the same pixel on Metal, 54 of 2,647 on Compatibility. Both images were unchanged with the clock stopped. The pavement, tire spray, lamp reflection, gutter and tread tests also ran on both paths.

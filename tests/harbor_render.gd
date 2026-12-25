@@ -108,6 +108,38 @@ func breakers(sea:RefCounted)->void:
 	check(columns[378]>columns[42]+12 and columns[210]>3,"Breaking crests spill in patches")
 	check(freeze<.001 and steps[1]>.001 and steps[2]<2.*steps[0],"Surf runs continuously over the loop and freezes with the tide")
 
+func rain(sea:RefCounted)->void:
+	var shore:=Island.shore(.97,-16.)
+	cam.position=Vector3(shore.x,2.6,shore.y)
+	cam.look_at(cam.position+Vector3.DOWN,Vector3.FORWARD)
+	cam.fov=55.
+	RenderingServer.global_shader_parameter_set("gas_tide_time",3.75)
+	RenderingServer.global_shader_parameter_set("gas_front",Vector4(.8,.95,.0,.0))
+	var control:=await photo("surface")
+	sea.weather(true)
+	var active:=await photo("rain")
+	var freeze:=change(active,await photo("stopped"))
+	var delta:=change(active,control)
+	RenderingServer.global_shader_parameter_set("gas_tide_time",4.25)
+	var later:=await photo("later")
+	sea.weather(false)
+	var off:=await photo("later_off")
+	var a:=0
+	var b:=0
+	var both:=0
+	for y in range(8,262):
+		for x in range(8,424):
+			var initial:=absf(active.get_pixel(x,y).r-control.get_pixel(x,y).r)>.035
+			var final:=absf(later.get_pixel(x,y).r-off.get_pixel(x,y).r)>.035
+			if initial:a+=1
+			if final:b+=1
+			if initial and final:both+=1
+	print("Rain on sea ",delta," held ",freeze," pixels ",a," then ",b," common ",both)
+	check(freeze<.0001 and delta>.0001,"Rain on swells follows the pause clock")
+	check(mini(a,b)>50 and both*2<mini(a,b),"Rain rings break up in new places")
+	RenderingServer.global_shader_parameter_set("gas_tide_time",-1.)
+	RenderingServer.global_shader_parameter_set("gas_front",Vector4.ZERO)
+
 func run()->void:
 	if DisplayServer.get_name()=="headless":
 		quit(2)
@@ -168,6 +200,7 @@ func run()->void:
 	sea.material.set_shader_parameter("ferry",Vector4.ZERO)
 	await wind_sea(sea)
 	await breakers(sea)
+	await rain(sea)
 	cam.transform=side
 	cam.fov=42.
 	fleet.track(cam.position,-90.,t)
