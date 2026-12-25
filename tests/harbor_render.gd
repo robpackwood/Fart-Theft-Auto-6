@@ -212,6 +212,56 @@ void fragment(){
 	print("4224 CPU and device heights, peak error signal ",maximum)
 	check(maximum<.49,"Calm and storm swim heights agree with rendered surf within one millimetre")
 
+func trim_check()->void:
+	# Compare the bow and stern with the swell beneath each end.
+	# R is the three-point support error, G the old single sample.
+	var chart:=ColorRect.new()
+	var material:=ShaderMaterial.new()
+	var shader:=Shader.new()
+	shader.code="""
+shader_type canvas_item;
+#include "res://scripts/hull_motion.gdshaderinc"
+vec3 field(vec2 point,float seconds){
+	vec2 orbit;
+	float crest;
+	return offshore_swell(point,seconds,offshore_gain(),.12,orbit,crest);
+}
+void fragment(){
+	int kind=UV.y<.5?3:4;
+	float a=UV.x*6.2831853;
+	float t=fract(UV.y*2.)*45.;
+	vec2 x=vec2(cos(a),sin(a));
+	vec2 z=vec2(-x.y,x.x);
+	vec2 p=vec2(120.,-739.);
+	mat4 model=mat4(vec4(x.x,0.,x.y,0.),vec4(0.,1.,0.,0.),vec4(z.x,0.,z.y,0.),vec4(p.x,0.,p.y,1.));
+	float heave;
+	mat3 attitude=boat_pose(model,kind,t,1.,heave);
+	float half_span=kind==4?9.7:5.9;
+	vec3 mid=field(p,t);
+	float pitch=dot(mid.xy,x)*(kind==4?.42:.75)+(kind==4?.0:.026);
+	vec2 sign_at=vec2(-1.,1.)*half_span;
+	vec2 water=vec2(field(p-x*half_span,t).z,field(p+x*half_span,t).z);
+	vec2 new_error=abs(heave+.09+(kind==4?.19:.087)+attitude[0].y*sign_at-water);
+	vec2 old_error=abs(mid.z+pitch*sign_at-water);
+	COLOR=vec4(dot(new_error,vec2(.25)),dot(old_error,vec2(.25)),1.,1.);
+}
+"""
+	material.shader=shader
+	chart.material=material
+	chart.size=Vector2(64.,128.)
+	root.add_child(chart)
+	var img:=await photo("trim")
+	chart.free()
+	for k in 2:
+		var error:=Vector2.ZERO
+		for i in 64:
+			for j in 64:
+				var pixel:=img.get_pixel(i,k*64+j)
+				error+=Vector2(pixel.r,pixel.g)
+		error*=2./4096.
+		print("Hull ",k," mean vertical trim error ",error)
+		check(error.x<error.y*.87 and error.x<.28,"The hull tracks both ends of the wave")
+
 func run()->void:
 	if DisplayServer.get_name()=="headless":
 		quit(2)
@@ -274,6 +324,7 @@ func run()->void:
 	await breakers(sea)
 	await rain(sea)
 	await waterline(sea,island)
+	await trim_check()
 	cam.transform=side
 	cam.fov=42.
 	fleet.track(cam.position,-90.,t)

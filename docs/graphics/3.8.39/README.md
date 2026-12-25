@@ -667,3 +667,17 @@ The harbor test isolates the ripple pass in a storm. After half a second, 0 of 7
 The [shared shoaling equation](../../../scripts/shoaling.gdshaderinc) combines the amplitude and phase of two wave trains before sharpening the crest. The normal follows the gradient of the distance from each bay, including the tangential component of the second swell. Both the normal ocean and the fine race mesh store this gradient. The updated foam span is 36–103 pixels on Metal and 26–81 on Compatibility.
 
 [Height comparison](../../../tests/harbor_render.gd) samples 4,224 actual mesh positions in calm and rough conditions. Both renderers agreed with the swim calculation within 1 mm. A separate test found the old deep water shortcut cut through 164 of 3,840 shoreline bearings. The shortcut now starts beyond the outermost possible breaker. [Swim stroke](../../../tests/swim_stroke.gd) checks the full coast at five depths, with a maximum discrepancy of 0.279 mm.
+
+## Passenger ferry and coastal launch
+
+| View | Earlier in this build | Remodeled boats |
+| --- | --- | --- |
+| Ferry Gassy | [![Stern](boat-keel-before.jpg)](boat-keel-before.jpg) | [![Ferry](boat-keel.jpg)](boat-keel.jpg) |
+| Sundeck | [![Old seating](boat-rails-before.jpg)](boat-rails-before.jpg) | [![Deck](boat-rails.jpg)](boat-rails.jpg) |
+| Breaking Wind | [![Launch](boat-launch-before.jpg)](boat-launch-before.jpg) | [![Launch at sea](boat-launch.jpg)](boat-launch.jpg) |
+
+[Blender shipyard](slipway.py) · [Ferry](../sources/IslandFerry.blend) · [Launch](../sources/CoastLaunch.blend) · [Matched views](fleet_views.gd)
+
+Build `IslandFerry CoastLaunch` and pack through [the mesh importer](../import.gd). The seven ferries and eleven launches share two rigid meshes with 51,224 / 31,016 / 3,452 and 26,620 / 15,920 / 2,240 triangles. Each hull draws once per pass, including shafts, screws, guard rails, deck fittings, cabin hardware, fenders, animated flags and rotating radar. The fleet retains the original routes, registration lettering, paint assignments and navigation lights.
+
+The [trim test](../../../tests/harbor_render.gd) compares the long wave supporting each end to the rigid hull attitude at 64 headings and 64 times. On Metal, mean absolute vertical error for the ferry fell from 36.7 to 15.2 cm and for the launch from 23.4 to 12.8 cm. Compatibility reached 15.0 and 12.6 cm respectively. The comparison excludes the fixed draft offset and retains each version’s running angle.

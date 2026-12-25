@@ -1,6 +1,7 @@
-extends "res://scripts/harbor_hull.gd"
+extends "res://scripts/coastal_landmarks.gd"
 # Two continuous, oppositely directed circuits. Distances are baked once
 # so every vessel keeps a constant speed around the headlands.
+const HULLS:=[preload("res://assets/detail/CoastLaunch.res"),preload("res://assets/detail/IslandFerry.res")]
 const CRAFT:=[11,7]
 const SPEED:=[10.4,-6.85]
 const KEEL:=[6.5,10.8]
@@ -16,12 +17,10 @@ func prepare(parent:Node3D,island:RefCounted,ocean:ShaderMaterial)->void:
 	_world.name="HarborFleet"
 	parent.add_child(_world)
 	chart=ocean
-	_paint.shader=preload("res://scripts/coastal_landmarks.gdshader")
-	_paint.set_shader_parameter("masonry",preload("res://assets/materials/white_stucco_02_diff.jpg"))
-	_paint.set_shader_parameter("plate",preload("res://assets/materials/precast_concrete_wall_diff.jpg"))
+	_paint.shader=preload("res://scripts/vessel.gdshader")
 	_paint.set_shader_parameter("names",preload("res://assets/vessel_names.res"))
 	for k in 2:
-		var mesh:=craft(k==1)
+		var mesh:ArrayMesh=HULLS[k]
 		var curve:=Curve3D.new()
 		curve.bake_interval=3.
 		curve.up_vector_enabled=false
@@ -38,7 +37,6 @@ func prepare(parent:Node3D,island:RefCounted,ocean:ShaderMaterial)->void:
 			var ship:=_mount("Launch%02d"%i if k==0 else "Ferry%02d"%i,mesh,Vector3.ZERO,0.,3+k,471.)
 			ObjectValues.write(ship, "enamel",paint(k,i))
 			ObjectValues.write(ship, "registry",vessels.size())
-			ship.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			ship.hide()
 			vessels.append(ship)
 	_surface=null

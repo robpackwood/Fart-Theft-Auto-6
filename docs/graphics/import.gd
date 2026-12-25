@@ -9,7 +9,8 @@ const ROOFS:=["Summit","FoldedGlass","Belvedere","Stacks","Terrace","TheDraft","
 const DISTRICTS:=["FoundryFrame","FreightHoist","SwitchBoard","IronLanding","ReturnStair",
 	"BelvedereRail","RivieraShade","ExchangeFins","BrassRecess","ChromeRecess",
 	"MicroLink","TwinFlue","ExtractorFan","BeaconRoom","CascadeVent","RadioShaft",
-	"DockSeal","RefuseSkip","ShippingPallet","CivicClock","MapLamp","TouringWheel"]
+	"DockSeal","RefuseSkip","ShippingPallet","CivicClock","MapLamp","TouringWheel",
+	"IslandFerry","CoastLaunch"]
 const FRAMES:=["FlutedPier","SteelWing","Spandrel","Diagrid","LiftSpine"]
 # Only rigid models. Their silhouettes stay fixed as the camera crosses
 # the detailed mesh thresholds. Animated parts need their vertex shader.
@@ -67,6 +68,7 @@ func pack_mesh(key:String)->bool:
 	elif key in ["ControlGate","GeneratingHall","AirCooler"]:thresholds=Vector2(.018,.062)
 	elif key in ROOFS:thresholds=Vector2(.024,.062)
 	elif key in ["MapLamp","TouringWheel"]:thresholds=Vector2(.004,.008)
+	elif key in ["IslandFerry","CoastLaunch"]:thresholds=Vector2(.038,.128)
 	elif key in DISTRICTS:thresholds=Vector2(.021,.068)
 	elif key in FRAMES:thresholds=Vector2(.052,.146)
 	var split:=sizes[0]+sizes[1]

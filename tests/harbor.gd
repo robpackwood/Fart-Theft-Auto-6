@@ -13,6 +13,32 @@ func check(ok:bool,msg:String)->void:
 		push_error(msg)
 		failures+=1
 
+func hardware(fleet:RefCounted)->void:
+	var seen:=0
+	for k in 2:
+		var ship:ArrayMesh=fleet.HULLS[k]
+		var box:=ship.get_aabb()
+		var counts:PackedInt32Array=ship.get_meta("indices")
+		var levels:Array=ship.get("_surfaces")[0].get("lods",[])
+		var valid:=ship.get_surface_count()==1 and levels.size()==4 and counts.size()==3
+		if valid:
+			valid=counts[0]==ship.surface_get_array_index_len(0) and counts[0]<180000
+			valid=valid and counts[1]<counts[0] and counts[2]<counts[0]*.10 and counts[2]<11000
+		check(valid,"Both lower hull levels share one draw on "+ship.resource_name)
+		check(absf(box.end.x-fleet.KEEL[k])<.12 and absf(box.position.x+fleet.KEEL[k])<.58 and box.position.y<-1.,"Bow, stern and propeller clearance on "+ship.resource_name)
+		var a:=ship.surface_get_arrays(0)
+		var slots:={}
+		var windows:=0
+		for i in a[Mesh.ARRAY_INDEX]:
+			var code:=roundi(a[Mesh.ARRAY_TEX_UV2][i].x)
+			slots[code]=true
+			if code==6 and a[Mesh.ARRAY_VERTEX][i].y>1.5:windows+=1
+		check(slots.size()==11 and windows>60,"Fittings, running lights, deck and bridge glass on "+ship.resource_name)
+		for i in fleet.CRAFT[k]:
+			if fleet.vessels[seen].mesh!=ship:valid=false
+			seen+=1
+		check(valid,"All vessels on the route reuse "+ship.resource_name)
+
 func run()->void:
 	if not Driver.isolated_profile():
 		quit(1)
@@ -23,6 +49,7 @@ func run()->void:
 	var sea:=island.ocean
 	sea.build(beach,island)
 	var fleet:=sea.shipping
+	hardware(fleet)
 	var obstacles:=PackedVector2Array()
 	for i in 6:obstacles.append(Island.shore(PI*.48+.047*(i-2),-26.-13.5*(i%3)))
 	for i in 7:obstacles.append(Island.shore(PI+(i-3)*.094,-65.-41.*(i%2)))
