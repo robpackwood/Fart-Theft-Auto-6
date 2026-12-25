@@ -331,7 +331,11 @@ void fragment() {
 		metal *= sign(dot(metal,NORMAL));
 		normal_ws = normalize(mix(normal_ws,mat3(INV_VIEW_MATRIX)*metal,zone*0.57));
 	}
-	vec3 coat = normalize(normal_ws + crown * (1.0 - abs(normal_ws.y) * 0.26));
+	// The touring body has a raised sill and a pressed number-plate
+	// recess. Let their real curvature drive the moving highlights.
+	float crown_weight=1.0-abs(normal_ws.y)*.26;
+	if(touring)crown_weight*=mix(.68,.37,smoothstep(1.882,2.333,abs(panel.x)));
+	vec3 coat = normalize(normal_ws + crown * crown_weight);
 	// Ripples in clear lacquer perturb the reflection without bending the silhouette.
 	vec2 peel = vec2(grain-0.5,texture(finish_map,st.yx*1.97+0.5).r-0.5);
 	coat = normalize(coat+mat3(MODEL_MATRIX)*vec3(peel.x,peel.y,-peel.x)*(0.012+water*0.02));
@@ -341,7 +345,7 @@ void fragment() {
 	NORMAL = normalize(mat3(VIEW_MATRIX) * mix(normal_ws,coat,coating * 0.56));
 	vec3 ray = reflect(mat3(INV_VIEW_MATRIX) * -view_dir, coat);
 	vec3 world = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	vec3 city = avenue(ray,world,(touring ? 0.014 : 0.029) + 0.021*(1.0-mica) + 0.049*dust);
+	vec3 city = avenue(ray,world,(touring ? 0.024 : 0.029) + 0.021*(1.0-mica) + 0.049*dust);
 	float fresnel = pow(angle,2.55);
 	float shoulder = smoothstep(0.02,0.48,normal_ws.y);
 	float rim = smoothstep(0.04,0.18,normal_ws.y) * (1.0-smoothstep(0.32,0.72,normal_ws.y));
@@ -354,10 +358,19 @@ void fragment() {
 	float lower_return = smoothstep(.26,.86,panel.y);
 	ALBEDO *= pearl*mix(.61,.92,lower_return);
 	float gloss = (finish == 2 ? 0.67 : 1.0) * (1.0 - film*0.63);
-	float sun = night ? 0.26 : 1.0;
+	float daylight=clamp(gas_sun.w,0.,1.);
+	float sun = mix(.26,1.,daylight);
 	EMISSION = (pigment * (.073 + .124*flank_light + .049*lower_light) +
 		rim * art_color(vec3(0.34,0.38,0.45)) * (0.39 + 0.61*max(0.0,coat.x))) * sun;
-	EMISSION += city * ((touring ? .182 : .134) + .497*fresnel + water*.094 + shoulder*.018) * gloss;
+	// At normal incidence most of the light passes through the clear
+	// varnish into the coloured coat. Keep neutral reflections grazing
+	// the edges and when looking along a wet street.
+	if(touring){
+		float slope=clamp(.69*fresnel+.47*water+.74*(1.-daylight),.0,1.);
+		vec3 undercoat=mix(vec3(.39)+.61*sqrt(max(pigment,vec3(.0))),vec3(1.),slope);
+		city*=undercoat;
+	}
+	EMISSION += city * ((touring ? mix(.18,.126,daylight) : .134) + .497*fresnel + water*.094 + shoulder*.018) * gloss;
 	// Each fleck is fixed in the lacquer. Its reflection changes with view.
 	float alignment = clamp(1.0-abs(flake-(0.82+0.14*ray.y)),0.0,1.0);
 	float sparkle = 1.0-smoothstep(0.003,0.009,max(length(dFdx(panel)),length(dFdy(panel))));
@@ -376,10 +389,12 @@ void fragment() {
 	CLEARCOAT = mix((finish == 2 ? 0.29 : 0.74) - dust * 0.24, 0.88, water * 0.62) * (1.0 - film * 0.55);
 	CLEARCOAT_ROUGHNESS = mix(.166 + dust * 0.29, .103, water) - bead * 0.06;
 	if (touring) {
-		CLEARCOAT = .97-.19*dust;
-		CLEARCOAT_ROUGHNESS = .093+.151*dust;
-		ROUGHNESS = max(.115,ROUGHNESS-.073);
-		METALLIC = mix(METALLIC,.59,.76*(1.-grit));
+		float deck=smoothstep(.3,.95,normal_ws.y);
+		CLEARCOAT = .82-.19*dust+.11*water;
+		CLEARCOAT_ROUGHNESS = .136+.151*dust-.027*water;
+		ROUGHNESS = max(.156,ROUGHNESS-.049);
+		METALLIC = mix(METALLIC,.65,.76*(1.-grit));
+		ALBEDO*=1.-.16*deck*daylight;
 	}
 	ROUGHNESS = mix(ROUGHNESS,0.78-0.36*scrape,scuff);
 	METALLIC = mix(METALLIC,0.09+0.73*scrape,scuff);

@@ -116,5 +116,31 @@ func run()->void:
 	var word:=response(marked,clean,Rect2i(210,90,150,70))
 	print("Door crest and lettering ",[shield,word])
 	check(shield.x>22. and shield.x>shield.z*1.15 and word.z>210.,"Gold shield and lettering are painted on the doors")
+	# Hold illumination, reflection colours and the clock flag constant.
+	# On the personal car the pearl layer should follow the solar fade.
+	var touring_body:=ArrayMesh.new()
+	var touring:ArrayMesh=preload("res://assets/detail/bean01.res").get_meta("coach")
+	touring_body.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,touring.surface_get_arrays(0))
+	doors.mesh=touring_body
+	ObjectValues.write(doors,"sedan_livery",0)
+	paint.set_shader_parameter("touring",true)
+	paint.set_shader_parameter("paint_color", Color("0f8dff"))
+	paint.set_shader_parameter("tread_throw",preload("res://assets/detail/tread_throw.res"))
+	if RenderingServer.get_current_rendering_method()=="forward_plus":
+		paint.set_shader_parameter("clear_finish",load("res://assets/detail/lacquer.res"))
+		paint.set_shader_parameter("wheel_spray",load("res://assets/detail/silt.res"))
+		paint.set_shader_parameter("beaded_coat",load("res://assets/detail/beads.res"))
+	var last:=Image.new()
+	var gains:=[]
+	var region:=Rect2i(88,88,251,87)
+	for level in [.0,.25,.5,.75,1.]:
+		RenderingServer.global_shader_parameter_set("gas_sun",Vector4(.0,1.,.0,level))
+		var sample:=await shot("pearl-%d"%int(level*100))
+		if not last.is_empty():
+			var gain:=response(sample,last,region)
+			gains.append(gain)
+			check(gain.z>16. and gain.z>gain.x,"Blue coat follows the sun at "+str(level))
+		last=sample
+	print("Touring pearl ",gains)
 	if failures==0:print("PASS patrol_render")
 	quit(failures)

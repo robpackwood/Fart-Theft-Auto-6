@@ -89,3 +89,11 @@ The rear pressing turns down into the plate pocket and out over a curved lower s
 ![Old and new front door handle](grip.jpg)
 
 Each pull bridges a dark backing, with a narrow highlight along the crown. The grips persist when the car switches to the lower detail mesh. The revised close body uses 53,412 triangles across five surfaces. The street model uses 10,528. Rebuild via [bean.py](../bean.py) and [pack_bean.gd](../pack_bean.gd). For the comparisons use `--drive --views=day --cameras=hatch,handle`.
+
+## Blue metallic finish
+
+![Reflections along the rear wheel arch before and after](blue.jpg)
+
+BEAN-01 now takes more of its reflection direction from the modelled panels. The base colour comes through the clear layer at direct viewing angles. The coat lets more neutral light through at the edges, in rain and under city lights. The strength of the pearl highlight now follows sunlight on all cars with this material.
+
+[patrol_render](../../../tests/patrol_render.gd) reads back the blue body at five sun strengths, holding the room and clock state fixed. The blue response increased at every step on both renderers. Use `--drive --views=day,night,rain --cameras=wheel,hood,near,hatch` to check reflected detail in play.
