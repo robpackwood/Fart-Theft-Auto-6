@@ -169,3 +169,9 @@ Left to right, the old street body at 46 m, the detailed car at 44 m and the new
 Rust Bucket and The Last Legs now use the original sedan's panels at both distances. The previous box covered part of each wheel and lost the window posts. The two street models share one 4,871-triangle resource derived from 58,690 triangles. Each window retains a regular grid so the roof deformation won't bend a long triangle across the glass. Both levels share one visibility centre. The farthest representation reuses that geometry and folds chrome into the trim pass.
 
 For rebuilding, run [street_sedan.py](../street_sedan.py) in the Blender 4.5 Python environment, then `godot --headless --path . --script res://docs/graphics/pack_street_sedan.gd`. The [fleet test](../../../tests/fleet.gd) verifies both cars' panel bounds, six material assignments, mesh budget and clear lines of sight to all four wheels. The front, side and rear captures were also checked on Metal and Compatibility.
+
+## First import from source
+
+The [documentation folder](../../.gdignore) stays outside Godot's automatic resource scan. The editor no longer needs to walk the Blender source files, development scripts and comparison images to start the game. You can still run a production tool explicitly with `--script`.
+
+The repository includes the 46 missing identifier files recovered during export. Before opening the editor, run `python3 docs/graphics/3.8.42/check_import.py` to check for duplicate, missing, orphaned or malformed script and shader IDs. Pass `--imported PATH` to compare against a separate checkout after `godot --headless --path PATH --import`. On the Mac, the uncached first import completed without warnings and preserved all 716 source IDs and all asset import metadata.
