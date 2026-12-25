@@ -519,3 +519,16 @@ Run the [motion driver](motion_views.gd) with `--standard --facades --no-bench` 
 The material transitions from geometry to integrated coverage on the actual roof as pixels widen from 36 to 147 mm in model space. Depth testing against the baked emitter avoids projecting letters onto a recessed studio. The numerals have a separate filter to maintain their counters and gaps.
 
 [crown_render.gd](../../../tests/crown_render.gd) tests every elevation, checks instance addressing, measures the break between the illuminated digits and moves all eleven buildings by one pixel in eighth steps. The mean absolute departure from linear motion fell from .03185 to .02552 on Metal and .03659 to .02794 on Compatibility. Both resolved four groups of strokes on the test sign. The real 24-frame pan across the station and antenna measured 4.923 display levels of registered variation, down from 5.304. The wider rooftop strip across the bay measured 2.760, down from 2.881. [motion.py](motion.py) reports each crop with the full view.
+
+## Mechanical penthouses
+
+| Address | Earlier in this build | Blender replacements |
+| --- | --- | --- |
+| Three-band housing, day | [![Old housing](intake-before.jpg)](intake-before.jpg) | [![New fluted housing](intake.jpg)](intake.jpg) |
+| Same roof after sunset | [![Old bands](lit-intake-before.jpg)](lit-intake-before.jpg) | [![Recessed cove](lit-intake.jpg)](lit-intake.jpg) |
+| Paired towers | [![Old piers](twin-masts-before.jpg)](twin-masts-before.jpg) | [![Radio shafts](twin-masts.jpg)](twin-masts.jpg) |
+| Stepped vent | [![Old terraces](terraces-before.jpg)](terraces-before.jpg) | [![Three intakes](terraces.jpg)](terraces.jpg) |
+
+[Fixed cameras](mech_views.gd) visit a west-side housing, twin antenna shafts and a stepped enclosure. [penthouses.py](penthouses.py) and the regular graphics importer build `BeaconRoom CascadeVent RadioShaft`. The 66, 25 and 44 installations share 18 batches. The top slab, fan footprint and operating clearances follow the original plan. The three shapes keep 228, 528 and 216 triangles respectively at long range.
+
+A camera ray at the brightest streaks traced back to rooftops near (−81, 57, 287) and (242, 48, −241). Each old light strip occupied a thin box in front of a second box. The new fixtures integrate their light over the width of the pixel and maintain coverage on both fins and backing when individual parts become too small to resolve. [The motion check](motion.py) measured 9.606 → 5.024 and 13.427 → 7.201 display levels of temporal deviation on those two roof crops. Both use the 24-frame Metal High pans in `--facades` mode. The island suite verifies the count, reach, maximum detail reduction and mounting heights. Both renderers also check the five illuminated sections with and without power at 81, 201 and 317 mm per pixel.

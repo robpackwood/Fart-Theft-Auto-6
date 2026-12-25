@@ -47,8 +47,10 @@ def score(path):
                   (roi.mean(), np.percentile(roi,95), 100*np.mean(roi>10)))
     crops = {
         'wall': [('97.3', 660, 754, 282, 398), ('spires', 1300, 1720, 290, 495)],
-        'bay': [('roofs', 600, 1800, 560, 804), ('bands', 1060, 1198, 719, 838)],
-        'sky': [('lenses', 1564, 1986, 332, 517), ('fillets', 570, 800, 340, 562)],
+        'bay': [('roofs', 600, 1800, 560, 804), ('bands', 1060, 1198, 719, 838),
+                ('west housing', 1074, 1118, 752, 784)],
+        'sky': [('lenses', 1564, 1986, 332, 517), ('fillets', 570, 800, 340, 562),
+                ('east housing', 1880, 1916, 466, 492)],
     }
     for label, x0, x1, y0, y1 in crops.get(path.stem.split('-')[-1], []):
         roi = sigma[(y0-282)//2:(y1-282)//2, (x0-570)//2:(x1-570)//2]

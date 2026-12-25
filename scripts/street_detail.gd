@@ -24,7 +24,7 @@ static func prepare(city:Node3D)->void:
 		match type:
 			# Sector meshes have author-defined reaches. A 0 end distance
 			# keeps the skyline visible even on a device with deferred bounds.
-			"high_street.gdshader","distant_buildings.gdshader","sky_crown.gdshader","tower_frame.gdshader","civic_clock.gdshader":continue
+			"high_street.gdshader","distant_buildings.gdshader","sky_crown.gdshader","mechanical_room.gdshader","tower_frame.gdshader","civic_clock.gdshader":continue
 			# Window frames and flowers have their own coarsest geometry.
 			"window_surround.gdshader","windowbox.gdshader","casement.gdshader":continue
 			# These pavement batches span downtown, even if their bounds

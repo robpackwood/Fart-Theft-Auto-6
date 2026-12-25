@@ -47,6 +47,12 @@ var _cube := BoxMesh.new()
 var suburbs:=preload("res://scripts/neighborhoods.gd").new()
 var courts:=preload("res://scripts/courtyards.gd").new()
 var crowns:=preload("res://scripts/sky_crowns.gd").new()
+const PENTHOUSES:={
+	&"BeaconRoom":preload("res://assets/detail/BeaconRoom.res"),
+	&"CascadeVent":preload("res://assets/detail/CascadeVent.res"),
+	&"RadioShaft":preload("res://assets/detail/RadioShaft.res")
+}
+var mechanical:=ShaderMaterial.new()
 var frames:=preload("res://scripts/tower_frames.gd").new()
 var upper_floors:=preload("res://scripts/upper_floors.gd").new()
 var _trim := ShaderMaterial.new()
@@ -199,7 +205,7 @@ func _instance(kind: StringName, at: Vector3, size: Vector3, data: Color, yaw :=
 	# palm fronds switching detail as one. Architecture keeps broad sectors.
 	var span:=57.5 if kind in courts.LOADS or kind in [&"Grass",&"SeaOats",&"Fronds",&"Towels",&"GardenFern",&"GardenLaurel",&"HouseCoolers"] or kind in suburbs.FITTINGS else 115.
 	var sector:=Vector2i(floori(at.x/span),floori(at.z/span))
-	if kind in upper_floors.CROWNS or kind in crowns.TYPES or kind in frames.KINDS:
+	if kind in upper_floors.CROWNS or kind in crowns.TYPES or kind in frames.KINDS or kind in PENTHOUSES:
 		sector=Vector2i(floori(at.x/345.)+150,floori(at.z/345.))
 	if span<100.:sector.x+=100
 	if not _groups.has(sector): _groups[sector] = {}
@@ -261,7 +267,7 @@ func _batch(parent: Node3D, kind: StringName, entries: Array, finish: Material, 
 	part.visibility_range_begin = start
 	if distance > 0.0 and start == 0.0 and kind != &"Fronds":
 		part.visibility_range_end_margin = 15.0
-	if start > 0.0 or crowns.shapes.has(kind) or frames.shapes.has(kind) or upper_floors.meshes.has(kind) or kind in [&"Trim",&"AirHandlers",&"SolarRacks",&"SeaOats",&"OatShade",&"Grass",&"HouseCoolers"]: part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if start > 0.0 or PENTHOUSES.has(kind) or crowns.shapes.has(kind) or frames.shapes.has(kind) or upper_floors.meshes.has(kind) or kind in [&"Trim",&"AirHandlers",&"SolarRacks",&"SeaOats",&"OatShade",&"Grass",&"HouseCoolers"]: part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(part)
 	if kind in suburbs.FITTINGS or kind==&"Fronds":
 		# Keep each caster on the coarse silhouette even at the front step.
@@ -454,36 +460,27 @@ func _parcel(tile: Vector2i, center: Vector2, zone: int, beach: float) -> void:
 			var signature:=posmod(tile.x*5+tile.y*7+finish_id,6)
 			var light_strip:=Color(inlay,.24)
 			var edge:=Vector3(upper.x,0,upper.z)
-			# Ribbed lantern, terraced crown or twin service towers. Use
-			# the same instanced batches as the parapets for all distances.
+			# Keep the same equipment pads and mast clearances. The luminous
+			# channels now sit on continuous folded metal, including at a distance.
 			if signature==0 or signature==3:
-				var crown_size:=edge*(.52 if crown!=4 else .34)
-				var core:=roof+Vector3.UP*2.12
-				_instance(&"Trim",core,crown_size+Vector3.UP*4.21,frame)
-				for i in 3:
-					_instance(&"Trim",core+Vector3.UP*(i-1)*1.12,crown_size+Vector3(.15,.22,.15),light_strip)
-				for u:float in [-.48,.48]:
-					for v:float in [-.48,.48]:
-						_instance(&"Trim",core+Vector3(u*crown_size.x,0,v*crown_size.z),Vector3(.29,4.72,.29),pale)
-				_instance(&"Trim",core+Vector3.UP*2.22,crown_size+Vector3(.74,.29,.74),inlay)
+				var size:=edge*(.52 if crown!=4 else .34)
+				_instance(&"BeaconRoom",roof,Vector3(size.x/5.,1.,size.z/5.),Color(inlay,.125))
+				_instance(&"Trim",roof+Vector3.UP*4.34,size+Vector3(.74,.29,.74),inlay)
 				roof.y+=4.5
-				landing=minf(crown_size.x,crown_size.z)+.74
+				landing=minf(size.x,size.z)+.74
 				deck=-.015
 			elif signature==1 and crown!=4:
-				for k in 3:
-					var ledge:=edge*(.61-.135*k)
-					_instance(&"Trim",roof+Vector3.UP*.76,ledge+Vector3.UP*1.54,paint)
-					_instance(&"Trim",roof+Vector3.UP*1.54,ledge+Vector3(.21,.19,.21),light_strip if k==2 else pale)
-					roof.y+=1.55
-					landing=minf(ledge.x,ledge.z)+.21
-					deck=.085
+				_instance(&"CascadeVent",roof,Vector3(edge.x/10.,1.,edge.z/10.),Color(inlay,.5))
+				var ledge:=edge*.34
+				_instance(&"Trim",roof+Vector3.UP*4.64,ledge+Vector3(.21,.19,.21),inlay)
+				roof.y+=4.65
+				landing=minf(ledge.x,ledge.z)+.21
+				deck=.085
 			elif signature==2 and crown!=4:
 				landing=minf(landing,upper.x*.56-1.45)
 				for s:float in [-1.,1.]:
 					var pier:=roof+Vector3(upper.x*.28*s,0,0)
-					_instance(&"Trim",pier+Vector3.UP*2.91,Vector3(1.41,5.81,upper.z*.43),frame)
-					_instance(&"Trim",pier+Vector3.UP*5.83,Vector3(1.45,.28,upper.z*.44),light_strip)
-					_instance(&"Trim",pier+Vector3.UP*8.,Vector3(.16,4.25,.16),inlay)
+					_instance(&"RadioShaft",pier,Vector3(1.,1.,edge.z*.1),Color(inlay,.875))
 			elif crown==0 or crown==1:
 				deck=.29
 				_instance(&"Trim",roof+Vector3.UP*.21,edge*(.69 if crown==1 else 1.0)+Vector3(.44,.16,.44),light_strip)
@@ -541,6 +538,8 @@ func build(city: Node3D) -> void:
 	surface.set_shader_parameter("soil",preload("res://assets/materials/brown_mud_leaves_01_diff.jpg"))
 	surface.set_shader_parameter("paving",preload("res://assets/materials/gravel_concrete_03_diff.jpg"))
 	surface.set_shader_parameter("paving_norm",preload("res://assets/materials/gravel_concrete_03_nor_gl.jpg"))
+	mechanical.shader=preload("res://scripts/mechanical_room.gdshader")
+	mechanical.set_shader_parameter("brightwork",preload("res://assets/detail/brightwork.res"))
 	_trim.shader=preload("res://scripts/island_trim.gdshader")
 	_solar.shader=preload("res://scripts/solar_roof.gdshader")
 	if RenderingServer.get_current_rendering_method()=="forward_plus":
@@ -634,6 +633,9 @@ func build(city: Node3D) -> void:
 				continue
 			if frames.shapes.has(key):
 				_batch(block,key,group[key],frames.finish,frames.shapes[key],0.)
+				continue
+			if PENTHOUSES.has(key):
+				_batch(block,key,group[key],mechanical,PENTHOUSES[key],0.)
 				continue
 			if crowns.shapes.has(key):
 				_batch(block,key,group[key],crowns.finish,crowns.shapes[key],0.)

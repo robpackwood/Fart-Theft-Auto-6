@@ -99,6 +99,30 @@ class FramePositions:
 	func _instance(kind:StringName,p:Vector3,s:Vector3,light:Color,yaw:float)->void:
 		pieces.append([kind,Transform3D(Basis(Vector3.UP,yaw)*Basis.from_scale(s),p),light])
 
+func penthouses(city:Node3D)->void:
+	var land:RefCounted=city.island
+	var counts:={}
+	var calls:=0
+	var matched:=true
+	for key:StringName in land.PENTHOUSES:
+		var mesh:ArrayMesh=land.PENTHOUSES[key]
+		var levels:PackedInt32Array=mesh.get_meta("indices")
+		matched=matched and levels[0]>levels[1] and levels[1]>levels[2] and levels[2]<1800
+		var bounds:=mesh.get_aabb()
+		matched=matched and bounds.position.y>-.025 and bounds.position.y<.025
+		var height:float={&"CascadeVent":4.65,&"BeaconRoom":4.485,&"RadioShaft":10.16}[key]
+		matched=matched and absf(height-bounds.end.y)<.072
+		counts[key]=0
+	for part:MultiMeshInstance3D in city.get_node("GulfOfGas").find_children("*","MultiMeshInstance3D",true,false):
+		if part.name not in counts:continue
+		matched=matched and part.material_override==land.mechanical and part.multimesh.mesh==land.PENTHOUSES[part.name]
+		matched=matched and is_zero_approx(part.visibility_range_end) and part.multimesh.use_custom_data
+		calls+=1
+		counts[part.name]+=part.multimesh.instance_count
+	print("DATA mechanical roofs ",counts," batches ",calls)
+	check(matched and calls<30 and counts=={&"BeaconRoom":66,&"CascadeVent":25,&"RadioShaft":44},
+		"Screened mechanical rooms fit their original equipment and aerial heights")
+
 func tower_members(city:Node3D)->void:
 	var kit=city.island.frames
 	var test_kit:=preload("res://scripts/tower_frames.gd").new()
@@ -343,6 +367,7 @@ func test() -> void:
 	upper_facades(city)
 	roof_lights(city)
 	tower_members(city)
+	penthouses(city)
 	check(preload("res://tests/house_fronts.gd").verify(city,g.stores.registry),"House batches have matching shadow meshes, fans and directory numbers")
 	gardens(city)
 	back_streets(city)

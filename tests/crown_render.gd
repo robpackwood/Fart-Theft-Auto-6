@@ -84,11 +84,42 @@ func run()->void:
 		errors.append(await sweep())
 	print("Lamp departure ",errors)
 	check(errors[0]>.001 and errors[1]<errors[0]*.93,"No reduction in rooftop flicker")
+	await service_lights(grid)
 	lot.queue_free()
 	camera.queue_free()
 	for i in 5:await RenderingServer.frame_post_draw
 	if not failed:print("PASS crown_render")
 	quit(int(failed))
+
+func service_lights(grid:RefCounted)->void:
+	for obj in lot.get_children():obj.hide()
+	var paint:=ShaderMaterial.new()
+	paint.shader=preload("res://scripts/mechanical_room.gdshader")
+	paint.set_shader_parameter("brightwork",preload("res://assets/detail/brightwork.res"))
+	var targets:=[]
+	for take in [[&"BeaconRoom",-8.,.125,[1.,2.12,3.24]],[&"CascadeVent",.0,.5,[4.412]],[&"RadioShaft",8.,.875,[5.787]]]:
+		var point:=Transform3D(Basis.IDENTITY,Vector3(take[1],0.,.0))
+		grid._batch(lot,take[0],[[point,Color(.91,.76,.61,take[2])]],paint,grid.PENTHOUSES[take[0]],.0)
+		for y:float in take[3]:targets.append(point.origin+Vector3.UP*y)
+	for pixel_m:float in [.081,.201,.317]:
+		camera.size=VIEW.y*pixel_m
+		camera.position.y=3.17
+		var bright:Array[Image]=[]
+		for power:Vector4 in [Vector4(1.,0.,0.,0.),Vector4.ZERO]:
+			RenderingServer.global_shader_parameter_set("gas_city_power",power)
+			for n in 5:await RenderingServer.frame_post_draw
+			bright.append(root.get_texture().get_image())
+		var response:=[]
+		for center:Vector3 in targets:
+			var pos:=Vector2i(camera.unproject_position(center))
+			var best:=0.
+			for y in range(pos.y-1,pos.y+2):
+				for x in range(pos.x-6,pos.x+7):
+					var delta:=bright[1].get_pixel(x,y).get_luminance()-bright[0].get_pixel(x,y).get_luminance()
+					best=maxf(best,delta)
+			response.append(snappedf(best,.001))
+			check(best>.14,"Missing light at "+str(center))
+		print("Service channels at ",pixel_m," m/px ",response)
 
 func sweep()->float:
 	var scale_m:=.253
