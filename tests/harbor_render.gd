@@ -292,6 +292,45 @@ func bridge_windows(fleet:RefCounted,t:float,night:bool)->void:
 	cam.fov=view_angle
 	fleet.track(cam.position,-90.,t)
 
+func hull_fields(sea:RefCounted)->void:
+	# Look vertically up the same rays used by the water. Measure the
+	# continuous taper of each bow, including the point beyond the cabin.
+	var shapes:Texture3D=sea.material.get_shader_parameter("hulls")
+	check(shapes and shapes.get_depth()==60 and shapes.get_width()==384,"Paired Blender ship fields are bound")
+	var chart:=ColorRect.new()
+	var material:=ShaderMaterial.new()
+	var shader:=Shader.new()
+	shader.code="""
+shader_type canvas_item;
+#include "res://scripts/palette.gdshaderinc"
+#include "res://scripts/hull_motion.gdshaderinc"
+#include "res://scripts/harbor_wake.gdshaderinc"
+void fragment(){
+	bool big=UV.y>.5;
+	float u=(UV.x-.5)*2.2;
+	float v=(fract(UV.y*2.)-.5)*2.6;
+	vec3 point=vec3(u*(big?10.8:6.5),-.4,v*(big?2.88:1.94));
+	vec4 image=boat_mirror(point,vec3(0.,1.,0.),vec4(0.,0.,1.,0.),big,vec3(1.,.0,.0),1.,vec3(0.));
+	COLOR=vec4(image.aaa,1.);
+}
+"""
+	material.shader=shader
+	material.set_shader_parameter("hulls",shapes)
+	chart.material=material
+	chart.size=Vector2(220.,240.)
+	root.add_child(chart)
+	var im:=await photo("hulls")
+	chart.free()
+	for k in 2:
+		var widths:=PackedInt32Array()
+		for x in [110,171,189,202,207,218]:
+			var covered:=0
+			for y in range(k*120,k*120+120):
+				if im.get_pixel(x,y).r>.5:covered+=1
+			widths.push_back(covered)
+		print("Reflection footprint ",k," widths ",widths)
+		check(widths[0]>87 and widths[2]<widths[1] and widths[3]<widths[2] and widths[4]>6 and widths[4]<widths[3] and widths[5]==0,"Reflections narrow continuously towards the stem")
+
 func run()->void:
 	if DisplayServer.get_name()=="headless":
 		quit(2)
@@ -355,6 +394,7 @@ func run()->void:
 	await rain(sea)
 	await waterline(sea,island)
 	await trim_check()
+	await hull_fields(sea)
 	await bridge_windows(fleet,t,false)
 	cam.transform=side
 	cam.fov=42.

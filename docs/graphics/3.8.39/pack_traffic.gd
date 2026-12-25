@@ -1,23 +1,21 @@
 extends SceneTree
 
-const WIDTH:=144
-const HEIGHT:=180
-const DEPTH:=96
-const STRIDE:=WIDTH*HEIGHT*4
-const DEST:="res://assets/detail/traffic_volume.res"
-
 func _initialize()->void:
-	var field:=FileAccess.get_file_as_bytes("res://.build-tools/graphics/models/traffic.volume")
-	assert(field.size()==STRIDE*DEPTH)
+	var fleet:="hulls" if "--hulls" in OS.get_cmdline_user_args() else "traffic"
+	var size:=Vector3i(384,88,60) if fleet=="hulls" else Vector3i(144,180,96)
+	var destination:="res://assets/detail/"+fleet+"_volume.res"
+	var field:=FileAccess.get_file_as_bytes("res://.build-tools/graphics/models/"+fleet+".volume")
+	var stride:=size.x*size.y*4
+	assert(field.size()==stride*size.z)
 	var planes:Array[Image]=[]
-	for i in DEPTH:
-		planes.append(Image.create_from_data(WIDTH,HEIGHT,false,Image.FORMAT_RGBA8,field.slice(i*STRIDE,(i+1)*STRIDE)))
+	for i in size.z:
+		planes.append(Image.create_from_data(size.x,size.y,false,Image.FORMAT_RGBA8,field.slice(i*stride,(i+1)*stride)))
 	var block:=ImageTexture3D.new()
-	if block.create(Image.FORMAT_RGBA8,WIDTH,HEIGHT,DEPTH,false,planes)!=OK or ResourceSaver.save(block,DEST,ResourceSaver.FLAG_COMPRESS)!=OK:
+	if block.create(Image.FORMAT_RGBA8,size.x,size.y,size.z,false,planes)!=OK or ResourceSaver.save(block,destination,ResourceSaver.FLAG_COMPRESS)!=OK:
 		quit(1)
 		return
-	var baked:=ResourceLoader.load(DEST,"",ResourceLoader.CACHE_MODE_IGNORE) as Texture3D
-	if not baked or baked.get_width()!=WIDTH or baked.get_depth()!=DEPTH:
+	var baked:=ResourceLoader.load(destination,"",ResourceLoader.CACHE_MODE_IGNORE) as Texture3D
+	if not baked or baked.get_width()!=size.x or baked.get_height()!=size.y or baked.get_depth()!=size.z:
 		quit(1)
 		return
 	var copy:=baked.get_data()

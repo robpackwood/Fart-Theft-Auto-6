@@ -4,7 +4,7 @@ render_mode unshaded, cull_disabled;
 #include "res://scripts/island_rays.gdshaderinc"
 #include "res://scripts/river_channel.gdshaderinc"
 #include "res://scripts/surface_wake.gdshaderinc"
-#include "res://scripts/swell.gdshaderinc"
+#include "res://scripts/hull_motion.gdshaderinc"
 #include "res://scripts/surface_grain.gdshaderinc"
 #include "res://scripts/impact_rings.gdshaderinc"
 #include "res://scripts/wind_sea.gdshaderinc"
@@ -37,6 +37,8 @@ varying vec2 roller;
 void vertex(){
 	vec2 p=VERTEX.xz;
 	float depth=UV.y;
+	ferry_trim=ship_attitude(ferry,4,tide_clock(TIME),CAMERA_POSITION_WORLD.xz);
+	skiff_trim=ship_attitude(skiff,3,tide_clock(TIME),CAMERA_POSITION_WORLD.xz);
 	float swell=smoothstep(-2.,39.,depth);
 	float rough=offshore_gain();
 	float range=length(p-CAMERA_POSITION_WORLD.xz);
@@ -198,12 +200,12 @@ void fragment(){
 	}
 	float surface=0.;
 	if(launch_weight>0.){
-		vec4 image=boat_mirror(world,ray,skiff,false,skiff_paint,hours);
+		vec4 image=boat_mirror(world,ray,skiff,false,skiff_paint,hours,skiff_trim);
 		surface=image.a*launch_weight;
 		sky=mix(sky,image.rgb,surface);
 	}
 	if(ferry_weight>0.){
-		vec4 image=boat_mirror(world,ray,ferry,true,ferry_paint,hours);
+		vec4 image=boat_mirror(world,ray,ferry,true,ferry_paint,hours,ferry_trim);
 		surface=max(surface,image.a*ferry_weight);
 		sky=mix(sky,image.rgb,image.a*ferry_weight);
 	}

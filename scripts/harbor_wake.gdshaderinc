@@ -4,6 +4,9 @@ uniform vec4 skiff=vec4(0.);
 uniform vec4 ferry=vec4(0.);
 uniform vec3 skiff_paint=vec3(0.);
 uniform vec3 ferry_paint=vec3(0.);
+uniform sampler3D hulls : filter_linear, repeat_disable;
+varying flat vec3 ferry_trim;
+varying flat vec3 skiff_trim;
 
 float shipping_range(vec4 vessel,vec2 eye) {
 	if(dot(vessel.zw,vessel.zw)<.5)return 0.;
@@ -57,46 +60,55 @@ vec3 bow_wave(vec2 p,vec4 vessel,bool large,float bubbles,float noise,out float 
 	return vec3(slope,white);
 }
 
-// A small set of oriented volumes captures the hull, cabin and bridge,
-// including portions outside the screen. Return coverage in alpha.
-vec4 boat_mirror(vec3 origin,vec3 ray,vec4 vessel,bool large,vec3 paint,float daylight) {
+// Pass the boat's rigid attitude to the fragment stage. Reusing the
+// pose function keeps the reflections attached as the vessel heels.
+vec3 ship_attitude(vec4 vessel,int kind,float t,vec2 eye){
+	if(shipping_range(vessel,eye)<=.0)return vec3(.0);
+	vec3 x=vec3(vessel.z,.0,vessel.w);
+	vec3 z=vec3(-vessel.w,.0,vessel.z);
+	mat4 model=mat4(vec4(x,.0),vec4(.0,1.,.0,.0),vec4(z,.0),vec4(vessel.x,.0,vessel.y,1.));
+	float lift;
+	mat3 pose=boat_pose(model,kind,t,1.,lift);
+	return vec3(pose[0].y/pose[0].x,-pose[1].z/pose[1].y,lift);
+}
+
+// Two unsigned distance fields of the evaluated Blender ships, including
+// hull flare, sloping front glass, passenger deck, running lights and mast.
+vec4 boat_mirror(vec3 origin,vec3 ray,vec4 vessel,bool large,vec3 paint,float daylight,vec3 trim) {
 	vec2 d=origin.xz-vessel.xy;
-	if(ray.y<.004 || dot(d,d)>55.*55. || dot(ray.xz,d)>11.)return vec4(0.);
+	if(ray.y<.003 || dot(d,d)>55.*55. || dot(ray.xz,d)>11.)return vec4(0.);
 	vec2 side=vec2(-vessel.w,vessel.z);
-	vec3 o=vec3(dot(d,vessel.zw),origin.y,dot(d,side));
-	vec3 r=vec3(dot(ray.xz,vessel.zw),ray.y,dot(ray.xz,side));
+	vec3 x=normalize(vec3(1.,trim.x,.0));
+	vec3 y=normalize(vec3(-trim.x,1.,-trim.y));
+	mat3 deck=mat3(x,y,cross(x,y));
+	vec3 o=vec3(dot(d,vessel.zw),origin.y-trim.z,dot(d,side))*deck;
+	vec3 r=vec3(dot(ray.xz,vessel.zw),ray.y,dot(ray.xz,side))*deck;
 	vec3 inv=mix(vec3(-1.),vec3(1.),greaterThanEqual(r,vec3(0.)))/max(abs(r),vec3(.0001));
-	float closest=54.;
-	vec3 ink=vec3(0.);
-	for(int i=0;i<3;i++){
-		if(i==2 && !large)break;
-		vec3 mid=large?vec3(-.51,.78,0.):vec3(-.34,.52,0.);
-		vec3 radius=large?vec3(10.,1.12,2.56):vec3(6.,.85,1.69);
-		if(i==1){
-			mid=large?vec3(-1.45,3.,0.):vec3(-.81,2.08,0.);
-			radius=large?vec3(8.06,1.17,2.33):vec3(3.91,.82,1.24);
-		} else if(i==2){
-			mid=vec3(2.39,5.13,0.);
-			radius=vec3(4.,1.04,1.92);
+	vec3 bound=large?vec3(11.05,8.86,3.21):vec3(7.16,5.79,2.28);
+	vec3 front=(vec3(-bound.x,-.42,-bound.z)-o)*inv;
+	vec3 back=(bound-o)*inv;
+	vec3 entry=min(front,back),leave=max(front,back);
+	float t=max(.02,max(entry.x,max(entry.y,entry.z)));
+	float end_t=min(54.,min(leave.x,min(leave.y,leave.z)));
+	if(t>=end_t)return vec4(.0);
+	float cell=large?.12:.08;
+	for(int j=0;j<27;j++){
+		vec3 p=o+r*t;
+		vec3 uv=clamp(p/cell+vec3(96.,12.,30.),vec3(.501),vec3(191.499,87.499,59.499));
+		uv.x+=large?192.:.0;
+		vec4 field=textureLod(hulls,uv/vec3(384.,88.,60.),0.);
+		float distance_to_ship=field.r*2.;
+		if(distance_to_ship<cell*.727){
+			vec3 dye=art_color(paint*field.g+vec3(field.b));
+			vec3 ink=dye*(.094+.783*daylight);
+			float lamp=smoothstep(.17,.725,field.a);
+			vec3 lit=mix(art_color(vec3(1.,.649,.348))*.91,art_color(vec3(.19,.281,.389)),daylight);
+			ink+=lit*lamp;
+			ink*=.39+.61*smoothstep(.04,.412,p.y);
+			return vec4(ink,1.-smoothstep(25.,54.,t));
 		}
-		vec3 a=(mid-radius-o)*inv;
-		vec3 b=(mid+radius-o)*inv;
-		vec3 lo=min(a,b);
-		vec3 hi=max(a,b);
-		float entry=max(.0,max(lo.x,max(lo.y,lo.z)));
-		if(entry>=closest || entry>=min(hi.x,min(hi.y,hi.z)))continue;
-		closest=entry;
-		vec3 hit=(o+r*entry-mid)/radius;
-		float level=(hit.y+1.)*.5;
-		float light=.086+.77*daylight;
-		vec3 white=art_color(vec3(.94,.93,.85))*light;
-		if(i==0){
-			ink=mix(art_color(paint)*light,white,step(.61,level)*.91);
-			ink*=.24+.76*smoothstep(.06,.35,level);
-		}else{
-			float window=step(.31,level)*step(level,.94)*step(.085,fract((hit.x+hit.z*.39)*(large?6.:2.5)));
-			ink=mix(white,mix(vec3(1.,.48,.126)*.91,art_color(vec3(.135,.277,.35)),daylight),window);
-		}
+		t+=max(cell*.84,distance_to_ship-.23*cell);
+		if(t>=end_t)break;
 	}
-	return vec4(ink,1.-smoothstep(25.,54.,closest));
+	return vec4(.0);
 }
