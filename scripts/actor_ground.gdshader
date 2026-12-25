@@ -2,11 +2,11 @@ shader_type spatial;
 #include "res://scripts/object_values.gdshaderinc"
 render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;
 
-// Light falls to the right of the avenue. The contact patch turns with the
+// The contact patch turns with the
 // actor while the longer shadow remains fixed to the ground as they turn.
 uniform int actor_kind = 0;
 uniform bool night = false;
-uniform vec2 heading = vec2(0.73, -0.683);
+global uniform vec4 gas_sun;
 uniform vec3 joints[17];
 OBJECT_VALUE vec2 grade = vec2(0.0);
 uniform float lift = 0.0;
@@ -19,7 +19,7 @@ void vertex() {
 	vec2 right = normalize(MODEL_MATRIX[0].xz);
 	vec2 back = vec2(-right.y, right.x);
 	extents = vec2(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[2].xyz));
-	vec2 light = actor_kind == 2 ? vec2(0.73, -0.683) : heading;
+	vec2 light = -normalize(gas_sun.xz);
 	local_light = vec2(dot(light, right), dot(light, back));
 	local = VERTEX.xz * extents * 2.0;
 	if (actor_kind == 1) {
@@ -93,6 +93,7 @@ void fragment() {
 		float shoe = length((vec2(abs(floor_uv.x), floor_uv.y) - vec2(0.23, -0.045)) * vec2(1.25, 0.91));
 		float pool = length(floor_uv * vec2(0.85, 1.27));
 		contact = (1.0 - smoothstep(0.06, 0.28, shoe)) * 0.47 + (1.0 - smoothstep(0.19, 0.77, pool)) * 0.46;
+		vec2 heading = -normalize(gas_sun.xz);
 		vec2 projected = vec2(dot(offset, heading), dot(offset, vec2(-heading.y, heading.x))) / small;
 		float body = length((projected - vec2(0.94, 0.0)) * vec2(0.56, 1.0)) - 0.49;
 		float crown = length(projected - vec2(1.78, 0.0)) - 0.29;

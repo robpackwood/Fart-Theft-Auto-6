@@ -358,7 +358,7 @@ void fragment() {
 	float sparkle = 1.0-smoothstep(0.003,0.009,max(length(dFdx(panel)),length(dFdy(panel))));
 	float flake_mask = smoothstep(0.897,0.99,alignment)*sparkle*(0.34+1.30*mica);
 	EMISSION += city*interference*flip*0.081;
-	float pin = pow(max(0.0,dot(sun_axis,ray)),6.0) + 0.08*shoulder;
+	float pin = pow(max(0.0,dot(gas_sun.xyz,ray)),6.0) + 0.08*shoulder;
 	EMISSION += (sun_tint.rgb+pigment)*flake_mask*(.006+pin*.077)*(1.0-dust*0.83)*sun_strength;
 	EMISSION += pigment*reflective*(.22+.28*(1.-angle));
 	EMISSION *= (1.0 - dust*0.27 - grit*0.18)*(1.0-scuff*0.87);

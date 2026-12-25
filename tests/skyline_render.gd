@@ -330,7 +330,9 @@ func night_exposure()->bool:
 	var plate:=ImageTexture.create_from_image(hdr)
 	sky.set_shader_parameter("plate",plate)
 	sky.set_shader_parameter("other_plate",plate)
-	sky.set_shader_parameter("solar",Vector3(0.,.35,-1.).normalized())
+	sky.set_shader_parameter("dusk_plate",plate)
+	var axis:=Vector3(0.,.35,1.).normalized()
+	RenderingServer.global_shader_parameter_set("gas_sun",Vector4(axis.x,axis.y,axis.z,0.))
 	RenderingServer.global_shader_parameter_set("gas_air",Vector4.ZERO)
 	RenderingServer.global_shader_parameter_set("gas_front",Vector4.ZERO)
 	env.sky.sky_material=sky
@@ -341,7 +343,7 @@ func night_exposure()->bool:
 	var levels:=[]
 	for i in 3:
 		sky.set_shader_parameter("night",i!=2)
-		camera.look_at(Vector3(0.,.35,1. if i==1 else -1.))
+		camera.look_at(Vector3(0.,.35,1. if i!=0 else -1.))
 		for frame in 5:await RenderingServer.frame_post_draw
 		var sample:=root.get_texture().get_image()
 		levels.append(sample.get_pixel(sample.get_width()/2,sample.get_height()/2).get_luminance())

@@ -107,7 +107,7 @@ func test() -> void:
 	check(sun.shadow_enabled == forward and not city.fill.shadow_enabled, "Only the Forward+ sun needs real shadow cascades")
 	check(sky.ssao_enabled == forward and sky.volumetric_fog_enabled == forward,
 		"Full atmosphere and contact occlusion respect renderer support")
-	check(city.street_shadows.prints.is_empty() == forward, "Only Compatibility bakes a street shadow map")
+	check((city.street_shadows.atlas == null) == forward, "Only Compatibility needs a projected elevation pass")
 	var visible_stage := casters(stage.stage)
 	var radio := casters(stage.stereo)
 	check((visible_stage > 4 and radio > 0) if forward else (visible_stage == 0 and radio == 0),

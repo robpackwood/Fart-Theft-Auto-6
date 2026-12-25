@@ -88,6 +88,30 @@ func run()->void:
 	story.hold()
 	city.advance_clock(720.)
 	check(city.clock_minutes==1387. and city.night,"A full cycle is twelve minutes")
+	# The key crosses the avenue, with both the camera and weather locked.
+	var orbit := {}
+	for at in [480., 750., 840., 1020., 1080., 1139.99, 1140., 1439.99, 0., 359.99, 360.]:
+		city.set_clock(at)
+		orbit[at]=city.sun.global_basis.z
+	var am:Vector3=orbit[480.]
+	var pm:Vector3=orbit[1020.]
+	var noon:Vector3=orbit[750.]
+	var midday_length:=Vector2(noon.x,noon.z).length()/noon.y
+	var late_length:=Vector2(pm.x,pm.z).length()/pm.y
+	check(am.x*pm.x<-.4 and noon.y>.8 and midday_length<late_length*.5,"Opposite shadows at 8 and 5 and short shadows at solar noon")
+	for edge in [[1139.99,1140.],[1439.99,0.],[359.99,360.]]:
+		check(orbit[edge[0]].angle_to(orbit[edge[1]])<.0002,"Light direction is continuous at "+str(edge[1]))
+	city.set_clock(480.)
+	var initial_axis:=city.sun.global_basis.z
+	var original_map:=city.street_shadows.atlas
+	city.advance_clock(1./60.)
+	var turn:=initial_axis.angle_to(city.sun.global_basis.z)
+	check(turn>1e-5 and turn<.00022,"Each running frame advances the light")
+	check(city.street_shadows.atlas==original_map and city.street_shadows.last_axis.is_equal_approx(city.sun.global_basis.z),"The same projected texture follows the key across frames")
+	city.set_lighting(false,false)
+	check(city.sun.global_basis.z.is_equal_approx(orbit[840.]),"A fixed day race overrides a moving daytime sun")
+	city.sync_clock()
+	check(city.sun.global_basis.z.is_equal_approx(city.street_shadows.last_axis) and city.sun.global_basis.z.angle_to(initial_axis)<.00022,"Exiting a daytime race restores the exact street angle")
 	g.queue_free()
 	await process_frame
 	await process_frame

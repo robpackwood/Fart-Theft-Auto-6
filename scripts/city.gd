@@ -100,6 +100,7 @@ const START_MINUTE := 14 * 60
 const MINUTES_PER_SECOND := 2.0
 var clock_minutes := float(START_MINUTE)
 var twilight := 0.0
+var low_sun := 0.0
 var quiet_park_trial_sign: Label3D
 var echo_station_indicator: MeshInstance3D
 var echo_station_pulse: Tween
@@ -596,7 +597,7 @@ func block(parent: Node3D, pos: Vector3, size: Vector3, color: Color, shadow := 
 
 func _build_lighting() -> void:
 	sun = DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-27, -162, 0)
+	sun.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
 	add_child(sun)
 	skyline = ProceduralSkyMaterial.new()
 	var sky := Sky.new()
@@ -604,9 +605,9 @@ func _build_lighting() -> void:
 	# floor, brings out the eyes and the detail on the shaded side of the car.
 	fill = DirectionalLight3D.new()
 	fill.name = "SkyBounce"
-	fill.rotation_degrees = Vector3(-44, 40, 0)
 	fill.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
 	add_child(fill)
+	_move_sun(clock_minutes, false)
 	cloud_layer_material.shader = preload("res://scripts/cloud_layer.gdshader")
 	sky.sky_material = cloud_layer_material
 	sky.radiance_size = Sky.RADIANCE_SIZE_256
@@ -2602,8 +2603,8 @@ func set_clock(minutes: float) -> void:
 		minute_changed.emit(int(clock_minutes))
 
 func sync_clock() -> void:
-	# Only switch the street lamps, window materials and shadow maps at
-	# phase boundaries. Let the open sky and sunlight fade in between.
+	# Switch lamps and window materials at phase boundaries. The sun
+	# and its shadows move every tick, independently of those changes.
 	var dark := clock_minutes >= NIGHTFALL or clock_minutes < MORNING
 	var gold := clock_minutes >= SUNSET and not dark
 	var fade := 0.0
@@ -2611,19 +2612,44 @@ func sync_clock() -> void:
 		fade = smoothstep(NIGHTFALL - 20.0, NIGHTFALL, clock_minutes)
 	elif not dark and clock_minutes < MORNING + 20:
 		fade = 1.0 - smoothstep(MORNING, MORNING + 20.0, clock_minutes)
-	set_lighting(dark, gold, snappedf(fade, 0.01))
+	_set_sky(clock_minutes, dark, gold, snappedf(fade, 0.01))
 
 # Races and staged scenes can hold a lighting preset without changing
 # street time. On exit sync_clock restores even a partially faded sky.
 func set_lighting(dark: bool, gold: bool, fade := 0.0) -> void:
+	_set_sky(22 * 60 if dark else SUNSET if gold else START_MINUTE, dark, gold, fade)
+
+# Sweep the key light through the day and continue with the moon across
+# midnight. A low horizon floor bounds the length of the cascades and the
+# footprint of the corresponding orthographic projection on Compatibility.
+func _move_sun(minutes: float, dark: bool) -> void:
+	var elapsed := fposmod(minutes - NIGHTFALL, 1440.0) if dark else minutes - MORNING
+	var phase := elapsed / (660.0 if dark else 780.0)
+	var altitude := 10.5 + (36.0 if dark else 48.0) * sin(PI * phase)
+	var bearing := lerpf(258.0, 462.0, phase) if dark else lerpf(102.0, 258.0, phase)
+	sun.rotation_degrees = Vector3(-altitude, -bearing, 0)
+	fill.rotation_degrees = Vector3(-48.0, 163.0 - bearing, 0)
+	low_sun = 0.0 if dark else snappedf(1.0 - smoothstep(21.0, 39.0, altitude), 0.005)
+	if not forward_lighting.active:
+		var axis := sun.global_basis.z
+		if not dark:
+			street_shadows.move(axis)
+		var offset := -Vector2(axis.x,axis.z).normalized() * lerpf(0.68,1.20,low_sun)
+		facade_sidewalk.set_shader_parameter("facade_shadow_offset",offset)
+
+func _set_sky(minutes: float, dark: bool, gold: bool, fade: float) -> void:
 	var previous := twilight
+	var warmth := low_sun
+	_move_sun(minutes, dark)
 	twilight = fade
 	if night != dark or golden_hour != gold:
 		night = dark
 		golden_hour = gold
 		_apply_time()
-	elif twilight != previous:
+	elif twilight != previous or warmth != low_sun:
 		weather.lighting(self)
+	else:
+		island.sunlight(sun.global_basis.z)
 
 func change_time() -> void:
 	set_clock(8 * 60 if night else 21 * 60)
@@ -2679,7 +2705,6 @@ func _apply_time() -> void:
 		pool.visible = night
 	for street_light in street_lights:
 		street_light.visible = night
-	sun.rotation_degrees = Vector3(-15, -168, 0) if dusk else Vector3(-27, -162, 0)
 	_apply_sky_light(dusk)
 	time_changed.emit(night)
 
@@ -2694,12 +2719,11 @@ func _apply_sky_light(dusk: bool) -> void:
 		windows.set_shader_parameter("sunset", dusk)
 		windows.set_shader_parameter("rain", wet)
 	weather.lighting(self)
-	var light_axis := sun.global_basis.z
-	var fair:Texture2D=preload("res://assets/materials/qwantani_dusk_2_puresky.hdr") if dusk else preload("res://assets/materials/kloofendal_48d_partly_cloudy_puresky.hdr")
+	var fair:Texture2D=preload("res://assets/materials/kloofendal_48d_partly_cloudy_puresky.hdr")
 	var overcast:Texture2D=preload("res://assets/materials/overcast_soil_puresky.hdr")
 	var plate:Texture2D=overcast if wet else fair
 	# Lightning changes sun energy many times a second. Rebuild sky IBL
-	# only for an actual change of panorama, time or solar direction.
+	# only for an actual change of panorama or lighting phase.
 	if cloud_layer_material.get_shader_parameter("plate") != plate or cloud_layer_material.get_shader_parameter("night") != night or cloud_layer_material.get_shader_parameter("sunset") != dusk:
 		cloud_layer_material.set_shader_parameter("plate", plate)
 		cloud_layer_material.set_shader_parameter("other_plate",fair if wet else overcast)
@@ -2707,13 +2731,11 @@ func _apply_sky_light(dusk: bool) -> void:
 		cloud_layer_material.set_shader_parameter("wet", wet)
 		cloud_layer_material.set_shader_parameter("horizon", skyline.sky_horizon_color)
 		cloud_layer_material.set_shader_parameter("sunset", dusk)
-		cloud_layer_material.set_shader_parameter("solar", light_axis)
+		cloud_layer_material.set_shader_parameter("dusk_plate",preload("res://assets/materials/qwantani_dusk_2_puresky.hdr"))
 	if forward_lighting.active:
 		forward_lighting.update_weather()
 	elif not street_surfaces.is_empty():
-		street_shadows.apply(street_surfaces, light_axis, dusk, 0.0 if night else (0.13 if wet else 0.42))
-	var shade_offset := -Vector2(light_axis.x, light_axis.z).normalized() * (1.20 if dusk else 0.74)
-	facade_sidewalk.set_shader_parameter("facade_shadow_offset", shade_offset)
+		street_shadows.apply(street_surfaces, 0.0 if night else (0.13 if wet else 0.42))
 	facade_sidewalk.set_shader_parameter("facade_shadow_strength", 0.0 if forward_lighting.active else (0.09 if night else 0.08))
 	skyline_buildings.set_shader_parameter("haze", Color("162445") if night else (Color("ab637d") if dusk else Color("4774af")))
 	skyline_buildings.set_shader_parameter("horizon", skyline.sky_horizon_color)
@@ -3655,7 +3677,7 @@ func build_crossing_details() -> void:
 	add_child(paving)
 	street_surfaces = [asphalt, lot_asphalt, park_paving, park_grass, sidewalk, facade_sidewalk] + paint_materials.values()
 	if not forward_lighting.active:
-		street_shadows.apply(street_surfaces, sun.global_basis.z, false, 0.42)
+		street_shadows.build(self, street_surfaces)
 
 
 

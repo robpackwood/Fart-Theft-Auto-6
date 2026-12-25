@@ -21,7 +21,7 @@ The game runs with the included models and textures. Blender is optional for edi
 | --- | --- |
 | [![AirMail and a race available from the start](docs/campaign/phone.jpg)](docs/campaign/phone.jpg) | [![Dead Air waits for 28 different jobs](docs/campaign/locked.jpg)](docs/campaign/locked.jpg) |
 
-**A day in Gas City** lasts 12 minutes of street play. A new game starts at 2 PM. Each real second advances the clock two minutes. Golden hour starts at 6 PM, giving you half a minute to get to a viewpoint before dark. The sun and moon icons show the time of day even in a storm.
+**A day in Gas City** lasts 12 minutes of street play. A new game starts at 2 PM. Each real second advances the clock two minutes. Golden hour starts at 6 PM, giving you half a minute to get to a viewpoint before dark. Sunlight tracks the clock. Look for building shadows to cross the road between 8 AM and 5 PM, with shorter shadows around noon. The moon continues across the sky from 7 PM to 6 AM. A staged mission can hold its own lighting, then return to the exact street time. The sun and moon icons show the time of day even in a storm.
 
 - Press **N** to skip to 9 PM or back to 8 AM. **K** jumps to golden hour or back to 2 PM. You can also sleep at home. The clock keeps moving after a skip.
 - Pause, the phone and Photo Mode hold time. Races and staged missions can use their own lighting. Street time resumes when you leave.

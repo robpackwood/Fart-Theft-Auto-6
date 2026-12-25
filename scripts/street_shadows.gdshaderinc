@@ -1,4 +1,4 @@
-uniform sampler2D street_print : filter_linear_mipmap, repeat_disable, hint_default_black;
+uniform sampler2D street_print : filter_linear, repeat_disable, hint_default_black;
 uniform float print_strength = 0.0;
 
 vec3 street_shadow(vec2 world) {
@@ -7,9 +7,11 @@ vec3 street_shadow(vec2 world) {
 	return vec3(1.0);
 #else
 	vec2 uv = world / 270.0 + 0.5;
-	float core = texture(street_print, uv).r;
-	float diffuse = textureLod(street_print, uv, 2.45).r;
-	float cover = core * 0.80 + diffuse * 0.20;
+	vec2 step_uv = vec2(1.26 / 2048.0, 0.);
+	float core = texture(street_print, uv).g;
+	float diffuse = texture(street_print, uv+step_uv).g + texture(street_print, uv-step_uv).g
+		+ texture(street_print, uv+step_uv.yx).g + texture(street_print, uv-step_uv.yx).g;
+	float cover = core * 0.6 + diffuse * 0.1;
 	float cloud = smoothstep(-0.78, 0.84, sin(world.x * 0.093 + world.y * 0.17 + TIME * 0.03)
 		+ 0.44 * cos(world.y * 0.22 - world.x * 0.15));
 	cover += cloud * 0.19 * (1.0 - cover);

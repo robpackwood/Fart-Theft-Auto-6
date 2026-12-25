@@ -1012,9 +1012,7 @@ func build_actors() -> void:
 		lens.set_shader_parameter("rain", float(city.wet))
 		if city.forward_lighting.active:
 			return
-		var sunward := city.sun.global_basis.z
-		lens.set_shader_parameter("solar", sunward)
-		lens.set_shader_parameter("blockers", city.street_shadows.quarter_map(sunward,city.golden_hour and not city.night))
+		lens.set_shader_parameter("blockers", city.street_shadows.atlas)
 	city.time_changed.connect(sync)
 	city.rain_changed.connect(sync.bind(false))
 	sync.call(false)

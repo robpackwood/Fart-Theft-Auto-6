@@ -554,7 +554,6 @@ func update_weather() -> void:
 
 func _reflection_sky(surface: ShaderMaterial) -> void:
 	if city.sun != null:
-		surface.set_shader_parameter("sun_axis",city.sun.global_basis.z)
 		surface.set_shader_parameter("sun_tint",city.sun.light_color)
 	surface.set_shader_parameter("sun_strength",0.0 if city.night else 0.12 if city.wet else 1.0)
 	surface.set_shader_parameter("sky_color", city.skyline.sky_top_color)
@@ -562,11 +561,6 @@ func _reflection_sky(surface: ShaderMaterial) -> void:
 	surface.set_shader_parameter("night", city.night)
 
 func update_glass_sky() -> void:
-	if city.sun != null:
-		var direction: Vector3 = -city.sun.global_basis.z
-		var heading := Vector2(direction.x, direction.z).normalized()
-		ground_materials[0].set_shader_parameter("heading", heading)
-		ground_materials[1].set_shader_parameter("heading", heading)
 	for patch in ground_materials:
 		patch.set_shader_parameter("night", city.night)
 	_reflection_sky(car_glass)

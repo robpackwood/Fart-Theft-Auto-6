@@ -6,7 +6,6 @@
 uniform vec4 sky_color : source_color = vec4(0.20, 0.51, 0.81, 1.0);
 uniform vec4 horizon_color : source_color = vec4(0.71, 0.86, 0.96, 1.0);
 uniform bool night = false;
-uniform vec3 sun_axis = vec3(0.44,0.8,0.41);
 uniform vec4 sun_tint : source_color = vec4(1.0);
 uniform float sun_strength = 0.0;
 
@@ -24,7 +23,7 @@ vec3 virtual_avenue(vec3 ray, vec3 world, float blur) {
 	float road = smoothstep(-0.22,0.025,ray.y);
 	vec3 sky = mix(horizon_color.rgb,sky_color.rgb,smoothstep(0.13,0.98,ray.y));
 	// The same key light as the street, broadened by the polish of the coat.
-	float align_sun = max(0.0,dot(sun_axis,ray));
+	float align_sun = max(0.0,dot(gas_sun.xyz,ray));
 	float halo = pow(align_sun,22.0) * 0.39 + pow(align_sun,13.0/blur)*1.4;
 	sky += sun_tint.rgb*halo*sun_strength;
 	float haze = smoothstep(0.70,1.0,sin(13.4*ray.z+ray.x*8.1)*0.45+0.54+0.20*sin(ray.y*40.5+ray.x*21.4));

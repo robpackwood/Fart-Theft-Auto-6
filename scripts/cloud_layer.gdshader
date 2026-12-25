@@ -1,6 +1,6 @@
 shader_type sky;
 
-// Pin the photographed sun while the two cloud layers drift independently.
+// Keep the cloud domes fixed in world space and move the direct light.
 // The globals animate the sky between environment updates without a
 // per-frame change to a sky material parameter (and a new HDR convolution).
 global uniform vec4 gas_air;
@@ -10,7 +10,8 @@ global uniform vec3 gas_horizon;
 global uniform float gas_twilight;
 uniform sampler2D other_plate : filter_linear_mipmap, repeat_enable;
 uniform sampler2D plate : filter_linear_mipmap, repeat_enable;
-uniform vec3 solar;
+global uniform vec4 gas_sun;
+uniform sampler2D dusk_plate : filter_linear_mipmap, repeat_enable;
 uniform vec4 horizon : source_color;
 uniform bool wet = false;
 uniform bool night = false;
@@ -59,7 +60,9 @@ vec3 strike(vec3 d) {
 
 void sky() {
 	vec3 d = normalize(EYEDIR);
-	vec2 bearing = normalize(solar.xz);
+	vec3 solar = gas_sun.xyz;
+	vec2 bearing = vec2(-.309017,-.951057);
+	float amber = night ? 0. : 1.-smoothstep(.3584,.6293,solar.y);
 	float azimuth = atan(dot(d.xz, vec2(-bearing.y,bearing.x)),dot(d.xz,bearing)+0.000001);
 	float height = max(0.,d.y);
 	float sun_distance = length(d-solar);
@@ -72,23 +75,27 @@ void sky() {
 	vec3 clear_sky = vec3(0.);
 	float rain_cover = cover;
 	if(cover < .999) {
-		// Project wind onto two tangent planes. Fade near the solar disc
-		// so the bright centre stays aligned with cast shadows.
 		float shelter = smoothstep(.086,.57,sun_distance);
 		vec3 p = normalize(d + vec3(sin(gas_air.x*1.24)*.379,0.,sin(gas_air.y*1.21)*.327)*height*shelter);
 		float a = atan(dot(p.xz,vec2(-bearing.y,bearing.x)),dot(p.xz,bearing)+.000001);
 		float e = asin(clamp(p.y,0.,1.));
-		if(!sunset) e=atan(2.172*sin(e),cos(e));
-		vec2 uv=vec2((sunset?.6038:.595)+a/TAU,.5-e/PI);
+		vec2 uv=vec2(.595+a/TAU,.5-atan(2.172*sin(e),cos(e))/PI);
 		vec3 raw = wet ? textureLod(other_plate,uv,blur).rgb : textureLod(plate,uv,blur).rgb;
-		vec3 scene = raw*(sunset ? vec3(.63,.52,.51) : vec3(1.41,1.52,1.66));
+		// Clip the captured disc before adding the time-dependent key.
+		vec3 scene = min(raw*vec3(1.41,1.52,1.66),vec3(5.8));
 		clear_sky=scene*(1.+scene*.072)/(scene+.62);
-		if(!sunset) {
+		{
 			float air=smoothstep(.01,.205,clear_sky.b-clear_sky.r);
 			clear_sky*=mix(vec3(1.),vec3(.53,.91,1.24),air);
 			vec3 blue=mix(vec3(.57,.795,1.01),vec3(.015,.152,.535),pow(height,.445));
 			clear_sky=mix(clear_sky,blue,pale);
 			clear_sky*=vec3(1.+warmth*.144,1.,1.-warmth*.141);
+		}
+		if(amber>.0) {
+			vec3 evening=min(textureLod(dusk_plate,vec2(.6038+a/TAU,.5-e/PI),blur).rgb*vec3(.63,.52,.51),vec3(4.));
+			evening=evening*(1.+evening*.072)/(evening+.62);
+			evening*=mix(vec3(.62,.75,1.17),vec3(1.3,1.08,.94),smoothstep(-.37,.9,dot(d,solar)));
+			clear_sky=mix(clear_sky,evening,amber);
 		}
 	}
 	vec3 veil=vec3(0.);
@@ -99,7 +106,7 @@ void sky() {
 		vec3 raw = wet ? textureLod(plate,uv,blur).rgb : textureLod(other_plate,uv,blur).rgb;
 		vec3 scene=raw*mix(vec3(.345,.367,.404),vec3(.174,.196,.237),gas_front.y);
 		veil=scene*(1.+scene*.072)/(scene+.62);
-		if(sunset) veil*=mix(vec3(1.46,.81,.65),vec3(.66,.68,.95),smoothstep(.0,.62,height));
+		veil*=mix(vec3(1.),mix(vec3(1.46,.81,.65),vec3(.66,.68,.95),smoothstep(.0,.62,height)),amber);
 		// Let a bank of thickening cloud cover only parts of the sunlit plate.
 		float optical=clamp(.53-dot(veil,vec3(.21,.72,.07)),-.43,.41);
 		rain_cover=clamp(cover+4.*cover*(1.-cover)*optical,0.,1.);
@@ -121,13 +128,13 @@ void sky() {
 		sky_rgb += mix(vec3(.017,.022,.045),vec3(.122,.063,.043),pool)*lower;
 		if (cover<.997) {
 			sky_rgb += (1.-cover)*vec3(0.30,0.47,0.69)*(1.-smoothstep(.38,.88,clouds))*stars(vec2(azimuth,asin(d.y))*122.0)*smoothstep(0.02,0.36,d.y);
-			float moon = length(d-normalize(vec3(-bearing.x,0.35,-bearing.y)));
+			float moon = sun_distance;
 			sky_rgb += (1.-cover)*vec3(0.69,0.81,1.0)*(0.25*exp(-moon*9.0)+1.0-smoothstep(0.020,0.022,moon));
 		}
 		sky_rgb = mix(daylight,sky_rgb,darkness);
 	}
 	if (cover<.997 && darkness<1.) {
-		vec3 sun_color = sunset ? vec3(1.0,0.44,0.16) : vec3(1.0,0.91,0.74);
+		vec3 sun_color = mix(vec3(1.0,0.91,0.74),vec3(1.0,0.44,0.16),amber);
 		sun_color*=(1.-darkness)*(1.-smoothstep(.273,.918,cover));
 		sun_color*=mix(vec3(1.),vec3(1.53,1.086,.774),warmth);
 		sky_rgb += sun_color*(0.28*exp(-sun_distance*6.0)+0.48*exp(-sun_distance*28.0));
@@ -141,7 +148,7 @@ void sky() {
 		float intensity=warmth*gas_front.y*smoothstep(.0,.111,height);
 		sky_rgb+=band*vec3(.53,.487,.471)*intensity;
 	}
-	vec3 fog=mix(sunset?vec3(.738,.432,.373):vec3(.542,.647,.716),vec3(.063,.074,.119),darkness);
+	vec3 fog=mix(mix(vec3(.542,.647,.716),vec3(.738,.432,.373),amber),vec3(.063,.074,.119),darkness);
 	sky_rgb=mix(sky_rgb,fog,haze*(.534+.466*exp(-height*4.)));
 	if (gas_air.w>.001) sky_rgb+=gas_air.w*strike(d)*(.35+1.25*min(.88,dot(veil,vec3(.27,.55,.18))));
 #if CURRENT_RENDERER == RENDERER_COMPATIBILITY

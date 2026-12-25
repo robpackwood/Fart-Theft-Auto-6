@@ -4,8 +4,8 @@ render_mode unshaded, fog_disabled, depth_draw_never, depth_test_disabled, cull_
 uniform sampler2D frame : hint_screen_texture, filter_linear_mipmap, repeat_disable;
 uniform sampler2D depth : hint_depth_texture, filter_nearest, repeat_disable;
 #if CURRENT_RENDERER != RENDERER_FORWARD_PLUS
-uniform sampler2D blockers : filter_linear_mipmap, repeat_disable, hint_default_black;
-uniform vec3 solar = vec3(0.0,1.0,0.0);
+uniform sampler2D blockers : filter_linear, repeat_disable, hint_default_black;
+global uniform vec4 gas_sun;
 #endif
 uniform float focus_distance = 0.0;
 uniform float aperture = 0.0;
@@ -100,10 +100,11 @@ vec3 puddles(vec3 image, vec3 eye, vec3 world, mat4 view, mat4 proj, mat4 inv) {
 
 // Project every visible surface into the same light-space elevation map.
 // Two radii give a contact edge and a soft penumbra on taller blockers.
-float cover(vec3 world, float mip, float separation) {
-	vec2 tc=(world.xz - solar.xz * (world.y / max(solar.y,0.18))) / 270.0 + 0.5;
-	float roof=textureLod(blockers,tc,mip).r*32.0;
-	return smoothstep(separation,separation+0.85,roof-world.y);
+float cover(vec3 world, float spread, float separation) {
+	vec2 tc=(world.xz-gas_sun.xz*(world.y/max(gas_sun.y,0.18))) / 270.0 + 0.5;
+	vec2 offset=vec2(.69,-.72)*spread/2048.;
+	vec2 roof=vec2(texture(blockers,tc+offset).r,texture(blockers,tc-offset).r)*64.-24.;
+	return dot(smoothstep(vec2(separation),vec2(separation+.85),roof-world.yy),vec2(.5));
 }
 
 #endif
@@ -206,7 +207,7 @@ void fragment() {
 			float ground=1.0-smoothstep(0.2,0.72,world.y);
 			float trim=smoothstep(0.82,1.0,max(image.r,max(image.g,image.b)));
 			if (z < 26.0 && rain < 0.5) {
-				float contact = local_shadow(eye,mat3(VIEW_MATRIX)*solar,PROJECTION_MATRIX,INV_PROJECTION_MATRIX)*smoothstep(0.97,2.44,z);
+				float contact = local_shadow(eye,mat3(VIEW_MATRIX)*gas_sun.xyz,PROJECTION_MATRIX,INV_PROJECTION_MATRIX)*smoothstep(0.97,2.44,z);
 				image *= vec3(1.0)-vec3(0.28,0.245,0.18)*contact*(1.0-shade*0.7);
 			}
 			image *= mix(vec3(1.0),vec3(0.68,0.77,0.92),shade*(1.0-0.38*ground)*(1.0-trim*0.55));
@@ -252,7 +253,7 @@ void fragment() {
 	// A short stack of light samples makes sunbreaks through the gaps
 	// between blocks, including the shafts cast by off-screen roofs.
 	if(after_dark<0.5 && rain<0.5) {
-		vec3 body=normalize(solar);
+		vec3 body=normalize(gas_sun.xyz);
 		float near_sun=max(0.0,dot(dir,body));
 		float scatter=0.0;
 		if(near_sun>0.42) {

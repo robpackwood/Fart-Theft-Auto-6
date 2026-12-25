@@ -142,7 +142,7 @@ func publish()->void:
 
 func lighting(c:Node3D)->void:
 	var dark:bool=c.night
-	var dusk:bool=c.golden_hour and not dark
+	var amber:float=c.low_sun
 	var transition:float=0. if dark else c.twilight
 	RenderingServer.global_shader_parameter_set("gas_twilight",transition)
 	var cover:=clampf(air.x,.0,1.)
@@ -152,11 +152,11 @@ func lighting(c:Node3D)->void:
 	var sun:DirectionalLight3D=c.sun
 	var fill:DirectionalLight3D=c.fill
 	var env:Environment=c.atmosphere
-	var blue:=Color("091037") if dark else Color("483494") if dusk else Color("1963c8")
-	var pale:=Color("42567c") if dark else Color("ffab7b") if dusk else Color("d4e2eb")
-	var cloud:=Color("181e36") if dark else Color("6c6b96") if dusk else Color("526487")
-	var low:=Color("303c59") if dark else Color("847890") if dusk else Color("96a4b7")
-	var mist:=Color("404858") if dark else Color("dbaca3") if dusk else Color("bfcbd2")
+	var blue:=Color("091037") if dark else Color("1963c8").lerp(Color("483494"),amber)
+	var pale:=Color("42567c") if dark else Color("d4e2eb").lerp(Color("ffab7b"),amber)
+	var cloud:=Color("181e36") if dark else Color("526487").lerp(Color("6c6b96"),amber)
+	var low:=Color("303c59") if dark else Color("96a4b7").lerp(Color("847890"),amber)
+	var mist:=Color("404858") if dark else Color("bfcbd2").lerp(Color("dbaca3"),amber)
 	if transition>.0:
 		blue=blue.lerp(Color("091037"),transition)
 		pale=pale.lerp(Color("42567c"),transition)
@@ -165,45 +165,45 @@ func lighting(c:Node3D)->void:
 		mist=mist.lerp(Color("404858"),transition)
 	var zenith:=blue.lerp(cloud,cover).lerp(mist,haze*.54)
 	var horizon:=pale.lerp(low,cover).lerp(mist,haze*.799)
-	var fog:=Color("273963") if dark else Color("e67885") if dusk else Color("88b5ed")
+	var fog:=Color("273963") if dark else Color("88b5ed").lerp(Color("e67885"),amber)
 	fog=fog.lerp(Color("273963"),transition).lerp(low,cover*.76).lerp(mist,haze)
 	var shade:=clampf(.489*cover+.527*haze-.185*air.w,.0,.873)
-	var daylight:=.49 if dark else 1.63 if dusk else 1.54
+	var daylight:=.49 if dark else lerpf(1.54,1.57,amber) * (1.0 - .14 * (1.0 - smoothstep(.18,.36,sun.global_basis.z.y)))
 	sun.light_energy=daylight*(1.-shade*(.625 if dark else 1.))+.46*glow
-	var warmth:=Color("89a6ff") if dark else Color("ffb26e") if dusk else Color("ffe6c5").lerp(Color("ffbd7a"),light)
+	var warmth:=Color("89a6ff") if dark else Color("fff1db").lerp(Color("ffbd7a"),light).lerp(Color("ffb26e"),amber)
 	sun.light_color=warmth.lerp(Color("95acdf") if dark else Color("c1d1de"),shade)
-	fill.light_energy=(.29 if dark else .41 if dusk else .39)*(1.+.136*cover)
-	var bounce:=Color("c7b0e1") if dark else Color("d8d0dc") if dusk else Color("d9e8ff")
+	fill.light_energy=(.29 if dark else lerpf(.39,.41,amber))*(1.+.136*cover)
+	var bounce:=Color("c7b0e1") if dark else Color("d9e8ff").lerp(Color("d8d0dc"),amber)
 	fill.light_color=bounce.lerp(Color("98a8ff") if dark else Color("c0d3f4"),cover)
-	env.ambient_light_color=(Color("a3b8d7") if dark else Color("c5c7ef") if dusk else Color("c4d9f4")).lerp(mist,.42*shade)
-	env.ambient_light_energy=(.41 if dark else .45 if dusk else .44)*(1.+.13*shade)+.098*glow
+	env.ambient_light_color=(Color("a3b8d7") if dark else Color("c4d9f4").lerp(Color("c5c7ef"),amber)).lerp(mist,.42*shade)
+	env.ambient_light_energy=(.41 if dark else lerpf(.44,.45,amber))*(1.+.13*shade)+.098*glow
 	env.fog_light_color=fog
-	var density:=.00156 if dusk else .00096
+	var density:=lerpf(.00096,.00156,amber)
 	if f.active:
 		# A clear street has a directional key and cool soft sky light.
 		# Cloud cover progressively closes that exposure difference.
 		var clear := 1.0-shade
-		sun.light_energy *= 1.0+clear*(.21 if dusk else .17)
+		sun.light_energy *= 1.0+clear*lerpf(.17,.21,amber)
 		fill.light_energy *= 1.0-clear*(.22 if dark else .32)
 		env.ambient_light_energy *= 1.0-clear*(.26 if dark else .18)
 		if dark:
 			env.fog_light_color = fog.lerp(Color("183776"),.65*(1.-haze))
 			env.ambient_light_color = env.ambient_light_color.lerp(Color("79a3ee"),clear*.58)
-		elif dusk:
+		elif amber>0.:
 			# Warm backlight remains distinct from the open sky in shadow.
-			fill.light_color=fill.light_color.lerp(Color("9dbbfe"),clear*.46)
-			sun.light_color=sun.light_color.lerp(Color("ff9355"),clear*.32)
-			env.ambient_light_energy*=1.+.066*clear
+			fill.light_color=fill.light_color.lerp(Color("9dbbfe"),clear*.46*amber)
+			sun.light_color=sun.light_color.lerp(Color("ff9355"),clear*.32*amber)
+			env.ambient_light_energy*=1.+.066*clear*amber
 		if dark:
 			# Pavement and glass return a little street light under the brow.
 			fill.light_color=fill.light_color.lerp(Color("f1b6a1"),.31*rain)
 			fill.light_energy*=1.+.14*rain
 		# Distance and volumetric fog add together in linear light. Keep
 		# clear streets transparent without thinning actual cloud or mist.
-		density=.00135 if dusk else .00062
+		density=lerpf(.00062,.00135,amber)
 		density+=cover*.00125
 		if not f.balanced:density*=.68
-		env.volumetric_fog_density=(.00155 if dusk else .00046)+.0017*cover+.0071*haze*haze
+		env.volumetric_fog_density=lerpf(.00046,.00155,amber)+.0017*cover+.0071*haze*haze
 		env.volumetric_fog_albedo=Color.WHITE.lerp(mist,haze*.29)
 		env.adjustment_contrast=1.02 if dark else 1.08
 		env.adjustment_saturation=.935 if dark else .98
@@ -213,7 +213,7 @@ func lighting(c:Node3D)->void:
 		var moon:=1.-smoothstep(.38,.85,cover) if dark else 1.
 		sun.shadow_opacity=(.61 if dark else .92)*(1.-shade*.924)*moon
 		if sun.shadow_enabled!=(moon>.0):sun.shadow_enabled=moon>.0
-		sun.shadow_blur=(1.67 if dusk else 1.29)+.69*shade
+		sun.shadow_blur=lerpf(1.29,1.67,amber)+.69*shade
 	if transition>.0:
 		# Ease the sunlight into moonlight without changing the storm or
 		# rebuilding every light, shop sign and window as the sun sets.

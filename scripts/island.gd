@@ -166,8 +166,14 @@ func set_tracing(enabled: bool) -> void:
 	traced = enabled
 	RenderingServer.global_shader_parameter_set("gas_rt",enabled)
 
+var sky_strength := 1.0
+
+func sunlight(light: Vector3) -> void:
+	RenderingServer.global_shader_parameter_set("gas_sun", Vector4(light.x,light.y,light.z,sky_strength))
+
 func sky(light: Vector3, high: Color, low: Color, day: float) -> void:
-	RenderingServer.global_shader_parameter_set("gas_sun", Vector4(light.x,light.y,light.z,day))
+	sky_strength = day
+	sunlight(light)
 	if suburbs.paint.shader:
 		suburbs.paint.set_shader_parameter("wet",_city.wet)
 		suburbs.joinery.set_shader_parameter("wet",_city.wet)
