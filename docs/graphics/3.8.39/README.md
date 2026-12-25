@@ -977,3 +977,7 @@ Use `strand_views.gd` for both renderers. The `island` and `street_objects` suit
 ## Coastal rain covers in renderer tests
 
 The graphics fixture now builds the actual shelter index alongside each bridge. The GPU readback checks both curved railings and all twelve rain slabs per crossing. `bridge_render` passed on Metal and Compatibility.
+
+## Estate mirror and wiper inspection
+
+The `windscreen` test now distinguishes the three body panels cut at the door from the two mirror components bolted to it. With rain active, it verifies the opposite mirror stays put, both moving pieces return, the blade stays on the cowl and the split windscreen tracks the linkage through the opening.

@@ -47,11 +47,25 @@ func run()->void:
 			g._update_wagon_wipers(1./30.)
 			door.move(.53)
 			check(w.blades.visible and not door.held.has(w.blades),"Blade stays on the cowl")
-			if i==10:check(door.held.size()==3,"Only three estate panels span the door")
+			if i==10:
+				var estate:=door.sources(car)
+				var mirrors:=0
+				var matched:=estate.size()==3
+				for panel in estate:matched=matched and panel in door.held
+				for wing:MeshInstance3D in car.get_node("WagonDoorTrim").get_children():
+					if wing.position.x<0.:
+						mirrors+=1
+						matched=matched and wing in door.held and not wing.visible
+					else:matched=matched and wing not in door.held and wing.visible
+				check(matched and mirrors==2 and door.held.size()==estate.size()+mirrors,
+						"Only three estate panels and the driver mirror housing and glass follow the hinge")
 			check(not door.bindings.is_empty(),"Window present on split body")
 			for panel in door.bindings:
 				check(Values.read(panel,Gear.SLOT)==Values.read(w.blades,Gear.SLOT),"Mid-stroke egress %d"%i)
 			door.release()
+			if i==10:
+				for wing:MeshInstance3D in car.get_node("WagonDoorTrim").get_children():
+					check(wing.visible,"Closing the door restores the estate mirror")
 		g.current_car=null
 		for n in 50:g._update_wagon_wipers(1./30.)
 		check(not w.active and is_zero_approx(w.wheel) and is_zero_approx(w.rain),"Return to rest %d"%i)
