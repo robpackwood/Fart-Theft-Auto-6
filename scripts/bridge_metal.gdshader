@@ -1,4 +1,5 @@
 shader_type spatial;
+#include "res://scripts/bridge_insert.gdshaderinc"
 #include "res://scripts/object_values.gdshaderinc"
 #include "res://scripts/palette.gdshaderinc"
 #include "res://scripts/stone_finish.gdshaderinc"
@@ -20,6 +21,11 @@ uniform sampler2D rail_mill : repeat_enable,filter_linear_mipmap_anisotropic;
 #endif
 
 void vertex(){
+	// UV2.x tags only the scrolls between structural posts. The near
+	// geometry stays opaque until the filtered elevation covers the bay.
+	if(UV2.x>.5 && insert_mix(MODELVIEW_MATRIX,PROJECTION_MATRIX,VIEWPORT_SIZE.y)>=1.){
+		VERTEX=vec3(.0);
+	}
 	world=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 	direction=normalize(MODEL_NORMAL_MATRIX*NORMAL);
 	exposure=UV.y;

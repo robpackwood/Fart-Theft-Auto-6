@@ -25,6 +25,11 @@ static func verify(city:Node3D)->bool:
 			var batch:=draw.multimesh
 			if batch.mesh!=mesh or batch.instance_count!=expected[key]:return false
 			if not Shadow.casts(draw,mesh,real):return false
+			if key=="Rail":
+				var inserts:=draw.get_node_or_null("Pickets") as MultiMeshInstance3D
+				if not inserts or inserts.material_override!=river.infill or inserts.multimesh.mesh!=river.panel:return false
+				if inserts.multimesh.instance_count!=24 or not is_zero_approx(inserts.visibility_range_end):return false
+				if inserts.cast_shadow!=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:return false
 			count[key]=count.get(key,0)+batch.instance_count
 			if not real:continue
 			var anchors:={}
@@ -34,6 +39,8 @@ static func verify(city:Node3D)->bool:
 				var p:=t.origin+frame.position
 				anchors[Vector3i((p*1000.).round())]=true
 				if key=="Rail":
+					var fan:=draw.get_node("Pickets") as MultiMeshInstance3D
+					if not t.is_equal_approx(fan.multimesh.get_instance_transform(j)):return false
 					# Even on curved bridges, the ends match the lane mask.
 					for x in [-1.35,.0,1.35]:
 						var point:Vector3=p+t.basis.x*x

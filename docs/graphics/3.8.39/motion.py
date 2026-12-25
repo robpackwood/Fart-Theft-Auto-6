@@ -46,6 +46,8 @@ def score(path):
             print(path.stem, label, 'sigma %.2f p95 %.2f >10 %.2f%%' %
                   (roi.mean(), np.percentile(roi,95), 100*np.mean(roi>10)))
     crops = {
+        'steel': [('rail', 1100, 1510, 785, 814)],
+        'channel': [('rail', 985, 1540, 894, 951)],
         'wall': [('97.3', 660, 754, 282, 398), ('spires', 1300, 1720, 290, 495)],
         'bay': [('roofs', 600, 1800, 560, 804), ('bands', 1060, 1198, 719, 838),
                 ('west housing', 1074, 1118, 752, 784)],

@@ -34,7 +34,10 @@ func _initialize()->void:
 	for key:String in LIMITS:
 		var error:=Vector2(.006,.028)
 		if key in ["Arch","Suspension","Lintel"]:error=Vector2(.008,.043)
-		var mesh:=Kit.part(DIR,key,LIMITS[key],0,error)
+		# bridge_panels.py tags the instanced scrollwork in UV2. Keep the
+		# original shadow source and every other bridge component intact.
+		var folder:="res://.build-tools/overnight/inserts/" if key=="Rail" else DIR
+		var mesh:=Kit.part(folder,key,LIMITS[key],0,error)
 		if not verify(mesh,key) or not Kit.caster(DIR,key,mesh):
 			push_error("Bridge geometry, light, budget or clearance failed for "+key)
 			quit(1)

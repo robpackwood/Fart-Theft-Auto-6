@@ -93,6 +93,13 @@ func run()->void:
 	await finish()
 
 func pans(m:String)->void:
+	if OS.get_cmdline_user_args().has("--river"):
+		g.city.set_clock(875.)
+		await pass_view(m,"handrail",Vector3(119.88,1.581,8.2),Vector3(136.,.742,6.12))
+		await pass_view(m,"steel",Vector3(121.,2.45,47.),Vector3(140.,2.92,0.))
+		g.city.set_clock(1310.)
+		await pass_view(m,"channel",Vector3(135.,3.83,96.),Vector3(139.,1.38,0.))
+		return
 	if OS.get_cmdline_user_args().has("--facades"):
 		g.city.set_clock(1310.)
 		await pass_view(m,"sky",Vector3(-18.,36.,90.),Vector3(14.,22.,-18.))

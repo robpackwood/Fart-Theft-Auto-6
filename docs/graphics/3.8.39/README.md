@@ -532,3 +532,14 @@ The material transitions from geometry to integrated coverage on the actual roof
 [Fixed cameras](mech_views.gd) visit a west-side housing, twin antenna shafts and a stepped enclosure. [penthouses.py](penthouses.py) and the regular graphics importer build `BeaconRoom CascadeVent RadioShaft`. The 66, 25 and 44 installations share 18 batches. The top slab, fan footprint and operating clearances follow the original plan. The three shapes keep 228, 528 and 216 triangles respectively at long range.
 
 A camera ray at the brightest streaks traced back to rooftops near (−81, 57, 287) and (242, 48, −241). Each old light strip occupied a thin box in front of a second box. The new fixtures integrate their light over the width of the pixel and maintain coverage on both fins and backing when individual parts become too small to resolve. [The motion check](motion.py) measured 9.606 → 5.024 and 13.427 → 7.201 display levels of temporal deviation on those two roof crops. Both use the 24-frame Metal High pans in `--facades` mode. The island suite verifies the count, reach, maximum detail reduction and mounting heights. Both renderers also check the five illuminated sections with and without power at 81, 201 and 317 mm per pixel.
+
+## Pickets and guide lights along the river
+
+| Angle | Earlier in this build | Filtered infill |
+| --- | --- | --- |
+| Across the bend | [![Plain openings](grille-before.jpg)](grille-before.jpg) | [![Fan pattern](grille.jpg)](grille.jpg) |
+| Night approach | [![Rails](brass-before.jpg)](brass-before.jpg) | [![Pickets](brass.jpg)](brass.jpg) |
+
+All 408 bridge sections retain the solid main posts, deck shoes, cap rails and original shadow silhouettes. The close view uses the detailed geometry. Between 5 and 10.5 mm per pixel a filtered view of the same 2.7 m grille comes in. One additional draw per visible span covers both sides. The coastal sections share their curved frames with the physical posts. The bridge graphics suite checks all 48 curved bays on both rendering paths, their alignment within 5 mm of the road boundary, and the lamp response from 6.9 to 32 mm per pixel.
+
+After [the existing Blender export](../../overnight/riverworks.py), run [bridge_panels.py](bridge_panels.py) with NumPy and SciPy. It classifies welded pieces in the three original levels and rasterizes the full fan at nine samples per texel. The channels contain painted steel, brass, reflector and total coverage. Run [pack_fields.gd](pack_fields.gd) with `-- fanlight` and [pack_crossings.gd](../../overnight/pack_crossings.gd) to rebuild both files. [The camera test](motion_views.gd) accepts `--standard --no-bench --river`. On Metal the 24-frame registered deviation fell from 7.203 to 5.787 levels across the daylight rail and 1.749 to 1.310 by the night markers. River reflections are moving in both tests.

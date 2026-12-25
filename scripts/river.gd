@@ -56,6 +56,8 @@ const PEARL:=Color("e7ded180")
 const BRASS:=Color("efa94c80")
 const BRIDGES:=preload("res://assets/detail/crossings.res")
 var steelwork:=ShaderMaterial.new()
+var panel:=QuadMesh.new()
+var infill:=ShaderMaterial.new()
 var quays := ShaderMaterial.new()
 var current := ShaderMaterial.new()
 var walk:=preload("res://scripts/river_walk.gd").new()
@@ -63,10 +65,11 @@ var decks := PackedFloat32Array()
 var groups := {}
 var mesh:=BoxMesh.new()
 
-func build(city: Node3D) -> void:
-	var bank:=Node3D.new()
-	bank.name="River"
-	city.add_child(bank)
+func fit_steelwork()->void:
+	panel.size=Vector2(2.7,.84)
+	panel.center_offset=Vector3.UP*.57
+	infill.shader=preload("res://scripts/bridge_fan.gdshader")
+	infill.set_shader_parameter("iron",preload("res://assets/detail/fanlight.res"))
 	steelwork.shader=preload("res://scripts/bridge_metal.gdshader")
 	if RenderingServer.get_current_rendering_method()=="forward_plus":
 		steelwork.set_shader_parameter("steel_cable",load("res://assets/detail/wire_rope.res"))
@@ -74,6 +77,13 @@ func build(city: Node3D) -> void:
 	const Finish:=preload("res://scripts/surface_library.gd")
 	Finish.stone(steelwork)
 	Finish.metal(steelwork)
+
+func build(city: Node3D) -> void:
+	var bank:=Node3D.new()
+	bank.name="River"
+	city.add_child(bank)
+	fit_steelwork()
+	const Finish:=preload("res://scripts/surface_library.gd")
 	quays.shader=preload("res://scripts/quay.gdshader")
 	Finish.stone(quays)
 	quays.set_shader_parameter("stone",preload("res://assets/materials/precast_concrete_wall_diff.jpg"))
@@ -186,6 +196,20 @@ func _mount(bank:Node3D,key:String,poses:Array,paint:Color)->void:
 	ObjectValues.write(model, "route_paint",Vector3(paint.r,paint.g,paint.b))
 	bank.add_child(model)
 	preload("res://scripts/rail_civil.gd").shadow(model,source,poses)
+	if key=="Rail":
+		# Reuse the curved coast poses. The posts and their shadows stay
+		# solid. One additional batch handles all 24 bays on this bridge.
+		var inserts:=MultiMesh.new()
+		inserts.mesh=panel
+		inserts.transform_format=MultiMesh.TRANSFORM_3D
+		inserts.instance_count=poses.size()
+		for i in poses.size():inserts.set_instance_transform(i,poses[i])
+		var fan:=MultiMeshInstance3D.new()
+		fan.name="Pickets"
+		fan.multimesh=inserts
+		fan.material_override=infill
+		fan.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		model.add_child(fan)
 
 static func _axis(z:float,x:float)->float:
 	return coast_z(AXIS+x,z>0.)-z if absf(z)>590. else .0
