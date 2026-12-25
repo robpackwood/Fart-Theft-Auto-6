@@ -635,3 +635,14 @@ The harbor test holds the camera 6.74 m above the water and samples seven frames
 ## Accelerated test playback
 
 The tide, impact and street guide tests can load and start several positional sounds within one physics tick. They now suspend playback and let the mixer receive and retire those streams before freeing the scene. All three passed together without resource warnings. A separate verbose tide run also showed no remaining audio resources. The game audio path is unchanged.
+
+## Surf and backwash
+
+| Waterline | Short waves alone | Advected foam |
+| --- | --- | --- |
+| Afternoon | [![Before](roller-before.jpg)](roller-before.jpg) | [![Spilling surf](roller.jpg)](roller.jpg) |
+| Night | [![Before](roller-night-before.jpg)](roller-night-before.jpg) | [![Offshore at night](roller-night.jpg)](roller-night.jpg) |
+
+[Swash](swash.py) solves transport and decay in a moving 28 × 8.41 m strip over three breaking waves. Wind eddies, a slower current in the roller and the return flow carry new bubbles into thinning foam behind the wave. After one warm-up period the maximum error on wrap was 1.33 × 10⁻⁸. Run with NumPy and SciPy, then [pack_fields.gd](pack_fields.gd) with `-- swash`. The 96-frame array is read on both renderers. Its placement follows the actual bent wave phase and closes around the island after 168 repeats.
+
+At 19 m above the breakers the harbor test compares against empty foam channels. The bright span down each column varies from 57 to 109 pixels on Metal and 43 to 86 on Compatibility (10th–90th percentile). Frame changes stayed within 0.0134–0.0143 through the loop at 48 Hz and dropped to zero with a fixed tide time.

@@ -70,6 +70,44 @@ func wind_sea(sea:RefCounted)->void:
 	check(response>.008 and repeat<.001,"Short waves move reflected light and hold on the swim clock")
 	check(steps[0]>.0005 and steps[2]<steps[0]*2.1 and steps[3]<steps[5]*2.1,"No luminance jump through the short wave loop")
 
+func breakers(sea:RefCounted)->void:
+	var swash:Texture2DArray=sea.material.get_shader_parameter("swash")
+	check(swash and swash.get_layers()==96 and swash.get_width()==256 and swash.get_height()==96,"Three successive rollers in the surf field")
+	var blank:=Image.create(4,4,false,Image.FORMAT_RGBA8)
+	blank.fill(Color(0.,0.,0.,0.))
+	blank.generate_mipmaps()
+	var layers:Array[Image]=[]
+	for i in 96:layers.append(blank)
+	var still:=Texture2DArray.new()
+	check(still.create_from_images(layers)==OK,"Empty surf control")
+	var shore:=Island.shore(.97,-12.)
+	var tangent:=(Island.shore(.971)-Island.shore(.969)).normalized()
+	cam.position=Vector3(shore.x,19.,shore.y)
+	cam.look_at(cam.position+Vector3.DOWN,Vector3(tangent.y,0.,-tangent.x))
+	cam.fov=50.
+	var t:=TAU*3./2.74
+	var frames:Array[Image]=[]
+	for index in 5:
+		RenderingServer.global_shader_parameter_set("gas_tide_time",t+(index-2)/48.)
+		frames.append(await photo("surf%d"%index))
+	var steps:=PackedFloat32Array()
+	for i in 4:steps.append(change(frames[i],frames[i+1]))
+	var freeze:=change(frames[4],await photo("held"))
+	sea.material.set_shader_parameter("swash",still)
+	var off:=await photo("clear")
+	sea.material.set_shader_parameter("swash",swash)
+	RenderingServer.global_shader_parameter_set("gas_tide_time",-1.)
+	var columns:=PackedInt32Array()
+	for x in range(6,426):
+		var covered:=0
+		for y in range(5,265):
+			if frames[4].get_pixel(x,y).r-off.get_pixel(x,y).r>.26:covered+=1
+		columns.push_back(covered)
+	columns.sort()
+	print("Surf 10/50/90% ",columns[42]," ",columns[210]," ",columns[378]," motion ",steps," held ",freeze)
+	check(columns[378]>columns[42]+12 and columns[210]>3,"Breaking crests spill in patches")
+	check(freeze<.001 and steps[1]>.001 and steps[2]<2.*steps[0],"Surf runs continuously over the loop and freezes with the tide")
+
 func run()->void:
 	if DisplayServer.get_name()=="headless":
 		quit(2)
@@ -129,6 +167,7 @@ func run()->void:
 	var side:=cam.transform
 	sea.material.set_shader_parameter("ferry",Vector4.ZERO)
 	await wind_sea(sea)
+	await breakers(sea)
 	cam.transform=side
 	cam.fov=42.
 	fleet.track(cam.position,-90.,t)

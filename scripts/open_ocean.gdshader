@@ -13,6 +13,7 @@ uniform bool storm=false;
 uniform sampler2D caustics : repeat_enable,filter_linear_mipmap_anisotropic;
 uniform sampler2D breakup : repeat_enable,filter_linear_mipmap_anisotropic;
 #endif
+uniform sampler2DArray swash: repeat_enable,filter_linear_mipmap;
 uniform sampler2D spindrift: repeat_enable,filter_linear_mipmap_anisotropic;
 uniform sampler2D shoal : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform bool underwater=false;
@@ -28,6 +29,7 @@ varying vec2 sea_slope;
 varying float steepness;
 varying float surf;
 varying float breaker;
+varying vec2 roller;
 
 void vertex(){
 	vec2 p=VERTEX.xz;
@@ -49,6 +51,7 @@ void vertex(){
 	float shallow_band=smoothstep(-1.,5.,depth)*(1.-smoothstep(12.,45.,depth))*rough;
 	float roll=sin(phase_b)-.195*cos(2.*phase_b);
 	steepness=crest;
+	roller=vec2(phase_b*.159154943-.07,shallow_band*(.62+.38*set));
 	breaker=roll*shallow_band*(.62+.38*set);
 	elevation+=.27*breaker;
 	// Use the local gradient of the precomputed coast distance rather
@@ -251,13 +254,29 @@ void fragment(){
 	result+=vec3(.47,.7,1.)*silver*night*(1.-.69*stormy);
 	// Patchy crest caps, trails of bubbles draining back into the next
 	// breaker and a thin, broken lace where it meets the wet shoreline.
-	float whiten=breaker+.44*(waves.a-.5)+.39*(detail.a-.5)+.29*(froth-.43);
-	float cap=smoothstep(.48,1.04,whiten)*offshore;
+	// 168 alongshore periods close at the mesh seam. Change stretches
+	// between the depleted tail of one crest and the lip of the next.
+	float cap=.0;
+	if(depth<46. && dist<730.){
+		float front=roller.x+.089*(waves.a-.5)+.044*(detail.a-.5)+.012*(micro.a-.5)+.36*chop.z;
+		float shift=front-sin(front*6.283185)*.159154943;
+		vec2 place=vec2(UV.x*(168./3840.)+.228*shift-t_sea*.012+.04*(detail.a-.5),front);
+		float cycle=t_sea*(2.74*32./6.283185);
+		float first=mod(floor(cycle),96.);
+		vec4 suds=mix(texture(swash,vec3(place,first)),texture(swash,vec3(place,mod(first+1.,96.))),fract(cycle));
+		float bubbles=clamp(.87*froth+.46*fizz.x+.42*waves.a+.39*chop.w,.0,1.56);
+		float lip=smoothstep(.095,.74,suds.r*(.37+.69*bubbles))*(.33+.61*suds.a);
+		float threads=smoothstep(.184,.76,suds.g*(.11+bubbles)+suds.b*.32);
+		float reach=smoothstep(.15,1.08,roller.y);
+		cap=(lip+(.47+.16*suds.a)*threads)*reach*offshore;
+		// Aerated water hanging in the trough after the lip collapses.
+		result+=art_color(vec3(.34,.595,.56))*suds.g*(1.-suds.r)*reach*(.14+.7*hours);
+	}
 	float whitecap=smoothstep(.18,.38,peak+.064*(detail.a-.5))*offshore;
-	float wash=1.-smoothstep(.05,.78,line+.13*waves.a);
+	float wash=1.-smoothstep(.05,.5+.36*fizz.x,line+.13*waves.a);
 	float lace=(1.-smoothstep(.14,2.67,line))*smoothstep(.29,.8,froth);
-	float fan=cap+whitecap+wash+.83*lace+max(0.,drops)*.44;
-	float foam=clamp(fan*(.13+.74*froth+.55*waves.a)+wake.z*(.61+detail.a*.3+froth*.4),.0,1.);
+	float fan=whitecap+wash+.73*lace+max(0.,drops)*.44;
+	float foam=clamp(cap+fan*(.13+.74*froth+.55*waves.a)+wake.z*(.61+detail.a*.3+froth*.4),.0,1.);
 #if CURRENT_RENDERER == RENDERER_COMPATIBILITY
 	// Blending in display colour loses much of the thin aerated wake.
 	// Match its coverage in linear light before mixing into the sea.
