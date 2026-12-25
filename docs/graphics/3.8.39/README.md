@@ -902,3 +902,16 @@ To rebuild, run `resident_patterns.gd -- --dressed`, then `line_cook.py` in Blen
 ## Greeting motion
 
 The shoulder, elbow and wrist blend the two captured greetings as unit rotations. This keeps their scale stable even when a greeting starts on a paused frame and the player turns to different speakers. The `locals` test repeats 180 standing and passing poses and checks that all three rotation determinants remain within 0.0000021 of one. Both forms of the wave also run through the `performers` reach tests.
+
+## City deliveries
+
+| Unloaded | In service |
+| --- | --- |
+| ![Plain pickup](freezer-before.jpg) | ![Insulated Slider Palace body](freezer.jpg) |
+| ![Unloaded van](pizzavan-before.jpg) | ![Pizza Butt catering order](pizzavan.jpg) |
+
+![GC Post parcels in the pickup](parcels.jpg)
+
+Six of the eight working pickups and vans run their existing routes with Slider Palace cold stores, GC Post parcels or Pizza Butt catering crates. The other two have clear rear windows. The player's car, private vehicles and mission pickups retain their original fittings. The new racks clamp onto the tonneau ribs and follow suspension compression, impacts and repairs. Open loads share the vehicle's rain, road dust and cleaning history. Enclosed cargo stays dry.
+
+Run `deliveries.py` in Blender Python and import `ColdChain RushParcels StoreRun`. Each load uses one surface with three levels of detail. The `fleet` test checks body and deck clearance, deliveries by route, suspension transforms, deposit registration, damage and repair. `freight_views.gd` photographs the same moving vehicles staged on the same crossing in each build.

@@ -253,6 +253,45 @@ func track_finish()->void:
 	weather.air=old_air
 	weather.film=old_film
 
+func deliveries()->void:
+	var tally:={}
+	var private_ok:=true
+	var fitted:=true
+	var absorbs:=true
+	var reset:=true
+	var weather:=true
+	for car:Node3D in g.vehicle_obstacles:
+		var cargo:=car.get_node_or_null("Consignment") as MeshInstance3D
+		if not cargo:continue
+		if car not in g.traffic or car==g.player_car:private_ok=false
+		var name:=cargo.mesh.resource_name
+		tally[name]=1+int(tally.get(name,0))
+		var inside:=name=="StoreRun"
+		var a:=cargo.get_aabb()
+		fitted=fitted and cargo.transform==Transform3D.IDENTITY and (car.get_meta("series")==6 if inside else car.get_meta("series")==9)
+		fitted=fitted and a.position.x>-.89 and a.end.x<.89 and a.end.y<1.87 and a.end.z<(1.97 if inside else 2.58)
+		fitted=fitted and a.position.z>(.61 if inside else .96) and a.position.y>(.49 if inside else 1.32)
+		var sizes:PackedInt32Array=cargo.mesh.get_meta("indices")
+		fitted=fitted and sizes[0]>sizes[1] and sizes[1]>sizes[2]
+		var spring:=preload("res://scripts/vehicle_suspension.gd").new()
+		var shell:Node3D=car.get_node("Coachwork")
+		var rest:=shell.transform
+		spring.mount(car)
+		spring._pose(car,.032,.029,-.041)
+		fitted=fitted and cargo.position.length()>.01 and (cargo.transform*rest).is_equal_approx(shell.transform)
+		spring.settle(car)
+		var state:RefCounted=car.get_meta(&"road_finish")
+		weather=weather and (cargo in state.pieces)!=inside
+		g.bodywork.hit(car,car.to_global(Vector3(.16,.8,2.64)),13.)
+		var dent:Vector4=ObjectValues.read(cargo,&"crush_a")
+		absorbs=absorbs and dent.w>.1 and dent==ObjectValues.read(car.get_node("Coachwork"),&"crush_a")
+		g.bodywork.restore(car)
+		reset=reset and ObjectValues.read(cargo,&"crush_a")==Vector4.ZERO
+	print("Freight ",tally)
+	check(tally=={"ColdChain":2,"RushParcels":2,"StoreRun":2} and private_ok,"Deliveries use six route trucks, leaving private vehicles clear")
+	check(fitted and weather,"Three detail levels sit on the deck, with road spray limited to exterior loads")
+	check(absorbs and reset,"Delivery fixtures share the body's dents and repairs")
+
 func run()->void:
 	if not Driver.isolated_profile():
 		quit(1)
@@ -265,6 +304,7 @@ func run()->void:
 	wheel_models()
 	personal_sedan()
 	track_finish()
+	deliveries()
 	var registration:Dictionary={}
 	var loop:Dictionary={}
 	var checks:Dictionary={}

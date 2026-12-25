@@ -983,6 +983,7 @@ func build_actors() -> void:
 	vehicle_obstacles.assign(cars + traffic)
 	pursuit.setup(self)
 	island_traffic.add_through_routes()
+	preload("res://scripts/consignment.gd").dispatch(traffic)
 	depot.setup()
 	preload("res://scripts/footpaths.gd").new().setup(self)
 	# Keep AI and collision running beyond the visible street. Set per-part
