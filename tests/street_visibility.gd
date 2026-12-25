@@ -186,6 +186,13 @@ func hints() -> void:
 	game.current_car = null
 
 func sectors() -> void:
+	var streets:={}
+	var groves:={}
+	for shadow:MeshInstance3D in game.city.find_children("PalmShadow","MeshInstance3D",true,false):
+		var tree:=shadow.get_parent() as MeshInstance3D
+		streets[tree.mesh]=true
+		check(shadow.mesh==tree.mesh.get_meta("grove") and shadow.custom_aabb==tree.custom_aabb,
+			"Street palm shadow matches the planted species")
 	var pairs := 0
 	var aligned := true
 	for sector: Node in game.city.get_node("GulfOfGas").get_children():
@@ -193,10 +200,15 @@ func sectors() -> void:
 		if not near_tree:
 			continue
 		var far_tree: MultiMeshInstance3D = sector.get_node("Groves")
+		var proxy:MultiMeshInstance3D=sector.get_node("FrondsShadow")
+		groves[near_tree.multimesh.mesh]=true
+		aligned=aligned and proxy.multimesh.mesh==far_tree.multimesh.mesh and proxy.custom_aabb==far_tree.custom_aabb
+		aligned=aligned and near_tree.multimesh.mesh.get_meta("grove")==far_tree.multimesh.mesh
 		aligned = aligned and near_tree.custom_aabb.has_volume() and near_tree.custom_aabb == far_tree.custom_aabb
 		aligned = aligned and near_tree.visibility_range_end == far_tree.visibility_range_begin
 		aligned = aligned and near_tree.visibility_range_end >= 100.0 and near_tree.visibility_range_end <= 136.0
 		pairs += 1
+	check(streets.size()==3 and groves.size()==3,"All three palm species planted downtown and around the island")
 	check(aligned and pairs > 50, "Palm detail and fallback share bounds and a single bounded changeover")
 	var total := 0
 	var margins := true

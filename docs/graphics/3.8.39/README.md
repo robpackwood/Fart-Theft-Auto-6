@@ -801,3 +801,12 @@ The same [orbit](duo_views.gd) at −0.65 radians now directs both faces towards
 [![Translation](draft-before.jpg)](draft-before.jpg) [![Circulation](draft.jpg)](draft.jpg)
 
 [Drive a car through the plume](draft_views.gd) at 9.5 m/s. The six pairs of recorded positions, velocities and remaining lifetimes matched exactly. At each visible vehicle the game samples differences in flow at six points. Air moving down the centre and paired vortices behind the pillars deform the density field. That deformation decays independently after the car moves on. The opposite sides of a test car differed in mean green-channel response by 0.0171 on Metal and 0.0074 on Compatibility. After settling the difference from the original image was zero on each renderer.
+
+## Three palm crowns
+
+[![Before on the rail avenue](sabal-before.jpg)](sabal-before.jpg) [![Pleated fans](sabal.jpg)](sabal.jpg)
+[![Before outside Taco Hut](phoenix-before.jpg)](phoenix-before.jpg) [![Date palm](phoenix.jpg)](phoenix.jpg)
+
+[Render both streets](grove_views.gd) using the planting coordinates. [Sabal](../sources/Sabal.blend) carries 29 pleated fans and a collar of split leaf bases. [Phoenix](../sources/Phoenix.blend) carries 31 pinnate fronds, dates and clipped diamond-shaped bases. Run [grove.py](grove.py) in the Blender Python environment and then [pack_grove.gd](pack_grove.gd) in Godot. The two silhouettes step down from 33,562 and 43,398 triangles to 280 and 296. Each species repeats its shared detail level through the switch to the distant draw. A grove uses a single species and the corresponding low-detail shadow, preserving the number of batches. Planting by address keeps the random sequence, existing collision positions and 4.70 m crown joints intact. The outer shore favours the original coconut palms.
+
+Both rendering methods produced all 14 views. `street_visibility` checks downtown and island planting and matching shadow meshes. `detail` checks material bands, wind data, bounds and level counts. The island, street, lighting and weather suites also passed.

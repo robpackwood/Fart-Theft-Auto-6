@@ -226,27 +226,28 @@ func run() -> void:
 		layouts[part.resource_name]=true
 	print("DATA ",systems.size()," window batches, ",gardens.size()," planters, ",layouts.keys())
 	binding(g.city.boulevard._palm_finish,"pinnae","pinnae")
-	var palm:ArrayMesh=g.city.boulevard._make_palm()
-	var grove:ArrayMesh=g.city.boulevard._make_palm(true)
-	check(palm==load(ART+"coconut.res") and grove==palm.get_meta("grove")
-		and g.city.island._near_palm==palm and g.city.island._far_palm==grove,
-		"Town and island share the two Blender palm meshes")
-	var close_levels:PackedInt32Array=palm.get_meta("indices")
-	var grove_levels:PackedInt32Array=grove.get_meta("indices")
-	check(close_levels.size()==4 and grove_levels.size()==2 and close_levels[3]==grove_levels[0]
-		and close_levels[0]==palm.surface_get_array_index_len(0) and grove_levels[0]==grove.surface_get_array_index_len(0)
-		and close_levels[0]>close_levels[1] and close_levels[1]>close_levels[2] and close_levels[2]>close_levels[3]
-		and grove_levels[0]>grove_levels[1] and grove_levels[1]>0,
-		"Palm visibility switch repeats the same detail level")
-	for model:ArrayMesh in [palm,grove]:
-		var bands:={}
-		var profile:=model.surface_get_arrays(0)
-		for pair:Vector2 in profile[Mesh.ARRAY_TEX_UV]:
-			bands[floori(pair.x*.5)]=true
-		check(bands.has(0) and bands.has(1) and (model==grove or (bands.has(2) and bands.has(3) and bands.has(4)))
-			and profile[Mesh.ARRAY_TEX_UV2].size()==model.surface_get_array_len(0)
-			and g.city.boulevard.palm_bounds().encloses(model.get_aabb()),
-			"Palm material bands, wind and bounds")
+	var names:=["coconut","sabal","phoenix"]
+	for species in names.size():
+		var palm:ArrayMesh=g.city.boulevard._make_palm(false,species)
+		var grove:ArrayMesh=g.city.boulevard._make_palm(true,species)
+		check(palm==load(ART+names[species]+".res") and grove==palm.get_meta("grove"),
+			"Palm species shares the correct grove silhouette")
+		var close_levels:PackedInt32Array=palm.get_meta("indices")
+		var grove_levels:PackedInt32Array=grove.get_meta("indices")
+		check(close_levels.size()==4 and grove_levels.size()==2 and close_levels[3]==grove_levels[0]
+			and close_levels[0]==palm.surface_get_array_index_len(0) and grove_levels[0]==grove.surface_get_array_index_len(0)
+			and close_levels[0]>close_levels[1] and close_levels[1]>close_levels[2] and close_levels[2]>close_levels[3]
+			and grove_levels[0]>grove_levels[1] and grove_levels[1]>0,
+			"Palm visibility switch repeats the same detail level")
+		for model:ArrayMesh in [palm,grove]:
+			var bands:={}
+			var profile:=model.surface_get_arrays(0)
+			for pair:Vector2 in profile[Mesh.ARRAY_TEX_UV]:
+				bands[floori(pair.x*.5)]=true
+			check(bands.has(0) and bands.has(1) and (model==grove or (bands.has(2) and bands.has(3) and bands.has(4)))
+				and profile[Mesh.ARRAY_TEX_UV2].size()==model.surface_get_array_len(0)
+				and g.city.boulevard.palm_bounds(species).encloses(model.get_aabb()),
+				"Palm material bands, wind and bounds")
 	binding(g.city.asphalt,"bitumen_field","tar")
 	binding(g.city.outer_terrain,"bitumen_field","tar")
 	print(lots.size()," window groups")

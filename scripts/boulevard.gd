@@ -15,6 +15,7 @@ var city: Node3D
 var districts := preload("res://scripts/district_details.gd").new()
 var _palm_mesh:ArrayMesh=preload("res://assets/detail/coconut.res")
 var _distant_palm:ArrayMesh=_palm_mesh.get_meta("grove")
+var _species:Array[ArrayMesh]=[_palm_mesh,preload("res://assets/detail/sabal.res"),preload("res://assets/detail/phoenix.res")]
 var _palm_finish := ShaderMaterial.new()
 var _stone_finish := ShaderMaterial.new()
 var _wrought := StandardMaterial3D.new()
@@ -326,33 +327,44 @@ func _roof_burger(lot: Node3D, height: float) -> void:
 	lot.add_child(sculpture)
 	city.register_camera_prop(lot, base, Vector3(3.3, 2.3, 3.3))
 
-func palm_bounds() -> AABB:
+func palm_species(at: Vector3) -> int:
+	# Stable by address, independent of the lot generator's random stream.
+	# Keep more coconuts around the fringe of the island.
+	var x:=floori(at.x/23.)
+	var z:=floori(at.z/23.)
+	var plot:=posmod(5*x+11*z+x*z+3*(x^z),17)
+	var fringe:=Vector2(at.x,at.z).length_squared()>670.*670.
+	if plot<(10 if fringe else 6):return 0
+	return 1 if plot<(14 if fringe else 11) else 2
+
+func palm_bounds(species:=0) -> AABB:
 	# Both levels must use the same center when testing the changeover.
 	# Leave room for the crown's displacement in the wind shader.
-	return _make_palm().get_aabb().merge(_make_palm(true).get_aabb()).grow(0.85)
+	return _make_palm(false,species).get_aabb().merge(_make_palm(true,species).get_aabb()).grow(0.85)
 
 func palm(parent: Node3D, at: Vector3, size: float) -> void:
 	var tree := MeshInstance3D.new()
-	tree.mesh = _palm_mesh
+	var point := parent.to_global(at)
+	var species := palm_species(point)
+	tree.mesh = _make_palm(false,species)
 	tree.material_override = _palm_finish
 	tree.position = at
 	tree.scale = Vector3.ONE * size
-	var point := parent.to_global(at)
 	tree.rotation.y = point.x * 1.05 + point.z * 0.26
 	parent.add_child(tree)
-	tree.custom_aabb = palm_bounds()
+	tree.custom_aabb = palm_bounds(species)
 	tree.visibility_range_end = PALM_SWITCH
 	tree.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var shadow:=MeshInstance3D.new()
 	shadow.name="PalmShadow"
-	shadow.mesh=_distant_palm
+	shadow.mesh=_make_palm(true,species)
 	shadow.custom_aabb=tree.custom_aabb
 	shadow.material_override=_palm_finish
 	shadow.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	shadow.visibility_range_end=PALM_SWITCH
 	tree.add_child(shadow)
 	var distant:=MeshInstance3D.new()
-	distant.mesh=_make_palm(true)
+	distant.mesh=shadow.mesh
 	distant.material_override=_palm_finish
 	distant.transform=tree.transform
 	distant.custom_aabb = tree.custom_aabb
@@ -375,5 +387,6 @@ func wind(draft: Vector2) -> void:
 	_palm_finish.set_shader_parameter("wind", draft)
 
 # Outer groves and the town square share these indexed Blender surfaces.
-func _make_palm(far_tree := false) -> ArrayMesh:
-	return _distant_palm if far_tree else _palm_mesh
+func _make_palm(far_tree := false, species:=0) -> ArrayMesh:
+	if not far_tree:return _species[species]
+	return _distant_palm if species==0 else _species[species].get_meta("grove")

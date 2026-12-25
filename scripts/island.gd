@@ -59,8 +59,6 @@ var _trim := ShaderMaterial.new()
 var _solar:=ShaderMaterial.new()
 var _elements := ShaderMaterial.new()
 var _rng := RandomNumberGenerator.new()
-var _far_palm: ArrayMesh
-var _near_palm: ArrayMesh
 
 # Positive on land. Match the beach, breaker and highway in outer_terrain.
 static func inland(p: Vector2) -> float:
@@ -276,7 +274,7 @@ func _batch(parent: Node3D, kind: StringName, entries: Array, finish: Material, 
 		proxy.name=String(kind)+"Shadow"
 		var copies:=MultiMesh.new()
 		if kind==&"Fronds":
-			copies.mesh=_far_palm
+			copies.mesh=source.get_meta("grove")
 			proxy.material_override=finish
 			proxy.custom_aabb=bounds
 		else:
@@ -553,8 +551,6 @@ func build(city: Node3D) -> void:
 	_elements.set_shader_parameter("stores",true)
 	_elements.set_shader_parameter("stock_sheet",preload("res://assets/market_stock.res"))
 	_elements.set_shader_parameter("card_sheet",preload("res://assets/market_cards.res"))
-	_near_palm=city.boulevard._make_palm()
-	_far_palm=city.boulevard._make_palm(true)
 	var root := Node3D.new()
 	root.name="GulfOfGas"
 	city.add_child(root)
@@ -663,13 +659,17 @@ func build(city: Node3D) -> void:
 						property[1].a = float(labels[tile])/383.
 					_batch(block,key,group[key],_elements,_cube,538)
 				&"Fronds":
-					var crown: AABB = city.boulevard.palm_bounds()
+					# Plant a grove of the same species per sector. Preserve
+					# the pair of draws and one shared shadow batch.
+					var species:int=city.boulevard.palm_species(group[key][0][0].origin)
+					var tree_mesh:ArrayMesh=city.boulevard._make_palm(false,species)
+					var crown: AABB = city.boulevard.palm_bounds(species)
 					var bounds: AABB = group[key][0][0] * crown
 					for tree: Array in group[key]:
 						bounds = bounds.merge(tree[0] * crown)
 					var changeover: float = city.boulevard.PALM_SWITCH + minf(32.0, bounds.size.length() * 0.5)
-					_batch(block,key,group[key],city.boulevard._palm_finish,_near_palm,changeover,0.,bounds)
-					_batch(block,&"Groves",group[key],city.boulevard._palm_finish,_far_palm,688,changeover,bounds)
+					_batch(block,key,group[key],city.boulevard._palm_finish,tree_mesh,changeover,0.,bounds)
+					_batch(block,&"Groves",group[key],city.boulevard._palm_finish,tree_mesh.get_meta("grove"),688,changeover,bounds)
 	_groups.clear()
 	_roof_stamps.clear()
 	preload("res://scripts/coastal_landmarks.gd").new().build(city)
