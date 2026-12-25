@@ -8,6 +8,7 @@ const Relief:=preload("res://scripts/relief.gd")
 const EFFECT := preload("res://scripts/tire_effect.gdshader")
 const RUBBER_ROLL := 1.056
 const MAX_MARKS := 100
+var deposits:=preload("res://scripts/road_deposits.gd").new()
 var quad := QuadMesh.new()
 const MAX_SPRAY:=112
 const WindowFX := preload("res://scripts/effect_window.gd")
@@ -316,6 +317,7 @@ func _spray(at:Vector3,back:Vector3,side:float,strength:float,film:=1.,first:=fa
 	droplets.emit(Transform3D(wheel,at),Vector3(strength,film,index),age)
 
 func road_effects(g:Node3D,dt:float)->void:
+	deposits.advance(g,dt)
 	manifold.advance(g,dt)
 	project_lamps(g)
 

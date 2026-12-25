@@ -362,3 +362,17 @@ Rays skimming a hood have a minimum stride and a larger step budget. Mirror glas
 The front glass transmits more light than the smoked rear windows. At grazing angles reflections take over, and distant panes close up before the 22 m cabin cutoff. One set of lamps follows the current vehicle. Opening either door lights the upholstery and the curb, then the overhead bulb fades over 0.63 seconds. The instruments give the driver a softer fill at night. A shared lamp keeps the cost independent of traffic density.
 
 [console_lamp.py](console_lamp.py) builds the Blender fixture with two ribbed lenses. [cabin_fit.gd](cabin_fit.gd) measures headliner clearance. The boarding suite checks both hinges on all 15 shells, passenger pickup, fading, suspension and teardown. The wiper, driving pose, instrument cluster and optics render tests passed on Metal and Compatibility. [dome_views.gd](dome_views.gd) records the matched exposures, including the dashboard and seat corrections above.
+
+## Sand, road spray and drying paint
+
+[Street before](coast-car-before.jpg) · [After](coast-car.jpg) · [Sill before](sill-dust-before.jpg) · [After](sill-dust.jpg) · [Open door](sill-door.jpg)
+
+![Sand along the two wheel arches and the sill](coast-car.jpg)
+
+[Clean wheel](tread-clean.jpg) · [Coast run](tread-sand.jpg) · [Ten seconds after rain](sill-wet.jpg) · [After service](sill-serviced.jpg)
+
+Each car carries its own dirt and moisture through the current run. The finish samples actual distance and road material ten times per second or less, excluding long jumps and respawns. Dry pavement leaves a little salt. Sand coats the rocker panels much faster. Spray still reaches the car while the asphalt is wet. A parked car washes clean in sustained rain, and driving speeds drying. Repairs and resprays clear the deposits. These are visual changes with no effect on handling or saves.
+
+[silt.py](silt.py) simulates four 5.12 m strips of spray, impacts, runoff and mineral edges. Run it with NumPy and SciPy, then [pack_fields.gd](pack_fields.gd) with `-- tread_throw`. The paint shader reuses the window stop slot for surface history. Tyres and rims share a coarser update, including the street wheel proxy. Distant parked vehicles continue drying without updating draws. The last, single-mesh horizon proxy keeps its baked finish.
+
+[spray_views.gd](spray_views.gd) samples the coastal path before photographing the same vehicle back at the crossing. The fleet test checks accumulation, repair, hinges, wheel proxies and drying out of view. Simulated paint moisture on a parked car after the storm was 0.8125 at ten seconds and zero at sixty seconds. The tyre, optics, traffic, motor, crumple and wiper render checks passed on both graphics paths.

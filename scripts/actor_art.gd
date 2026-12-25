@@ -317,7 +317,7 @@ func _modern(parent:Node3D,id:int,color:Color,finish:int)->void:
 		ObjectValues.write(panel, "sedan_rear_glass",true)
 		var limits:Vector2=[Vector2(.92,1.43),Vector2(.8,1.24),Vector2(.81,1.22),Vector2.ZERO,Vector2.ZERO,
 			Vector2(1.05,1.64),Vector2(1.21,1.9),Vector2(1.16,1.79),Vector2(1.01,1.53),Vector2(1.24,1.87)][id]
-		ObjectValues.write(panel, "side_limits",limits)
+		ObjectValues.write(panel, "panel_state",Vector4(limits.x,limits.y,0.,0.))
 
 func _beater(parent: Node3D, id:int, color: Color, finish:int) -> void:
 	var car := MeshInstance3D.new()
@@ -557,6 +557,7 @@ func vehicle_paint(color: Color, finish: int = 0, touring := false) -> ShaderMat
 		var surface := ShaderMaterial.new()
 		surface.shader = preload("res://scripts/vehicle_paint.gdshader")
 		surface.set_shader_parameter("touring",touring)
+		surface.set_shader_parameter("tread_throw",preload("res://assets/detail/tread_throw.res"))
 		if RenderingServer.get_current_rendering_method()=="forward_plus":
 			surface.set_shader_parameter("clear_finish",load("res://assets/detail/lacquer.res"))
 			surface.set_shader_parameter("wheel_spray",load("res://assets/detail/silt.res"))

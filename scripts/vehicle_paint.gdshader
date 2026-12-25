@@ -12,6 +12,8 @@ uniform sampler2D clear_finish : filter_linear_mipmap_anisotropic, repeat_enable
 uniform sampler2D wheel_spray : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D metal_scale : filter_linear_mipmap_anisotropic, repeat_enable;
 #endif
+uniform sampler2DArray tread_throw : repeat_disable,filter_linear_mipmap;
+OBJECT_VALUE vec4 panel_state OBJECT_SLOT(6) = vec4(0.);
 uniform sampler2D finish_map : repeat_enable,filter_linear_mipmap;
 uniform sampler2D road_grit : repeat_enable,filter_linear_mipmap;
 uniform sampler2D department : repeat_disable,filter_linear_mipmap;
@@ -102,8 +104,8 @@ void fragment() {
 	dust = clamp(dust*patina+grime*0.5,0.0,0.95);
 	float film = 0.0;
 	float runoff = 0.0;
-	float water_load=wet?sqrt(gas_front.y):0.;
-	if (wet) {
+	float water_load=max(panel_state.w,wet?sqrt(gas_front.y):0.);
+	if (water_load>.001) {
 		vec2 splatter_coords = vec2((panel.x + panel.z) * 44.0, panel.y * 35.0);
 		vec2 cell = floor(splatter_coords);
 		float spatter = random_at(vec3(cell, 19.0));
@@ -129,7 +131,7 @@ void fragment() {
 	// footprint in panel metres. Keep the long runoff marks on vertical trim.
 	vec2 dew=vec2(.0);
 	float drop_pixel=max(length(dFdx(panel)),length(dFdy(panel)));
-	if(wet && drop_pixel<.013){
+	if(water_load>.001 && drop_pixel<.013){
 		vec2 drop_uv=vec2(top_uv.x+.73*flank*panel.y,top_uv.y+.99*flank*panel.y);
 		vec3 drops=textureLod(beaded_coat,drop_uv*4.88,max(.0,log2(max(.0001,drop_pixel)*5024.))).rgb;
 		float beading=water*(1.-smoothstep(.002,.013,drop_pixel));
@@ -157,7 +159,7 @@ void fragment() {
 #endif
 	base *= 1.0 + (grain-0.5)*0.105 + (streak-0.54)*dust*0.31;
 	vec3 sediment = mix(art_color(vec3(0.35,0.29,0.23)),art_color(vec3(0.58,0.53,0.46)),stain);
-	base = mix(base,sediment,grit*(wet ? 0.39 : 0.65));
+	base = mix(base,sediment,grit*(0.65-0.26*water_load));
 	if (wagon_body) {
 		// Narrow contrasting coach line, dark belt and hood pressings.
 		float side = smoothstep(0.78,0.968,rail);
@@ -441,5 +443,30 @@ void fragment() {
 		ALBEDO*=1.-.89*gap;
 		EMISSION*=1.-.96*gap;
 		ROUGHNESS+=.32*gap;
+	}
+	// Axle-relative spray. Project the tail onto a second strip of the
+	// same field, so that the bumper catches a broad fan behind each tire.
+	float along_sill=chassis.z/chassis_ratio;
+	float tail=smoothstep(1.84,2.15,abs(along_sill))*(1.-smoothstep(.7,.93,abs(chassis.x)));
+	float track=mix(along_sill,1.92+(.68-abs(chassis.x))*.64,tail);
+	float side_id=step(.0,chassis.x);
+	float sheet=mod(floor(body_finish.x*4.)+side_id+floor(body_finish.y*2.)*2.,4.);
+	vec2 deposit_uv=vec2(.5+track/5.12,chassis.y/1.28);
+	vec2 dx=dFdx(deposit_uv),dy=dFdy(deposit_uv);
+	if(panel_state.z>.0 && chassis.y<1.28){
+		vec4 silt=textureGrad(tread_throw,vec3(deposit_uv,sheet),dx,dy);
+		float hit=clamp(.57*silt.r+.86*silt.g+.74*silt.b,.0,1.);
+		float low=1.-smoothstep(.29,.94,chassis.y);
+		float wall=.17+.83*flank;
+		float mask=wall*mix(side_mask,along_sill>.0?.81:.37,tail);
+		float buildup=panel_state.z*mask*clamp(hit+.128*low+.146*silt.a,.0,.96);
+		vec3 clay=art_color(mix(vec3(.39,.325,.262),vec3(.692,.627,.53),
+			clamp(.95*grain+.17*silt.a+.25*stain,.0,1.)));
+		clay*=1.-.56*water_load;
+		ALBEDO=mix(ALBEDO,clay*(1.-.47*shield),buildup);
+		ROUGHNESS=mix(ROUGHNESS,.855-.49*water_load,buildup);
+		EMISSION*=1.-buildup*(.96-.27*water_load);
+		METALLIC*=1.-buildup;
+		CLEARCOAT*=1.-buildup*(.98-.63*water_load);
 	}
 }

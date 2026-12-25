@@ -753,6 +753,7 @@ func make_car(pos: Vector3, color: Color, occupied: bool, series:=0, entrant:=""
 			"MARTY":plate="AIR-973"
 		art.license_plate(car, plate, 2.30*ratio)
 		art.outlets(car)
+		vehicle_effects.deposits.register(car)
 		art.washers.install(car)
 		far_vehicles.install(car)
 		cars.append(car)
@@ -875,6 +876,7 @@ func make_car(pos: Vector3, color: Color, occupied: bool, series:=0, entrant:=""
 	car.set_meta("axles", axles)
 	art.contact_shadow(car, Vector2(1.33, 2.45))
 	art.outlets(car)
+	vehicle_effects.deposits.register(car)
 	art.washers.install(car)
 	far_vehicles.install(car)
 	cars.append(car)

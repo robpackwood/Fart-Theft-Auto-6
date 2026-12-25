@@ -13,7 +13,7 @@ OBJECT_VALUE bool rear_defroster = false;
 OBJECT_VALUE bool sedan_rear_glass = false;
 OBJECT_VALUE vec2 wiper_clearance = vec2(0.0);
 OBJECT_VALUE float cabin_density = 0.0;
-OBJECT_VALUE vec2 side_limits OBJECT_SLOT(6) = vec2(0.);
+OBJECT_VALUE vec4 panel_state OBJECT_SLOT(6) = vec4(0.);
 OBJECT_VALUE float window_travel OBJECT_SLOT(8) = 0.0;
 varying vec3 pane;
 varying vec3 local_normal;
@@ -61,6 +61,8 @@ vec2 front_wash(vec3 p,float detail){
 }
 
 void fragment() {
+	vec2 side_limits=panel_state.xy;
+	float moisture=max(wetness,panel_state.w*.56);
 	vec3 normal = normalize(NORMAL);
 	float angle = max(0.0, 1.0 - abs(dot(normal, normalize(VIEW))));
 	vec3 world_normal = mat3(INV_VIEW_MATRIX) * normal;
@@ -85,7 +87,7 @@ void fragment() {
 	float top = side_limits.y>0. ? side_limits.y-.101 : (sedan_rear_glass ? 1.316 : 1.425);
 	float bottom = side_limits.y>0. ? side_limits.x : .94;
 	float border = smoothstep(top-.118,top,height);
-	float tint_alpha = 0.418 + side*(0.085+0.105*body_finish.x) + 0.27 * border + 0.29 * sheen + 0.11 * wetness;
+	float tint_alpha = 0.418 + side*(0.085+0.105*body_finish.x) + 0.27 * border + 0.29 * sheen + 0.11 * moisture;
 	// The dashboard, pillars and roof shade the edges of the laminated pane.
 	float lower_seal=1.-smoothstep(bottom+.015,bottom+.098,height);
 	tint_alpha += lower_seal*.13 + .046*smoothstep(.24,.76,along);
@@ -115,7 +117,7 @@ void fragment() {
 	float seed = hash(floor(cells));
 	float drops = smoothstep(0.52, 0.79, seed) * (1.0 - smoothstep(0.11, 0.30, length(fract(cells) - 0.5)));
 	float detail = 1.0 - smoothstep(0.008, 0.028, max(length(dFdx(pane)), length(dFdy(pane))));
-	float beads = drops * detail * smoothstep(seed * 0.46, seed * 0.46 + 0.32, wetness);
+	float beads = drops * detail * smoothstep(seed * 0.46, seed * 0.46 + 0.32, moisture);
 	float rear_trace = 0.0;
 	float swept = 0.0;
 	float windrow = 0.0;
@@ -135,7 +137,7 @@ void fragment() {
 	}
 	beads *= 1.0 - swept * 0.93;
 	float runnels = 0.0;
-	if (wetness > 0.0) {
+	if (moisture > 0.0) {
 		// Sparse channels stay attached to the glass while the water moves downward.
 		float column = (pane.x + pane.z * 0.87) * 39.0;
 		float channel = hash(vec3(floor(column), 21.0, 5.0));
@@ -144,19 +146,19 @@ void fragment() {
 		float progress = fract(pane.y * 6.0 + TIME * mix(0.31, 0.64, channel) + channel);
 		float trail = smoothstep(0.43, 0.76, progress) * (1.0 - smoothstep(0.80, 0.98, progress));
 		runnels = smoothstep(0.68, 0.92, channel) * (1.0 - smoothstep(0.025, 0.14, across))
-			* trail * detail * wetness * (1.0 - swept * 0.92);
+			* trail * detail * moisture * (1.0 - swept * 0.92);
 	}
 	#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
 	// Keep beads in glass coordinates, including the clean swept area.
 	vec2 glaze_uv=vec2(pane.z+.73*pane.x,pane.y+.41*pane.x)*2.37;
 	vec3 beads_map=texture(wiper_film,glaze_uv).rgb;
-	float still_wet=detail*wetness*(1.-swept*.96);
+	float still_wet=detail*moisture*(1.-swept*.96);
 	beads=clamp(.74*beads+still_wet*(.48*beads_map.r+.38*beads_map.g),.0,1.);
 	runnels=clamp(runnels*(.43+1.16*beads_map.b),.0,1.);
 #endif
 	ALBEDO = mix(art_color(vec3(0.007, 0.011, 0.043)), art_color(vec3(0.014,0.064,0.145)),tint) + vec3(0.12, 0.17, 0.20) * beads;
 	ALBEDO += vec3(0.10, 0.16, 0.20) * runnels * (0.64 + sheen * 0.36);
-	ALBEDO += vec3(0.024, 0.034, 0.041) * wetness * rear_trace * (1.0 - swept);
+	ALBEDO += vec3(0.024, 0.034, 0.041) * moisture * rear_trace * (1.0 - swept);
 	if (rear_defroster) {
 		float inset = (1.0 - smoothstep(0.49, 0.55, abs(pane.x))) * smoothstep(1.01, 1.05, pane.y)
 			* (1.0 - smoothstep(1.34, 1.37, pane.y));
@@ -196,13 +198,15 @@ void fragment() {
 	float grime = texture(finish_map,screen*2.1+body_finish.yx).r;
 	float seal = 1.0-smoothstep(bottom,bottom+.108,height+0.031*(stain-0.46));
 	float haze = (0.18+0.74*seal)*smoothstep(0.34,0.73,0.57*stain+0.43*grime);
-	haze *= (1.0-swept)*mix(0.24,0.91,body_finish.z)*(1.0-0.68*wetness);
+	haze *= mix(0.24,0.91,body_finish.z);
+	haze += panel_state.z*(.034+.38*seal+.127*smoothstep(.45,1.26,along))*grime;
+	haze *= (1.-swept)*(1.0-0.68*moisture);
 	vec3 lamination = mix(vec3(0.89,1.025,1.068),vec3(0.89,1.098,0.964),body_finish.y);
 	float grazing=1.-clamp(abs(dot(NORMAL,VIEW)),.0,1.);
 	// Preserve the occupants through the front pane. At grazing angles
 	// the two laminated surfaces mask the cabin with a tinted reflection.
 	float grazing_film=grazing*grazing*grazing;
-	float clarity=(1.-edge_dark)*(1.-haze)*(1.-.4*wetness);
+	float clarity=(1.-edge_dark)*(1.-haze)*(1.-.4*moisture);
 	// Lightly laminated windscreen and moving side panes, smoked fixed
 	// rear quarters. Keep the heater, roof frit and seal intact and blend
 	// to the opaque distance model before its seats are retired.
@@ -223,7 +227,7 @@ void fragment() {
 	ALPHA = mix(ALPHA,1.0,max(edge_dark,0.23*haze));
 	ALPHA=clamp(ALPHA*(1.-.18*swept)+.133*windrow,.0,1.);
 	EMISSION+=art_color(vec3(.231,.317,.433))*windrow;
-	ROUGHNESS = mix(0.175, 0.13, wetness) + beads * 0.12 - runnels * 0.035 + 0.23*haze;
+	ROUGHNESS = mix(0.175, 0.13, moisture) + beads * 0.12 - runnels * 0.035 + 0.23*haze;
 	METALLIC = 0.15;
 	if (cabin_density > 0.0) {
 		// Use model space so the moving color stays inside this car's windows.

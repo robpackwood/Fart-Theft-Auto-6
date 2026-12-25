@@ -121,7 +121,7 @@ func _copy(from:Node3D,to:Node3D,local:Transform3D)->void:
 			piece.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			to.add_child(piece)
 			if child.has_meta("deformable") or child==source.get_meta("cabin_glass",source):
-				for key in ["body_finish","chassis_ratio","sedan_livery","sedan_rear_glass","side_limits","wagon_body","rear_defroster"]:
+				for key in ["body_finish","chassis_ratio","sedan_livery","sedan_rear_glass","panel_state","wagon_body","rear_defroster"]:
 					var value:Variant=ObjectValues.read(child, key)
 					if value!=null:ObjectValues.write(piece, key,value)
 		_copy(child,to,actual)

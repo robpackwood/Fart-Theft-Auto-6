@@ -9,7 +9,8 @@ uniform sampler2D lathe : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D finish_map : repeat_enable,filter_linear_mipmap;
 uniform bool night = false;
 uniform bool wet = false;
-OBJECT_VALUE float steel_age = 0.0;
+OBJECT_VALUE float steel_age OBJECT_SLOT(0) = 0.0;
+OBJECT_VALUE vec2 tread_state OBJECT_SLOT(2) = vec2(0.);
 uniform bool saddle = false;
 varying vec3 pos;
 varying float arch;
@@ -59,19 +60,23 @@ void fragment() {
 	vec3 ray = mat3(INV_VIEW_MATRIX)*reflect(-VIEW,n);
 	float finish = clamp(polish*(1.-.68*disk)*(1.-.76*steel_age),.0,1.);
 	float blur = max(length(dFdx(ray)),length(dFdy(ray)));
-	vec3 block = reflected_block(ray,blur,mix(.088,.009,finish)*(wet?.66:1.),night?.0:1.);
+	vec3 block = reflected_block(ray,blur,mix(.088,.009,finish)*(1.-.34*max(float(wet),tread_state.y)),night?.0:1.);
 	vec3 metal = art_color(COLOR.rgb)*(1.+.062*grain);
 	metal = mix(metal,art_color(vec3(.496,.498,.51))*(1.+.162*scoring),disk*.87);
 	float soil = clamp(dust*.18+.19*(1.-shade),.0,1.);
 	ALBEDO = mix(mix(metal,vec3(.054,.043,.034),soil),vec3(.114,.044,.018),rust)*shelter;
 	METALLIC = clamp(.76-.18*dust-.34*rust-.46*enamel+.08*disk,.12,.91);
 	ROUGHNESS = clamp(.35-.163*finish+grain*.023+.16*dust+.32*rust
-		+.043*disk*scoring-(wet?.078:.0),.122,.95);
+		+.043*disk*scoring-.078*max(float(wet),tread_state.y),.122,.95);
+	float stain=tread_state.x*(.054+.29*dust+.11*lip)*(1.-disk);
+	ALBEDO=mix(ALBEDO,art_color(vec3(.49,.416,.368))*shelter*(1.-.49*tread_state.y),stain);
+	ROUGHNESS=mix(ROUGHNESS,.82-.35*tread_state.y,stain);
+	METALLIC*=1.-stain;
 	AO = shade*(1.-.35*arch);
 	AO_LIGHT_AFFECT = .37;
 	float glint = pow(1.-clamp(dot(VIEW,n),.0,1.),4.);
 	float sky = .032+.22*smoothstep(.01,.78,ray.y);
 	float gain = (.19+.68*finish+.35*glint)*(1.-.68*soil);
 	EMISSION = (block*gain + vec3(sky*(night?.14:.78))*finish)
-		*mix(COLOR.rgb,vec3(1.),.12+glint*.67)*shelter*shade*(1.-.57*steel_age);
+		*mix(COLOR.rgb,vec3(1.),.12+glint*.67)*shelter*shade*(1.-.57*steel_age)*(1.-stain);
 }

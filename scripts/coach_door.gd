@@ -9,7 +9,7 @@ const Cutter:=preload("res://scripts/door_cut.gd")
 const Finish:=preload("res://scripts/interior_finishes.gd")
 const Parts:=preload("res://scripts/door_lining.gd")
 const DATA:="res://assets/doors/"
-const PARAMETERS:=[&"wing_frame",&"sedan_livery",&"sedan_rear_glass",&"chassis_ratio",&"side_limits",
+const PARAMETERS:=[&"wing_frame",&"sedan_livery",&"sedan_rear_glass",&"chassis_ratio",&"panel_state",
 	&"crush_a",&"crush_b",&"crush_c",&"crash_flex",&"body_finish",&"wagon_body",
 	&"rear_defroster",&"cabin_density",&"window_travel",&"wiper_clearance",&"windscreen"]
 var pivot:Node3D
@@ -27,6 +27,7 @@ var panels:=0
 var amount:=.0
 var travel:=1.064
 var bindings:Array=[]
+var skins:Array[MeshInstance3D]=[]
 var trim_cache:={}
 var library:={}
 var pending:Array[String]=[]
@@ -197,6 +198,7 @@ func _attach(parent:Node3D,src:MeshInstance3D,mesh:ArrayMesh,slots:PackedInt32Ar
 		var value=ObjectValues.read(src, property)
 		if value!=null:ObjectValues.write(unit, property,value)
 	if src==vehicle.get_meta("cabin_glass"):bindings.append(unit)
+	if src==vehicle.get_meta("cabin_glass") or src.has_meta("estate_panel"):skins.append(unit)
 
 func move(v:float)->void:
 	amount=clampf(v,.0,1.)
@@ -204,10 +206,10 @@ func move(v:float)->void:
 	var chassis:=glass.transform*rest(vehicle,glass).affine_inverse()
 	global_transform=vehicle.global_transform*chassis
 	pivot.rotation.y=side*amount*travel
-	for property in [&"window_travel",&"windscreen",&"wiper_clearance"]:
+	for property in [&"panel_state",&"window_travel",&"windscreen",&"wiper_clearance"]:
 		var value=ObjectValues.read(glass,property)
 		if value!=null:
-			for unit in bindings:ObjectValues.write(unit,property,value)
+			for unit in (skins if property==&"panel_state" else bindings):ObjectValues.write(unit,property,value)
 
 func knob(inside:=false)->Vector3:
 	var grasp:=handle
@@ -223,6 +225,7 @@ func release()->void:
 	previous.clear()
 	held.clear()
 	bindings.clear()
+	skins.clear()
 	for branch:Node3D in [outer,pivot]:
 		for item in branch.get_children():item.free()
 	if is_instance_valid(cabin):

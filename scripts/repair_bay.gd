@@ -158,6 +158,7 @@ func repaint(game: Node3D, car: Node3D) -> void:
 	var mesh: MeshInstance3D = car.get_meta("cabin_glass")
 	var previous: int = ObjectValues.read(mesh, "sedan_livery")
 	var index := (previous + 1) % PAINT_JOBS.size()
+	preload("res://scripts/road_deposits.gd").clean(car)
 	apply_paint(car, index)
 	game.sound.cue(true)
 	game.message("PAINTED · %s\nThe shop now lists your old paint job as a clerical error." % PAINT_JOBS[index], 4.0)

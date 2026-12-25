@@ -147,6 +147,64 @@ func personal_sedan()->void:
 	g.vehicle_effects.reverse_lamps(car,false)
 	g.vehicle_effects.turn_signal(car,0.,false)
 
+func track_finish()->void:
+	var blue:Node3D=g.player_car
+	var other:Node3D=g.traffic[0]
+	var state:RefCounted=blue.get_meta(&"road_finish")
+	var glass:MeshInstance3D=blue.get_meta("cabin_glass")
+	var stops:Vector4=ObjectValues.read(glass,&"panel_state")
+	var weather:RefCounted=g.city.weather
+	var old_air:Vector4=weather.air
+	var old_film:float=weather.film
+	weather.air.y=.0
+	weather.film=.0
+	var at:=Vector3(1.5,.0,.0)
+	state.sample(g.city,at,.1)
+	state.sample(g.city,at+Vector3.BACK*100.,.1)
+	check(state.dust==.0 and state.water==.0,"Respawn leaves the paint clean")
+	for i in 100:state.sample(g.city,at+Vector3.BACK*(99.-i),.1)
+	var city_salt:float=state.dust
+	check(city_salt>.04 and city_salt<.07,"Light dust on a 100 m dry drive")
+	for i in 140:
+		var p:Vector2=g.city.island.shore(.89+.26*i/140.,12.)
+		state.sample(g.city,Vector3(p.x,.0,p.y),.1)
+	var coast:float=state.dust
+	check(coast>city_salt*5. and coast<1. and other.get_meta(&"road_finish").dust==.0,"Coastal sand belongs to one car")
+	var door:Node3D=g.boarding.door
+	door.open(blue,-1.)
+	weather.air.y=1.
+	weather.film=1.
+	for i in 25:state.sample(g.city,at,.1)
+	door.move(.56)
+	var data:Vector4=ObjectValues.read(glass,&"panel_state")
+	var bound:=data.x==stops.x and data.y==stops.y and data.z>city_salt and data.w==1.
+	for mesh in state.pieces+door.skins:bound=bound and ObjectValues.read(mesh,&"panel_state")==data
+	var wheels:bool=state.rolling.size()==8 and state.tread.x>.3 and state.tread.y==1.
+	for part in state.rolling:wheels=wheels and ObjectValues.read(part,&"tread_state")==state.tread
+	check(wheels,"Deposits reach every rolling wheel and its distance proxy")
+	check(bound and door.skins.size()>=2 and state.pieces.size()>=2,"Road film reaches both LODs and hinged doors without moving window stops")
+	door.release()
+	for i in 400:state.sample(g.city,at,.1)
+	check(state.dust<coast*.05,"Sustained rain washes a parked car")
+	weather.air.y=.0
+	weather.film=.0
+	var before:Vector2=state.uploaded
+	state.sample(g.city,at,.0)
+	check(state.uploaded==before,"Zero time preserves moisture")
+	for i in 100:state.sample(g.city,at,.1)
+	check(state.water>.75 and state.water<.87,"Water beads linger for ten dry seconds")
+	for i in 450:state.sample(g.city,at,.1,false)
+	check(state.water==.0 and state.uploaded.y>.7,"Paint dries out of view without updates to distant draws")
+	state.sample(g.city,at,.1)
+	check(state.uploaded.y==.0,"Return to a dry parked car")
+	weather.film=1.
+	for i in 30:state.sample(g.city,at+Vector3.BACK*3.*i,.1)
+	check(state.dust>.2 and state.water>.68,"A wet road throws spray even in dry air")
+	g.bodywork.restore(blue)
+	check(state.uploaded==Vector2.ZERO and ObjectValues.read(glass,&"panel_state")==stops,"Shop service clears deposits without changing window fit")
+	weather.air=old_air
+	weather.film=old_film
+
 func run()->void:
 	if not Driver.isolated_profile():
 		quit(1)
@@ -158,6 +216,7 @@ func run()->void:
 	wheel_ranges()
 	wheel_models()
 	personal_sedan()
+	track_finish()
 	var registration:Dictionary={}
 	var loop:Dictionary={}
 	var checks:Dictionary={}

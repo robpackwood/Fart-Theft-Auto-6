@@ -3,6 +3,7 @@ shader_type spatial;
 #include "res://scripts/object_values.gdshaderinc"
 
 // Slot zero is reserved for steel_age on the rim of the same wheel.
+OBJECT_VALUE vec2 tread_state OBJECT_SLOT(2) = vec2(0.);
 OBJECT_VALUE vec2 contact_load OBJECT_SLOT(1) = vec2(0.);
 varying float rubber_ao;
 
@@ -113,7 +114,8 @@ void fragment() {
 	float grit = mix(.5,fract(sin(dot(floor(local_at * 140.0), vec3(12.7, 73.1, 23.9))) * 43758.5453),resolving);
 	float road_dust = (1.0 - sidewall) * (1.0 - channels) * (0.08 + grit * 0.14);
 	vec3 rubber = imported ? texture(rubber_color, UV).rgb : vec3(0.027, 0.029, 0.032);
-	float moisture = float(wet) * mix(0.82, 0.24, sidewall);
+	float damp=max(float(wet),tread_state.y);
+	float moisture = damp * mix(0.82, 0.32, sidewall);
 	// Rubber bloom and road film wrap across the sidewall and tread.
 	vec2 sample_at = radial + vec2(imported ? local_at.x : local_at.y,0.0);
 	float powder = texture(finish_map,sample_at*0.61).r;
@@ -142,7 +144,12 @@ void fragment() {
 	float rub = (grain.g-.5)*worn;
 	dusty_rubber *= .89+.22*pitting+(.13*(grain.r-.5)+.28*rub)*resolving;
 	dusty_rubber += vec3(.009,.007,.005)*grain.b*resolving*(1.-moisture);
-	moisture = clamp(moisture+.17*max(.0,rub)+.13*float(wet)*(1.-channels),0.,1.);
+	moisture = clamp(moisture+.17*max(.0,rub)+.13*damp*(1.-channels),0.,1.);
+	// Dry powder collects in the channels and around the shoulder.
+	// Speckle is filtered in mould space and turns with the carcass.
+	float clay=smoothstep(.23,.81,.57*powder+.43*pitting);
+	float deposit=tread_state.x*clamp(.052+.16*channels+.32*clay+.145*worn,.0,.65);
+	dusty_rubber=mix(dusty_rubber,art_color(vec3(.429,.365,.289))*(1.-.61*damp),deposit);
 	ALBEDO = dusty_rubber * (1.0 - moisture * 0.22);
 	// Shoulder embossing and siping share the turning tyre's rest space.
 	float h=(.0014*ridge+.00063*markings-.0021*channels+.00032*grain.g)*resolving;

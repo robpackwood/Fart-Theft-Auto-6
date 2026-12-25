@@ -75,6 +75,7 @@ func severity(car: Node3D) -> float:
 
 func restore(car: Node3D) -> void:
 	if is_instance_valid(car):
+		preload("res://scripts/road_deposits.gd").clean(car)
 		car.remove_meta("wreck_contact")
 		car.remove_meta("burning")
 	if is_instance_valid(car) and car.has_meta("crush_zones"):
