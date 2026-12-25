@@ -15,7 +15,7 @@ The game runs with the included models and textures. Blender is optional for edi
 
 ## Play Gas City · After Hours 3.8.39
 
-**Build 62** brings moving building shadows, furnished storefronts, new character animation and more detailed vehicles to both desktop builds. Drive the blue coupe past the shops after dark, ride the elevated train or swim with the dolphins in **Critical Ass**. [Compare the graphics and see how the Blender assets were made](docs/graphics/3.8.39/README.md). The mission pages include ending spoilers.
+**Build 62** brings moving building shadows, furnished storefronts, new character animation and more detailed vehicles to both desktop builds. Drive the blue coupe past the shops after dark, ride the elevated train or swim with the dolphins in **Critical Ass**. [Drag between 21 pairs of game captures](docs/graphics/index.html#62-arcade) in a local browser or [see how the Blender assets were made](docs/graphics/3.8.39/README.md). The mission pages include ending spoilers.
 
 [![The downtown lights returning in Critical Ass](docs/graphics/3.8.39/circuit-on.jpg)](docs/graphics/3.8.39/README.md)
 

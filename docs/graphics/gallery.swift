@@ -12,18 +12,18 @@ final class Driver: NSObject, WKNavigationDelegate {
         view.evaluateJavaScript("""
         (() => {
         if(document.querySelectorAll('nav button').length!==sets.length) return 'nav'
-        if(afterHours.length!==8 || el('#collection').value!=='new')return 'round'
+        if(build62.length!==8 || build62.flatMap(g=>g[1]).length!==21 || afterHours.length!==8 || el('#collection').value!=='new')return 'round'
         const ids=sets.flatMap(([,items])=>items.map(([id])=>id))
         if(new Set(ids).size!==ids.length)return 'duplicate hash'
-        for(const value of ['archive','new']){
+        for(const value of ['archive','previous','new']){
             el('#collection').value=value
             el('#collection').dispatchEvent(new Event('change'))
-            if(group!==(value==='new'?0:afterHours.length))return 'collection'
+            if(group!==starts[value])return 'collection'
             if(el('nav').children[group].hidden)return 'hidden selection'
         }
         for (const groupButton of document.querySelectorAll('nav button')) {
             groupButton.click()
-            if(groupButton.hidden || el('#collection').value!==(group<afterHours.length?'new':'archive'))return 'category'
+            if(groupButton.hidden || el('#collection').value!==collection(group))return 'category'
             for(const shot of document.querySelectorAll("section button")){
                 shot.click()
                 if(shot.getAttribute('aria-pressed')!=="true" || pendingHash!=="#"+sets[group][1][index][0])return 'scene'
@@ -72,7 +72,7 @@ final class Driver: NSObject, WKNavigationDelegate {
             await frame.decode()
             return [frame.naturalWidth,frame.naturalHeight].join('x')
         }
-        for(const [,items] of afterHours) {
+        for(const [,items] of [...build62,...afterHours]) {
             for(const [id] of items) {
                 const size = await ready(source(id))
                 if(pairs[id] && size!==await ready(pairs[id][0]))return id
@@ -81,7 +81,7 @@ final class Driver: NSObject, WKNavigationDelegate {
         choose(0)
         updateLink()
         await Promise.all([el('#large').decode(),el('#earlier').decode()])
-        return document.documentElement.scrollWidth<=innerWidth && location.hash==='#patrol'
+        return document.documentElement.scrollWidth<=innerWidth && location.hash==='#62-arcade'
         """, in: nil, in: .page) { result in
             guard case .success(let value) = result, (value as? Bool)==true else {print("FAIL current", result);exit(1)}
             print("PASS Mission and After Hours gallery controls, images and viewport width", Int(web.frame.width))

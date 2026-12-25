@@ -48,7 +48,7 @@ footer a{color:var(--gold)}
 <main>
 <header><b>Fart Theft Auto 6: Gas City</b><span>Mac &nbsp;·&nbsp; Metal</span></header>
 <div class="gallery-head"><h1>In-game graphics review</h1>
-<select id="collection" aria-label="Gallery collection"><option value="new">After Hours · 3.8.33</option><option value="archive">Earlier scenes</option></select></div>
+<select id="collection" aria-label="Gallery collection"><option value="new">After Hours · 3.8.39</option><option value="previous">After Hours · 3.8.33</option><option value="archive">Earlier scenes</option></select></div>
 <nav aria-label="Scenes"></nav>
 <figure>
 <a id="frame" target="_blank" rel="noopener"><img id="large" alt=""><img id="earlier" alt="" hidden><span id="divider" hidden></span><span id="drag" hidden></span><span id="full">Full size ↗</span></a>
@@ -64,6 +64,39 @@ footer a{color:var(--gold)}
 <script>
 // Each pair isolates a change during the round. The last two fields
 // override the source directory and supply a single frame when needed.
+// The release has its own hash namespace. Existing bookmarks, including
+// earlier shots at the same location, still open their original captures.
+const build62=[
+["Lighting",[
+["62-arcade","The Fartcade","Follow the pink glow from the arcade sign across the pavement, the player and the blue coupe.","arcade"],
+["62-roofs-17","Five in the afternoon","Look at the shape and direction of the building shadows across the intersection. They now follow the game clock.","roofs-17"]]],
+["Street life",[
+["62-bistro","Fartisan Coffee","Look through the windows, then check the pavement for the bentwood chairs and café table.","bistro"],
+["62-watermain","Water main repairs","The street crew works behind cones with a pavement breaker and a portable compressor.","watermain"],
+["62-sabal","On the rail avenue","Check the folds of the fan leaves, the silhouette against the sky and the layered bases of the palm fronds.","sabal"]]],
+["Characters",[
+["62-cast1-eyes","Pull My Finger","Look along the eyelids, at the highlights on the eyes and at the change from a solid brow to individual hairs.","cast1-eyes"],
+["62-cast2-wet","Heartbreaker after dark","The long highlights in the hair follow the direction of each lock. The aviators stay on.","cast2-wet"],
+["62-cast2-eyes","Behind the aviators","Look at the changing direction of the brow hairs, especially where the frames meet the temples.","cast2-eyes"]]],
+["Vehicles",[
+["62-footbrake","At the red light","Compare the brake lamps and the red light falling on the pedestrian waiting behind the car.","footbrake"],
+["62-pass-22","Passing traffic","Follow the reflection along the door and side glass. The positions of nearby vehicles and shops now matter.","pass-22"],
+["62-straight-view","Behind the wheel","The rebuilt wheel opens up the view of the instruments. Watch the relationship between the rim, the hands and the centre of the cluster.","straight-view"]]],
+["Weather",[
+["62-stormwater","Water at the curb","Look along the edge of the street for water collecting beside the pavement and draining along the gutter.","stormwater"],
+["62-flash-river","Storm front","Follow the lightning across the bridge, river and lit faces of the buildings.","flash-river"]]],
+["On the water",[
+["62-boat-launch","The coastal launch","Compare the railings, glazing and deck machinery, then look at the water behind the boat.","boat-launch"],
+["62-launch-turn","A turn at sea","The trail bends along the course the launch actually took. Look for the crossing waves inside the turn.","launch-turn"],
+["62-breach","Swimming with the pod","Look at the dolphin’s arc and the shape of the water around the swimmer.","breach"]]],
+["Effects",[
+["62-pulse-night","A cloud at night","The plume has depth. Look at its shaded folds and the way it breaks up against the street.","pulse-night"]]],
+["Missions",[
+["62-news-crew","Wind Advisory","The broadcast now introduces the camera crew and the instruments on the pier before the live cue.","news-crew"],
+["62-wedding-car","On the way to the party","The icing, sugar flowers and glazed figures travel on three detachable tiers. They still lean through a turn.","wedding-car"],
+["62-eviction","Pest in Peace","The camera meets the fleeing queen at porch level. Hold Space or A during the escape to keep the overhead view.","eviction"],
+["62-circuit-on","Downtown lights","Compare the rooflines and the band of windows in the distance as the last district comes back online.","circuit-on"]]]
+];
 const afterHours=[
 ['Patrol',[
 ['patrol','The new cruiser','Compare the twin projectors, the steel wheels and the alley lamp beside the windshield.'],
@@ -127,7 +160,10 @@ const waterfront=[
 ['night-radio','97.3 FM · The Draft','The broadcast tower rises above a glazed studio, with a steel mast and a red light for aircraft.'],
 ['night-studio','Behind the sign','A close look at one of the rooms beneath the radio sign. The desks, partitions and back wall appear at different depths.']]]
 ];
+const starts={new:0,previous:build62.length,archive:build62.length+afterHours.length};
+function collection(i){return i<starts.previous?'new':i<starts.archive?'previous':'archive'}
 const sets=[
+...build62,
 ...afterHours,
 ...waterfront,
 ['Dolphins',[
@@ -235,6 +271,12 @@ const pairs={
  power:['running.png','shutdown.png','Online','Offline']
 };
 const singles={};
+for(const [,items] of build62){
+ for(const [id,,,name] of items){
+   const file='3.8.39/'+name;
+   pairs[id]=[file+'-before.jpg',file+'.jpg','Earlier','Updated'];
+ }
+}
 for(const [,items] of afterHours){
  for(const [id,,,version='3.8.32',single] of items){
    const file=version+'/'+id;
@@ -303,10 +345,10 @@ function show(i){
 }
 function choose(k,start=0){
  group=k;el('section').replaceChildren();
- const recent=k<afterHours.length;
- el('#collection').value=recent?'new':'archive';
+ const section=collection(k);
+ el('#collection').value=section;
  Array.from(el('nav').children).forEach((n,j)=>{
-   n.hidden=(j<afterHours.length)!==recent;
+   n.hidden=collection(j)!==section;
    n.setAttribute('aria-pressed',j===k);
  });
  const nav=el('nav'),current=nav.children[k];
@@ -316,7 +358,7 @@ function choose(k,start=0){
 }
 let start=0;
 sets.forEach(([label,items],k)=>{button(label,el('nav'),()=>choose(k));const i=items.findIndex(([id])=>'#'+id===location.hash);if(i>=0){group=k;start=i}});
-el('#collection').onchange=e=>choose(e.target.value==='new'?0:afterHours.length);
+el('#collection').onchange=e=>choose(starts[e.target.value]);
 el('#prev').onclick=()=>show(index-1);el('#next').onclick=()=>show(index+1);
 addEventListener('keydown',e=>{if(e.target===el('#split')||e.target===el('#collection'))return;if(e.key==='ArrowLeft')show(index-1);if(e.key==='ArrowRight')show(index+1)});
 choose(group,start);
