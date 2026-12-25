@@ -17,6 +17,7 @@ var counts:={}
 
 func _init()->void:
 	finish.shader=preload("res://scripts/sky_crown.gdshader")
+	finish.set_shader_parameter("sky_lamps",preload("res://assets/detail/sky_lamps.res"))
 	preload("res://scripts/surface_library.gd").rooms(finish)
 	finish.set_shader_parameter("cladding",preload("res://assets/detail/brightwork.res"))
 	finish.set_shader_parameter("night_floors",preload("res://assets/interiors/night_floors.res"))

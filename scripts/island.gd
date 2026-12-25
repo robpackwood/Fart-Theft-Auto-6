@@ -238,9 +238,11 @@ func _batch(parent: Node3D, kind: StringName, entries: Array, finish: Material, 
 	draw.use_custom_data = true
 	draw.use_colors = true
 	draw.instance_count = entries.size()
+	var elevation:=crowns.TYPES.find(kind)
 	for i in entries.size():
 		draw.set_instance_transform(i,entries[i][0])
 		var vertex:Color=entries[i][2] if kind==&"Towers" else Color.WHITE
+		if elevation>=0:vertex.a=1.-(elevation+1)/16.
 		if kind==&"Trim":
 			var point:Vector3=entries[i][0].origin
 			var stamp:Vector2=_roof_stamps.get(Vector2(point.x,point.z),Vector2.INF)

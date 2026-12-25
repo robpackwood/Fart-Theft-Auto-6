@@ -8,6 +8,8 @@ shader_type spatial;
 global uniform vec4 gas_front;
 uniform sampler2D cladding:repeat_enable,filter_linear_mipmap_anisotropic;
 
+uniform sampler2DArray sky_lamps : filter_linear_mipmap, repeat_disable;
+varying flat vec2 housing;
 varying vec3 p;
 varying vec3 f;
 varying vec3 world;
@@ -16,6 +18,7 @@ varying flat vec3 eye;
 
 void vertex(){
 	p=VERTEX;
+	housing=vec2(round((1.-COLOR.a)*16.)-1.,length(MODEL_MATRIX[1].xyz));
 	f=NORMAL;
 	world=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 	lamp=INSTANCE_CUSTOM;
@@ -214,6 +217,45 @@ void fragment(){
 			rough=.308+.19*metal.b;
 			lit+=sky*rim*.192;
 		}
+	}
+	// At a distance a lamp's metal backing can cover more samples than
+	// its diffuser. Filter the emitter across both using a depth-checked
+	// elevation of the original Blender model. Keep obstruction beacons,
+	// moving rooms and the dusk cycle independent.
+	float clip_w=abs((PROJECTION_MATRIX*vec4(VERTEX,1.)).w);
+	float pixel=2.*clip_w/max(.0001,VIEWPORT_SIZE.y*abs(PROJECTION_MATRIX[1][1])*housing.y);
+	float soften=smoothstep(.036,.147,pixel);
+	if(soften>.0 && housing.x>=0.){
+		vec3 n=abs(f.y)>.71 ? eye-p : f;
+		bool x_face=abs(n.x)>abs(n.z);
+		float side=x_face?n.x:n.z;
+		float index=housing.x*4.+(x_face?.0:2.)+(side<.0?1.:.0);
+		vec2 uv=vec2(.5+(x_face?p.z:p.x)/8.,p.y/12.);
+		float depth=(x_face?p.x:p.z)*sign(side);
+		float lod=clamp(log2(max(1.,pixel*32.)),0.,6.);
+		vec4 area=textureLod(sky_lamps,vec3(uv,index),lod);
+		float source=area.r+area.g;
+		float reach=abs((8.*area.b/max(.001,source)-4.)-depth);
+		float allow=1.-smoothstep(.31+pixel,.64+1.6*pixel,reach);
+		float scale=allow*(1.-.59*abs(f.y))/max(.6,area.a);
+		if(part==5 || part==6 || part==11){
+			lit*=1.-soften;
+			albedo=mix(albedo,vec3(.057),soften);
+		}
+		vec3 strip=light*1.39*(.774+.43*lamp.a)*(.123+night*1.14);
+		vec3 numbers=vec3(1.,.872,.684)*(.369+night*1.682);
+		// Gentle curves in 97.3 leave a much smaller gap than the lamps.
+		// Compensate for the bright fringe from the display transfer.
+		float mark=area.g;
+		if(housing.x==5.){
+			float ink=textureLod(sky_lamps,vec3(uv,index),max(.0,lod-.42)).g;
+			float glyph=smoothstep(.18,.81,ink);
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+			glyph*=glyph;
+#endif
+			mark=mix(glyph,area.g,smoothstep(.22,.52,pixel));
+		}
+		lit+=soften*scale*(strip*area.r+numbers*mark);
 	}
 	// The underside is in eave shadow and the upper surface is unlit roof
 	// membrane, even when the perimeter diffuser below it is on.

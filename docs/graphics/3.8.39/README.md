@@ -511,3 +511,11 @@ The wall shader now integrates both edges of a narrow rail. When a pixel straddl
 | 1,100 m | 4.73 → 0.47% | 4.23 → 0.40% | 0.91 → 0.01% | 2.66 → 0.06% |
 
 Run the [motion driver](motion_views.gd) with `--standard --facades --no-bench` and [score the frames](motion.py). On Metal High with regular MSAA and FXAA at 2560 × 1440, registered whole-crop deviation over 24 frames changed from 1.81 to 1.63 across the bay, 2.96 to 2.82 from above the rail line and 2.12 to 1.97 along the street. Mean edge strengths changed from 10.12 to 9.74, 15.24 to 14.93 and 12.49 to 12.13 respectively. The measurements include blinkers, moving signs and real room light changes.
+
+## Lit rooflines and the 97.3 tower
+
+[sky_lamps.py](sky_lamps.py) reads the highest Blender mesh from each of the eleven skyline families. It rasterizes all four elevations with nine samples per texel. Use [pack_fields.gd](pack_fields.gd) with `-- sky_lamps` to pack the 44 slices and their mip chains. The red and green channels hold separate light coverage for the trim and white station numerals. Blue stores the depth weighted by the light coverage, and alpha holds building coverage. The instance colour alpha identifies the source shape. This keeps the original shared material, draw batches, aircraft blinkers and room switches.
+
+The material transitions from geometry to integrated coverage on the actual roof as pixels widen from 36 to 147 mm in model space. Depth testing against the baked emitter avoids projecting letters onto a recessed studio. The numerals have a separate filter to maintain their counters and gaps.
+
+[crown_render.gd](../../../tests/crown_render.gd) tests every elevation, checks instance addressing, measures the break between the illuminated digits and moves all eleven buildings by one pixel in eighth steps. The mean absolute departure from linear motion fell from .03185 to .02552 on Metal and .03659 to .02794 on Compatibility. Both resolved four groups of strokes on the test sign. The real 24-frame pan across the station and antenna measured 4.923 display levels of registered variation, down from 5.304. The wider rooftop strip across the bay measured 2.760, down from 2.881. [motion.py](motion.py) reports each crop with the full view.

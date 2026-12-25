@@ -308,7 +308,6 @@ func landmark_lights()->bool:
 	data.use_colors=true
 	data.instance_count=1
 	data.set_instance_transform(0,Transform3D.IDENTITY)
-	data.set_instance_color(0,Color.WHITE)
 	draw.multimesh=data
 	var visible:=true
 	for scenario in [[kit.STATION,87.,2.59],[kit.CREST,87.,2.59],
@@ -319,6 +318,7 @@ func landmark_lights()->bool:
 		if address<0:return false
 		var kind:StringName=kit.TYPES[address]
 		data.mesh=kit.shapes[kind]
+		data.set_instance_color(0,Color(1.,1.,1.,1.-(address+1)/16.))
 		data.set_instance_custom_data(0,kit.light_color(tile,.58))
 		view.position=Vector3(0.,scenario[2],12.)
 		var levels:=[]

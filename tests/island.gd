@@ -77,6 +77,8 @@ func roof_lights(city:Node3D)->void:
 		var data:=batch.multimesh
 		aligned=aligned and data.mesh==kit.shapes[batch.name] and batch.material_override==kit.finish
 		aligned=aligned and data.use_custom_data and is_zero_approx(batch.visibility_range_end)
+		var pages:=kit.finish.get_shader_parameter("sky_lamps") as Texture2DArray
+		aligned=aligned and pages!=null and pages.get_layers()==kit.TYPES.size()*4 and pages.has_mipmaps()
 		found[batch.name]=found.get(batch.name,0)+data.instance_count
 		count+=data.instance_count
 		calls+=1

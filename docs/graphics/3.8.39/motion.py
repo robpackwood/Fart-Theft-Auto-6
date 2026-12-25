@@ -45,6 +45,15 @@ def score(path):
             roi = sigma[(y0-282)//2:(y1-282)//2,(x0-570)//2:(x1-570)//2]
             print(path.stem, label, 'sigma %.2f p95 %.2f >10 %.2f%%' %
                   (roi.mean(), np.percentile(roi,95), 100*np.mean(roi>10)))
+    crops = {
+        'wall': [('97.3', 660, 754, 282, 398), ('spires', 1300, 1720, 290, 495)],
+        'bay': [('roofs', 600, 1800, 560, 804), ('bands', 1060, 1198, 719, 838)],
+        'sky': [('lenses', 1564, 1986, 332, 517), ('fillets', 570, 800, 340, 562)],
+    }
+    for label, x0, x1, y0, y1 in crops.get(path.stem.split('-')[-1], []):
+        roi = sigma[(y0-282)//2:(y1-282)//2, (x0-570)//2:(x1-570)//2]
+        print(path.stem, label, 'sigma %.3f p95 %.2f >10 %.2f%%' %
+              (roi.mean(), np.percentile(roi,95), 100*np.mean(roi>10)))
     final = luma(raw[-1])
     error = [np.mean(np.abs(luma(raw[i])-final)) for i in range(23,27)]
     print(path.stem, 'edge %.2f sigma %.2f p95 %.2f >5 %.2f%% >10 %.2f%% stop' %
