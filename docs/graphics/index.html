@@ -13,6 +13,8 @@ header,footer,.caption{justify-content:space-between}
 header{padding:22px 0;border-bottom:1px solid var(--edge);font-size:.78rem;text-transform:uppercase;letter-spacing:.12em}
 header b{color:var(--gold)}header span{color:var(--gray)}
 h1{font-weight:760;letter-spacing:-.045em;font-size:clamp(1.85rem,3vw,3rem);line-height:1.08;margin:26px 0 14px}
+.gallery-head{display:flex;align-items:baseline;justify-content:space-between;gap:0 20px;flex-wrap:wrap}
+#collection{background:#1b1e26;border:1px solid var(--edge);border-radius:8px;color:var(--ink);padding:7px 10px;font:inherit}
 nav{flex-wrap:wrap;gap:7px;margin:18px 0}
 button,a{font:inherit;cursor:pointer;color:inherit}
 button{background:transparent;border:1px solid var(--edge);border-radius:22px;padding:8px 16px;font-weight:600;font-size:.9rem}
@@ -45,7 +47,8 @@ footer a{color:var(--gold)}
 </style>
 <main>
 <header><b>Fart Theft Auto 6: Gas City</b><span>Mac &nbsp;·&nbsp; Metal</span></header>
-<h1>In-game graphics review</h1>
+<div class="gallery-head"><h1>In-game graphics review</h1>
+<select id="collection" aria-label="Gallery collection"><option value="new">After Hours · 3.8.33</option><option value="archive">Earlier scenes</option></select></div>
 <nav aria-label="Scenes"></nav>
 <figure>
 <a id="frame" target="_blank" rel="noopener"><img id="large" alt=""><img id="earlier" alt="" hidden><span id="divider" hidden></span><span id="drag" hidden></span><span id="full">Full size ↗</span></a>
@@ -59,6 +62,52 @@ footer a{color:var(--gold)}
 <footer><span>Captured in Godot on Apple silicon. Drag across a comparison or choose a version. Full size opens the dominant view.</span><a href="../Graphics-Plan.md">Graphics plan ↗</a></footer>
 </main>
 <script>
+// Each pair isolates a change during the round. The last two fields
+// override the source directory and supply a single frame when needed.
+const afterHours=[
+['Patrol',[
+['patrol','The new cruiser','Compare the twin projectors, the steel wheels and the alley lamp beside the windshield.'],
+['patrol-suv','On the running board','The taller utility gets a raised push bar, a side step and rails along the roof.'],
+['patrol-gt','Interceptor','Look for the low cooling slots and the forged rims of the pursuit coupe.'],
+['formation','In pursuit','The units behind the lead car adjust their braking gaps to the speed and length of the car in front.']]],
+['Pavement',[
+['pooling','After the downpour','The wettest patches collect in the wear along the lane. Look across the manhole toward the avenue.'],
+['stop','The stop line','Follow the open seam across the arrow and the worn paths on either side.'],
+['milling','Street repairs','A milled patch surrounds the cover. Compare the edge of the seal against the old pavement.'],
+['skid','Two black lines','The tracks change as the tires load up through the bend.']]],
+['Cars and drivers',[
+['instruments','At the wheel','Compare the dashboard gauges, the radio and the small objects on the dash.'],
+['sedan-seat','A look through the door','The saloon has a fitted seat, floor console and its own door trim.'],
+['hands','Hand placement','Watch the angle of the wrists and the distance between the fingers and the rim.'],
+['henley','Behind the glass','The driver wears a fitted knit shirt. The placket and cuffs follow the seated rig.'],
+['heartbreaker','Heartbreaker','Compare the shadows where the side part and fine hair meet the forehead.'],
+['dutch-pickup','A ride to the plaza','BEAN-01 starts empty. In Dutch Oven the passenger walks over after you reach the pickup ring.']]],
+['Suspension',[
+['ride-curb','On the curb','The wheels move independently. Watch the passenger side rise as the tires climb the edge.'],
+['ride-brake','Hard braking','Look at the front wheel opening as BEAN-01 pitches forward under braking.'],
+['fold-gt','Rear impact','Follow the folds across the deck and the bumper after a collision.'],
+['belly-frame','Under the pickup','The inspection camera freezes a rollover to show the axle and the rails of the chassis.']]],
+['Night offices',[
+['night-block','Above the avenue','Compare the roofs against the sky, then look through the windows on the floors below.'],
+['studio-suite','Recording after hours','A recording booth occupies a bank of windows. Look for the speakers on either side of the waveform.'],
+['tall-reflection','Glass above the street','Lit offices and the reflected skyline share the glass at the corner.'],
+['copper-roof','The copper lantern','Daylight reveals the fluting and seams around the dome.']]],
+['Lights and weather',[
+['stoplight','Brake lights in the rain','Look for the separate red returns on the wet pavement behind the car.'],
+['sea-fog','Low beams','Light from each projector spreads through the fog, reaching farther along the shoulder.'],
+['spray','Behind the wheels','The rear tires kick water out of their contact patches as the car moves.'],
+['pull-away','Cold start','A plume leaves the exhaust tips and trails behind the car.']]],
+['Street life',[
+['mast-night','Overhead signals','Signal heads hang over the lanes at 25 junctions. The light cycle sets the window for pedestrians to step off the curb.'],
+['walk-green','Crossing by Taco Hut','A pedestrian heads across on green after checking for incoming cars.','3.8.33',true],
+['frank','Frank & Beans','Compare the cart cabinet, canvas valance and hot dog grill.','3.8.33'],
+['guac','Holy Guac','The nacho stand now serves chips, salsa and guacamole.','3.8.33'],
+['vendor-serve','Order up','The clerk lifts the carton by the handles. Look for the straps and brass rings on the apron.','3.8.33',true]]],
+['Chase camera',[
+['chase-fast','Cruising in BEAN-01','The camera follows the same driving inputs in both shots. At cruise it sits just over three metres closer.','3.8.33'],
+['chase-turn','Into the bend','Watch where the blue car sits in the frame as the camera looks into the turn.','3.8.33'],
+['chase-rain','Corner exit','The camera settles behind the car as the steering unwinds on wet asphalt.','3.8.33']]]
+];
 const waterfront=[
 ['North Pier',[
 ['pier-hero','Tanks for Nothing','The same tank at the start of its run. Look for the caged lamps, brass valves and the flag from 97.3 FM.'],
@@ -76,6 +125,7 @@ const waterfront=[
 ['night-studio','Behind the sign','A close look at one of the rooms beneath the radio sign. The desks, partitions and back wall appear at different depths.']]]
 ];
 const sets=[
+...afterHours,
 ...waterfront,
 ['Dolphins',[
 ['swim070','Critical Ass','The new bottlenose dolphin at the top of its jump. Its flukes relax as it glides.'],
@@ -181,10 +231,18 @@ const pairs={
  roofs:['overpass-old.png','overpass-new.png','3.8.18','3.8.19'],
  power:['running.png','shutdown.png','Online','Offline']
 };
+const singles={};
+for(const [,items] of afterHours){
+ for(const [id,,,version='3.8.32',single] of items){
+   const file=version+'/'+id;
+   if(single)singles[id]=file+'.jpg';
+   else pairs[id]=[file+'-before.jpg',file+'.jpg'];
+ }
+}
 for(const [,items] of waterfront){
  for(const [id] of items)pairs[id]=['3.8.30/'+id+'-29.jpg','3.8.30/'+id+'-30.jpg','3.8.29','3.8.30'];
 }
-function source(key){return pairs[key]?.[1]||'views/'+key+'.jpg'}
+function source(key){return pairs[key]?.[1]||singles[key]||'views/'+key+'.jpg'}
 const el=s=>document.querySelector(s),button=(label,parent,fn)=>{const b=document.createElement('button');b.textContent=label;b.onclick=fn;parent.append(b);return b};
 let group=0,index=0;
 function reveal(){
@@ -212,6 +270,16 @@ drag.onpointerdown=e=>{
 drag.onpointermove=e=>{if(drag.hasPointerCapture(e.pointerId))slide(e)};
 drag.onclick=e=>e.preventDefault();
 el('#frame').ondragstart=e=>{if(!drag.hidden)e.preventDefault()};
+// Coalesce fast keyboard repeats so WebKit can keep the share link current.
+let pendingHash='';
+function updateLink(){
+ const hash=pendingHash;
+ pendingHash='';
+ if(hash && hash!==location.hash){
+   try{history.replaceState(null,'',hash)}
+   catch(error){if(error.name!=='SecurityError')throw error;location.replace(hash)}
+ }
+}
 function show(i){
  const items=sets[group][1];index=(i+items.length)%items.length;
  const [key,title,desc]=items[index];
@@ -227,15 +295,17 @@ function show(i){
  reveal();
  el('h2').textContent=title;el('p').textContent=desc;el('#number').textContent=(index+1)+' / '+items.length;
  Array.from(el('section').children).forEach((n,j)=>{n.setAttribute('aria-pressed',j===index);if(j===index)el('section').scrollLeft=n.offsetLeft-el('section').offsetLeft-40});
- const hash='#'+key;
- if(location.hash!==hash){
-   try{history.replaceState(null,'',hash)}
-   catch(error){if(error.name!=='SecurityError')throw error;location.replace(hash)}
- }
+ if(!pendingHash)requestAnimationFrame(updateLink);
+ pendingHash='#'+key;
 }
 function choose(k,start=0){
  group=k;el('section').replaceChildren();
- Array.from(el('nav').children).forEach((n,j)=>n.setAttribute('aria-pressed',j===k));
+ const recent=k<afterHours.length;
+ el('#collection').value=recent?'new':'archive';
+ Array.from(el('nav').children).forEach((n,j)=>{
+   n.hidden=(j<afterHours.length)!==recent;
+   n.setAttribute('aria-pressed',j===k);
+ });
  const nav=el('nav'),current=nav.children[k];
  if(nav.scrollWidth>nav.clientWidth)nav.scrollLeft=current.offsetLeft-nav.offsetLeft-(nav.clientWidth-current.offsetWidth)/2;
  sets[k][1].forEach(([id,name],j)=>{const b=button('',el('section'),()=>show(j)),img=new Image();img.src=source(id);img.alt=name;b.append(img)});
@@ -243,8 +313,9 @@ function choose(k,start=0){
 }
 let start=0;
 sets.forEach(([label,items],k)=>{button(label,el('nav'),()=>choose(k));const i=items.findIndex(([id])=>'#'+id===location.hash);if(i>=0){group=k;start=i}});
+el('#collection').onchange=e=>choose(e.target.value==='new'?0:afterHours.length);
 el('#prev').onclick=()=>show(index-1);el('#next').onclick=()=>show(index+1);
-addEventListener('keydown',e=>{if(e.target===el('#split'))return;if(e.key==='ArrowLeft')show(index-1);if(e.key==='ArrowRight')show(index+1)});
+addEventListener('keydown',e=>{if(e.target===el('#split')||e.target===el('#collection'))return;if(e.key==='ArrowLeft')show(index-1);if(e.key==='ArrowRight')show(index+1)});
 choose(group,start);
 </script>
 </html>

@@ -12,11 +12,25 @@ final class Driver: NSObject, WKNavigationDelegate {
         view.evaluateJavaScript("""
         (() => {
         if(document.querySelectorAll('nav button').length!==sets.length) return 'nav'
+        if(afterHours.length!==8 || el('#collection').value!=='new')return 'round'
+        const ids=sets.flatMap(([,items])=>items.map(([id])=>id))
+        if(new Set(ids).size!==ids.length)return 'duplicate hash'
+        for(const value of ['archive','new']){
+            el('#collection').value=value
+            el('#collection').dispatchEvent(new Event('change'))
+            if(group!==(value==='new'?0:afterHours.length))return 'collection'
+            if(el('nav').children[group].hidden)return 'hidden selection'
+        }
         for (const groupButton of document.querySelectorAll('nav button')) {
             groupButton.click()
+            if(groupButton.hidden || el('#collection').value!==(group<afterHours.length?'new':'archive'))return 'category'
             for(const shot of document.querySelectorAll("section button")){
                 shot.click()
-                if(shot.getAttribute('aria-pressed')!=="true" || location.hash!=="#"+sets[group][1][index][0])return 'scene'
+                if(shot.getAttribute('aria-pressed')!=="true" || pendingHash!=="#"+sets[group][1][index][0])return 'scene'
+                if(index===0){
+                    updateLink()
+                    if(location.hash!=='#'+sets[group][1][0][0])return 'hash'
+                }
                 const id=sets[group][1][index][0]
                 if(pairs[id]){
                     if(el('#compare').hidden || el('#split').value!=="50")return 'comparison'
@@ -44,16 +58,40 @@ final class Driver: NSObject, WKNavigationDelegate {
             DispatchQueue.main.asyncAfter(deadline:.now()+1.0) {
                 view.evaluateJavaScript("['large','earlier'].every(id=>document.getElementById(id).naturalWidth===2560) && document.documentElement.scrollWidth<=innerWidth"){ value,error in
                     guard (value as? Bool)==true else {print("FAIL images",String(describing:error));exit(1)}
-                    print("PASS Mission gallery controls, images and viewport width", Int(web.frame.width))
-                    if !CommandLine.arguments.contains("--snapshot") { exit(0) }
-                    view.takeSnapshot(with:nil) { image, error in
-                        guard let data=image?.tiffRepresentation,let bitmap=NSBitmapImageRep(data:data),
-                            let png=bitmap.representation(using:.png, properties:[:]) else {exit(2)}
-                        let path=".build-tools/graphics/gallery-\(Int(web.frame.width)).png"
-                        do {try png.write(to:URL(fileURLWithPath:path))} catch {print(error);exit(2)}
-                        exit(0)
-                    }
+                    self.checkCurrent(view)
                 }
+            }
+        }
+    }
+
+    func checkCurrent(_ view: WKWebView) {
+        view.callAsyncJavaScript("""
+        const ready = async path => {
+            const frame = new Image()
+            frame.src = path
+            await frame.decode()
+            return [frame.naturalWidth,frame.naturalHeight].join('x')
+        }
+        for(const [,items] of afterHours) {
+            for(const [id] of items) {
+                const size = await ready(source(id))
+                if(pairs[id] && size!==await ready(pairs[id][0]))return id
+            }
+        }
+        choose(0)
+        updateLink()
+        await Promise.all([el('#large').decode(),el('#earlier').decode()])
+        return document.documentElement.scrollWidth<=innerWidth && location.hash==='#patrol'
+        """, in: nil, in: .page) { result in
+            guard case .success(let value) = result, (value as? Bool)==true else {print("FAIL current", result);exit(1)}
+            print("PASS Mission and After Hours gallery controls, images and viewport width", Int(web.frame.width))
+            if !CommandLine.arguments.contains("--snapshot") { exit(0) }
+            view.takeSnapshot(with:nil) { image, error in
+                guard let data=image?.tiffRepresentation,let bitmap=NSBitmapImageRep(data:data),
+                    let png=bitmap.representation(using:.png, properties:[:]) else {exit(2)}
+                let path=".build-tools/graphics/gallery-\(Int(web.frame.width)).png"
+                do {try png.write(to:URL(fileURLWithPath:path))} catch {print(error);exit(2)}
+                exit(0)
             }
         }
     }
