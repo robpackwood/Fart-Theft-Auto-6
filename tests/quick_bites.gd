@@ -77,6 +77,64 @@ func kitchens(spots:Array)->void:
 	check(fits and marked and plates.size()==25,"Each specialty rests on its matching counter under the correct sign")
 	check(bodies.size()==1 and finishes.size()==5 and budget,"Five finishes share a single cart body with simplified street meshes")
 
+func workwear(dogs:RefCounted,stand:Dictionary)->void:
+	# Exercise each pool slot, including those not needed on this route.
+	for actor:Node3D in dogs.staff:actor.show()
+	while dogs.staff.size()<6:
+		var clerk:Node3D=dogs._clerk(g)
+		clerk.show()
+	var fitted:=true
+	var reachable:=true
+	var patterns:={}
+	for actor:Node3D in dogs.staff:
+		var service:Node=actor.get_meta("service")
+		var shirt:MeshInstance3D=actor.get_meta("portrait").outfit
+		var bib:MeshInstance3D=shirt.get_parent().get_node("Apron")
+		var cut:Vector3i=shirt.get_meta("cut")
+		fitted=fitted and bib.skin==shirt.skin and bib.skeleton==shirt.skeleton
+		fitted=fitted and Vector2i(cut.x,cut.y)==bib.mesh.get_meta("fit") and cut.z==preload("res://scripts/citizen_tailor.gd").Cut.TEE
+		fitted=fitted and bib.visibility_parent==shirt.visibility_parent
+		patterns[bib.mesh]=true
+		actor.position=stand.cart.position-stand.out*.831+stand.out.cross(Vector3.UP)*.18
+		actor.position.y=.0
+		actor.rotation.y=atan2(-stand.out.x,-stand.out.z)
+		g.art.animate(actor,0.)
+		actor.get_meta("animation").advance(.0)
+		service.leave()
+		service.work(stand.cart,true,.03)
+		service.age=1.
+		service.work(stand.cart,true,.25)
+		service._process_modification_with_delta(.0)
+		var prep:Vector3=service.hand_at
+		service.reply("Coming right up!",1.5,true)
+		service.work(stand.cart,true,.46)
+		service._process_modification_with_delta(.0)
+		var give:Vector3=service.hand_at
+		print("Reach ",bib.mesh.resource_name," ",prep," -> ",give)
+		reachable=reachable and prep.is_finite() and give.is_finite() and prep.y>1.255 and give.y>1.46 and service.package.visible
+		reachable=reachable and give.z>-.52 and give.z<-.18 and give.x<.05 and give.x>-.53
+		var packed:Vector3=stand.cart.to_local(service.package.global_position)
+		reachable=reachable and packed.y>1.353 and packed.y<give.y and packed.z>give.z
+		# Check both crossings of the steel lip, not just the held pose.
+		var contact:=false
+		service.reply("Coming right up!",1.5,true)
+		for k in 75:
+			service.work(stand.cart,true,1./60.)
+			service._process_modification_with_delta(.0)
+			if not service.package.visible:continue
+			var center:Vector3=stand.cart.to_local(service.package.global_position)
+			# Include the checked paper box half-height and turned corners.
+			if center.z>-.516 and center.y<1.172:contact=true
+			if center.z>-.315 and center.y<1.294:contact=true
+		if contact:print("Carton crossed a counter at ",bib.mesh.resource_name)
+		reachable=reachable and not contact
+		service.work(stand.cart,false,.1)
+		reachable=reachable and not service.active and not service.package.visible
+		service.leave()
+		reachable=reachable and service.counter==null and not service.face.listener.active
+	check(fitted and patterns.size()==6,"Six fitted aprons share the resident skin and LOD parent")
+	check(reachable,"Use a clear wrist path over the counter and release the rig and speech when off duty")
+
 func run()->void:
 	if not Driver.isolated_profile():
 		quit(2)
@@ -118,10 +176,13 @@ func run()->void:
 	g.gas=13.
 	press(KEY_Q)
 	check(g.gas==13. and g.wallet.balance==0,"No free meal")
+	var service:Node=stand.person.get_meta("service")
+	check(service.served==.0 and service.face.listener.active,"A declined purchase gets a reply without a serving gesture")
 	g.wallet.award("Tip",20)
 	for i in 18:g._process(.033)
 	press(JOY_BUTTON_X,true)
 	check(g.gas==73. and g.wallet.balance==16,"Pad buys 60 gas for $4")
+	check(service.served>1. and service.face.listener.active,"A successful purchase starts the gesture and lip animation")
 	press(JOY_BUTTON_X,true)
 	check(g.wallet.balance==16,"No double charge on repeated input")
 	for i in 18:g._process(.033)
@@ -140,6 +201,7 @@ func run()->void:
 	for i in 3:g._process(.03)
 	check(multiplier>.81 and stand.body.displaced and g.city.clear_at(stand.at,.24),"A fast car knocks the cart aside")
 	check(dogs.counter.is_empty(),"Displaced carts stop serving")
+	check(not service.active and service.counter==null,"A fleeing clerk releases the counter pose")
 	var meal:MeshInstance3D=stand.cart.get_node("Special")
 	check(meal.global_transform==stand.cart.global_transform and meal.global_position!=stand.at,"Worktop follows its cart through an impact")
 	press(KEY_M)
@@ -165,6 +227,7 @@ func run()->void:
 	g.camera.rotate_y(PI)
 	objects.advance(g,.099)
 	check(not stand.body.displaced and not g.city.clear_at(stand.at,.24),"Cart returns after the street clears")
+	workwear(dogs,stand)
 	g.queue_free()
 	await process_frame
 	await process_frame

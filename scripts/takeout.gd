@@ -6,6 +6,7 @@ const FOIL := Color("ffd190")
 const CREAM := Color("fff3d9")
 const EDGE := Color("dcba8c")
 const SEAL := Color("ab2430")
+var stamped:=true
 
 func _panel(a:Vector3,b:Vector3,c:Vector3,d:Vector3,tint:Color) -> void:
 	var n := (b-a).cross(d-a).normalized()
@@ -16,7 +17,7 @@ func _panel(a:Vector3,b:Vector3,c:Vector3,d:Vector3,tint:Color) -> void:
 		colors.append(tint)
 		styles.append(Vector2.ZERO)
 		radial.append(Vector2.ZERO)
-	if d.y-a.y>.14 and a.distance_to(b)>.17:
+	if stamped and d.y-a.y>.14 and a.distance_to(b)>.17:
 		# One upright stamp per broad panel. The offset excludes handles.
 		var uv := [Vector2(2.,1.),Vector2(3.,1.),Vector2(3.,0.),Vector2(2.,0.)]
 		for j in 4:styles[offset+j]=uv[j]
@@ -47,7 +48,8 @@ func _top(edge:Array[Vector3],paint:Color,invert:=false) -> void:
 	_panel(edge[1],edge[2],edge[3],edge[4],paint)
 	_panel(edge[5],edge[6],edge[7],edge[0],paint)
 
-func carton() -> MeshInstance3D:
+func carton(restaurant:=true) -> MeshInstance3D:
+	stamped=restaurant
 	var lip := _edge(-.131,.149,.10)
 	_top(lip,EDGE,true)
 	lip = _band(lip,_edge(-.126,.154,.106),SEAL)
@@ -76,7 +78,7 @@ func carton() -> MeshInstance3D:
 		_panel(Vector3(-.16,.145,z+.012),Vector3(.16,.145,z+.012),Vector3(.16,.145,z-.012),Vector3(-.16,.145,z-.012),RED)
 	var material := ShaderMaterial.new()
 	material.shader=preload("res://scripts/carton.gdshader")
-	material.set_shader_parameter("stamp",preload("res://assets/dutch_stamp.res"))
+	if stamped:material.set_shader_parameter("stamp",preload("res://assets/dutch_stamp.res"))
 	material.set_shader_parameter("paper",preload("res://scripts/material_grain.gd").grain())
 	var model := MeshInstance3D.new()
 	model.name = "CurbsideSpecial"

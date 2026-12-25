@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Service:=preload("res://scripts/vendor_service.gd")
 const Cart:=preload("res://scripts/dog_cart.gd")
 const KITCHEN:=preload("res://assets/detail/pushcart.res")
 const PAINT:=[Color("ac3527"),Color("226681"),Color("236355"),Color("b17122"),Color("712f44")]
@@ -39,6 +40,7 @@ const CORNERS:=[
 ]
 var places:Array[Dictionary]=[]
 var staff:Array[Node3D]=[]
+var carton:MeshInstance3D
 var counter:Dictionary={}
 var shoulder:=.0
 var remaining:=.0
@@ -131,9 +133,14 @@ func _clerk(g:Node3D)->Node3D:
 	var person:=Node3D.new()
 	person.name="DogVendor"+str(staff.size())
 	g.add_child(person)
-	var dye:Color=[Cart.STRIPE_RED,Cart.ENAMEL,Cart.MUSTARD][staff.size()%3]
-	var variant:=433+staff.size()*7
-	g.art.person(person,dye,variant)
+	var dye:Color=[Color("d4c8ad"),Color("c9c5b7"),Color("abb9b8")][staff.size()%3]
+	var variant:=Service.variant(staff.size())
+	g.art.person(person,dye,variant,"Street kitchen")
+	if not carton:
+		carton=preload("res://scripts/takeout.gd").new().carton(false)
+		Service.new().fit(person,staff.size(),carton)
+	else:
+		Service.new().fit(person,staff.size(),carton.duplicate())
 	g.art.contact_shadow(person,Vector2(.46,.43))
 	g.art.street_performer(person,variant,CLERK_DRAW)
 	staff.append(person)
@@ -143,6 +150,7 @@ func _staff(g:Node3D,place:Dictionary,distance2:float,dt:float)->void:
 	var clerk:Node3D=place.person
 	var out:Vector3=place.out
 	if clerk and (distance2>CLERK_RELEASE*CLERK_RELEASE or place.evacuate>1.51):
+		clerk.get_meta("service").leave()
 		clerk.hide()
 		place.person=null
 		clerk=null
@@ -150,6 +158,7 @@ func _staff(g:Node3D,place:Dictionary,distance2:float,dt:float)->void:
 		if g.destination_map.destination==place.step and g.destination_map.destination_name==place.title:
 			g.destination_map._set_pin("",Vector3.INF)
 		if clerk:
+			if place.evacuate<=.0:clerk.get_meta("service").leave()
 			place.evacuate+=dt
 			var away:=out.cross(Vector3.UP)
 			clerk.rotation.y=atan2(-away.x,-away.z)
@@ -170,6 +179,7 @@ func _staff(g:Node3D,place:Dictionary,distance2:float,dt:float)->void:
 		clerk.rotation.y=atan2(-out.x,-out.z)
 		g.art.animate(clerk,0.)
 		clerk.show()
+	clerk.get_meta("service").work(place.cart,distance2<24.*24.,dt)
 
 func update(g:Node3D,dt:float)->void:
 	remaining=maxf(.0,remaining-dt)
@@ -208,6 +218,7 @@ func order(g:Node3D)->bool:
 	if service_age>.0:return true
 	remaining=2.36
 	service_age=.51
+	var paid:=false
 	if g.gas>=99.99:
 		g.sound.cue(false)
 		answer="Full tank. Come back when you’re running on fumes."
@@ -219,5 +230,7 @@ func order(g:Node3D)->bool:
 		g.sound.refill()
 		answer=CALLS[(counter.id+served)%CALLS.size()]
 		served+=1
+		paid=true
 		g.update_hud()
+	if counter.person:counter.person.get_meta("service").reply(answer,remaining,paid)
 	return true

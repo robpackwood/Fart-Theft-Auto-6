@@ -23,7 +23,7 @@ func _set_pattern(jacket: ShaderMaterial, style: int) -> void:
 		jacket.shader = cut_shaders[style]
 	jacket.set_shader_parameter("pattern", style)
 
-func assemble(model: Node3D, body_mesh: MeshInstance3D, jacket: ShaderMaterial, variant: int, groom: bool) -> void:
+func assemble(model: Node3D, body_mesh: MeshInstance3D, jacket: ShaderMaterial, variant: int, groom: bool, work_shirt := false) -> void:
 	# Decouple stature and silhouette from the six recurring outfits.
 	# A returning street ID always gets the same cut and proportions.
 	var build := 0 if groom else posmod(variant*3 + variant / 7, 5) - 2
@@ -52,6 +52,7 @@ func assemble(model: Node3D, body_mesh: MeshInstance3D, jacket: ShaderMaterial, 
 	var fitted := atlas.ends_with("_female")
 	face.position = face.basis*Vector3(0.,-.014 if fitted else -.009,.002)
 	var style := Tailor.Cut.DUTY if officer else Tailor.pattern(kind,jacket.get_shader_parameter("raincoat"))
+	if work_shirt:style=Tailor.Cut.TEE
 	_set_pattern(jacket, style)
 	if original==null:original = body_mesh.mesh
 	var cut := Vector3i(build, int(fitted), style)

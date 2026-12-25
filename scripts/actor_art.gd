@@ -110,7 +110,8 @@ func person(root: Node3D, jacket: Color, variant: int, district := "", groom := 
 	# corner. Leave some unprinted tees, workwear and jackets in the mix.
 	var design:=posmod(variant*7+variant/6*5+variant/24*3,12)
 	if variant>10 and posmod(variant/6,4)==3:design=-1
-	clothing.set_shader_parameter("transfer_id",design)
+	var kitchen := district == "Street kitchen"
+	clothing.set_shader_parameter("transfer_id",-1 if kitchen else design)
 	clothing.set_shader_parameter("jacket", jacket.darkened(0.05))
 	clothing.set_shader_parameter("groom", groom)
 	clothing.set_shader_parameter("blink_phase", fposmod(variant * 0.618034, 1.0))
@@ -118,11 +119,11 @@ func person(root: Node3D, jacket: Color, variant: int, district := "", groom := 
 	clothing.set_shader_parameter("raincoat", district == "North Gas City" and variant % 2 != 0)
 	clothing.set_shader_parameter("air_uniform",district=="Air Police")
 	clothing.set_shader_parameter("office_badge", district == "Downtown" and variant % 3 == 0)
-	clothing.set_shader_parameter("visitor_badge", variant % 6 == 3)
+	clothing.set_shader_parameter("visitor_badge", not kitchen and variant % 6 == 3)
 	clothing.set_shader_parameter("outfit", posmod(variant * 3 + variant / 4, 4))
 	clothing.set_shader_parameter("wetness", applied_clothing_wetness)
 	outfits.append(clothing)
-	residents.assemble(model, mesh, clothing, variant, groom)
+	residents.assemble(model, mesh, clothing, variant, groom, kitchen)
 	mesh.set_surface_override_material(0, clothing)
 	root.set_meta("clothing", clothing)
 	var animation: AnimationPlayer = model.find_children("*", "AnimationPlayer", true, false)[0]
