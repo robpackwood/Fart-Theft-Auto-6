@@ -1,6 +1,6 @@
 extends Node
 
-# The houses and the swim use the actual player and outfit, but each has
+# These jobs use the actual player and outfit, but each has
 # its own small simulation, camera and controls while the street is held.
 const Book:=preload("res://scripts/episodes.gd")
 const Heist:=preload("res://scripts/burglary.gd")
@@ -8,8 +8,8 @@ const PanelArt:=preload("res://scripts/assignment_hud.gd")
 const Lines:=preload("res://scripts/job_lines.gd")
 const Watt:=preload("res://scripts/critical_ass.gd")
 const Pest:=preload("res://scripts/pest_control.gd")
-const Scenes:={"heist":Heist,"watt":Watt,"pest":Pest}
-const MISSION:={"heist":17,"watt":18,"pest":19}
+const Scenes:={"heist":Heist,"watt":Watt,"pest":Pest,"forecast":preload("res://scripts/forecast.gd")}
+const MISSION:={"heist":17,"watt":18,"pest":19,"forecast":20}
 var g:Node3D
 var hero:Node3D
 var deck:=PanelArt.new()
@@ -62,6 +62,7 @@ func address(key:String)->Vector3:
 	for door in g.stores.registry.doors:
 		if door.title==Book.INFO[key].place:return door.step
 	match key:
+		"forecast":return Vector3(224.,.0,-601.)
 		"heist":return Vector3(-34.78,.0,351.52)
 		"watt":return Vector3(218.5,.0,-607.24)
 		"pest":return Vector3(-126.78,.0,351.52)

@@ -7,7 +7,7 @@ const ORDER := [
 	"buns", "copies", "express", "shift", "fondue", "club", "deli", "dash",
 	"chili", "coast", "dock", "tax", "final", "wedding", "classic", "tank",
 	"froth", "spin", "pickle", "board", "brown", "alibi", "riot", "stunt",
-	"heist", "watt", "pest", "signal"
+	"heist", "watt", "pest", "forecast", "signal"
 ]
 const INDOOR := {"froth":"coffee","spin":"laundry","pickle":"deli","board":"tower"}
 const TIPS := ["club", "dash", "coast"]
@@ -19,6 +19,11 @@ const PHOTOS := ["Fart at meter 14 and photograph the bill", "Drive the loan car
 const SEATS := ["Key to the van", "The driver’s name", "The dock number"]
 const FINALE := "signal"
 const INFO := {
+	"forecast": {
+		"act":5, "name":"Wind Advisory", "from":"GAS CITY 6", "place":"North Pier Weather Cam", "type":"LIVE WEATHER",
+		"text":"Sneak into the live shot at North Pier. Wait for the forecaster to say “wind advisory,” then fart into the mic. We only get one take. Probably.",
+		"steps":["Step into the live shot","Fart on the wind advisory"], "pay":600
+	},
 	"pest": {
 		"act":5, "name":"Pest in Peace", "from":"FLO", "place":"2875 Breezy Pines", "type":"PEST CONTROL",
 		"text":"My aunt just saw six roaches carry a waffle up the hall. Fart near each swarm to chase them outside. Save a little gas for the big one.",

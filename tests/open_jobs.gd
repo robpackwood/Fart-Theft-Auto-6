@@ -63,7 +63,7 @@ func run()->void:
 		c.hold()
 		check(logbook.done.is_empty() and logbook.active=="" and logbook.issue=="" and not Book.unlocked("signal",logbook.done),"Suspend "+id+" without unlocking the studio")
 		await process_frame
-	check(logbook.steps.size()==Book.required(),"All 27 checkpoints can coexist")
+	check(logbook.steps.size()==Book.required(),"All 28 checkpoints can coexist")
 	g.queue_free()
 	await process_frame
 	await process_frame

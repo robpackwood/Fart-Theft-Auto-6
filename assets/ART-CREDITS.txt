@@ -503,3 +503,8 @@ and vapor maps. The deli mascot, sandwiches, counter props, fountain
 and birds were modeled in Blender. The new player sculpt and expression
 work use the existing cast and credits above. The day and night reflections
 are twelve views captured on Puff Street with the Gas City renderer.
+
+Wind Advisory (3.8.35)
+Gas City 6 news desk, weather bulletin, reaction and voicemail are
+original scripted dialogue generated with OpenAI Sound. The live
+segment uses the game's player rigs, windsock and gas effects.

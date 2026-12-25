@@ -200,7 +200,7 @@ func _select(idx:int)->void:
 			else:
 				tag.text="GAS CITY     /     STORY MODE"
 				headline="DEAD AIR"
-				line.text="Pick any of 27 jobs on your phone.\nFinish them all to go live on The Draft."
+				line.text="Pick any of %d jobs on your phone.\nFinish them all to go live on The Draft."%Episodes.required()
 		1:
 			tag.text="PRACTICE MISSION"
 			headline="HOT DROP"

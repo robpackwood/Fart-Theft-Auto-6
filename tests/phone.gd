@@ -135,7 +135,7 @@ func run()->void:
 	press(KEY_F1)
 	check(not g.paused and not p.visible,"F1 returns to the street")
 	press(KEY_TAB)
-	check(b.available_count(Book.ORDER)==27 and p.items.back()=="signal","Only the studio is locked")
+	check(b.available_count(Book.ORDER)==Book.required() and p.items.back()=="signal","Only the studio is locked")
 	p._select_tab(0,"classic")
 	press(KEY_ENTER)
 	press(KEY_ENTER)

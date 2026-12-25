@@ -2,7 +2,17 @@
 
 [The Final Cut · two-minute trailer](../../dist/Gas%20City%20-%20The%20Final%20Cut.mp4) · [Watch On the Air](../../dist/Gas%20City%20-%20After%20Hours/On%20the%20Air.mp4) · [Open the local guide and films](../../dist/Gas%20City%20-%20After%20Hours/index.html) · [Mac app](../../dist/Gas%20City%20-%20Metal%20HD%208.2.app) · [Controls](../../README.md) · [Blender studio](../surfaces/README.md)
 
-Look for **After Hours 3.8.18** on the title screen. Choose **Play Story** or **Continue**. When the street opens, press **Tab** and find the three jobs described below in **Jobs**. Select one, choose **Start now**, and confirm with **Return**. If another job is running, put it on hold. All three jobs are also on the menu at **Silent But Deli**. Both players can take them.
+Look for **After Hours 3.8.35** on the title screen. Choose **Play Story** or **Continue**. Open **Tab / Back → Jobs**, select a job and choose **Start now**. Both players can take all four jobs. Silent But Deli also offers the extermination, heist and power station jobs.
+
+## Wind Advisory
+
+1. Select **Wind Advisory** or set GPS for the **North Pier Weather Cam**. Move right with **D**, the right arrow or the left stick until you reach the yellow X. The phone saves a checkpoint at the mic.
+2. The anchor hands over to the forecaster. Wait for “wind advisory” and press **F**, **RB** or **R1** while the yellow **FART NOW** cue is on screen. You have 2.6 seconds. The captions and timer work with voices muted.
+3. Early or late? The studio cuts straight to a new forecast. A successful take pays **$600** and unlocks **I BROKE THE WIND**. Check your Inbox for a message from Gas City 6. Replays pay **$85**.
+
+![Gas City 6 weather cam and the timing prompt](../campaign/forecast.jpg)
+
+This job counts toward the 28 needed for **Dead Air**. Retakes have no effect on your ending score. Older careers keep their progress and studio recording.
 
 ## Pest in Peace
 

@@ -112,7 +112,7 @@ func run()->void:
 	var t:float=g.game_time
 	press(KEY_M)
 	a=map.atlas
-	check(map.visible and a.visible and a.job=="buns" and a.pages[0].size()==27,"Map opens to the active objective and also lists fresh jobs")
+	check(map.visible and a.visible and a.job=="buns" and a.pages[0].size()==preload("res://scripts/episodes.gd").required(),"Map opens to the active objective and also lists fresh jobs")
 	check(a.waypoint==map.mission_stop() and a.waypoint.is_finite(),"Live objective is accurate")
 	press(KEY_RIGHT)
 	check(a.tab==1 and a.pages[1].size()>=6,"Stores are on the map")

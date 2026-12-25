@@ -46,7 +46,7 @@ func restart()->void:
 	transform=Transform3D.IDENTITY
 	show()
 
-func drift(delta: float, breeze: Vector3, city: Node3D, camera: Camera3D, decay_rate: float = 1.0) -> void:
+func drift(delta: float, breeze: Vector3, city: Node3D, camera: Camera3D, decay_rate: float = 1.0, open_air := false) -> void:
 	life -= delta * decay_rate
 	var steps := maxi(1,ceili(delta*60.0))
 	var h := delta/steps
@@ -57,7 +57,7 @@ func drift(delta: float, breeze: Vector3, city: Node3D, camera: Camera3D, decay_
 		var jet := current + release_velocity
 		var move := (last+jet)*(0.5*h)
 		var before := position
-		position = city.slide(before,move,0.0)
+		position = before + move if open_air else city.slide(before,move,0.0)
 		# Shelter from buildings. Roll the blocked flow back up the wall.
 		var blocked := move-(position-before)
 		var rise := strength*0.49 + blocked.length()/maxf(h,0.001)*0.42
@@ -81,7 +81,7 @@ func drift(delta: float, breeze: Vector3, city: Node3D, camera: Camera3D, decay_
 		var branch := Vector3(cos(curl) * spread, 0, sin(curl) * spread) + drift_offset
 		branch += eddy * (sin(curl + age*6.0)*0.21*age)
 		var origin := global_position + rise
-		var limited: Vector3 = city.camera_clearance(origin, origin + branch)
+		var limited: Vector3 = origin + branch if open_air else city.camera_clearance(origin, origin + branch)
 		puff.position = to_local(limited)
 		puff.quaternion = camera.quaternion
 		var spread_fraction := clampf(origin.distance_to(limited) / maxf(branch.length(), 0.01), 0.0, 1.0)

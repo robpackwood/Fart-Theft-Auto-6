@@ -36,7 +36,7 @@ func run()->void:
 	journal.read()
 	verify(not journal.started and not journal.locked,"No story save before Play")
 	journal.start()
-	verify(journal.available_count(Book.ORDER)==27 and journal.offers(Book.ORDER,false).size()==27,"All 27 jobs are playable on a fresh save")
+	verify(journal.available_count(Book.ORDER)==28 and journal.offers(Book.ORDER,false).size()==28,"All 28 jobs are playable on a fresh save")
 	for key in Book.ORDER:
 		if key==Book.FINALE:continue
 		var blank:=Log.new()
@@ -76,21 +76,21 @@ func run()->void:
 	journal.complete("dash",22000)
 	journal=fresh()
 	verify(journal.best.get("dash")==18400 and journal.done.get("dash")==3,"Only the fastest time is kept")
-	for key in ["dock","tax","final","wedding","classic","fondue","club"]+Book.INDOOR.keys()+["brown","alibi","riot","stunt","heist","watt","pest","tank"]:
+	for key in ["dock","tax","final","wedding","classic","fondue","club"]+Book.INDOOR.keys()+["brown","alibi","riot","stunt","heist","watt","pest","forecast","tank"]:
 		finish(key)
 	verify(journal.tracked=="signal" and journal.messages[-1]=="final" and journal.status("signal")=="RESUME" and journal.pressing.hits==40,"The last job unlocks the saved take and invites you once")
 	finish("signal")
 	verify(journal.done.size()==Book.ORDER.size() and journal.tracked=="" and journal.choices.get("signal")==2,"All jobs with a saved ending")
-	verify(Book.completion_heading(journal.done).contains("GAME COMPLETE") and Book.completion_text(journal.done).contains("All 28 jobs"),"Full completion is clearly identified")
+	verify(Book.completion_heading(journal.done).contains("GAME COMPLETE") and Book.completion_text(journal.done).contains("All 29 jobs"),"Full completion is clearly identified")
 	var partial:=journal.done.duplicate()
-	partial.erase("pest")
+	partial.erase("forecast")
 	verify(Book.completion_heading(partial)=="" and not Book.unlocked("signal",partial),"An old release cannot bypass the new requirements")
 	journal.done=partial.duplicate()
 	journal.tracked="signal"
 	verify(journal.store(),"Prepare legacy completed story")
 	journal=fresh()
 	verify(not journal.locked and journal.record.hits==40 and journal.choices.signal==2 and not journal.begin("signal"),"Legacy master and rights survive a locked studio")
-	finish("pest")
+	finish("forecast")
 	verify(journal.done.signal==1 and journal.messages.count("final")==1 and journal.begin("signal"),"Legacy player can replay without losing the original completion")
 	journal.suspend()
 	partial.erase("signal")

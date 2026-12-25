@@ -50,6 +50,12 @@ void fragment() {
 			badge=max(badge,printed_line(home,vec2(.0),vec2(.124,.072),.019,aa));
 			badge=max(badge,printed_line(home,vec2(.0),vec2(-.082,.047),.023,aa));
 			badge=max(badge,printed_line(vec2(abs(p.x),p.y),vec2(.0,.291),vec2(.263,.129),.039,aa));
+		}else if(odd_job==4){
+			// Weather desk windsock.
+			badge=printed_line(p,vec2(-.186,-.27),vec2(-.186,.26),.023,aa);
+			float taper=.12-.14*p.x;
+			float sock=1.-smoothstep(.0,aa,max(abs(p.x-.04)-.20,abs(p.y-.13+.18*p.x)-taper));
+			badge=max(badge,sock*smoothstep(.012,.024+aa,abs(abs(p.x-.04)-.09)));
 		}else if(odd_job==3){
 			vec2 q=vec2(abs(p.x),p.y);
 			badge=1.-smoothstep(.14,.14+aa,length(q*vec2(1.2,.83)));

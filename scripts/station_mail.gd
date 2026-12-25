@@ -3,6 +3,8 @@ extends RefCounted
 # A transcript stays in the phone after a call. Each lead links to the job
 # it introduces, so returning to an old message never rewinds the story.
 const NOTES := {
+	"forecast":["GAS CITY 6","A note from the weather desk","",
+		"It’s the weather desk. We got your tape. Next time, please stand downwind of the microphone."],
 	"pest":["FLO","Your first five-star review","",
 		"Aunt Bev says the house is spotless. The roaches left you a review too. ‘Fast service. Terrible atmosphere. Would never come back.’"],
 	"watt":["DOT","Your first electric bill","",

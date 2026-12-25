@@ -75,7 +75,9 @@ func track(i:int)->int:return playlist(i)[index[i]]
 
 func _score(g:Node3D)->String:
 	if not g.campaign.live:return ""
-	if g.campaign.odd_jobs.active:return g.campaign.odd_jobs.id
+	if g.campaign.odd_jobs.active:
+		var id:String=g.campaign.odd_jobs.id
+		return "" if id=="forecast" else id
 	var race:Node3D=g.campaign.race
 	if race.active:
 		if race.phase in [race.GRID,race.COUNT]:return ""
@@ -215,7 +217,7 @@ func mix_for(game:Node3D,enabled:bool,delta:float)->void:
 		elif is_instance_valid(game.roadshow) and game.roadshow.live:gain=minf(gain,.34)
 		elif tuned and game.game_interface.radio_remaining>0.:gain=minf(gain,.48)
 	gain*=game.sound.voices.duck()
-	if not enabled or inside or game.campaign.finale.active or game.radio.master.playing or game.campaign.phone.recording.playing:chosen=-1
+	if not enabled or inside or game.campaign.finale.active or (game.campaign.odd_jobs.active and game.campaign.odd_jobs.id=="forecast") or game.radio.master.playing or game.campaign.phone.recording.playing:chosen=-1
 	# Equal-power fades. A muted deck keeps its playhead so stepping
 	# out for a delivery doesn't keep restarting the same four bars.
 	var step:=delta*(7.8 if chosen<0 or gain<.25 or game.sound.voices.presence>.1 or feature=="sprint" else 1.36)
