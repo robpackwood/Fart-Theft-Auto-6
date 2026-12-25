@@ -930,3 +930,14 @@ Run `roadworks.py` with Blender Python, then import `WaterMain PavementBreaker`.
 ## Checkpoint reloads
 
 A skeleton can publish its last contact pose after the previous street's viewport has detached. The shoe shadow now checks both the rig and viewport lifetime. The `tootorial` test forces that final callback on the way back to a saved story checkpoint and checks the real scene reload, including the enabled wallet.
+
+## First Alert Weather on North Pier
+
+| Before | Field unit |
+| --- | --- |
+| ![Former stage](unit-before.jpg) | ![Hardwood planks and pier rails](unit.jpg) |
+| ![Former live shot](mast-before.jpg) | ![Field mic and wind sleeve](mast.jpg) |
+
+The bolted hardwood platform, fenders, ring buoy and railings share a 27,392 triangle near mesh. The field microphone hinges at the foot. Wind bends the ripstop sleeve and accelerates the cup rotor, which coasts back down as the gust passes. The yellow mark and broadcast timing remain in world space and mission time.
+
+Build `weather_unit.py` and import `WeatherPier FieldMic SeaBreeze Anemometer`. Use `forecast_views.gd` for the broadcast frames and the `forecast` suite for equipment, pause, timing, retries, payouts and replay.

@@ -10,7 +10,15 @@ var host:Node
 var g:Node3D
 var hero:Node3D
 var sock:Node3D
-var mic:=Node3D.new()
+const Deck:=preload("res://assets/detail/WeatherPier.res")
+const Microphone:=preload("res://assets/detail/FieldMic.res")
+const Cloth:=preload("res://assets/detail/SeaBreeze.res")
+const Rotor:=preload("res://assets/detail/Anemometer.res")
+var finish:=ShaderMaterial.new()
+var mic:MeshInstance3D
+var cups:MeshInstance3D
+var spin:=.0
+var rpm:=.0
 var key_light:=OmniLight3D.new()
 var plume:Node3D
 var phase:=WALK
@@ -26,49 +34,35 @@ var push_in:=.0
 func cue_window()->float:
 	return lerpf(1.15,2.,g.preparation())
 
+func _mount(label:String,source:ArrayMesh,p:Vector3)->MeshInstance3D:
+	var item:=MeshInstance3D.new()
+	item.name=label
+	item.mesh=source
+	item.material_override=finish
+	item.position=p
+	add_child(item)
+	return item
+
 func setup(manager:Node)->void:
 	host=manager
 	g=host.g
 	position=Vector3(224.,1.25,-666.)
 	rotation.y=PI
-	var steel:=Color("71838b")
-	var ink:=Color("1d2c3e")
-	# Pier extension and guard rail behind the live stand-up.
-	for i in 26:
-		g.box(self,Vector3(-1.,-.09,(i-13)*.194),Vector3(9.,.18,.191),Color("856956").lightened(.018*(i*7%5)))
-	g.box(self,Vector3(-1.,-.27,2.38),Vector3(9.,.32,.17),Color("624431"))
-	for i in 5:
-		var post:=Vector3(-5.28+i*2.14,-1.25,2.1)
-		g.box(self,post,Vector3(.244,2.45,.244),Color("503932"))
-		g.box(self,post+Vector3.UP*.63,Vector3(.259,.11,.259),steel)
-	for i in 7:
-		g.box(self,Vector3(i*1.47-5.38,.52,-2.28),Vector3(.071,1.04,.071),steel)
-	for y in [.34,.68,1.04]:
-		g.box(self,Vector3(-1.,y,-2.28),Vector3(9.,.054,.067),steel)
-	g.box(self,Vector3(.69,.88,-.32),Vector3(.038,1.76,.038),steel)
-	sock=g.city.build_windsock(self,Vector3(.69,1.77,-.32),.65)
+	finish.shader=preload("res://scripts/weather_unit.gdshader")
+	const Library:=preload("res://scripts/surface_library.gd")
+	Library.cloth(finish)
+	Library.timber(finish)
+	finish.set_shader_parameter("oxide",preload("res://assets/detail/quay_rust.res"))
+	finish.set_shader_parameter("steel",preload("res://assets/materials/pressed.res"))
+	_mount("Pier",Deck,Vector3.ZERO)
+	sock=_mount("Ripstop",Cloth,Vector3(.69,1.771,-.32))
+	cups=_mount("Anemometer",Rotor,Vector3(.69,2.178,-.32))
+	mic=_mount("ChannelSix",Microphone,Vector3(-.114,.062,.32))
 	# The news crew lights the subject even when the city is dark.
 	add_child(key_light)
 	key_light.position=Vector3(-1.08,2.74,1.92)
 	key_light.light_color=Color("fff0d8")
 	key_light.omni_range=5.3
-	add_child(mic)
-	mic.position=Vector3(-.114,0,.32)
-	g.box(mic,Vector3(0,.018,0),Vector3(.32,.036,.32),ink)
-	g.box(mic,Vector3(0,.68,0),Vector3(.024,1.34,.024),ink)
-	g.box(mic,Vector3(0,1.23,0),Vector3(.165,.112,.146),Color("0c439a"))
-	var label:Label3D=g.city._sign(mic,"GC 6",Vector3(0,1.23,.075),42,Color.WHITE)
-	label.font=T.HEAD
-	label.pixel_size=.00165
-	label.outline_size=0
-	var foam:=MeshInstance3D.new()
-	foam.mesh=SphereMesh.new()
-	foam.material_override=g.city.material(Color("1c2027"))
-	foam.scale=Vector3(.125,.086,.125)
-	foam.position.y=1.354
-	mic.add_child(foam)
-	for angle in [-.67,.67]:
-		g.box(self,Vector3(MARK,.006,0),Vector3(.066,.012,.62),T.SUN).rotation.y=angle
 
 func enter(stage:int)->void:
 	hero=host.hero
@@ -88,6 +82,8 @@ func reset(stage:int)->void:
 	push_in=.0
 	time=.0
 	mic.rotation.z=.0
+	spin=.0
+	rpm=39.
 	g.fart_cooldown=.0
 	if stage==0:
 		x=-3.54
@@ -205,7 +201,14 @@ func _frame(dt:float)->void:
 	hero.speed=move_toward(hero.speed,g.runner.speed/g.runner.RUN,dt*3.7)
 	hero._pose(punch)
 	mic.rotation.z=-gust*(.31+.083*sin(elapsed*23.))
-	g.city.pose_windsock(sock,Vector3.RIGHT*(.115+.021*sin(time*3.)+gust),time)
+	# The cups coast down more slowly than the fabric as the gust ends.
+	var draft:=clampf(.139+.026*sin(time*3.)+gust,.0,1.)
+	rpm=lerpf(rpm,36.+187.*draft,1.-exp(-dt*(5.24 if gust>.31 else 1.73)))
+	spin=fposmod(spin+dt*rpm*(TAU/60.),TAU)
+	cups.rotation.y=spin
+	sock.rotation.y=PI*.5+.035*sin(time*3.11)
+	sock.rotation.x=lerpf(1.046,.039,draft)+sin(time*5.5)*.073
+	finish.set_shader_parameter("draft",Vector2(draft,time))
 	push_in=move_toward(push_in,.0,dt/1.52)
 	var wide:=1. if phase==WALK else smoothstep(.0,1.,push_in)
 	var at:=Vector3(-1.16*wide,1.19-.31*wide,.0)

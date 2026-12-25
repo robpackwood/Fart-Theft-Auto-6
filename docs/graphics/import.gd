@@ -6,7 +6,7 @@ const DEST:="res://assets/missions/"
 const FIELDS:=20
 const ROOFS:=["Summit","FoldedGlass","Belvedere","Stacks","Terrace","TheDraft","SilverCrest",
 	"CopperLantern","SkyTable","RelayHouse","Orangery"]
-const DISTRICTS:=["WaterMain","PavementBreaker","FoundryFrame","FreightHoist","SwitchBoard","IronLanding","ReturnStair",
+const DISTRICTS:=["WeatherPier","FieldMic","SeaBreeze","Anemometer","WaterMain","PavementBreaker","FoundryFrame","FreightHoist","SwitchBoard","IronLanding","ReturnStair",
 	"BelvedereRail","RivieraShade","ExchangeFins","BrassRecess","ChromeRecess",
 	"MicroLink","TwinFlue","ExtractorFan","BeaconRoom","CascadeVent","RadioShaft",
 	"DockSeal","RefuseSkip","ShippingPallet","ColdChain","RushParcels","StoreRun","CivicClock","MapLamp","TouringWheel",
@@ -78,6 +78,7 @@ func pack_mesh(key:String)->bool:
 	elif key=="Solar":thresholds=Vector2(.009,.024)
 	elif key in ["ControlGate","GeneratingHall","AirCooler"]:thresholds=Vector2(.018,.062)
 	elif key in ROOFS:thresholds=Vector2(.024,.062)
+	elif key in ["WeatherPier","FieldMic","SeaBreeze","Anemometer"]:thresholds=Vector2(.003,.012)
 	elif key in ["WaterMain","PavementBreaker","ColdChain","RushParcels","StoreRun"]:thresholds=Vector2(.006,.017)
 	elif key in ["MapLamp","TouringWheel","Groceries","SidewalkCoffee","TextMessage","PavementBistro","DanishPlate","DoubleSlider","StreetTaco","CornerSlice","ChiliBowl"]:thresholds=Vector2(.004,.008)
 	elif vessel:thresholds=Vector2(.038,.128)

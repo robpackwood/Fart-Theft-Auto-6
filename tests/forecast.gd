@@ -48,6 +48,14 @@ func run()->void:
 	c.phone._use(0)
 	var job:Node3D=task.job
 	check(task.active and task.id=="forecast" and g.mission==20 and job.phase==job.WALK,"Start at the pier through Jobs")
+	var graded:=true
+	for source:ArrayMesh in [job.Deck,job.Microphone,job.Cloth,job.Rotor]:
+		var tiers:PackedInt32Array=source.get_meta("indices")
+		graded=graded and source.get_surface_count()==1 and tiers[0]>tiers[1] and tiers[1]>tiers[2]
+	check(graded and job.get_node("Pier").mesh==job.Deck and job.cups.mesh==job.Rotor,"North Pier, mic, windsock and cups share the three-level Blender set")
+	var foot:Vector3=job.mic.position
+	var bell:Vector3=job.sock.position
+	var angle:float=job.spin
 	press(KEY_F)
 	check(g.clouds.is_empty() and job.phase==job.WALK,"No off-camera pass")
 	g.keys=[KEY_D]
@@ -56,10 +64,12 @@ func run()->void:
 	saved.read()
 	check(job.phase==job.REPORT and job.takes==1 and saved.step_for("forecast")==1,"Walk on set and save the live shot")
 	check(task.voice.playing and task.voice.stream.resource_path.ends_with("forecast_desk.ogg"),"Voiced TV intro")
+	check(job.spin!=angle and job.rpm<70. and job.sock.rotation.x>.71,"Weather gear registers a light breeze on arrival")
+	angle=job.spin
 	press(KEY_TAB)
 	var held:float=job.time
 	tick(24)
-	check(c.phone.visible and task.voice.stream_paused and job.time==held,"Freeze the broadcast on the phone")
+	check(c.phone.visible and task.voice.stream_paused and job.time==held and job.spin==angle,"Freeze the broadcast on the phone")
 	c.hold()
 	check(not task.active and not job.visible and not task.voice.playing,"Leave the set cleanly")
 	c.join("forecast")
@@ -85,9 +95,11 @@ func run()->void:
 	press(KEY_F)
 	tick(15)
 	check(job.phase==job.GUST and g.clouds.size()==1 and job.to_local(g.clouds[0].position).x>.7 and job.mic.rotation.z<-.1,"RB fires one gust and knocks the mic sideways")
+	check(job.rpm>160. and job.sock.rotation.x<.19 and job.mic.position==foot and job.sock.position==bell,"Live gust extends the fabric and spins the cups without dislodging the stand")
 	tick(23)
 	check(task.voice.stream.resource_path.ends_with("forecast_reaction.ogg"),"Weather anchor reacts")
 	tick(87)
+	check(job.rpm<70. and is_zero_approx(job.mic.rotation.z) and job.sock.rotation.x>.69,"Meter spins down and the stand settles after the gust")
 	saved.read()
 	check(task.finished and g.wallet.balance==cash+600 and saved.done.get("forecast")==1 and saved.messages.has("forecast"),"Save the win and pay once")
 	check(g.bumper_stickers.WEATHER_CAM_STICKER in g.bumper_stickers.unlocked(g),"Weather cam sticker unlocked")
