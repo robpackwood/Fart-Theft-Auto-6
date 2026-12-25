@@ -266,6 +266,7 @@ func run()->void:
 	var tank=story.tank
 	var voices=game.sound.voices
 	story.play()
+	story.join("buns")
 	game._process(.02)
 	station()
 	check(voices.dialogue.playing and voices.dialogue.stream.get_length()>2.,"First dialogue line plays")

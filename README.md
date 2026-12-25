@@ -25,7 +25,7 @@ Patrols now slow for bends, brake behind a stopped driver and lose speed after a
 | --- | --- |
 | [Compare the old and new cars](docs/graphics/3.8.31/README.md) | [Open the Blender model](docs/graphics/sources/Bean01.blend) |
 
-**Drive Len’s tank at North Pier.** Finish **Carbon Copies** to unlock **Tanks for Nothing**. The two tracks turn independently, and the suspension settles after a jump. Watch the pressure gauge, the exhaust caps and the tread marks as you accelerate. Floodlights line the lane to the breakaway invoice mill.
+**Drive Len’s tank at North Pier.** Select **Tanks for Nothing** in Jobs. The two tracks turn independently, and the suspension settles after a jump. Watch the pressure gauge, the exhaust caps and the tread marks as you accelerate. Floodlights line the lane to the breakaway invoice mill.
 
 | North Pier | Downtown at night |
 | --- | --- |
@@ -102,7 +102,7 @@ The [13 roadside ads](dist/Gas%20City%20-%20Street%20Details/index.html#roadad01
 
 ### The story
 
-**Dead Air** starts when you win a record deal on 97.3 The Draft. Every listener gets the same $39.99 bill for one fart. Track down the original recording and decide who gets the rights to the single.
+**Choose your first job.** After you pick a player, AirMail opens with 27 jobs ready to play. Select one or close the phone to explore. Finish all 27 to unlock **Dead Air**, the live finale on 97.3 The Draft.
 
 - **After Hours on Mac** · [Play the Mac app](dist/Gas%20City%20-%20Metal%20HD%208.2.app) from this project’s `dist` folder. The filename stays the same for existing shortcuts. Look for **After Hours 3.8.33** on the title screen. **F1** or **⌘⇧N** captures a screenshot and **Shift+F1** opens Controls. See [Developer notes](#developer-notes).
 - **Mac source launcher** · [Gas City - F1 Notes.command](Gas%20City%20-%20F1%20Notes.command) runs the working copy with the local Godot executable.
@@ -144,7 +144,7 @@ See [the test route](docs/OpenCityChecks.md). Run **Test-GasCity.ps1 -Suite open
 
 ### Your first night on the island
 
-1. Use **Tab / Back** to choose a job. **Flatulatte** and **Sock It to Me** are available right away. Put the current job on hold to switch. Finish **Battle of the Buns** to unlock jobs at the fair, on the train and at the deli, plus Barry’s ride in the back of a police cruiser. You can ride the metro and the Ferris wheel in free roam from the start. **Carbon Copies** opens the skyscraper and the movie set.
+1. Use **Tab / Back** to choose a job. Start with the fair, ride the train, infiltrate the skyscraper or take Barry for a ride in a police cruiser. **Switch job** lets you put your current job on hold at its last checkpoint.
 2. Open **M / D-pad Up**. Use **Q and E / L1 and R1** to switch between Jobs, Stores and City. Set GPS with **Enter / Cross**, clear it with **Delete / Triangle**, or open the full directory with **F / Square**. Click a street to preview the route. Double-click or press **Enter / Cross** to set your destination.
 3. In City, choose **Home** for the house at 6 Breezy Pines. Try the record collection, change clothes or sleep through the day. Look for food carts in Stores. A $4 snack replenishes 60 gas with **Q / Square**.
 4. Ride the elevated rail from the nearest station. Use **E / Triangle** to take the lift, then again to board. Change trains at Junction with **T / Cross**. Outside a job, press **E / Triangle** in transit to get off at the next stop. **G / Circle** returns to street level.
@@ -155,8 +155,9 @@ See [the test route](docs/OpenCityChecks.md). Run **Test-GasCity.ps1 -Suite open
 Press **Tab / Back** or choose **Phone** from Pause. Use **Q and E / L1 and R1** for Jobs, Races and Inbox. Scroll with up and down. Press **Enter / Cross** to select a job, move left or right to pick an action and press again to confirm. Buttons accept mouse clicks too.
 
 - Select **Put on hold** on the active job to free roam. Choose **Start now** or **Resume** to jump in, or **Set GPS** to make your own way there. At the marker press **Enter / R3**. Completed jobs offer **Replay**.
-- Use **View lead** to see the prerequisite for a locked job. The three Lunch Rush branches give you a key, a driver’s name and a dock number. Any two let you race the collectors in **Pier Pressure**.
-- To beat the main story, finish **Pier Pressure**, **Gas Tax**, **The Last Blast** and **Dead Air** in order. In Dead Air, mix the jingle and choose who gets the record. The credits play and you return to the street. The phone then marks the story complete. Finish all 28 jobs for the **Game Complete** heading. You can keep exploring or replay jobs afterward.
+- Play the 27 jobs in any order. **The Last Blast** is a race. It counts as one job, just like **Classic Run** with its ten stages. Race **Pier Pressure** at any time. The three clues from **Fart Club**, **Gas Dash** and **Island Drive** give you extra boost at the start.
+- Check the count above the job title or select **Dead Air → View unfinished job**. Each job counts once. The studio calls after the last distinct job. Choose **Dead Air** to mix the single and decide who gets the rights. After the credits you can explore or replay any job.
+- Older careers keep completed jobs, records and any saved studio take. If jobs are missing, the studio waits for you to finish them before you can resume or replay the finale.
 - Open **Inbox** to hear messages. The finale puts your own mix here. Use **M / Triangle** on the phone to browse music. Press **1 / Square** there to use a bean paste packet for up to 40 gas.
 
 ### Stores and food
@@ -168,7 +169,7 @@ From free roam, open **M / D-pad Up → Stores**. Walk through the front door as
 
 ### The Dutch Oven · Lunch Rush
 
-After **Beat the Press**, start **Pass the Gas** from the phone or the counter at The Dutch Oven. A completed shift opens all three lunch orders. The restaurant slogan is “Hot meals · Served under the covers.”
+Start **Pass the Gas** or any of the three deliveries from the phone or the counter at The Dutch Oven. The restaurant slogan is “Hot meals · Served under the covers.”
 
 1. **Fondue or Die → Cut the Cheese.** Tap **F / R1** to fart under the pot. Each blast adds 38 points of heat. Aim for at least 50 at delivery. Over 100 and the lid blows off.
 2. **Hush Puppies → Silent But Deli.** The baby carrots are asleep. Get below 19 mph **before** the last 46 yards. No horn or boost until the handoff. If you make a racket, wait for quiet.
@@ -190,7 +191,7 @@ You can also click the pot. Vent in the green to keep your streak or wait for th
 
 ### Fight school and police chases
 
-- **Learn upstairs.** Finish **Fondue or Die** to play **Fart Club** from your phone. Press **Enter / Cross** for the bell. Land two hits with **X / R2**, then **F / R1** for a finisher. Against Anita Breeze, guard with **Z / L2**, release after contact and swing to counter. Beat the Wind Bag for the Wind Champ sticker.
+- **Learn upstairs.** Select **Fart Club** from your phone. Press **Enter / Cross** for the bell. Land two hits with **X / R2**, then **F / R1** for a finisher. Against Anita Breeze, guard with **Z / L2**, release after contact and swing to counter. Beat the Wind Bag for the Wind Champ sticker.
 - **Street fights.** With empty hands, face someone nearby and tap **X / R2**. If a wallet drops, **E / Triangle** takes the money. Nearby civilians can report you.
 - **Your blue BEAN-01.** Get in with **E / Triangle**. Entering your car never adds heat or earns theft points, even if you repaint it. The wedding getaway starts when you drive away.
 - **Start a chase.** Try taking a slow or stopped traffic car with **E / Triangle**. Already in a car in free roam? Hold **H / L3** to call in a complaint on yourself.
@@ -203,7 +204,7 @@ Use the PlayStation columns below for DualSense or DualShock. On Xbox, Cross is 
 
 ### Gas Tax
 
-After **Pier Pressure**, pick **Gas Tax** on the phone. PU Pay has mailed everyone on the island a bill for the same fart. Find the recording that proves it. This six-part story has its own checkpoint in `gas-tax.cfg`.
+Pick **Gas Tax** on the phone. PU Pay has mailed everyone on the island a bill for the same fart. Find the recording that proves it. This six-part story has its own checkpoint in `gas-tax.cfg`.
 
 1. Stand beside the meter and press **F** or **R1**. Keep the receipt. It's evidence.
 2. Get in Len's gold pickup with **E** or **Triangle**. Accelerate and hold **F** or **R1** through the three tolls.
@@ -279,7 +280,7 @@ The amber diamond fades in as you approach a side activity. Its keyboard or cont
 
 ## Island Drive
 
-Finish **The Comforter** and select **Island Drive** on the phone. Start at East Point Light and keep the ocean on your right. Tap **H / L3** to ask coastal traffic for room. Hold **F / R1** on the straights. You get three refills, one at each intermediate split. Cars signal before merging back.
+Select **Island Drive** on the phone. Start at East Point Light and keep the ocean on your right. Tap **H / L3** to ask coastal traffic for room. Hold **F / R1** on the straights. You get three refills, one at each intermediate split. Cars signal before merging back.
 
 Beat **5:00** for bronze, **4:00** for silver or **3:10** for gold. After the first finish, each split compares you to the same point on your best complete lap. Look for **I Lapped My Own Fart** in Garage → Stickers. Use the results screen for another attempt.
 
@@ -347,7 +348,7 @@ Start the 109-yard race with W or push the left stick forward. Steer with A and 
 
 - **Free Roam** begins when you finish or hold a job. Try a fart jump at a bus stop, follow up with a honk, or visit the pink comedy club marker. Pedestrians react differently to a repeat performance.
 - **Classic Run** keeps the original ten missions and side quests available.
-- **Till Death Do Us Fart** unlocks after Battle of the Buns. Jules wants to escape her televised wedding. The mic is live and you just ate a gallon of bean dip.
+- Select **Till Death Do Us Fart** on the phone. Jules wants to escape her televised wedding. The mic is live and you just ate a gallon of bean dip.
 
 ### Side story tips
 
@@ -532,7 +533,7 @@ Run `.\Test-GasCity.ps1 -CheckDevNotes` to test the overlay in a window with dis
 
 ### Project files
 
-- **scripts/episodes.gd** defines prerequisites and rewards. **story_director.gd**, **story_log.gd**, **story_phone.gd** and **station_mail.gd** manage the campaign and its inbox. The save uses `dead-air.cfg` and a previous copy.
+- **scripts/episodes.gd** defines the job list, finale requirement and rewards. **story_director.gd**, **story_log.gd**, **story_phone.gd** and **station_mail.gd** manage the campaign and its inbox. The save uses `dead-air.cfg` and a previous copy.
 - **scripts/street_race.gd** runs the three races. **scripts/septic_tank.gd** and **pier_parts.gd** build North Pier and the offshore power station. **counter_service.gd** and **wardrobe.gd** connect shops with the player.
 - **scripts/dutch_oven.gd**, **shop_directory.gd**, **lunch_rush.gd** and **takeout.gd** handle the restaurant, shop locations and deliveries. See [the window display notes](docs/shops/README.md).
 - **scripts/kitchen_shift.gd**, **pressure_cooker.gd** and **galley.gd** handle the service clock, pots and stove. Rebuild the bell and kitchen sounds with `node docs/kitchen-sounds.cjs`.
@@ -555,7 +556,7 @@ Run `.\Test-GasCity.ps1 -CheckDevNotes` to test the overlay in a window with dis
 - **scripts/city.gd** generates the neighborhood and handles street collisions.
 - **scripts/asphalt.gdshader** and **scripts/masonry.gdshader** combine photographic materials with procedural detail.
 
-Run **Test-GasCity.ps1** in PowerShell for isolated test runs on Windows or macOS. Use `-GodotExe` to supply the full path to the Godot executable. On Mac this is the binary inside `Godot.app/Contents/MacOS`, and on Windows use the console executable. Add `-Suite story_log,phone,races` to run a selection. For a driving and roadside check, use `-Suite chase_camera,traffic_flow,quick_bites,curb_pickup`. The Afterdark tests cover GPS, train schedules and boarding, four indoor shifts, the fair, the movie stunt, the cruiser mission, the seven title shots, pedestrian continuity and burning wrecks. The other suites exercise delivery chains, evidence photos, the studio, record playback, wallet transactions, clothes, vehicle takeovers, police reports, the five-burrito rating and the North Pier mission. **tests/venues.gd** enters and exits the kitchen and fight ring 60 times, then checks 60 delivery cancellations in the same city. New checks cover the full coastal drive, three restaurant deliveries in traffic, shifts in the kitchen at six update rates, all the fight lessons, controller prompts, a complete round trip through the photo controls, step placement, the sound pads, shop directions and long-session performance history. They cover the Gas Tax story and both duel options, boxing, pursuits, wallet saves and purchases, the new fleet, water recovery, traffic recycling, towing, pushes and nitrous. **tests/rush.gd** verifies the Settings and New Game flows with disposable saves, road clearance, the new fleet and FM decks. **tests/portraits.gd** checks all 12 heads, expression data, hair and texture bindings. **tests/street_objects.gd** checks controller cameras, driving and movable street furniture. **tests/panic.gd** checks approaching and reversing cars, escape routes and pedestrian reactions. Other runs cover the campaigns, races, music and movement, rollovers and repairs, pedestrian impacts, island routes, benchmark reports and lighting settings on both renderers. The script uses the local editor or a console executable supplied via **-GodotExe**. Test saves and logs stay in a new folder under **.build-tools/test-runs**.
+Run **Test-GasCity.ps1** in PowerShell for isolated test runs on Windows or macOS. Use `-GodotExe` to supply the full path to the Godot executable. On Mac this is the binary inside `Godot.app/Contents/MacOS`, and on Windows use the console executable. Add `-Suite story_log,phone,races` to run a selection. For a driving and roadside check, use `-Suite chase_camera,traffic_flow,quick_bites,curb_pickup`. The Afterdark tests cover GPS, train schedules and boarding, four indoor shifts, the fair, the movie stunt, the cruiser mission, the seven title shots, pedestrian continuity and burning wrecks. The `open_jobs` suite starts and suspends all 27 jobs in reverse order with zero completions. `story_log` checks the finale with each possible job missing and migrates an older studio save. The other suites exercise delivery chains, evidence photos, the studio, record playback, wallet transactions, clothes, vehicle takeovers, police reports, the five-burrito rating and the North Pier mission. **tests/venues.gd** enters and exits the kitchen and fight ring 60 times, then checks 60 delivery cancellations in the same city. New checks cover the full coastal drive, three restaurant deliveries in traffic, shifts in the kitchen at six update rates, all the fight lessons, controller prompts, a complete round trip through the photo controls, step placement, the sound pads, shop directions and long-session performance history. They cover the Gas Tax story and both duel options, boxing, pursuits, wallet saves and purchases, the new fleet, water recovery, traffic recycling, towing, pushes and nitrous. **tests/rush.gd** verifies the Settings and New Game flows with disposable saves, road clearance, the new fleet and FM decks. **tests/portraits.gd** checks all 12 heads, expression data, hair and texture bindings. **tests/street_objects.gd** checks controller cameras, driving and movable street furniture. **tests/panic.gd** checks approaching and reversing cars, escape routes and pedestrian reactions. Other runs cover the campaigns, races, music and movement, rollovers and repairs, pedestrian impacts, island routes, benchmark reports and lighting settings on both renderers. The script uses the local editor or a console executable supplied via **-GodotExe**. Test saves and logs stay in a new folder under **.build-tools/test-runs**.
 
 To check long sessions in a separate Windows profile, use `.\Test-GasCity.ps1 -DriveLaps 4`. This replaces the regular suites with four two-minute loops in night rain with a requested 800×450 window, capped at 60 FPS. Append `-FullscreenDrive` to use the display resolution. The log includes the actual window size and 3D scale. The driver follows a scripted coastal route and crosses downtown, triggering gas effects along the way. The test records frame times, memory, pool counts and resource counts every 12 seconds in `endurance.csv`. Check the printed path. Compare the same stretches across laps. A fast coastal straight and a busy intersection have very different workloads.
 

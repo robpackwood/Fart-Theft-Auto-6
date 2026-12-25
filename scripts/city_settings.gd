@@ -203,7 +203,7 @@ func confirm_reset() -> void:
 	dial_page.photo(panel,Rect2(39,91,480,270),1)
 	message_label=T.label(panel,"",Rect2(551,84,431,140),20,T.PAPER)
 	message_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-	message_label.text="Start Dead Air at the first show. Your story, cash, upgrades and records will reset. We’ll back up your old saves and keep your settings and photos."
+	message_label.text="Pick a new player and choose any job. Your story, cash, upgrades and records will reset. We’ll back up your old saves and keep your settings and photos."
 	var cancel:=_option("CANCEL","KEEP PROGRESS",235,close,Press.MINT)
 	var start:=_option("NEW GAME","CHOOSE PLAYER",307,choose_player.bind(true),Color("ff9678"))
 	cancel.position.x=573

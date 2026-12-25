@@ -29,14 +29,18 @@ func play()->void:
 	bonus.install(g)
 	var first:=not logbook.started
 	logbook.start()
-	if first:
-		logbook.begin("buns")
-		logbook.checkpoint("buns",g.wedding.tour.checkpoint)
+	if first and g.wedding.tour.checkpoint>0:
+		logbook.steps["buns"]=g.wedding.tour.checkpoint
+		logbook.store()
+	_import_checkpoint("wedding")
+	_import_checkpoint("tax")
 	if logbook.active=="buns":g._start_tour()
 	else:
 		g._start_run(true)
 		if not logbook.active.is_empty():_arrive(logbook.active)
-		else:resume_streets()
+		else:
+			resume_streets()
+			if first:open_phone()
 	if not logbook.issue.is_empty():g.message(logbook.issue,5.)
 
 func checkpoint(id:String,step:int)->void:
@@ -44,12 +48,11 @@ func checkpoint(id:String,step:int)->void:
 
 func finish(id:String,time_ms:=0,choice:=0)->void:
 	if not live or logbook.active!=id:return
+	var prior_mail:=logbook.messages.size()
 	var first:=logbook.complete(id,time_ms,choice)
 	if logbook.active!="":return
 	pending_return=true
-	if first and not logbook.messages.is_empty():mail_id=logbook.messages[-1]
-	if first and id=="buns":_import_checkpoint("wedding")
-	if first and id=="dock":_import_checkpoint("tax")
+	if logbook.messages.size()>prior_mail:mail_id=logbook.messages[-1]
 	var job:Dictionary=Book.INFO[id]
 	# The legacy events pay at their own checkpoints. Guarantee an income
 	# from replays even after every first-time purse has been collected.
@@ -252,8 +255,7 @@ func left(id:String)->void:
 	elif pending_return:resume_streets()
 
 func replay_here(id:String)->void:
-	# Jobs can also be started by playing at their actual venue. A locked
-	# activity remains playable for practice, without bypassing the case.
+	# Walk-up starts use the same eligibility check as the phone.
 	if not live or logbook.active!="" or not Book.unlocked(id,logbook.done):return
 	if logbook.begin(id):
 		pending_return=false
@@ -328,7 +330,7 @@ func _clear_pin()->void:
 
 func _pin(id:String)->void:
 	_clear_pin()
-	if id=="":return
+	if not Book.unlocked(id,logbook.done):return
 	last_position=_location(id)
 	if not last_position.is_finite():return
 	gps=id

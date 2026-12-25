@@ -113,8 +113,7 @@ func _choose(n:int)->void:
 		if ResourceLoader.exists(owner_story.g.sound.voices.source(Mail.note(id)[3])):
 			buttons.append(["Play message","voice"])
 	elif not Book.unlocked(id,logbook.done):
-		var needed:String=Book.NEEDS.get(id,Book.recommend(logbook.done))
-		buttons=[["View lead","jump",needed]]
+		buttons=[["View unfinished job","jump",Book.recommend(logbook.done)]]
 	elif logbook.active==id:
 		buttons=[["Keep playing","back"],["Put on hold","hold"]]
 	elif logbook.active!="":
@@ -383,7 +382,7 @@ func _row(i:int,y:int)->void:
 	var active:=key==logbook.active
 	var tracked:=key==logbook.tracked
 	var ready:=status!="LOCKED"
-	var done:bool=logbook.done.has(key)
+	var done:bool=ready and logbook.done.has(key)
 	var hue:=INK if sel else SUN if tracked else MINT if done else VIOLET if ready else DIM
 	if not sel and not ready:col=MUTED
 	if not ready:_lock(p,hue)
@@ -417,9 +416,8 @@ func _details()->void:
 	var inbox:=tab==2
 	var msg:=Mail.note(id)
 	var locked:=not inbox and not Book.unlocked(id,logbook.done)
-	var complete:=not inbox and logbook.done.has(id) and id!=logbook.active
+	var complete:=not locked and not inbox and logbook.done.has(id) and id!=logbook.active
 	var job:Dictionary=Book.INFO.get(id,{})
-	var act:String="AIRMAIL" if inbox else Book.ACTS[job.act]
 	var status:String="MESSAGE" if inbox else logbook.status(id)
 	var title:String=msg[1] if inbox else job.name
 	var accent:=MINT if complete or inbox else MUTED if locked else SUN
@@ -427,11 +425,14 @@ func _details()->void:
 	var words:String=msg[3] if inbox else job.text
 	if complete and id=="signal":words=Book.completion_text(logbook.done)
 	var heading:=Book.completion_heading(logbook.done)
-	_word(BAR_X,77,360,heading if heading!="" else "DEAD AIR     /     "+act,19,MINT,T.BOLD)
+	if heading=="":
+		var count:=Book.cleared(logbook.done)
+		heading="DEAD AIR    /    FINALE READY" if count==Book.required() else "JOBS    %d / %d    •    FINALE LOCKED"%[count,Book.required()]
+	_word(BAR_X,77,360,heading,19,MINT,T.BOLD)
 	var n:int=logbook.done.size()
 	var space:=minf(12.,210./Book.ORDER.size())
 	for i in Book.ORDER.size():
-		_box(Rect2(939+floorf(i*space),66,floorf(space)-2.,9),MINT if logbook.done.has(Book.ORDER[i]) else Color("3c4963"),2)
+		_box(Rect2(939+floorf(i*space),66,floorf(space)-2.,9),MINT if logbook.done.has(Book.ORDER[i]) and Book.unlocked(Book.ORDER[i],logbook.done) else Color("3c4963"),2)
 	_box(CLOSE,Color("202d44"),22)
 	for sign_x in [-1,1]:
 		draw_line(Vector2(1178+8*sign_x,64),Vector2(1178-8*sign_x,80),PAPER,2,true)
@@ -443,7 +444,7 @@ func _details()->void:
 	if locked:
 		_box(Rect2(575,254,60,60),Color("23304b"),30)
 		_lock(Vector2(605,284),MUTED)
-		_word(659,282,520,"Keep following the case",26,PAPER,T.BOLD)
+		_word(659,282,520,"Dead Air is the final broadcast",26,PAPER,T.BOLD)
 		_word(659,315,520,Book.reason(id,logbook.done),22,SUN,T.BOLD)
 	else:
 		_avatar(Vector2(602,270),sender,28)
@@ -469,11 +470,11 @@ func _details()->void:
 		var head:="RETURN TO JOBS" if link=="" else "LINKED JOB"
 		_word(BAR_X,450,BAR_W,head,17,MUTED,T.BOLD)
 		_word(BAR_X,491,BAR_W,"Dead Air    /    %d of %d complete"%[n,Book.ORDER.size()] if link=="" else Book.title(link),32,PAPER,T.BOLD)
-	elif (locked and id=="dock") or (id in Book.TIPS+Book.JOBS+["dock","shift"] and not logbook.steps.has(id) and not complete):
+	elif id=="dock" and not logbook.steps.has(id) and not complete:
 		_evidence()
 	elif locked:
-		_word(BAR_X,450,BAR_W,"CASE PROGRESS",17,MUTED,T.BOLD)
-		_word(BAR_X,489,BAR_W,"%d of %d jobs complete"%[n,Book.ORDER.size()],31,PAPER,T.BOLD)
+		_word(BAR_X,450,BAR_W,"STILL TO PLAY",17,MUTED,T.BOLD)
+		_word(BAR_X,489,BAR_W,Book.title(Book.recommend(logbook.done)),31,PAPER,T.BOLD)
 	else:
 		var count:int=job.steps.size()
 		var step:int=logbook.step_for(id)
@@ -497,8 +498,8 @@ func _details()->void:
 
 func _evidence()->void:
 	var total:=Book.evidence(logbook.done)
-	var text:="VAN LEADS     %d / 2 NEEDED"%total
-	if total>=2:text="PORT OPEN     /     "+("EXTRA BOOST" if total==3 else "ONE MORE LEAD FOR EXTRA BOOST")
+	var text:="EXTRA BOOST    /    %d OF 3 CLUES     •     RACE ANYTIME"%total
+	if total==3:text="EXTRA BOOST    /    FULL TANK"
 	_word(BAR_X,450,BAR_W,text,17,MUTED,T.BOLD)
 	for i in 3:
 		var x:=BAR_X+i*210

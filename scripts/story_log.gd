@@ -57,6 +57,11 @@ func read() -> void:
 		record=data.get("record",{})
 		tracked=data.tracked
 		active=data.active
+		# A v1 career may have reached the studio through the old short route.
+		# Keep its recording, rewards and review checkpoint, but suspend the job.
+		if tracked==Book.FINALE and not Book.unlocked(tracked,done):
+			active=""
+			tracked=""
 		best=data.best
 		choices=data.choices
 		messages.assign(data.messages)
@@ -75,11 +80,11 @@ func _valid(raw:Variant) -> bool:
 		if not raw.get(k) is Dictionary:return false
 	for k in ["active","tracked"]:
 		if not raw.get(k) is String:return false
-		if raw[k]!="" and not Book.unlocked(raw[k],raw.done):return false
+		if raw[k]!="" and not Book.INFO.has(raw[k]):return false
 	if raw.active!="" and raw.active!=raw.tracked:return false
 	for k in ["done","steps","failed","best"]:
 		for id in raw[k]:
-			if not id is String or not Book.unlocked(id,raw.done):return false
+			if not id is String or not Book.INFO.has(id):return false
 			var v:Variant=raw[k][id]
 			if not v is int or v<0:return false
 			if k=="steps" and v>=Book.INFO[id].steps.size():return false
@@ -141,7 +146,6 @@ func store() -> bool:
 func start() -> void:
 	if started:return
 	started=true
-	tracked=Book.recommend(done)
 	add_message("open")
 	store()
 
@@ -232,7 +236,7 @@ func loss(id:String) -> void:
 	store()
 
 func complete(id:String,time_ms:=0,option:=0) -> bool:
-	if id=="" or id!=active:return false
+	if id!=active or not Book.unlocked(id,done):return false
 	if id=="signal" and option not in [1,2]:return false
 	var first:=not done.has(id)
 	done[id]=int(done.get(id,0))+1
@@ -248,9 +252,13 @@ func complete(id:String,time_ms:=0,option:=0) -> bool:
 	if id=="pest":pest_rooms=0
 	failed.erase(id)
 	active=""
-	tracked=Book.recommend(done)
-	add_message(id)
+	# The player chooses the next route. Only the studio sends an invitation.
+	tracked=""
+	if id!="final":add_message(id)
 	if id in Book.TIPS and Book.evidence(done)==2:add_message("van")
+	if first and id!=Book.FINALE and Book.unlocked(Book.FINALE,done):
+		tracked=Book.FINALE
+		add_message("final")
 	if id=="signal":add_message("end"+str(option))
 	store()
 	return first

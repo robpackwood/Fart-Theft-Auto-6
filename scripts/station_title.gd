@@ -185,9 +185,9 @@ func _select(idx:int)->void:
 	match idx:
 		0:
 			if completed and active_id=="":
-				tag.text="STORY COMPLETE     /     FREE ROAM"
+				tag.text="GAME COMPLETE     /     FREE ROAM"
 				headline=Episodes.ENDINGS[game.campaign.logbook.choices.get("signal",1)]
-				line.text="The airwaves are yours. Check your phone\nfor unfinished jobs and personal bests."
+				line.text="The airwaves are yours. Open your phone\nto replay a job or cut another record."
 			elif saved and Episodes.INFO.has(active_id):
 				var job:Dictionary=Episodes.INFO[active_id]
 				var step:int=game.campaign.logbook.step_for(active_id)
@@ -195,12 +195,12 @@ func _select(idx:int)->void:
 				headline=job.name.to_upper()
 				line.text=job.steps[step]+"\n"+job.place
 				if game.campaign.logbook.active=="":
-					tag.text="FREE ROAM     /     NEXT JOB"
+					tag.text="FREE ROAM     /     CHOOSE A JOB"
 					line.text=job.place+"\nOpen the phone to start or set a route."
 			else:
 				tag.text="GAS CITY     /     STORY MODE"
 				headline="DEAD AIR"
-				line.text="One fart. A $39.99 bill for every listener.\nFind out who’s charging by the cheek."
+				line.text="Pick any of 27 jobs on your phone.\nFinish them all to go live on The Draft."
 		1:
 			tag.text="PRACTICE MISSION"
 			headline="HOT DROP"
@@ -208,7 +208,7 @@ func _select(idx:int)->void:
 		2:
 			tag.text="BACK UP AND RESTART"
 			headline="NEW GAME"
-			line.text="Start at the first live show. Existing saves go into\na dated backup folder after you confirm."
+			line.text="Choose your first job. Existing saves go into\na dated backup folder after you confirm."
 		3:
 			tag.text="DISPLAY     /     SOUND     /     CONTROLS"
 			headline="SETTINGS"
@@ -240,14 +240,14 @@ func present()->void:
 	time=0.
 	var book:RefCounted=game.campaign.logbook
 	saved=book.started
-	completed=book.done.has("signal")
+	completed=Episodes.finished(book.done)
 	active_id=book.active if book.active!="" else book.tracked
 	if active_id=="" and not completed:active_id=Episodes.recommend(book.done)
 	captions[0].text="CONTINUE" if saved else "PLAY STORY"
 	play.accessibility_name=captions[0].text
 	for i in progress.size():
 		var id:String=Episodes.ORDER[i]
-		progress[i].color=T.MINT if book.done.has(id) else T.SUN if id==active_id else Color("ffffff45")
+		progress[i].color=T.MINT if book.done.has(id) and Episodes.unlocked(id,book.done) else T.SUN if id==active_id else Color("ffffff45")
 	issue.text=book.issue
 	selection=-1
 	play.grab_focus()

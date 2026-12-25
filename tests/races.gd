@@ -112,7 +112,7 @@ func loss()->void:
 	race.again()
 	check(race.assist and race.roster[1].pilot.pace<1.,"Second defeat unlocks pace assistance")
 
-func win(job:String,next:String,pad:bool)->void:
+func win(job:String,pad:bool)->void:
 	var car:Node3D=g.current_car
 	var cash:int=g.wallet.balance
 	check(race.id==job and race.active and g.mission==14,"Race starts at "+job)
@@ -127,7 +127,7 @@ func win(job:String,next:String,pad:bool)->void:
 	check(g.wallet.balance>=cash+c.Book.INFO[job].pay,"Story prize credited")
 	input(JOY_BUTTON_A if pad else KEY_ENTER,pad)
 	sim(.1)
-	check(g.mission==10 and not race.active and not race.visible and not race.board.visible and c.gps==next,"Free streets with the next lead selected")
+	check(g.mission==10 and not race.active and not race.visible and not race.board.visible and c.gps=="" and not c.Book.unlocked("signal",c.logbook.done),"Race win leaves GPS clear and the studio locked")
 	check(g.current_car==car and not car.has_meta("on_grid") and g.game_interface.driving_card.visible and g.game_interface.score_label.get_parent().visible,"Loan car remains driveable and street HUD returns")
 	check(not g.pursuit.active and g.heat==.0,"Closed event has no stray police pursuit")
 
@@ -188,7 +188,7 @@ func run()->void:
 	race.again()
 	countdown(false)
 	await loss()
-	await win("express","shift",false)
+	await win("express",false)
 	var balance:int=g.wallet.balance
 	for retry in 4:
 		c.join("express")
@@ -206,12 +206,12 @@ func run()->void:
 		c.logbook.complete(id)
 	c.join("dock")
 	check(race.bonus and g.gas==100. and race.roster.size()==3,"Third branch supplies an extra launch")
-	await win("dock","tax",true)
+	await win("dock",true)
 	c.logbook.begin("tax")
 	c.logbook.complete("tax")
 	c.join("final")
 	check(not g.city.wet and g.city.golden_hour and g.current_car.position.y>30.,"Dry sunset grid in Port Puff")
-	await win("final","signal",false)
+	await win("final",false)
 	check(race.furniture.get_child_count()==parts and race.cars.size()==8,"Bounded gate and rival pools across all courses")
 	g.queue_free()
 	await process_frame

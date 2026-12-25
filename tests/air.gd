@@ -27,6 +27,7 @@ func launch() -> void:
 	check(game.camera.cull_mask == 0, "Menu suppresses covered world geometry")
 	game.game_interface.title_screen.play.pressed.emit()
 	if game.game_interface.settings_panel.page=="players":game.game_interface.settings_panel.buttons[0].pressed.emit()
+	if game.campaign.phone.visible:game.campaign.join("buns")
 	check(game.camera.cull_mask != 0, "Starting a tour restores world rendering")
 	check(game.running and story.active and story.tour_active, "Start Battle of the Buns from the title")
 

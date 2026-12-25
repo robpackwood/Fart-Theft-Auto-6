@@ -91,6 +91,9 @@ static func arrive(g:Node3D,id:String,checkpoint:int)->void:
 		"express","dock","final":g.campaign.race.enter(id)
 		"buns":
 			g.wedding.begin_tour()
+			if checkpoint==0 and DisplayServer.get_name()!="headless":
+				g.roadshow=preload("res://scripts/roadshow.gd").new()
+				g.roadshow.begin(g)
 		"wedding":
 			var w:Node=g.wedding
 			w.tour_active=false

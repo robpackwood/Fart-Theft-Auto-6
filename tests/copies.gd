@@ -80,6 +80,7 @@ func run()->void:
 	book.start()
 	book.begin("buns")
 	book.complete("buns")
+	book.track("copies")
 	seed(2373)
 	g=Driver.new()
 	root.add_child(g)
@@ -149,7 +150,7 @@ func run()->void:
 	input(JOY_BUTTON_A,true)
 	sim(1.55)
 	var disk:=read()
-	check(not job.active and not lens.visible and not job.visible and disk.done.has("copies") and disk.tracked=="express","Receipt pair saved, meters retired and the street race selected")
+	check(not job.active and not lens.visible and not job.visible and disk.done.has("copies") and disk.tracked=="","Receipt pair saved and meters retired with GPS clear")
 	check(g.current_car and g.current_car.visible and not g.player.visible and g.game_interface.visible and g.camera.current,"After the photo the driver is back in control")
 	check(g.wallet.balance>=240,"Photography pays real garage cash")
 	var first:Node3D=job.stands[0]

@@ -82,7 +82,7 @@ func run()->void:
 	f=c.finale
 	b.start()
 	for k in Book.ORDER:
-		if k=="signal" or Book.INFO[k].act==5:continue
+		if k=="signal":continue
 		b.begin(k)
 		b.complete(k)
 	c.play()

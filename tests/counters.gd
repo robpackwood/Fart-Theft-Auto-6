@@ -88,8 +88,7 @@ func run()->void:
 			expect(s.active.title=="PIZZA BUTT" and g.gas==100. and g.wallet.balance==212,"Deep dish fills the tank for $12")
 		elif kind=="oven":
 			s.scroll(4)
-			pad(JOY_BUTTON_A)
-			expect(s.inside and story.logbook.active=="","Locked kitchen opening refused")
+			expect(s.catalog[s.current][1]=="shift" and s._status(s.catalog[s.current])=="START","The kitchen is available before any other job")
 		pad(JOY_BUTTON_B)
 		pad(JOY_BUTTON_B)
 		expect(not s.inside and g.player.visible and g.player.position==door.step and g.camera.transform.is_equal_approx(prior),"Back in street")

@@ -1,13 +1,13 @@
 extends RefCounted
 
 # Stable keys are used in the save, dialogue, race sheets and world markers.
-# A lead is a concrete piece of evidence, not a score threshold.
+# Dead Air is the studio finale. The Last Blast (final) is a standalone race.
 const ACTS := ["OPEN MIC", "THE PAPER TRAIL", "LUNCH RUSH", "THE TAPE", "DEAD AIR", "SIDE STORIES", "AFTER DARK"]
 const ORDER := [
 	"buns", "copies", "express", "shift", "fondue", "club", "deli", "dash",
-	"chili", "coast", "dock", "tax", "final", "signal", "wedding", "classic", "tank",
+	"chili", "coast", "dock", "tax", "final", "wedding", "classic", "tank",
 	"froth", "spin", "pickle", "board", "brown", "alibi", "riot", "stunt",
-	"heist", "watt", "pest"
+	"heist", "watt", "pest", "signal"
 ]
 const INDOOR := {"froth":"coffee","spin":"laundry","pickle":"deli","board":"tower"}
 const TIPS := ["club", "dash", "coast"]
@@ -17,14 +17,7 @@ const RIDES := ["express", "coast", "dock", "final", "dash"]
 const ENDINGS := ["", "THE PEOPLE’S STATION", "THE GOLDEN RECORD"]
 const PHOTOS := ["Fart at meter 14 and photograph the bill", "Drive the loan car to Silent But Deli", "Honk by the deli and photograph the bill"]
 const SEATS := ["Key to the van", "The driver’s name", "The dock number"]
-const NEEDS := {
-	"copies": "buns", "express": "copies", "shift": "express",
-	"fondue": "shift", "club": "fondue", "deli": "shift", "dash": "deli",
-	"chili": "shift", "coast": "chili",
-	"tax": "dock", "final": "tax", "signal": "final",
-	"wedding": "buns", "tank": "copies",
-	"pickle":"buns", "board":"copies", "brown":"buns", "alibi":"buns", "riot":"buns", "stunt":"copies"
-}
+const FINALE := "signal"
 const INFO := {
 	"pest": {
 		"act":5, "name":"Pest in Peace", "from":"FLO", "place":"2875 Breezy Pines", "type":"PEST CONTROL",
@@ -142,7 +135,7 @@ const INFO := {
 		"steps":["Test the meter","Trace three tolls","Get past The Belch","Escape with the tape","Tune three relays","Put the tape on air"]
 	},
 	"final": {
-		"act":4, "name":"The Last Blast", "from":"FLO", "place":"Port Puff", "type":"FINAL RACE",
+		"act":4, "name":"The Last Blast", "from":"FLO", "place":"Port Puff", "type":"SUNSET RACE",
 		"text":"Everyone got a refund. PU Pay pulled our power. Race their repo crew to the studio before they take the emergency generator too.",
 		"steps":["Win the run back to the studio"], "pay":950
 	},
@@ -168,10 +161,17 @@ const INFO := {
 	}
 }
 
+static func required()->int:
+	return ORDER.size()-1
+
+static func cleared(done:Dictionary)->int:
+	var count:=0
+	for id in ORDER:
+		if id!=FINALE and done.has(id):count+=1
+	return count
+
 static func unlocked(id:String,done:Dictionary)->bool:
-	if not INFO.has(id):return false
-	if id=="dock":return evidence(done)>=2
-	return not NEEDS.has(id) or done.has(NEEDS[id])
+	return INFO.has(id) and (id!=FINALE or cleared(done)==required())
 
 static func evidence(done:Dictionary)->int:
 	var n:=0
@@ -180,30 +180,24 @@ static func evidence(done:Dictionary)->int:
 	return n
 
 static func reason(id:String,done:Dictionary)->String:
-	if unlocked(id,done):return ""
-	if id=="dock":return "Find two leads   %d / 2"%evidence(done)
-	if not NEEDS.has(id):return ""
-	return "Finish "+INFO[NEEDS[id]].name
+	if id!=FINALE or unlocked(id,done):return ""
+	return "Finish every other job     %d / %d"%[cleared(done),required()]
 
 static func recommend(done:Dictionary)->String:
-	if done.has("signal"):return ""
-	if unlocked("dock",done):
-		for key in ["dock","tax","final","signal"]:
-			if not done.has(key):return key
 	for key in ORDER:
 		if not done.has(key) and unlocked(key,done):return key
 	return ""
 
+static func finished(done:Dictionary)->bool:
+	return done.has(FINALE) and unlocked(FINALE,done)
+
 static func completion_heading(done:Dictionary)->String:
-	if not done.has("signal"):return ""
-	if done.size()==ORDER.size():return "GAME COMPLETE     /     %d OF %d JOBS"%[done.size(),ORDER.size()]
-	return "STORY COMPLETE     /     DEAD AIR"
+	if not finished(done):return ""
+	return "GAME COMPLETE     /     %d OF %d JOBS"%[ORDER.size(),ORDER.size()]
 
 static func completion_text(done:Dictionary)->String:
-	if not done.has("signal"):return ""
-	if done.size()==ORDER.size():
-		return "You beat the main story. All %d jobs are complete. Replay any job or keep exploring Gas City."%ORDER.size()
-	return "You beat the main story. %d of %d jobs are complete. Finish the remaining jobs or keep exploring Gas City."%[done.size(),ORDER.size()]
+	if not finished(done):return ""
+	return "All %d jobs are complete. Replay any job or keep exploring Gas City."%ORDER.size()
 
 static func title(id:String)->String:
 	return INFO[id].name if INFO.has(id) else "Free Roam"

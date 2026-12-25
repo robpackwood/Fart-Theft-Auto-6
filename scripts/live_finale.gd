@@ -58,6 +58,7 @@ func _street()->Vector3:
 	return stop
 
 func enter()->void:
+	if g.campaign.logbook.active!=Book.FINALE or not Book.unlocked(Book.FINALE,g.campaign.logbook.done):return
 	active=true
 	g.mission=15
 	g.player.position=_street()
@@ -160,6 +161,7 @@ func use_backup()->void:
 
 func _publish()->void:
 	if phase!=PRESS or pressing.is_empty():return
+	if g.campaign.logbook.active!=Book.FINALE or not Book.unlocked(Book.FINALE,g.campaign.logbook.done):return
 	g.campaign.finish("signal",0,side)
 	g.radio.new_record()
 	g.campaign.bonus.install(g)

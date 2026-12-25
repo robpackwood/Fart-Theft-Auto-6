@@ -110,7 +110,7 @@ func run()->void:
 	g.game_interface.title_screen.play.pressed.emit()
 	if g.game_interface.settings_panel.page=="players":g.game_interface.settings_panel.buttons[0].pressed.emit()
 	g._process(.02)
-	key(KEY_TAB)
+	check(g.campaign.phone.visible,"New game opens the phone")
 	pad(JOY_BUTTON_Y)
 	check(m.visible and g.campaign.phone.visible,"Open library above phone")
 	pad(JOY_BUTTON_RIGHT_SHOULDER)

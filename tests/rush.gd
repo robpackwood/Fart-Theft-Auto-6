@@ -105,13 +105,14 @@ func test()->void:
 			for file in panel.SAVES:
 				if FileAccess.get_file_as_string("user://"+sub+"/"+file)=="old progress "+file:backed+=1
 	check(backed==panel.SAVES.size() and not ui.theme_on,"Back up all career saves and keep sound preferences")
-	check(game.running and game.wedding.tour_active and game.mission==0,"New Game starts the tour at the first mic")
+	check(game.running and game.campaign.phone.visible and game.campaign.logbook.active=="" and game.mission==10,"New Game opens the mission list in free roam")
 	check(game.campaign.logbook.avatar==2 and game.wallet.get_item("shades")==1,"Heartbreaker starts with aviators")
 	var saved_story=preload("res://scripts/story_log.gd").new()
 	var saved_wallet=preload("res://scripts/wallet.gd").new()
 	saved_story.read()
 	saved_wallet.load_career(saved_story.avatar!=0)
 	check(saved_story.avatar==2 and saved_wallet.get_item("shades")==1,"Continue keeps the player and aviators")
+	game.campaign.join("buns")
 	game.set_process(false)
 	var grid:AStarGrid2D=game.city.island.routes()
 	for id in Avenues.ROUTES.size():
