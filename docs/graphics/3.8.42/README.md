@@ -111,3 +111,9 @@ For a repeatable comparison, put [resolve.gd](resolve.gd) in an isolated develop
 | Neon at night | 56 | 52 |
 
 On the train alone, excluding moving water, the mean absolute second difference fell from 7.68 to 6.70 on an 8-bit scale. The mean spatial edge response fell from 21.15 to 20.62. Temporal AA softened the lettering more, to 13.92. The extra samples have a cost. In two 1440p night rain passes on the M5 Max, the 95th percentile frame time went from 14.55 to 15.58 ms. Both settings showed longer isolated stalls while compiling pipelines.
+
+## Headlights and solid panels
+
+A vehicle in another car's headlights could show the beam on the wrong side of a body panel. The shader now orients the surface using the camera ray and checks the direction of the light. Fog still catches the beam between the eye and an obstruction.
+
+[headlamp_render](../../../tests/headlamp_render.gd) measures both sides of an opaque black panel 6 m from a single lamp. Forward+ measured 0.333 on the lit face and 0.332 on the far face before the change. These became 0.333 and 0.008. Compatibility measured 0.198 and 0.198 before, then 0.198 and 0.000. All five beam profiles, the fog check and [road reflections](../../../tests/lamp_return_render.gd) passed on both renderers.

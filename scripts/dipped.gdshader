@@ -86,7 +86,10 @@ void fragment(){
 	vec3 dy=dFdy(impact);
 	if(span.y<=span.x){discard;}
 	vec3 face=normalize(cross(dx,dy)+vec3(1e-8));
-	float hit=clamp(abs(dot(face,normalize(impact+vec3(1e-5)))),.0,1.);
+	// Orient the reconstructed surface relative to the viewer. A second
+	// vehicle's lights must not paint the opposite face of a tyre or door.
+	float incidence=sign(dot(face,dir))*dot(face,normalize(impact+vec3(1e-5)));
+	float hit=clamp(incidence,.0,1.);
 	float range_m=max(.001,-impact.z);
 	float lod=clamp(log2(412.*max(length(dx),length(dy))/range_m),.0,4.);
 	float reflectance=.0;
@@ -98,7 +101,7 @@ void fragment(){
 		surface_color*=surface_color;
 #endif
 		float pavement=abs(face.y);
-		float rough=.13+.87*hit;
+		float rough=(.13+.87*hit)*smoothstep(.0,.025,hit);
 		float albedo=.224+min(.671,dot(surface_color,vec3(.67,1.23,.59)));
 		float energy=rough*albedo*mix(1.,.632,pavement);
 		reflectance=sample_beam(impact,lod)*energy/(1.+.035*range_m*range_m);

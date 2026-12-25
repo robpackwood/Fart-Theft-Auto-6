@@ -84,6 +84,17 @@ func test()->void:
 		print("SCREEN ",design," focus ",peak," top ",above," other ",opposite," blocked ",shade)
 		check(peak>.067 and above<peak*.26 and opposite<peak*.94,"Beam profile or optical centre on "+str(design))
 		check(shade<peak*.32,"Light extends through a blocker")
+	# A car between the headlights and a low chase camera must not light
+	# up on the side that faces away from the source.
+	var lamp:Vector3=Mount.FRONT[11]
+	configure(Vector2(1.,.0),reach,11)
+	var front:=region(await capture(),Vector3(-lamp.x,lamp.y-.392,-5.96))
+	var other_side:=Vector3(-lamp.x,lamp.y-.392,-6.04)
+	camera.position=other_side+Vector3(.12,.11,-1.1)
+	camera.look_at(other_side)
+	var back:=region(await capture(),other_side)
+	print("OPAQUE front ",front," back ",back)
+	check(back<front*.12,"Low beams do not shine through the far side of a solid panel")
 	configure(Vector2.ONE,reach,11)
 	wall.hide()
 	camera.position=Vector3(-5.6,.69,-4.84)
