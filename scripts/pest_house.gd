@@ -14,11 +14,11 @@ var royal:=MultiMesh.new()
 var footprints:=MultiMesh.new()
 var padding:=PlaneMesh.new()
 var treats:Array[MeshInstance3D]=[]
-var street_front:=MeshInstance3D.new()
+var street_front:MeshInstance3D
 var door_lamps:Array[OmniLight3D]=[]
 
 func porch(active:bool)->void:
-	if street_front.visible==active:return
+	if not street_front or street_front.visible==active:return
 	street_front.visible=active
 	for light in door_lamps:light.visible=active
 
@@ -30,6 +30,7 @@ func _furnish(finish:ShaderMaterial)->void:
 	preload("res://scripts/surface_library.gd").timber(plaster)
 	plaster.set_shader_parameter("steel",preload("res://assets/materials/pressed.res"))
 	plaster.set_shader_parameter("tile",preload("res://assets/materials/white_stucco_02_diff.jpg"))
+	street_front=MeshInstance3D.new()
 	street_front.name="Number2875"
 	street_front.position=Vector3(0.,0.,5.649)
 	street_front.mesh=preload("res://assets/detail/BreezyPorch.res")

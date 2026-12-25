@@ -56,6 +56,7 @@ func run()->void:
 	g.gas=100.
 	expect(g.sprint_cost()==5. and w.packet_gain()==40 and heist.pressure_rate()==1. and g.lunch.aim_rate()==1.,"Original rates on an existing career")
 	var reach:=bugs.range_now()
+	expect(not bugs.house.street_front,"Checking the upgrade range never builds an unparented porch")
 	var credit:=10000
 	w.award("Back pay",credit,"",true)
 	var s:=g.stores
