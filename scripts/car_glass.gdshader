@@ -203,8 +203,20 @@ void fragment() {
 	// the two laminated surfaces mask the cabin with a tinted reflection.
 	float grazing_film=grazing*grazing*grazing;
 	float clarity=(1.-edge_dark)*(1.-haze)*(1.-.4*wetness);
-	ALPHA*=mix(1.,.86+.14*grazing_film,clarity);
-	EMISSION*=mix(1.,.79+.26*grazing_film,clarity);
+	// Lightly laminated windscreen and moving side panes, smoked fixed
+	// rear quarters. Keep the heater, roof frit and seal intact and blend
+	// to the opaque distance model before its seats are retired.
+	float front_pane=1.-smoothstep(post_at-.054,post_at+.036,along);
+	float show_cabin=front_pane*(1.-remote)*(1.-cabin_density)*(1.-.74*border)*(1.-.58*lower_seal);
+	float fresnel=pow(grazing,4.);
+	float clarity_angle=show_cabin*(1.-smoothstep(.38,.92,grazing));
+	float density=mix(.86,mix(.548,.617,side),clarity_angle);
+	ALPHA*=mix(1.,mix(density,1.,grazing_film),clarity);
+	EMISSION*=mix(1.,.79-.195*clarity_angle+.26*grazing_film+.129*fresnel,clarity);
+	// Narrow polished edge at the exposed top of a lowered side window.
+	float glass_edge=(1.-smoothstep(.001,.006,abs(height-cut)))*slide*detail*smoothstep(.014,.071,window_travel);
+	EMISSION+=art_color(vec3(.68,.939,.92))*(.23+.42*gas_sun.w)*glass_edge;
+	ALPHA=mix(mix(ALPHA,.87,glass_edge),1.,remote);
 	EMISSION *= lamination*(1.0-0.78*edge_dark-0.15*haze);
 	ALBEDO = mix(ALBEDO,art_color(vec3(0.044,0.065,0.079)),edge_dark);
 	ALBEDO += art_color(vec3(0.28,0.28,0.24))*haze;

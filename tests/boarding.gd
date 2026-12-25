@@ -73,6 +73,11 @@ func mirror_pose(car:Node3D,door:Door,design:int)->void:
 		else:
 			expect(frame==g.art.WINGS[design],"Carry silvered glass coordinates onto the hinged mesh")
 		at+=1
+	var lights:=g.boarding.lighting
+	expect(lights.car==car and lights.visible and lights.overhead.visible and lights.curb.visible,"A single cabin and puddle light track the active car")
+	expect(lights.curb.position.x*door.side>door.section.width and lights.level>.98,"The open door carries a warm pool past the bodywork")
+	var top:Vector3=lights.housing.position
+	expect(absf(top.x)<.01 and top.y>door.section.belt+.151 and top.y<door.section.top+.225,"Lens between beltline and roof for "+str(design))
 	expect(at==1,"One wing glass on the hinged door for model "+str(design))
 
 func run():
@@ -147,6 +152,7 @@ func run():
 				for i in 30:
 					b.prepare()
 					b.advance(.098)
+					b.lighting.update(.098)
 					if not b.active:break
 					var r:=b.pose.rig
 					if opened<.9 and b.swing>=.9:mirror_pose(car,b.door,model)
@@ -183,10 +189,31 @@ func run():
 	expect(g.current_car==car and b.active,"Board from street")
 	for i in 48:g._process(.05)
 	expect(not b.active and g.current_car==car and not g.player.visible,"Cabin handoff")
+	g.city.set_clock(1320.)
+	b.lighting.update(1.)
+	expect(b.lighting.panel.visible and not b.lighting.overhead.visible,"Night gauges illuminate the driver after closing")
+	b.door.open(car,1.,true)
+	b.door.move(.92)
+	b.lighting.update(.3)
+	expect(b.lighting.curb.visible and b.lighting.level>.98,"A rider activates the passenger door lamp")
+	b.door.release()
+	b.lighting.update(.23)
+	var glow:=b.lighting.level
+	expect(glow>.2 and glow<.99 and not b.lighting.curb.visible,"Door lamp goes out before the overhead light fades")
+	g.paused=true
+	b.lighting._process(.97)
+	expect(b.lighting.level==glow,"Pause preserves the overhead fade")
+	g.paused=false
+	b.lighting.update(.7)
+	g.city.set_clock(720.)
+	b.lighting.update(.7)
+	expect(not b.lighting.overhead.visible and not b.lighting.panel.visible,"Noon needs no gauge glow")
 	g.interact()
 	expect(not g.current_car and b.active,"Leave car")
 	for i in 48:g._process(.05)
 	expect(not b.active and g.player.visible and not g.current_car,"Street handoff")
+	b.lighting.update(1.)
+	expect(not b.lighting.visible and not b.lighting.car,"Release the parked car")
 	g.sound.suspend()
 	g.queue_free()
 	await process_frame

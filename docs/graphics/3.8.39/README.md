@@ -352,3 +352,13 @@ The images are static. They include displays, signs and interiors, with no movin
 The silvering follows the Blender lens, with a tighter radius on the passenger side. [mirror_fit.gd](mirror_fit.gd) reads the lens centres from the 12 modern designs and two older donors. The wagon has separate centred meshes on its door brackets. The glass keeps its reference frame when a door opens, including the wagon's original collision offset. The older saloons recess the end of the stalk to clear the lens. There are no additional closed-car draws.
 
 Rays skimming a hood have a minimum stride and a larger step budget. Mirror glass samples the slope just outside the surface for the reflected vehicle's highlights. This is still a coarse 6 cm field, visible at the 11° inspection zoom in [wing_views.gd](wing_views.gd). The `traffic_render` checks returned zero gaps across 3,410 hood and windshield probes. The updated trace removed 632 of 1,259 brake pixels on Metal and 602 of 1,204 on Compatibility with one broken circuit. `boarding` tests both hinges, transitions and a deflected estate bracket.
+
+## Door and dashboard lighting
+
+[Boarding before](reading-before.jpg) · [After](reading.jpg) · [Driver before](at-wheel-22-before.jpg) · [After](at-wheel-22.jpg)
+
+![Night drive in the coupe](driver-2.jpg)
+
+The front glass transmits more light than the smoked rear windows. At grazing angles reflections take over, and distant panes close up before the 22 m cabin cutoff. One set of lamps follows the current vehicle. Opening either door lights the upholstery and the curb, then the overhead bulb fades over 0.63 seconds. The instruments give the driver a softer fill at night. A shared lamp keeps the cost independent of traffic density.
+
+[console_lamp.py](console_lamp.py) builds the Blender fixture with two ribbed lenses. [cabin_fit.gd](cabin_fit.gd) measures headliner clearance. The boarding suite checks both hinges on all 15 shells, passenger pickup, fading, suspension and teardown. The wiper, driving pose, instrument cluster and optics render tests passed on Metal and Compatibility. [dome_views.gd](dome_views.gd) records the matched exposures, including the dashboard and seat corrections above.

@@ -9,6 +9,7 @@ const Actor:=preload("res://scripts/access_pose.gd")
 const TRAVEL:=1.682
 const Relief:=preload("res://scripts/relief.gd")
 var door:=Door.new()
+var lighting:=preload("res://scripts/cabin_lights.gd").new()
 var pose:=Actor.new()
 var vehicle:Node3D
 var active:=false
@@ -39,6 +40,7 @@ func _ready()->void:
 	name="Curbside"
 	g=get_parent()
 	add_child(door)
+	add_child(lighting)
 
 func begin(car:Node3D,from:Vector3,board:bool)->bool:
 	if active:finish()
