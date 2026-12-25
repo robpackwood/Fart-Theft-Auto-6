@@ -469,6 +469,7 @@ const YIELD_NOTICES := [
 var fart_cooldown := 0.0
 const JUMP_SECONDS := 0.86
 var chase_roll := 0.0
+var chase := preload("res://scripts/chase_camera.gd").new()
 var debris := preload("res://scripts/loose_props.gd").new()
 var runner := preload("res://scripts/runner.gd").new()
 var jump_time := 0.0
@@ -2386,26 +2387,27 @@ func update_camera(delta: float) -> void:
 	var target := current_car if current_car != null else player
 	var anchor := target.position
 	if not terrain.poses.has(target):anchor.y+=Relief.ground(anchor)
-	var offset := Vector3(0, 7.4, 11.3) if current_car == null else Vector3(0, 7.0, 12.0)
+	var offset := Vector3(0, 7.4, 11.3)
 	var focus_height := 1.58
 	var pace := absf(float(current_car.get_meta("speed", 0.0))) if current_car else 0.0
-	var fov := (56.0 if not current_car else 60.0) if close_camera else 65.0
-	camera.fov = lerpf(camera.fov, fov + minf(pace * 0.33, 10.0) + 7.5 * nitrous.power + 7.*wrecks.framing, minf(delta * 6.0, 1.0))
-	if close_camera:
-		if current_car == null:
+	var azimuth := view_yaw
+	var tilt := view_tilt
+	if current_car:
+		chase.track(current_car,anchor,close_camera,view_yaw,view_tilt,nitrous.power,wrecks.framing,delta)
+		offset = chase.boom
+		focus_height = chase.lens.value.z
+		camera.fov = chase.lens.value.x
+		azimuth = chase.orbit.value.x
+		tilt = chase.orbit.value.y
+	else:
+		chase.release()
+		var fov := 56.0 if close_camera else 65.0
+		camera.fov = lerpf(camera.fov, fov + 7.5 * nitrous.power + 7.*wrecks.framing, minf(delta * 6.0, 1.0))
+		if close_camera:
 			offset = Vector3(1.24, 2.78, 7.65)
 			if absf(carts.shoulder)>.014:
 				offset=offset.lerp(Vector3(2.27*signf(carts.shoulder),2.381,4.062),absf(carts.shoulder))
 			focus_height = 1.52
-		else:
-			var tail := current_car.global_basis.z
-			var turn_rate := float(current_car.get_meta("yaw_rate",0.0))
-			var drift := float(current_car.get_meta("side_speed",0.0))
-			var bank := clampf(-turn_rate*0.39+drift*0.076,-0.80,0.80)
-			offset = Vector3.UP * (3.12 + minf(pace * 0.017, 0.38)) + tail * 7.95 + current_car.global_basis.x * bank
-			focus_height = 1.38
-	elif current_car:
-		offset = current_car.global_basis.z*12.0+Vector3.UP*7.0
 	# Keep the whole balloon on screen as the player approaches the last mic.
 	if wedding.tour_active and (mission == 5 or not wedding.ending.is_empty()) and not current_car:
 		var approach := clampf((14.0 - player.position.distance_to(wedding.tour.FINAL)) / 10.0, 0, 1)
@@ -2420,10 +2422,8 @@ func update_camera(delta: float) -> void:
 	if close_camera and not current_car:
 		focus += Vector3.RIGHT.rotated(Vector3.UP,view_yaw)*(0.65*offset.x/1.24)
 		focus.y += jump_height * 0.30
-	elif close_camera:
-		focus -= current_car.global_basis.z * minf(pace * 0.07,1.8) * maxf(0.0,cos(view_yaw))
-		focus += current_car.global_basis.x*clampf(float(current_car.get_meta("side_speed",0.0))*0.085,-0.57,0.57)
-		focus.y += float(current_car.get_meta("body_pitch",0.0))*0.76
+	elif current_car:
+		focus += chase.aim
 	if not current_car and pranks.raised>0.:
 		var aiming:=pranks.raised
 		var boom:=Vector3(.82,2.5,6.03).lerp(Vector3(.72,1.84,3.44),pranks.tight)
@@ -2440,17 +2440,30 @@ func update_camera(delta: float) -> void:
 	if rear_view and current_car:
 		offset = Vector3.UP*(4.1+minf(0.55,pace*0.02)) - current_car.global_basis.z*7.9
 		focus = anchor + Vector3.UP*1.48 + current_car.global_basis.z*1.4
-	elif absf(view_yaw)+absf(view_tilt)>0.0001:
+	elif absf(azimuth)+absf(tilt)>0.0001:
 		var centered := Vector3.UP*focus_height
-		var boom := (offset-centered).rotated(Vector3.UP,view_yaw)
+		var boom := (offset-centered).rotated(Vector3.UP,azimuth)
 		var flat := Vector3(boom.x,0.0,boom.z)
 		var radius := boom.length()
-		var elevation := clampf(atan2(boom.y,flat.length())+view_tilt,asin((0.43-focus_height)/radius),1.21)
+		var elevation := clampf(atan2(boom.y,flat.length())+tilt,asin((0.43-focus_height)/radius),1.21)
 		offset = centered+radius*(flat.normalized()*cos(elevation)+Vector3.UP*sin(elevation))
 	view_lens.set_shader_parameter("rush", minf(1.0, nitrous.power + maxf(pace - 19.0, 0.0) * 0.02))
 	# Follow the pitch of the road, including when orbiting a hillside.
 	offset.y+=Relief.ground(anchor+offset)-Relief.ground(anchor)
-	var desired: Vector3 = city.camera_clearance(focus, anchor + offset, vehicle_obstacles, current_car)
+	var ideal := anchor + offset
+	var desired: Vector3 = city.camera_clearance(focus, ideal, vehicle_obstacles, current_car)
+	# Backing up to a wall leaves too little horizontal room to see the
+	# trunk. Gain height on the same side before trying the opposite view.
+	if current_car and not desired.is_equal_approx(ideal):
+		var flat := Vector3(offset.x, .0, offset.z).normalized()
+		var gap := flat.dot(desired-anchor)
+		if gap<4.12:
+			var raise_by := smoothstep(.0,1.9,4.12-gap)
+			var lift := lerpf(desired.y-anchor.y,maxf(offset.y,5.91),raise_by)
+			var over := anchor+flat*maxf(1.12,gap-.17*raise_by)+Vector3.UP*lift
+			var lifted: Vector3 = city.camera_clearance(focus,over,vehicle_obstacles,current_car)
+			if lifted.distance_squared_to(focus)>desired.distance_squared_to(focus):
+				desired=lifted
 	if current_car == null and desired.distance_to(focus) < 4.8-1.74*boxing.camera_weight-2.67*pranks.raised-1.77*absf(carts.shoulder):
 		# Rise over low obstructions before allowing the camera to cross the player.
 		for rise in [3.0, 5.5]:
@@ -2482,7 +2495,11 @@ func update_camera(delta: float) -> void:
 	var at_show: bool = stage_art != null and stage_art.stage.is_visible_in_tree() and focus.distance_squared_to(stage_art.stage.global_position) < 625.0
 	if at_show:
 		desired = stage_art.clear_orbit(focus, desired)
-	var blended := desired if camera_cut else camera.position.lerp(desired, 1.0 - exp(-delta * (8.5 if current_car else 12.0)))
+	var blended := desired
+	if current_car:
+		blended = chase.recover(ideal,desired,focus,delta,camera_cut or rear_view)
+	elif not camera_cut:
+		blended = camera.position.lerp(desired, 1.0 - exp(-delta*12.0))
 	var safe_blend: Vector3 = city.camera_clearance(focus, blended, vehicle_obstacles, current_car)
 	# When switching sides, the interpolated ray can hit the same obstruction
 	# again and pin the camera against the character.
@@ -2491,13 +2508,14 @@ func update_camera(delta: float) -> void:
 	if at_show:
 		safe_blend = stage_art.clear_orbit(focus, safe_blend)
 	safe_blend.y=maxf(safe_blend.y,Relief.ground(safe_blend)+0.39)
+	if current_car:chase.correction = safe_blend-ideal
 	camera.position = safe_blend
 	if camera.position.distance_squared_to(focus) > 0.001:
 		camera.look_at(focus, Vector3.UP)
-		var target_roll := 0.0
-		if current_car and close_camera:
-			target_roll = clampf(float(current_car.get_meta("body_roll",0.0))*0.31,-0.035,0.035)
-		chase_roll = lerpf(chase_roll,target_roll,1.0-exp(-delta*5.5))
+		if current_car:
+			chase_roll = .0 if rear_view else chase.bank
+		else:
+			chase_roll = lerpf(chase_roll,.0,1.0-exp(-delta*5.5))
 		camera.rotate_object_local(Vector3.BACK,chase_roll+wrecks.framing*wrecks.bend*.067)
 	camera_shake = move_toward(camera_shake, 0.0, 2.6 * delta)
 	camera.h_offset = camera_shake * sin(game_time * 104.0)
