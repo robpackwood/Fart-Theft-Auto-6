@@ -36,6 +36,8 @@ func sidewalk_service()->void:
 	var wet:bool=g.city.wet
 	g.city.clock_minutes=760
 	g.city.wet=false
+	var served:={}
+	var serviceable:=true
 	var seated:=true
 	var looking:=true
 	var paused:=true
@@ -51,13 +53,21 @@ func sidewalk_service()->void:
 		seated=seated and party.served==2 and party.visible and party.global_position.is_equal_approx(table.global_position)
 		seated=seated and party.players[0].active and party.players[1].active and party.drink.item.is_visible_in_tree()
 		looking=looking and party.drink.lift>.99 and party.faces[1].listener.partner==party.faces[0]
+		serviceable=serviceable and table.material_override==s.place_settings[2]
+		for plate:MeshInstance3D in party.plates:
+			served[plate.mesh]=true
+			var edge:=Vector2(plate.position.x,plate.position.z).length()+.116
+			serviceable=serviceable and edge<.281 and plate.visible and is_equal_approx(plate.position.y+plate.mesh.get_aabb().position.y,.778)
+			serviceable=serviceable and plate.mesh==s.orders[i]
+			serviceable=serviceable and plate.mesh.get("_surfaces")[0]["lods"].size()==4
 		g.city.wet=true
 		s.attend(g.city,camera,g.Attention.now)
 		seated=seated and party.served==2
 		camera.look_at(camera.position+Vector3.BACK)
 		s.attend(g.city,camera,g.Attention.now)
-		paused=paused and not party.visible and not party.players[0].active and not party.players[1].active and not party.drink.active
+		paused=paused and table.material_override==s.place_settings[0] and not party.visible and not party.players[0].active and not party.players[1].active and not party.drink.active
 		g.city.wet=false
+	expect(serviceable and served.size()==5,"Five local dishes follow the restaurant and stay on the table")
 	expect(seated,"Table positions and active guests survive a weather change in shot")
 	expect(looking,"One diner sips coffee while the other looks across the table")
 	expect(paused,"Empty tables stop both poses and the hand modifier")

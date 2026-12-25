@@ -866,3 +866,15 @@ Thirteen restaurants across five brands have a fixed table for two in the left w
 Five pairs of skinned residents share 13 sites with disjoint 70 m ranges for each pair. The far pose stays seated. Limbs, cups, mouth poses and eye contact animate near the camera. A solo guest can have company at lunch, and some addresses still serve a late shift. Rain and a power failure suspend new seating. A party in shot finishes the current visit until the camera turns away. These are silent background conversations. They don't take street pedestrians away from missions.
 
 The four train poses remain unchanged. The new dining clips accommodate each chair height and each diner's build, with the knees forward and the feet drawn back from the cast pedestal. Run `seat_fit.gd` with a disposable profile and an empty `.build-tools/graphics/models` work directory, then `seat_contact.py` in Blender Python. Columns report overlaps with the table, lower legs of the furniture, seat and back. Over 8 phases on all 10 diners the only contacts are at the seats. This measures the skinned clothes and bodies. Portraits and hand props are separate. `counters` exercises every location, paired gaze and drinking, weather changes in frame, shift changes and stopping the rigs when empty. `lunch_views.gd` shows all five brands.
+
+## Served at the table
+
+| Before lunch arrives | Lunch at Slider Palace |
+| --- | --- |
+| ![Before the order arrives](window-orders-before.jpg) | ![Sliders and a coffee](window-orders.jpg) |
+
+| Fartisan Coffee | Slider Palace | Pizza Butt | Taco Hut | The Dutch Oven |
+| --- | --- | --- | --- | --- |
+| ![Croissant with berries](DanishPlate.jpg) | ![Two patties and sesame on brioche](DoubleSlider.jpg) | ![Pepperoni and olives](CornerSlice.jpg) | ![Fried corn taco with salsa](StreetTaco.jpg) | ![Hot chili with sour cream](ChiliBowl.jpg) |
+
+Run `kitchen.py` in Blender Python, then import `DanishPlate DoubleSlider StreetTaco CornerSlice ChiliBowl` with the common importer. The three detail levels bake short-range occlusion into the food and the subdivided dish, including the wells below the food. The table shader places contact shadows under served dishes and the caddy. The `counters` test checks menu assignment per address, plate height and edge clearance, dish LODs and cleaning up the contact shading after service. `lunch_views.gd` takes all five close-ups in the game.

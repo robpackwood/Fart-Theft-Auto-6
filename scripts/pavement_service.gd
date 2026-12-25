@@ -8,11 +8,27 @@ const LOTS:=[Vector2i(-2,1),Vector2i(1,-2),Vector2i(-5,2),Vector2i(-1,-2),
 const BISTRO:=preload("res://assets/detail/PavementBistro.res")
 const STATION:=Vector3(-1.99,.144,5.173)
 var tables:Array[MeshInstance3D]=[]
+var orders:Array[ArrayMesh]=[]
+const MENU:={3:preload("res://assets/detail/DanishPlate.res"),14:preload("res://assets/detail/DoubleSlider.res"),
+	15:preload("res://assets/detail/StreetTaco.res"),16:preload("res://assets/detail/ChiliBowl.res"),
+	18:preload("res://assets/detail/CornerSlice.res")}
+
+var place_settings:Array[ShaderMaterial]=[]
+var dish_finish:=ShaderMaterial.new()
 
 func setup(city:Node3D)->void:
+	dish_finish.shader=preload("res://scripts/tableware.gdshader")
+	preload("res://scripts/surface_library.gd").timber(dish_finish)
+	dish_finish.set_shader_parameter("grain",preload("res://assets/detail/quay_rust.res"))
+	dish_finish.set_shader_parameter("plates",-1)
+	for count in 3:
+		var finish:ShaderMaterial=dish_finish.duplicate()
+		finish.set_shader_parameter("plates",count)
+		place_settings.append(finish)
 	tables.resize(LOTS.size())
+	orders.resize(LOTS.size())
 	for site:Dictionary in city.shops_open:
-		if site.style not in [3,14,15,16,18]:continue
+		if site.style not in MENU:continue
 		var lot:Node3D=site.lot
 		var station:=LOTS.find(Vector2i(floori(lot.position.x/23.),floori(lot.position.z/23.)))
 		if station<0:continue
@@ -20,11 +36,12 @@ func setup(city:Node3D)->void:
 		table.name="WindowTable"
 		table.position=STATION
 		table.mesh=BISTRO
-		table.material_override=city.boulevard.districts.finish
+		table.material_override=place_settings[0]
 		table.visibility_range_end=136.
 		table.visibility_range_end_margin=12.
 		lot.add_child(table)
 		tables[station]=table
+		orders[station]=MENU[site.style]
 		# The cast pedestal bolts to the pavement. Keep collision present
 		# even with no guests, and leave the full doorway unobstructed.
 		city.obstacle(table,Vector3.ZERO,Vector2(1.75,.586))
@@ -52,12 +69,13 @@ class Party extends Node3D:
 	var guests:Array[Node3D]=[]
 	var faces:Array[MeshInstance3D]=[]
 	var players:Array[AnimationPlayer]=[]
+	var plates:Array[MeshInstance3D]=[]
 	var drink:Carry
 	var address:=-1
 	var served:=-1
 	var last_turn:=-1
 
-	func prepare(art:RefCounted,pair:int)->void:
+	func prepare(art:RefCounted,pair:int,finish:ShaderMaterial)->void:
 		hide()
 		for chair in 2:
 			var id:int=744+CAST[pair*2+chair]
@@ -82,6 +100,16 @@ class Party extends Node3D:
 			faces[-1].set_process(false)
 		drink=Carry.new()
 		drink.attach(guests[0],Carry.COFFEE)
+		for side in [-1.,1.]:
+			var dish:=MeshInstance3D.new()
+			dish.name="Order" if side<0. else "SecondOrder"
+			dish.material_override=finish
+			dish.position=Vector3(.121*side,.778,.027)
+			dish.rotation.y=side*.233 if side<0. else PI+.401
+			dish.visibility_range_end=29.
+			dish.visibility_range_end_margin=2.
+			add_child(dish)
+			plates.append(dish)
 
 	func clear()->void:
 		if address<0:return
@@ -100,6 +128,7 @@ class Party extends Node3D:
 		served=count
 		for i in 2:
 			guests[i].visible=i<count
+			plates[i].visible=i<count
 			faces[i].listener.reset(faces[i])
 		address=at
 		visible=count>0
@@ -137,7 +166,7 @@ func staff(city:Node3D,art:RefCounted)->void:
 		var group:=Party.new()
 		group.name="WindowGuests%d"%index
 		city.add_child(group)
-		group.prepare(art,index)
+		group.prepare(art,index,dish_finish)
 		groups.append(group)
 	stations.resize(groups.size())
 
@@ -167,11 +196,15 @@ func attend(city:Node3D,camera:Camera3D,seconds:float)->void:
 	for j in groups.size():
 		var at:=stations[j]
 		var group:=groups[j]
-		if group.address!=at:group.clear()
+		if group.address!=at:
+			if group.address>=0:tables[group.address].material_override=place_settings[0]
+			group.clear()
 		if at<0:continue
 		var place:=tables[at].global_position
 		var d2:=eye.distance_squared_to(place)
-		if group.address<0:group.global_position=place
+		if group.address<0:
+			group.global_position=place
+			for plate in group.plates:plate.mesh=orders[at]
 		var count:=covers(at,int(city.clock_minutes),city.wet or city.window_spill.supply.y<.15)
 		# Seat or clear a party out of shot. A rain change or the clock
 		# crossing a shift must not remove a guest in a close-up.
@@ -182,5 +215,7 @@ func attend(city:Node3D,camera:Camera3D,seconds:float)->void:
 					if camera.is_position_in_frustum(place+Vector3(x,1.,0.)):
 						seen=true
 						break
-			if group.address<0 or not seen:group.seat(at,count)
+			if group.address<0 or not seen:
+				group.seat(at,count)
+				tables[at].material_override=place_settings[count]
 		if group.visible:group.act(dt,seconds,d2)
