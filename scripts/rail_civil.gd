@@ -14,6 +14,23 @@ const Finish:=preload("res://scripts/surface_library.gd")
 const SEATING:=[-12.23,0.,12.23]
 const STANDS:=[-15.27,-10.35,-6.53,-2.45,2.45,6.53,10.35,15.27]
 
+static func track_paint()->ShaderMaterial:
+	var ironwork:=ShaderMaterial.new()
+	ironwork.shader=preload("res://scripts/viaduct.gdshader")
+	if RenderingServer.get_current_rendering_method()=="forward_plus":
+		ironwork.set_shader_parameter("rail_mill",load("res://assets/detail/mill_scale.res"))
+		ironwork.set_shader_parameter("timber_preserve",load("res://assets/detail/creosote.res"))
+	ironwork.set_shader_parameter("ballast",preload("res://assets/detail/ballast.res"))
+	Finish.stone(ironwork)
+	Finish.metal(ironwork)
+	Finish.timber(ironwork)
+	return ironwork
+
+static func sleepers(batch:MultiMesh)->void:
+	for i in batch.instance_count:
+		# The opaque coating reads this tag only in the vertex stage.
+		batch.set_instance_color(i,Color(1.,1.,1.,.25))
+
 static func station_paint(accent:Color)->ShaderMaterial:
 	var material:=ShaderMaterial.new()
 	material.shader=preload("res://scripts/concourse.gdshader")

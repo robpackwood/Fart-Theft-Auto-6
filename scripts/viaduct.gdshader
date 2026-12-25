@@ -18,12 +18,39 @@ varying float exposure;
 varying flat float part;
 varying flat vec2 paint_seed;
 varying flat float powered;
+varying flat float timber_batch;
+varying float settle;
+
+// A 23 m bay contains 36 sleepers. Integrate the rectangular footprint
+// at both ends of the pixel instead of sampling one repeating edge.
+float wood_area(float x){
+	return floor(x)*.37+clamp(fract(x)-.315,.0,.37);
+}
+
+float collapse(vec3 ray,vec3 along,float pixel_height,float ortho){
+	float d=max(.02,length(ray));
+	float projected=length(cross(ray/d,along));
+	float period=(23./36.)*projected*pixel_height/d;
+	if(ortho>.5)period=(23./36.)*pixel_height;
+	// Even the nearest end of a five-bay batch is over 116 m
+	// away at retirement. Finish the handoff before then.
+	float range_weight=smoothstep(58.,107.,d);
+	float grazing=(1.-smoothstep(3.9,11.,period))*smoothstep(8.,22.,d);
+	return max(range_weight,grazing);
+}
 
 void vertex(){
 	p=VERTEX;
 	axis=NORMAL;
 	exposure=UV.y;
 	part=UV.x;
+	timber_batch=1.-step(.04,abs(COLOR.a-.25));
+	settle=.0;
+	if(timber_batch>.5){
+		settle=collapse((MODELVIEW_MATRIX*vec4(p,1.)).xyz,normalize(MODELVIEW_MATRIX[2].xyz),
+			.5*VIEWPORT_SIZE.y*abs(PROJECTION_MATRIX[1][1]),PROJECTION_MATRIX[3][3]);
+		VERTEX.y=mix(p.y,min(p.y,-1.212),settle);
+	}
 	vec3 root=MODEL_MATRIX[3].xyz;
 	vec2 bay=floor(root.xz/23.+.5);
 	paint_seed=fract(vec2(dot(bay,vec2(.338,.714)),dot(bay,vec2(.853,.369)))+.331);
@@ -39,13 +66,14 @@ void fragment(){
 	// Local Z follows both lines, including the rotated viaduct. As the
 	// ties merge at a grazing angle, integrate the wood and gravel together.
 	float tie_cycles=(abs(ds.z)+abs(dt.z))*(36./23.);
-	float unresolved=smoothstep(.18,.58,tie_cycles);
+	float unresolved=smoothstep(.24,.85,tie_cycles);
 	float pixel=max(length(ds),length(dt));
 	float near=1.-smoothstep(.009,.05,pixel);
 	float medium=1.-smoothstep(.045,.152,pixel);
 	float rain=wet?.39+.61*max(.0,axis.y):.0;
 	float night=1.-smoothstep(.05,.48,gas_sun.w);
 	float foot=smoothstep(.001,.031,p.y)*(1.-smoothstep(.23,1.374,p.y));
+	float occlusion=exposure;
 	vec3 hue=COLOR.rgb;
 	vec3 lamp=vec3(.0);
 	float relief=.0;
@@ -122,27 +150,54 @@ void fragment(){
 		vec2 uv=p.xz/1.15;
 		vec2 a=ds.xz/1.15,b=dt.xz/1.15;
 		vec4 rock=textureGrad(ballast,uv,a,b);
+		mat3 basis=mat3(VIEW_MATRIX)*mat3(MODEL_MATRIX);
+		vec3 look=transpose(basis)*VIEW;
 		if(near>.0 && n.y>.7){
-			mat3 basis=mat3(VIEW_MATRIX)*mat3(MODEL_MATRIX);
-			vec3 look=transpose(basis)*VIEW;
 			uv+=look.xz/max(.46,look.y)*(.078/1.15)*(rock.r-.381)*near;
 			rock=textureGrad(ballast,uv,a,b);
 			vec2 slope=(rock.ba*2.-1.)*near;
 			NORMAL=normalize(NORMAL+basis*vec3(slope.x,.0,slope.y));
 		}
-		float blur=clamp(.5*tie_cycles,.05,.195);
-		float occlusion=smoothstep(.195-blur,.195+blur,abs(fract(p.z*(36./23.))-.5));
-		hue=art_color(vec3(1.,.943,.879)*rock.g*1.433)*mix(.56,1.,occlusion);
+		// A whole 23 m bay shares four vertices. Match the moving
+		// geometry locally rather than interpolating across several ties.
+		float printed=collapse(VERTEX,normalize(basis[2]),
+			.5*VIEWPORT_SIZE.y*abs(PROJECTION_MATRIX[1][1]),PROJECTION_MATRIX[3][3]);
+		// The top of a timber stands 69 mm above the crushed rock.
+		// Place the filtered pattern on that plane at oblique angles.
+		float offset=.069*look.z/max(.043,abs(look.y));
+		float phase=(p.z+offset*printed)*(36./23.);
+		float width=clamp(tie_cycles,.014,5.);
+		float coverage=(wood_area(phase+.5*width)-wood_area(phase-.5*width))/width;
+		float mask=1.-smoothstep(1.131,1.194,abs(p.x));
+		coverage=mix(coverage,.37,smoothstep(.47,1.3,tie_cycles));
+		vec3 stone=art_color(vec3(1.,.943,.879)*rock.g*1.433);
+		vec3 stained=art_color(vec3(.382,.302,.246));
+		// A low camera sees the dark front faces where a high one
+		// sees stones. Match the baked exposure on the wood itself.
+		float front=smoothstep(.07,.47,abs(offset));
+		vec3 gap=mix(stone,art_color(vec3(.085,.07,.056)),front);
+		vec3 track=mix(gap,stained,coverage);
+		hue=mix(stone*(1.-.44*mask*coverage),track,mask*printed);
+		occlusion=mix(exposure,.96,mask*printed*coverage);
 		gloss=.882-.156*rock.r;
 	}
-	if(part>4.5 && n.y>.7){
+	if(timber_batch>.5){
+		// Let the plates and clips merge into the wood before the
+		// geometry sinks under the bed. Keep the glints out of the mip.
+		float quiet=max(unresolved*.87,smoothstep(.13,.86,settle));
+		hue=mix(hue,art_color(vec3(.344,.275,.225)),quiet);
+		metal*=1.-quiet;
+		gloss=mix(gloss,.788,quiet);
+		relief*=1.-quiet;
+	}
+	if(part>4.5 && part<5.5 && n.y>.7){
 		hue=mix(hue,art_color(vec3(.373,.321,.278)),unresolved);
 	}
-	ALBEDO=hue*(.528+.472*exposure)*(1.-rain*.228);
+	ALBEDO=hue*(.528+.472*occlusion)*(1.-rain*.228);
 	METALLIC=metal;
 	ROUGHNESS=clamp(gloss-.192*rain,.119,.952);
 	EMISSION=lamp;
-	AO=exposure;
+	AO=occlusion;
 	vec3 x=dFdx(VERTEX),y=dFdy(VERTEX);
 	vec3 a=cross(y,NORMAL),b=cross(NORMAL,x);
 	float det=dot(x,a);

@@ -15,7 +15,7 @@ var glazing:=ShaderMaterial.new()
 var motor_phase:=.0
 const VIADUCT:=preload("res://assets/detail/viaduct.res")
 var beams:={}
-var ironwork:=ShaderMaterial.new()
+var ironwork:ShaderMaterial
 var station_paints:Array[ShaderMaterial]=[]
 var piers:Array[Vector3]=[]
 const Mix:=preload("res://scripts/metro_audio.gd")
@@ -97,14 +97,7 @@ func build(host:Node3D)->void:
 	if RenderingServer.get_current_rendering_method()=="forward_plus":
 		glazing.set_shader_parameter("train_pane",load("res://assets/detail/grained_glass.res"))
 		glazing.set_shader_parameter("wash",load("res://assets/detail/rainwash.res"))
-	ironwork.shader=preload("res://scripts/viaduct.gdshader")
-	if RenderingServer.get_current_rendering_method()=="forward_plus":
-		ironwork.set_shader_parameter("rail_mill",load("res://assets/detail/mill_scale.res"))
-		ironwork.set_shader_parameter("timber_preserve",load("res://assets/detail/creosote.res"))
-	ironwork.set_shader_parameter("ballast",preload("res://assets/detail/ballast.res"))
-	Finish.stone(ironwork)
-	Finish.metal(ironwork)
-	Finish.timber(ironwork)
+	ironwork=Kit.track_paint()
 	for accent:Color in Line.PAINT:station_paints.append(Kit.station_paint(accent))
 	_weather()
 	city.rain_changed.connect(_weather)
@@ -155,6 +148,7 @@ func _mount_section(route:Node3D,groups:Dictionary)->void:
 		var batch:=MultiMesh.new()
 		batch.transform_format=MultiMesh.TRANSFORM_3D
 		batch.mesh=beams[id]
+		batch.use_colors=id=="Ties"
 		batch.instance_count=positions.size()
 		for i in positions.size():
 			batch.set_instance_transform(i,positions[i])
@@ -162,6 +156,7 @@ func _mount_section(route:Node3D,groups:Dictionary)->void:
 		item.multimesh=batch
 		item.material_override=ironwork
 		if id=="Ties":
+			Kit.sleepers(batch)
 			item.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			item.visibility_range_end=128.+(positions.size()-1)*11.5
 		else:

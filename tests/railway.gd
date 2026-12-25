@@ -52,6 +52,8 @@ static func exercise(metro:Node3D,check:Callable)->void:
 			fit=fit and stages.size()==3 and stages[2]<stages[1] and stages[1]<stages[0] and stages[2]<=1400
 			totals[key]=totals.get(key,0)+count
 			if key=="Ties":
+				fit=fit and batch.use_colors
+				if rendered:fit=fit and absf(batch.get_instance_color(0).a-.25)<.01
 				fit=fit and item.visibility_range_end>=128. and item.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_OFF and not item.has_node("Shadow")
 			else:
 				fit=fit and casts(item,part,rendered)

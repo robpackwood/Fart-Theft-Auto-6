@@ -433,3 +433,17 @@ TAA reduced average camera-aligned brightness variation on the tracks from 3.33 
 The first slow storm pass didn't recur in two reversed-order repeats. These are wall times waiting for frame presentation in an isolated moving camera test with ordinary gameplay processing paused. They include variation from other work on the machine. Use the shipped application benchmark for play performance.
 
 Use the same procedure as for the lighting views, adding `--disable-vsync --max-fps 0 --rendering-method forward_plus` before `--script`. Put `--repeat` after the argument separator for two opposite-order timing passes, or `--standard --no-bench` to capture only High pans. Each pass warms for 120 frames, then times 300 without any readbacks. A separate pan pass saves PNGs and 28 RGB crops per view in the profile. Run `python3 motion.py "path to profile game data"` with NumPy and SciPy. The analysis registers 24 frames with the known camera rotation, reports per-pixel standard deviation sampled at two-pixel intervals, and compares the last moving frame and three stops to a frame 22 ticks after stopping. Animated objects, lighting and interpolation error contribute to those figures.
+
+## Windward and Crosstown track beds
+
+[![Updated track bed at the same camera position](creosote.jpg)](creosote.jpg)
+
+The 36 timber sleepers, heel plates and clamps in each 23 m bay still come from [the Blender rail bed](../../overnight/railbed.py). When the spacing of the timbers falls below 11 projected pixels, the metal stops glinting and the profile gradually sinks into the gravel. A filtered footprint takes over, aligned with the tops of the timbers and accounting for the dark vertical face at low angles. The switch is complete before a group of five spans can leave the scene.
+
+| Same 24-frame pan | Old mean variation | New mean variation | Pixels over 10 levels, before → after |
+| --- | ---: | ---: | ---: |
+| Distant timbers | 15.83 | 3.62 | 71.34% → 8.03% |
+| Midrange fasteners | 11.19 | 5.65 | 55.81% → 15.89% |
+| Foreground | 4.20 | 4.25 | 9.47% → 9.92% |
+
+These are small regions of the track defined in [motion.py](motion.py). Across the entire central crop mean variation went from 3.33 to 3.19. The foreground still uses the original detail. [railbed_render](../../../tests/railbed_render.gd) checks both orientations at 18, 113 and 152 m with a fixed orthographic scale. It confirms readable timber and stone at the correct phase, plus identical frames with and without distant geometry. The instance tag uses opaque mesh paint with white RGB to preserve the vertex colours in Compatibility.
