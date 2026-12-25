@@ -6,6 +6,15 @@
 
 #include "res://scripts/office_lighting.gdshaderinc"
 
+// The clock sends a continuous twilight fraction before night and after
+// dawn. A stable floor key keeps each tenant's rooms on the same timer.
+global uniform float gas_twilight;
+
+float tenant_light(float dusk, float level, float address) {
+	float start=.13+.60*level+.08*address;
+	return smoothstep(start,start+.18,dusk);
+}
+
 // The main street uses real meshes for every pane, even when the wall
 // starts on the next floor. Use its centre, never a fragment position.
 vec4 pane_lamp(vec3 center,float tenant,float floor_key,bool office) {

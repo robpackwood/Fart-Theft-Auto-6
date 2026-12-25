@@ -56,6 +56,7 @@ func run()->void:
 	towers.multimesh=m
 	towers.material_override=mat
 	root.add_child(towers)
+	await sunset(mat)
 	for meters:float in [334.,752.,1100.]:
 		var scale_m:=meters/1545.
 		camera.size=VIEW.y*scale_m
@@ -67,6 +68,39 @@ func run()->void:
 	for i in 5:await RenderingServer.frame_post_draw
 	if not failed:print("PASS glazing_render")
 	quit(int(failed))
+
+# Keep both light and camera fixed. At half dusk the different floors
+# should still include day shifts as well as lit and changing rooms.
+func sunset(mat:ShaderMaterial)->void:
+	camera.size=60.
+	camera.position=Vector3(0.,24.64,340.)
+	camera.reset_physics_interpolation()
+	var views:Array[Image]=[]
+	for fraction:float in [.0,.52,1.,.0]:
+		mat.set_shader_parameter("night",views.size()==3)
+		RenderingServer.global_shader_parameter_set("gas_twilight",fraction)
+		for tick in 3:await RenderingServer.frame_post_draw
+		views.append(root.get_texture().get_image())
+	var early:=0
+	var late:=0
+	var changing:=0
+	var jumps:=0
+	for y in range(30,240):
+		for x in range(30,402):
+			var day:=views[0].get_pixel(x,y).get_luminance()
+			var half:=views[1].get_pixel(x,y).get_luminance()
+			var last:=views[2].get_pixel(x,y).get_luminance()
+			var night:=views[3].get_pixel(x,y).get_luminance()
+			if absf(last-night)>.065:jumps+=1
+			if absf(night-day)<.125:continue
+			var progress:=(half-day)/(night-day)
+			if progress<.075:late+=1
+			elif progress>.925:early+=1
+			else:changing+=1
+	print("Dusk samples early %d late %d fading %d boundary jumps %d"%[early,late,changing,jumps])
+	if mini(early,late)<300 or changing<150 or jumps>100:
+		push_error("Tower rooms should change independently before the clock switches")
+		failed=true
 
 func sweep(range_m:float,scale_m:float,axis:Vector3)->void:
 	var images:Array[Image]=[]

@@ -44,8 +44,15 @@ void fragment() {
 	vec3 pane_normal = normalize(NORMAL + TANGENT * deflection.x + BINORMAL * deflection.y);
 	vec3 ray = mat3(INV_VIEW_MATRIX) * reflect(-normalize(VIEW), pane_normal);
 	vec3 axis = abs(mat3(INV_VIEW_MATRIX) * NORMAL);
-	vec3 panorama = gas_rt ? vec3(0.0) : coastal_glass(world, ray, sunset, night, rain);
-	vec3 tint = sunset ? vec3(0.97, 0.52, 0.43) : vec3(0.28, 0.73, 0.86);
+	float darkness=night?1.:gas_twilight;
+	vec3 panorama=vec3(0.);
+	if (!gas_rt) {
+		panorama=coastal_glass(world,ray,sunset,night,rain);
+		if (!night && darkness>0.) {
+			panorama=mix(panorama,coastal_glass(world,ray,false,true,rain),darkness);
+		}
+	}
+	vec3 tint=mix(vec3(.28,.73,.86),vec3(.97,.52,.43),sunset?1.-darkness:0.);
 	vec3 blue = mix(vec3(0.10, 0.18, 0.28), vec3(0.33, 0.52, 0.62), pane);
 	blue = mix(blue, panorama, gas_rt ? 0.0 : 0.79);
 	vec2 lip = min(UV, 1.0 - UV);
@@ -55,16 +62,18 @@ void fragment() {
 	float aa = clamp(max(fwidth(UV.x),fwidth(UV.y))*0.67,0.002,0.11);
 	float level = room_lottery(floor(pane_position.xz*0.085)+vec2(floor(pane_position.y),4.1));
 	float occupied = step(offices?0.62:0.51,suite);
+	float shift=tenant_light(darkness,level,suite);
 	float lamp_power=occupied;
-	if (night) {
+	float lights=occupied*.46;
+	if (shift>0.) {
 		vec4 illumination=pane_lamp(pane_position,suite,level,offices);
 		lamp_power=illumination.a;
 		if (entrance)lamp_power=max(.67,lamp_power);
 		occupied=smoothstep(.0,.34,lamp_power);
-		lamp=illumination.rgb;
+		lamp=mix(lamp,illumination.rgb,shift);
+		lights=mix(lights,occupied,shift);
 	}
-	float lights = occupied*(night?1.0:0.46);
-	float powered = night ? 0.081+lamp_power*1.29 : 0.91;
+	float powered=mix(.91,.081+lamp_power*1.29,shift);
 	// The stage artwork is 4:3, and these panes range from small shaft
 	// lights to 2.01 m office windows. A change of window width should
 	// expose more of the office, keeping the furniture at the same scale.
@@ -131,7 +140,7 @@ void fragment() {
 			weather *= sqrt(gas_front.y)*(1.0 - smoothstep(0.005, 0.017, footprint_m));
 		}
 	}
-	float glancing = min(0.93,(night ? 0.17 : (offices ? 0.54 : 0.35))+edge*0.69-shade*0.13);
+	float glancing = min(0.93,mix(offices?.54:.35,.17,shift)+edge*0.69-shade*0.13);
 	vec3 reflected = art_color(blue);
 	if (gas_rt) {
 		reflected = mix(reflected, trace_city(world + ray * 0.10, normalize(ray), 0.061), 0.89);
@@ -139,19 +148,19 @@ void fragment() {
 	if (offices) {
 		// The oxide coating is visible at normal incidence. Near a
 		// grazing angle the reflected sky dominates the dyed glass.
-		float strength = (1.0-edge*0.66)*(night ? 0.41 : 0.67);
+		float strength = (1.0-edge*0.66)*mix(.67,.41,shift);
 		reflected *= mix(vec3(1.0),coating.rgb,strength);
-		reflected += coating.rgb*(night ? 0.036 : 0.16)*(0.55+0.45*pane);
-		glancing = max(glancing,night ? 0.32 : 0.73);
+		reflected += coating.rgb*mix(.16,.036,shift)*(0.55+0.45*pane);
+		glancing = max(glancing,mix(.73,.32,shift));
 	}
-	if (night && !gas_rt && footprint_m<.17) {
-		reflected+=opposite_windows(world,ray,mat3(INV_VIEW_MATRIX)*NORMAL,footprint_m)*.84;
+	if (shift>0. && !gas_rt && footprint_m<.17) {
+		reflected+=opposite_windows(world,ray,mat3(INV_VIEW_MATRIX)*NORMAL,footprint_m)*.84*shift;
 	}
 	vec3 glass = mix(art_color(room), reflected, glancing);
-	if (night) {
+	if (shift>0.) {
 		float wash=ceiling_wash(vec2(UV.x,1.-UV.y),suite,aa);
-		glass+=art_color(lamp)*lamp_power*(.112+.79*wash)*(1.-.7*shade);
-		glass=mix(glass,reflected,.13*(1.-occupied));
+		glass+=art_color(lamp)*lamp_power*(.112+.79*wash)*(1.-.7*shade)*shift;
+		glass=mix(glass,reflected,.13*(1.-occupied)*shift);
 	}
 	glass *= mix(vec3(0.93,1.04,0.99),vec3(1.09,0.97,0.93),suite);
 	glass = pane_finish(glass,film,reflected);
@@ -163,10 +172,10 @@ void fragment() {
 	float jamb_occlusion=1.-smoothstep(.0,.082,rim_m);
 	glass *= 1.-.29*jamb_occlusion*room_lod;
 	glass = mix(glass, art_color(vec3(0.065, 0.079, 0.083)), gasket);
-	glass = mix(glass, art_color(vec3(0.48, 0.53, 0.54)) * (night ? 0.36 : 0.87), spacer);
+	glass = mix(glass, art_color(vec3(0.48, 0.53, 0.54)) * mix(.87,.36,darkness), spacer);
 	NORMAL = pane_normal;
 	ALBEDO = glass*0.31;
-	EMISSION = glass*(night ? 1.18:0.84);
+	EMISSION = glass*mix(.84,1.18,shift);
 	METALLIC = 0.18 * (1.0 - gasket) + 0.56 * spacer;
 	ROUGHNESS = mix(0.163 + film.y*.21 + frost * 0.31 - weather * 0.072, 0.74, gasket) + 0.14 * spacer;
 	if(gas_city_power.x>.5){

@@ -197,25 +197,10 @@ void fragment() {
 	float bronze = smoothstep(0.08,0.42,coating.r-coating.b);
 	stone *= (0.89+0.16*upper+0.08*style) * (wet ? 0.86 : 1.0);
 	vec3 tint_light = mix(vec3(0.7,0.85,0.98),vec3(1.0,0.74,0.43),warm);
-	float lamp_power=on;
-	vec3 span=vec3(0.);
-	float floor_key=0.;
-	if (night) {
-		if(office){
-			float row=max(0.,floor(grid.y)+floor_offset);
-			float tower_key=office_key(origin,0.,0.);
-			floor_key=office_key(origin,row,1.);
-			span=office_span(grid,bays,floor_key,origin,row,face.xz);
-			vec4 light=office_lamp(span,floor_key,tower_key,suite);
-			lamp_power=light.a;
-			tint_light=light.rgb;
-		}else{
-			lamp_power=suite_power(floor(grid.x),suite,floor_seed,style,false);
-			tint_light=suite_lamps(suite,floor_seed,style,false);
-		}
-		on=smoothstep(.0,.37,lamp_power);
-	}
-	float powered = on*(night?1.0:(office?0.65:0.32));
+	float darkness=night?1.:gas_twilight;
+	float shift=tenant_light(darkness,floor_seed,style);
+	float exterior=smoothstep(.42+.23*style,.96,darkness);
+	float powered=on*(office?.65:.32);
 	float blind = smoothstep(0.31,0.82,suite)*smoothstep(.62-aa.y,.62+aa.y,cell.y);
 	// The reflection follows the eye and the sky even outside the traced
 	// area. A slight deviation per pane breaks up reflected verticals.
@@ -398,7 +383,7 @@ void fragment() {
 			cut_grain = mineral_field(p*vec2(48.,58.))-.5;
 			cut_grain *= 1.-smoothstep(.005,.034,px);
 		}
-		if (!night && glazing>0.01 && range_m<182.0 && width_aa<.139) {
+		if (shift<1. && glazing>0.01 && range_m<182.0 && width_aa<.139) {
 			interior = (1.0-smoothstep(92.0,182.0,range_m))*(1.0-smoothstep(0.051,0.139,width_aa));
 			vec3 furniture;
 			if (warehouse) {
@@ -467,13 +452,33 @@ void fragment() {
 	vec3 filter_color=art_color(mix(vec3(1.0),coating,office?.78:.54));
 	reflected*=mix(filter_color,vec3(1.0),.45*grazing);
 	reflected+=art_color(vec3(1.,.87,.67))*sun_glint*gas_sun.w*1.35;
+	float lamp_power=on;
+	vec3 span=vec3(0.);
+	float floor_key=0.;
+	if (shift>0.) {
+		if(office){
+			float row=max(0.,floor(grid.y)+floor_offset);
+			float tower_key=office_key(origin,0.,0.);
+			floor_key=office_key(origin,row,1.);
+			span=office_span(grid,bays,floor_key,origin,row,face.xz);
+			vec4 light=office_lamp(span,floor_key,tower_key,suite);
+			lamp_power=light.a;
+			tint_light=light.rgb;
+		}else{
+			lamp_power=suite_power(floor(grid.x),suite,floor_seed,style,false);
+			tint_light=suite_lamps(suite,floor_seed,style,false);
+		}
+		on=smoothstep(.0,.37,lamp_power);
+	}
 	vec3 lamp_tone = art_color(tint_light);
 	// Reflect the open sky most strongly on the upper floors. Street
 	// retail and occupied rooms remain visible from the pavement.
 	float clarity = office ? .077*(1.-upper)+.048*floor_seed : .036*(1.-upper);
 	float mirror = min(.956,(office ? .68 : .407)+.53*grazing-.17*blind-clarity*(1.-grazing));
 	vec3 glass = mix(room,reflected,mirror);
-	if(night && office){
+	// Compute both interior passes only on floors currently changing.
+	vec3 daytime=glass;
+	if(shift>0. && office){
 		if(glazing>.001){
 			vec2 drift=vec2(side?ray.z:ray.x,ray.y)/max(.18,abs(dot(face,ray)));
 			drift/=vec2(width/bays,3.08);
@@ -485,7 +490,7 @@ void fragment() {
 			}
 			glass*=1.-.35*smoothstep(119.,681.,range_m);
 		}
-	}else if (night && glazing>.001) {
+	}else if (shift>0. && glazing>.001) {
 		float pixel=max(aa.x,aa.y);
 		vec2 drift=vec2(side?ray.z:ray.x,ray.y)/max(.18,abs(dot(face,ray)));
 		drift/=vec2(width/bays,3.08);
@@ -521,7 +526,7 @@ void fragment() {
 	// For foreshortened banks the next bay may be only a fraction
 	// of a pixel away. Keep the central office in full detail. Fade
 	// across the shared jamb instead of crossing the light switch.
-	if(night && glazing>.001 && max(aa.x,aa.y)>.035){
+	if(shift>0. && glazing>.001 && max(aa.x,aa.y)>.035){
 		vec2 adjacent=vec2(line(1.-pane.x,aperture.x,filter_size.x),
 			line(1.-pane.y,aperture.y,filter_size.y));
 		vec2 weight=adjacent*cover.yx;
@@ -530,7 +535,7 @@ void fragment() {
 			vec2 dir=weight.x>=weight.y?vec2(sign(cell.x-.5),0.):vec2(0.,sign(cell.y-.5));
 			vec2 index=floor(grid)+dir;
 			if(index.x>=0. && index.x<bays && index.y>=0. && index.y<mass.y/3.08-.5){
-				float amount=neighbor*smoothstep(.035,.093,max(aa.x,aa.y));
+				float amount=neighbor*shift*smoothstep(.035,.093,max(aa.x,aa.y));
 				vec3 across=adjacent_light(index,bays,style,office,reflected,grazing);
 				across*=1.-(office?.35:.19)*smoothstep(119.,681.,range_m);
 				glass=mix(glass,across,amount/(glazing+amount));
@@ -545,7 +550,8 @@ void fragment() {
 	float visible_bays=1.-smoothstep(.11,.36,max(aa.x,aa.y));
 	float mix_tint=(unit_tint-.5)*visible_bays*structure;
 	vec3 batch_tint=mix(vec3(1.),vec3(1.)+vec3(.22,.09,-.10)*mix_tint,office?.93:.52);
-	glass*=batch_tint*(1.+mix_tint*(night?.13:.32));
+	glass=mix(daytime,glass,shift);
+	glass*=batch_tint*(1.+mix_tint*mix(.32,.13,shift));
 	glass *= recess*(1.-.69*seal-.19*grime);
 	glass += (.18*edge_light+.065*grime)*reflected;
 	glass *= 1.-casing;
@@ -666,9 +672,9 @@ void fragment() {
 		exposed_glass*=1.-casing_coverage;
 	}
 #endif
-	EMISSION = glass*glazing*covered*(night ? 1.32 : 0.78)*(1.0-feature);
+	EMISSION = glass*glazing*covered*mix(.78,1.32,shift)*(1.0-feature);
 	EMISSION*=1.-casing_coverage;
-	EMISSION+=enamel*(outline*.39+feature*.047)*(night?1.0:.19);
+	EMISSION+=enamel*(outline*.39+feature*.047)*mix(.19,1.,exterior);
 	vec3 gallery=balcony_shade(local,mass,along,width,skin,face,floor_offset,range_m,office,warehouse);
 	ALBEDO*=1.-gallery.x;
 	EMISSION*=1.-gallery.x*.41;
@@ -708,7 +714,8 @@ void fragment() {
 		ALBEDO*=1.-drop;
 		EMISSION*=1.-drop*.53;
 	}
-	if (night && wall>.5) {
+	if (exterior>0. && wall>.5) {
+		vec3 indoor_light=EMISSION;
 		// Light bouncing off the reveals, and a few continuous recessed
 		// strips or shielded uplights at the structural piers of tall buildings.
 		vec2 bay_m=vec2(width/bays,3.08);
@@ -721,7 +728,7 @@ void fragment() {
 		// through the middle of a shared pier.
 		light_field*=smoothstep(.0,.095,.5-max(pane.x,pane.y));
 		float response=structure*(1.-.954*exposed_glass)*(1.-.69*gallery.x);
-		EMISSION+=light_field*response;
+		EMISSION+=light_field*response*shift;
 		vec3 down=art_color(vec3(1.,.766,.46))*gallery.y+art_color(vec3(.63,.81,1.))*gallery.z;
 		EMISSION+=down*(.12+1.29*ALBEDO)*(1.-.77*exposed_glass);
 		float top_m=mass.y*.5-local.y;
@@ -773,6 +780,7 @@ void fragment() {
 			EMISSION+=tube*(.97*border+.22*corner*ledge+.094*corner*step(.63,design)*upper)*structure;
 			EMISSION+=tube*ledge*(.22+.11*uplight)*(1.-glazing);
 		}
+		EMISSION=mix(indoor_light,EMISSION,exterior);
 	}
 	float matte = wet ? 0.39 : (office ? 0.58 : 0.82);
 	float rough_glass = (wet ? 0.107 : 0.163+suite*0.069)+grime*.19;

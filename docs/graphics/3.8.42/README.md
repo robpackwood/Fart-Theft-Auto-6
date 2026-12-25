@@ -149,3 +149,13 @@ The opening and Settings now use [eight new 4K views](../../Studio-art.md#startu
 The sky, reflected sky tint, bounce light, shadows, fog, bloom and contrast now use the same twenty minutes of game time to move between full sunlight and moonlight. The switch at 6 pm no longer changes scattering abruptly. The clock still switches the streetlights at 7 pm and 6 am.
 
 [lighting.gd](../../../tests/lighting.gd) compares 31 values at the last instant before each clock boundary and again at the boundary. The check covers clear and storm conditions on both renderers. [street_views.gd](street_views.gd) accepts `--transitions` to repeat the dawn and dusk camera sequence, including the frames either side of those checks.
+
+## Evening windows
+
+![Coast at 6:50 pm, just before 7 pm and at 7 pm. Earlier version above, beta below](windows.jpg)
+
+Occupants turn on their lights at different times. The schedule follows the address and floor, so a bay stays lit when the camera moves. Light reflected from opposite windows and illumination on the piers follow the change. During an outage, the mission still controls the power.
+
+On Metal at 1280 × 720 the fraction of pixels changing by more than 40 levels between the last two coast views dropped from 6.47% to 1.29%. At dawn it fell from 8.27% to 1.42%. The measurement averages absolute differences over the three 8-bit channels per pixel. It includes both twilight changes above, streetlights switching and any traffic movement.
+
+[glazing_render](../../../tests/glazing_render.gd) holds the lighting fixed and samples four buildings. Halfway through, there must be rooms in daylight, rooms in transition and rooms already lit. On both renderers, no test pixel changed by more than 0.065 in luminance between the last twilight sample and night. [skyline_render](../../../tests/skyline_render.gd) also exercises outages in offices, workshops and apartments.
