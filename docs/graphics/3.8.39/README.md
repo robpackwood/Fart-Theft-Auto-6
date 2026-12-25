@@ -297,3 +297,13 @@ Five builds on each adult pattern now carry a different distribution of fabric o
 2. Run [merchant.py](merchant.py) with the Blender environment and that directory as its argument. It fits ten high resolution cloth panels, compresses them against the lining using pinned hems and shoulder seams, then resamples the resulting folds to the original topology. [StreetPatterns.blend](../sources/StreetPatterns.blend) includes the Blender setups and the fitted game surfaces.
 3. Run the Godot script again with `-- --compile` to create `resident_cut.res`. Run [tailor_views.gd](tailor_views.gd) for six rows of five builds at three angles.
 4. `wardrobe` checks ten different displacement fields, locked seams and the range of actual shirt depth. Also checked `performers`, `quick_bites`, `locomotion`, `boxing` and `locals`.
+
+## Creases in the sun
+
+| Same build with the previous relief | New relief |
+| --- | --- |
+| [![Earlier knee and cuff](cuff-before.jpg)](cuff-before.jpg) | [![New knee and cuff](cuff.jpg)](cuff.jpg) |
+
+The earlier image here is the intermediate 3.8.39 build with the new jacket already fitted. In [tailor_views.gd](tailor_views.gd), the knee in `cuts1-front` at x 284, y 990 (51 × 59 px) had a fine luminance variation of 10.26 / 255. The new bake measures 2.36. Two patches on `cuts2-front` at (1181,1001,47,59) and (1301,998,63,62) went from 10.12 and 12.23 to 3.54 and 4.23. These are spatial measurements in still Metal frames at 2560 × 1440. Take the standard deviation of Rec. 709 weighted RGB minus a Gaussian blur of 0.95 px on each crop.
+
+[pressure.py](pressure.py) compresses three cloth tubes against a lining in Blender, with separately pinned hems and a small twist. [Compression.blend](../sources/Compression.blend) has the simulation setups. Run [pack_fields.gd](pack_fields.gd) with `-- pressure` to pack the slopes, relief and print wear. All three layers share the original texture slot. Mip filters can now average slopes before shading. `wardrobe` checks each slope field, actual dyed pixels and all three animated geometry levels. It also runs in `-CheckGraphics` on both rendering paths.

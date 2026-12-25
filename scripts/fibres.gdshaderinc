@@ -23,8 +23,13 @@ uniform sampler2D fibre_color : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D fibre_normal : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform float fibre_balance = 0.45;
 uniform float fibre_scale = 4.0;
+#ifdef STREET_PATTERNS
+// Sleeve, knee and waistband. RG slope, B relief and A ink wear.
+uniform sampler2DArray fold_field : repeat_enable, filter_linear_mipmap_anisotropic;
+#else
 // Cycles swatch. R encodes folded relief, G distressed ink, B twill wear.
 uniform sampler2D rumple : repeat_enable, filter_linear_mipmap_anisotropic;
+#endif
 uniform sampler2D weave : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D denim : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D denim_normal : repeat_enable, filter_linear_mipmap_anisotropic;

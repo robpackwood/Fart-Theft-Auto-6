@@ -11,7 +11,7 @@ var radial := PackedVector2Array()
 var triangles := PackedInt32Array()
 
 # Use value channels as dye variation, retaining each outfit's own hue.
-static func dress(surface: ShaderMaterial, fabric: int) -> void:
+static func dress(surface: ShaderMaterial, fabric: int, street:=false) -> void:
 	# Each actor binds only the fabric they wear. Trousers still use denim.
 	var base_color: Array[Texture2D] = [
 		preload("res://assets/materials/denim_fabric_diff.jpg"),
@@ -30,7 +30,10 @@ static func dress(surface: ShaderMaterial, fabric: int) -> void:
 		surface.set_shader_parameter("top_thread",load("res://assets/detail/lockstitch.res"))
 		surface.set_shader_parameter("sole_relief",load("res://assets/detail/outsole.res"))
 	surface.set_shader_parameter("fibre_color", base_color[fabric])
-	surface.set_shader_parameter("rumple", preload("res://assets/materials/rumple.res"))
+	if street:
+		surface.set_shader_parameter("fold_field",preload("res://assets/detail/pressure.res"))
+	else:
+		surface.set_shader_parameter("rumple", preload("res://assets/materials/rumple.res"))
 	surface.set_shader_parameter("weave", preload("res://assets/materials/jersey.res"))
 	surface.set_shader_parameter("fibre_normal", relief[fabric])
 	surface.set_shader_parameter("fibre_balance", [0.422,0.567,0.659,0.462][fabric])

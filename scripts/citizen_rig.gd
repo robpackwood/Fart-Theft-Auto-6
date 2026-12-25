@@ -42,7 +42,7 @@ func assemble(model: Node3D, body_mesh: MeshInstance3D, jacket: ShaderMaterial, 
 	elif jacket.get_shader_parameter("freight_worker"):
 		kind = 6
 	jacket.set_shader_parameter("wardrobe", kind)
-	Parts.dress(jacket, 3 if groom else posmod(variant*3+variant/6, 4))
+	Parts.dress(jacket, 3 if groom else posmod(variant*3+variant/6, 4),true)
 	var face := preload("res://scripts/portrait.gd").new()
 	face.attach(bone, jacket, variant, kind)
 	face.outfit=body_mesh

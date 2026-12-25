@@ -3,6 +3,7 @@ shader_type spatial;
 #include "res://scripts/skin_field.gdshaderinc"
 #include "res://scripts/palette.gdshaderinc"
 
+#define STREET_PATTERNS
 #include "res://scripts/fibres.gdshaderinc"
 #include "res://scripts/limb_skin.gdshaderinc"
 uniform sampler2D hands_map : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
@@ -90,12 +91,20 @@ void vertex() {
 
 // Convert millimetres of puckering into a perturbation of the skinned
 // normal. Derivatives follow the cloth through elbow and knee bends.
-vec3 fabric_relief(vec3 point, vec3 n, float h) {
+// Width of the wrinkle, seam and yarn are filtered independently.
+vec3 fabric_relief(vec3 point, vec3 n, float h,vec2 panel,vec2 slope) {
 	vec3 tangent = cross(dFdy(point), n);
 	vec3 bitangent = cross(n, dFdx(point));
 	float area = dot(dFdx(point), tangent);
-	vec3 change = dFdx(h)*tangent+dFdy(h)*bitangent;
-	return normalize(n-change*sign(area)/max(abs(area),0.00000001));
+	float along=dFdx(h)+dot(slope,dFdx(panel));
+	float across=dFdy(h)+dot(slope,dFdy(panel));
+	vec3 change=(along*tangent+across*bitangent)*sign(area)/max(abs(area),1.e-8);
+	return normalize(n-change*min(1.,.54/max(.001,length(change))));
+}
+
+// Caps and shoes supply only a local height field.
+vec3 fabric_relief(vec3 point,vec3 n,float h) {
+	return fabric_relief(point,n,h,vec2(0.),vec2(0.));
 }
 
 #include "res://scripts/citizen_footwear.gdshaderinc"
@@ -171,21 +180,23 @@ void fragment() {
 		float center = abs(local_world.x);
 		float width = max(length(dFdx(local_world)), length(dFdy(local_world)));
 		float close_detail = 1.0 - smoothstep(0.013, 0.032, width);
-		float top = smoothstep(0.84,0.96,height);
 		float distance_to_fold = arm_panel ? min(abs(center-0.465),abs(center-0.664)) :
 			min(abs(height-0.944),min(abs(height-0.44),abs(height-0.16)));
 		float bunch = (1.0-smoothstep(0.012,arm_panel?0.118:0.156,distance_to_fold))*close_detail;
 		float cross_panel = arm_panel ? height-1.3 : local_world.x;
 		float along_panel = arm_panel ? center : height;
-		// Change the cut along the bolt without changing the anchor during
-		// animation. The red channel carries both shoulders of each crease.
+		// The entire bolt is in bind space, including the slant of the
+		// leg seam. Preserve the slope direction through a moving elbow.
 		vec2 panel=vec2(cross_panel+.61*local_world.z,along_panel-.22*cross_panel);
 		panel.x+=.13*float(pattern)+blink_phase;
-		vec3 washed=texture(rumple,panel*vec2(1.97,2.56)).rgb;
-		float folds=(washed.r-.513)*bunch*3.39;
-		if(light_shirt || pattern==BLAZER || pattern==DUTY)folds*=.74;
-		float wrinkle=folds*.159+.1*(washed.b-.5)*close_detail;
-		float compression=(washed.b-.5)*1.18;
+		// Switch in the unstressed gap between knee and waistband.
+		float layer=arm_panel?0.:(height<.692?1.:2.);
+		vec4 washed=texture(fold_field,vec3(panel/vec2(.492,.421),layer));
+		float strength_fold=light_shirt || pattern==BLAZER || pattern==DUTY?.65:.88;
+		float tension=strength_fold*bunch*smoothstep(.111,.174,height);
+		vec2 slope=(washed.rg-.5)*tension;
+		float folds=(washed.b-.5)*tension*2.24;
+		float wrinkle=folds*.116;
 		float needle = smoothstep(0.24,0.47,fract(height*131.0));
 		float knee = 1.0 - smoothstep(0.025, 0.16, abs(height - 0.43));
 		float seam_height = 0.0;
@@ -324,7 +335,7 @@ void fragment() {
 				vec4 logo=texture(graphics,(tile+clamp(q,.017,.983))/vec2(4.,3.));
 				float mask=1.-smoothstep(.457,.49,max(abs(q.x-.5),abs(q.y-.5)));
 				mask*=smoothstep(.025,.073,abs(local_world.z));
-				float wear=clamp(.95+.16*fabric.y-.29*washed.g*bunch,.46,1.);
+				float wear=clamp(.95+.16*fabric.y-.29*washed.a*bunch,.46,1.);
 				cloth=mix(cloth,logo.rgb,logo.a*mask*wear);
 			}
 		}
@@ -594,9 +605,8 @@ void fragment() {
 		}
 		if(pattern==DUTY && air_uniform && !pants && !beach_cut)body=air_shirt(local_world,detail,body,fabric.x,close_detail,hardware);
 		float skin = max(neck, hands);
-		float raised = seam_height+(folds*0.0027+compression*0.00037*top)*smoothstep(0.111,0.174,height);
 		float strength = woven || pants || detail==20 || detail==28 ? 1.0 : 0.0;
-		vec3 drape_normal = fabric_relief(VERTEX,NORMAL,raised);
+		vec3 drape_normal = fabric_relief(VERTEX,NORMAL,seam_height,panel,slope);
 		NORMAL = normalize(mix(NORMAL,drape_normal,close_detail*strength*(1.0-skin)*0.85));
 		float texture_value = 0.0;
 		if (skin < 0.99 && detail!=14 && detail<29) {

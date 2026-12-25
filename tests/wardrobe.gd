@@ -385,7 +385,34 @@ func run() -> void:
 	if mistakes==0:print("PASS wardrobe")
 	quit(1 if mistakes else 0)
 
+func _pressure(body:MeshInstance3D)->void:
+	var field:Texture2DArray=body.get_active_material(0).get_shader_parameter("fold_field")
+	if field==null or field.get_layers()!=3:
+		check(false,"Sleeve, knee and jacket have three pressure maps")
+		return
+	var balanced:=true
+	var layers:={}
+	for i in field.get_layers():
+		var panel:=field.get_layer_data(i)
+		if panel.get_mipmap_count()<8:balanced=false
+		var mean:=Vector2.ZERO
+		var slope:=.0
+		var count:=0
+		for x in range(0,panel.get_width(),7):
+			for y in range(0,panel.get_height(),7):
+				var c:=panel.get_pixel(x,y)
+				var n:=Vector2(c.r-.5,c.g-.5)
+				if n.length()>.481:balanced=false
+				mean+=n
+				slope+=n.length()
+				count+=1
+		print("Lapped cloth ",i," slope ",slope/count," residual ",mean/count)
+		if (mean/count).length()>.026 or slope/count<.045 or slope/count>.28:balanced=false
+		layers[hash(panel.get_data())]=true
+	check(balanced and layers.size()==3,"Three independently filtered folds have bounded slopes and keep the distant fabric flat")
+
 func render(body:MeshInstance3D) -> void:
+	_pressure(body)
 	root.mode=Window.MODE_WINDOWED
 	root.use_occlusion_culling=false
 	root.msaa_3d=Viewport.MSAA_DISABLED
@@ -417,10 +444,14 @@ func render(body:MeshInstance3D) -> void:
 			var shot:=root.get_texture().get_image()
 			shot.resize(80,45,Image.INTERPOLATE_BILINEAR)
 			var lit:=0
+			var dyed:=0
 			for y in 45:
 				for x in 80:
-					if shot.get_pixel(x,y).v>.14:lit+=1
-			check(lit>100,"The clothing shader draws visible fabric pixels")
+					var c:=shot.get_pixel(x,y)
+					if c.v>.14:lit+=1
+					if c.r>c.b+.047 and c.r>c.g+.015:dyed+=1
+			print("Lit and dyed pixels ",[lit,dyed])
+			check(lit>100 and dyed>25,"The clothing shader draws the dyed garment in colour")
 		var count:=root.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE,Viewport.RENDER_INFO_PRIMITIVES_IN_FRAME)
 		print("Body at ",distance,"m: ",count," triangles")
 		levels[count]=true
