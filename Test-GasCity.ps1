@@ -53,7 +53,7 @@ try {
         $suites = @('surfaces','title_render','trailer_render','street_render','sky_weather_render','skyline_render','glazing_render','crown_render','motor_render','traffic_render','portrait_render','wardrobe','restaurant_render','patrol_render','harbor_render')
         $suites += @('cluster_render', 'crumple_render', 'driving_pose_render', 'eye_render', 'smile_render', 'wrist_render', 'cotton_render', 'headlamp_render',
             'lamp_return_render', 'railbed_render', 'plume_render', 'rain_render', 'bridge_render', 'condenser_render', 'lamps_render', 'manifold_render', 'object_values', 'optics_render',
-            'pavement_render', 'gutter_render', 'reflected_floors', 'shop_render', 'shutter_render', 'sidespray_render', 'tire_render', 'wipers_render')
+            'pavement_render', 'gutter_render', 'reflected_floors', 'shop_render', 'shutter_render', 'sidespray_render', 'tire_render', 'laminate_render', 'wipers_render')
     }
     $failed = @()
     foreach ($suite in $suites) {

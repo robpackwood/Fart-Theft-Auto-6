@@ -41,3 +41,13 @@ Use [cranes.py](../cranes.py) in the project's Blender 4.5 Python environment. T
 * [island](../../../tests/island.gd) checks parcel size, the draw range, counts and committed meshes. [skyline_render](../../../tests/skyline_render.gd) measures the change in the cab when the grid goes down.
 * [crane_pass](crane_pass.gd) measures an isolated silhouette at 1280 × 720 every four metres from 410 m to 70 m. Both renderers used the intermediate mesh by 190 m and the close mesh by 90 m. The maximum loss at the right or upper extremity measured 0.61 pixels. This broadside test does not measure shimmer along the cables.
 * For in-game views use `--cameras=port,luff,wharf,port-cab,luff-deck` with the street capture script.
+
+## Rear window in the close driving camera
+
+![Midday glare before and after the laminate change](rear-window.jpg)
+
+The old material reflected the sun twice, through the city reflection and a strong metallic highlight. The new outer pane has a softer dielectric glint. Heater wires use a 1.25 mm trace on the sedan, integrated over each pixel and faded as rows become too small to resolve. The rear wiper on the estate uses the same filtering.
+
+Reproduce with [street_views](street_views.gd) and `--drive --views=mid,day,later,night,rain --cameras=drive,near,hood,rear`. At 13:12, 5,284 pixels in the centre of the rear window were nearly white before the change and 329 afterwards. The measurement uses the 250 × 120 region starting at (1155,758) in the 2560 × 1440 Metal near view, counting pixels with all three channels above 246. The image above shows a wider crop for context.
+
+[laminate_render](../../../tests/laminate_render.gd) sweeps four lighting angles across the actual body without the rest of the scene. It checks both clipped pixels and visible reflections. [wipers_render](../../../tests/wipers_render.gd) checks 620 blade contacts and [driving_pose_render](../../../tests/driving_pose_render.gd) checks both grips through a steering sweep.

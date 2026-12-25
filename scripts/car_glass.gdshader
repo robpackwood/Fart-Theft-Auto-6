@@ -60,6 +60,15 @@ vec2 front_wash(vec3 p,float detail){
 	return result*smoothstep(.0,.119,windscreen.w);
 }
 
+// Integrate a fine resistive trace over this pixel. A fixed-width step
+// shimmers from the chase camera as the glass pitches over bumps.
+float heater_coverage(float cycles) {
+	float footprint=max(fwidth(cycles),.001);
+	float distance_to_row=abs(fract(cycles+.5)-.5);
+	float area=clamp(.013+footprint*.5-distance_to_row,0.,min(footprint,.026));
+	return (area/footprint)*(1.-smoothstep(.29,.79,footprint));
+}
+
 void fragment() {
 	vec2 side_limits=panel_state.xy;
 	float moisture=max(wetness,panel_state.w*.56);
@@ -162,9 +171,8 @@ void fragment() {
 	if (rear_defroster) {
 		float inset = (1.0 - smoothstep(0.49, 0.55, abs(pane.x))) * smoothstep(1.01, 1.05, pane.y)
 			* (1.0 - smoothstep(1.34, 1.37, pane.y));
-		float trace = abs(fract(pane.y / 0.055 + 0.5) - 0.5);
-		float line = (1.0 - smoothstep(0.025, 0.060, trace)) * rear_trace * inset * detail;
-		ALBEDO = mix(ALBEDO, vec3(0.36, 0.18, 0.08), line * 0.66);
+		float line = heater_coverage(pane.y/.055)*rear_trace*inset;
+		ALBEDO = mix(ALBEDO, vec3(.162,.067,.031), line*.82);
 		float side_glass = smoothstep(0.57, 0.65, abs(pane.x))
 			* smoothstep(-0.46, -0.38, pane.z) * (1.0 - smoothstep(1.04, 1.13, pane.z));
 		float divider_distance = min(abs(pane.z - 0.32), abs(pane.z - 0.91));
@@ -177,12 +185,9 @@ void fragment() {
 		// The imported sedan points along local X and uses Z across the glass.
 		float rear = smoothstep(0.68, 0.91, pane.x) * smoothstep(0.32, 0.66, world_normal.y);
 		float width = 1.0 - smoothstep(0.54, 0.66, abs(pane.z));
-		float trace_position = pane.y / 0.048;
-		float trace = abs(fract(trace_position + 0.5) - 0.5);
-		float resolved = 1.0 - smoothstep(0.15, 0.70, fwidth(trace_position));
-		float heater = (1.0 - smoothstep(0.025, 0.10, trace)) * rear * width * resolved;
-		float bus_bar = (1.0 - smoothstep(0.007, 0.018, abs(abs(pane.z) - 0.57))) * rear * detail;
-		ALBEDO = mix(ALBEDO, vec3(0.26, 0.11, 0.046), max(heater * 0.73, bus_bar * 0.48));
+		float heater = heater_coverage(pane.y/.048)*rear*width;
+		float bus_bar = (1.0 - smoothstep(.002,.009,abs(abs(pane.z)-.57)))*rear*detail;
+		ALBEDO = mix(ALBEDO,vec3(.162,.067,.031),max(heater*.82,bus_bar*.38));
 	}
 	// Ceramic frit and dot fade at the top edge of laminated glass.
 	// Use rest coordinates so the laminate travels with an open window.
@@ -227,8 +232,11 @@ void fragment() {
 	ALPHA = mix(ALPHA,1.0,max(edge_dark,0.23*haze));
 	ALPHA=clamp(ALPHA*(1.-.18*swept)+.133*windrow,.0,1.);
 	EMISSION+=art_color(vec3(.231,.317,.433))*windrow;
-	ROUGHNESS = mix(0.175, 0.13, moisture) + beads * 0.12 - runnels * 0.035 + 0.23*haze;
-	METALLIC = 0.15;
+	// The tinted reflection above already includes the solar disc.
+	// Keep a softer glint from direct lighting on the outer laminate.
+	ROUGHNESS = mix(.231,.205,moisture) + beads * 0.12 - runnels * 0.035 + 0.23*haze;
+	SPECULAR = .162;
+	METALLIC = .0;
 	if (cabin_density > 0.0) {
 		// Use model space so the moving color stays inside this car's windows.
 		vec3 p = pane * 6.5;

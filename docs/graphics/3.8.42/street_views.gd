@@ -49,8 +49,18 @@ func run()->void:
 	g.set_process_unhandled_input(false)
 	g.get_node("RenderReport").hide()
 	g.pacing.automatic=false
-	g.campaign.start_as(1)
-	g.campaign.close_phone()
+	var driving:=OS.get_cmdline_user_args().has("--drive")
+	if driving:
+		g._start_run(true)
+		g.player.position=g.player_car.position+Vector3.LEFT*1.57
+		g._change_vehicle()
+		g.boarding.finish()
+		if g.current_car!=g.player_car or g.heat!=.0:
+			quit(2)
+			return
+	else:
+		g.campaign.start_as(1)
+		g.campaign.close_phone()
 	for i in 20:g._process(.05)
 	g.game_interface.hide()
 	g.camera.cull_mask=0xfffff
@@ -69,20 +79,29 @@ func run()->void:
 			if not preload("res://tests/island.gd").facade_range(batch,reach):
 				failed=true
 				print("WRONG ",batch.name," ",batch.visibility_range_end," ",batch.multimesh.get_aabb())
-	for setup in [["day",792.,weather.CLEAR],["dusk",1085.,weather.BREEZE],
+	for setup in [["mid",750.,weather.CLEAR],["day",792.,weather.CLEAR],["later",822.,weather.CLEAR],["dusk",1085.,weather.BREEZE],
 			["night",1310.,weather.CLEAR],["rain",1340.,weather.STORM],
 			["cloud",840.,weather.HIGH],["breaks",1000.,weather.BREAKS]]:
 		light=setup[0]
 		if not views.is_empty() and not views.has(light):continue
 		weather.select(city,g.camera,setup[2])
 		city.set_clock(setup[1])
+		g.art.update_weather()
+		g.art.update_surface_weather(20.)
 		g._update_headlights(car)
 		g.vehicle_effects.running_lamps(car,city.night,city.night)
-		g.player.show()
+		if driving:
+			for near in [false,true]:
+				g.close_camera=near
+				g._center_view()
+				for i in 140:g.update_camera(.016)
+				await shot("near" if near else "drive",g.camera.position,g.camera.position-g.camera.basis.z,g.camera.fov)
+		else:g.player.show()
 		await shot("walk",Vector3(.8,3.30,13.5),Vector3(2.,1.48,2.),56.)
 		await shot("feet",player+Vector3(-1.25,.51,1.76),player+Vector3.UP*.31,31.)
 		g.player.hide()
 		await shot("chase",pos+local*Vector3(.0,2.73,6.85),pos+local*Vector3(.0,.44,-2.2),60.)
+		await shot("rear",pos+local*Vector3(-.43,2.02,4.48),pos+local*Vector3(.0,1.05,1.13),31.)
 		await shot("wheel",pos+local*Vector3(-3.02,.78,3.62),pos+local*Vector3(-.35,.55,.7),32.)
 		await shot("hood",pos+local*Vector3(3.81,1.78,-5.44),pos+Vector3.UP*.85,31.)
 		await shot("corner",Vector3(2.36,1.52,3.12),Vector3(8.,2.5,-8.),56.)
