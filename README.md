@@ -13,9 +13,15 @@ The game runs with the included models and textures. Blender is optional for edi
 
 [Completed graphics plan](docs/Graphics-Plan.md) · City and rail stability, rain performance, dolphins, mission props, cast and the trailer
 
-## Play Gas City · After Hours 3.8.33
+## Play Gas City · After Hours 3.8.34
 
-**Build 56** brings the [driving camera](docs/graphics/3.8.33/chase.md) closer at speed and looks into turns. Try a night drive in rain to see [working wipers](docs/graphics/3.8.32/wipers.md), [spray](docs/graphics/3.8.32/sidespray.md), [individual light reflections](docs/graphics/3.8.32/returns.md) and [lit license plates](docs/graphics/3.8.33/registration.md). On foot, follow a [crossing signal](docs/graphics/3.8.33/crossings.md) to a [sidewalk kitchen](docs/graphics/3.8.33/kitchens.md).
+**Build 57** opens the phone after character selection. Choose any of 27 jobs, switch at a checkpoint or walk away and explore. Complete every job to open **Dead Air**. Your performance and your record deal lead to [six possible endings](#how-the-ending-works).
+
+| [Pick any job](#using-the-phone) | [See what remains](#how-the-ending-works) |
+| --- | --- |
+| [![AirMail and a race available from the start](docs/campaign/phone.jpg)](docs/campaign/phone.jpg) | [![Dead Air waits for 27 different jobs](docs/campaign/locked.jpg)](docs/campaign/locked.jpg) |
+
+The [driving camera](docs/graphics/3.8.33/chase.md) moves closer at speed and looks into turns. Try a night drive in rain to see [working wipers](docs/graphics/3.8.32/wipers.md), [spray](docs/graphics/3.8.32/sidespray.md), [individual light reflections](docs/graphics/3.8.32/returns.md) and [lit license plates](docs/graphics/3.8.33/registration.md). On foot, follow a [crossing signal](docs/graphics/3.8.33/crossings.md) to a [sidewalk kitchen](docs/graphics/3.8.33/kitchens.md).
 
 **Your blue BEAN-01 starts empty.** Face it near the start and press **E** or **Triangle** to get in, even beside a shop entrance. Turn back toward the shop to go inside. You can drive away without a theft report. During **Dutch Oven**, pick up your passenger at the marked curb by the fountain.
 
@@ -102,12 +108,12 @@ The [13 roadside ads](dist/Gas%20City%20-%20Street%20Details/index.html#roadad01
 
 ### The story
 
-**Choose your first job.** After you pick a player, AirMail opens with 27 jobs ready to play. Select one or close the phone to explore. Finish all 27 to unlock **Dead Air**, the live finale on 97.3 The Draft.
+Every listener gets the same $39.99 bill for one fart. Follow the money through Gas City and decide who gets the rights to the single on 97.3 The Draft.
 
-- **After Hours on Mac** · [Play the Mac app](dist/Gas%20City%20-%20Metal%20HD%208.2.app) from this project’s `dist` folder. The filename stays the same for existing shortcuts. Look for **After Hours 3.8.33** on the title screen. **F1** or **⌘⇧N** captures a screenshot and **Shift+F1** opens Controls. See [Developer notes](#developer-notes).
+- **After Hours on Mac** · [Play the Mac app](dist/Gas%20City%20-%20Metal%20HD%208.2.app) from this project’s `dist` folder. The filename stays the same for existing shortcuts. Look for **After Hours 3.8.34** on the title screen. **F1** or **⌘⇧N** captures a screenshot and **Shift+F1** opens Controls. See [Developer notes](#developer-notes).
 - **Mac source launcher** · [Gas City - F1 Notes.command](Gas%20City%20-%20F1%20Notes.command) runs the working copy with the local Godot executable.
 - **Character tools** · [Edit the Blender rigs](dist/Gas%20City%20-%20HD5%20Motion.blend) · [Rebuild the faces and hair](docs/portraits/README.md) · [Motion sources and credits](docs/motion/README.md)
-- **Windows x64 · After Hours 3.8.33** · Extract [GasCity-OpenCity-Windows.zip](dist/GasCity-OpenCity-Windows.zip). Keep `GasCity-OpenCity.pck` beside `GasCity-OpenCity.exe` and run the executable. The Windows build uses Godot’s Compatibility renderer. Some lighting and material effects require Forward+.
+- **Windows x64 · After Hours 3.8.34** · Extract [GasCity-OpenCity-Windows.zip](dist/GasCity-OpenCity-Windows.zip). Keep `GasCity-OpenCity.pck` beside `GasCity-OpenCity.exe` and run the executable. The Windows build uses Godot’s Compatibility renderer. Some lighting and material effects require Forward+.
 - **Watch** · [Double Trouble, a 22-second city short](dist/GasCity-Double-Trouble-1080p.mp4) · [Heartbreaker’s aviators and boots](dist/GasCity-Heartbreaker-1080p.mp4) · [Overheard, three conversations](dist/GasCity-Overheard-1080p.mp4) · [Battle of the Buns, full first mission](dist/GasCity-OpenCity-Battle-of-the-Buns.mp4) · [Pedestrian animation study](dist/GasCity-Pedestrians-1080p.mp4)
 - **Preview** · [Playable models](dist/GasCity-OpenCity-Players.png) · [Heartbreaker](dist/GasCity-OpenCity-Hearts.png) · [Gallery with radio sample](dist/GasCity-OpenCity-Preview.html) · [Offline gallery and five videos](dist/GasCity-OpenCity-Videos.zip) · [3.3 car to skyscraper walkthrough](dist/GasCity-OpenCity-Walkthrough.mp4)
 - **Project** · Edit the current game in this working folder. The [Open City archive](dist/GasCity-OpenCity-Source.zip) predates After Hours. See [credits and sources](assets/ART-CREDITS.txt).
@@ -564,6 +570,8 @@ Run `.\Test-GasCity.ps1 -CheckDevNotes` to test the overlay in a window with dis
 - **scripts/actor_art.gd** builds and animates the character models and generates the vehicle body meshes.
 - **scripts/city.gd** generates the neighborhood and handles street collisions.
 - **scripts/asphalt.gdshader** and **scripts/masonry.gdshader** combine photographic materials with procedural detail.
+
+To verify build 57 in `dist`, use `python3 docs/graphics/3.8.33/verify_release.py --version 3.8.34` with both desktop exports, the extracted Windows folder and the ZIP present. The [package check](docs/graphics/3.8.33/verify_release.py) compares both games and checks that the campaign scripts shipped.
 
 Run **Test-GasCity.ps1** in PowerShell for isolated test runs on Windows or macOS. Use `-GodotExe` to supply the full path to the Godot executable. On Mac this is the binary inside `Godot.app/Contents/MacOS`, and on Windows use the console executable. Add `-Suite story_log,phone,races` to run a selection. For a driving and roadside check, use `-Suite chase_camera,traffic_flow,quick_bites,curb_pickup`. The Afterdark tests cover GPS, train schedules and boarding, four indoor shifts, the fair, the movie stunt, the cruiser mission, the seven title shots, pedestrian continuity and burning wrecks. The `open_jobs` suite starts and suspends all 27 jobs in reverse order with zero completions. `story_log` checks the finale with each possible job missing and migrates an older studio save. The `editions` and `finale` suites verify the three score ranges, both deals, replay behavior and the saved release. The other suites exercise delivery chains, evidence photos, the studio, record playback, wallet transactions, clothes, vehicle takeovers, police reports, the five-burrito rating and the North Pier mission. **tests/venues.gd** enters and exits the kitchen and fight ring 60 times, then checks 60 delivery cancellations in the same city. New checks cover the full coastal drive, three restaurant deliveries in traffic, shifts in the kitchen at six update rates, all the fight lessons, controller prompts, a complete round trip through the photo controls, step placement, the sound pads, shop directions and long-session performance history. They cover the Gas Tax story and both duel options, boxing, pursuits, wallet saves and purchases, the new fleet, water recovery, traffic recycling, towing, pushes and nitrous. **tests/rush.gd** verifies the Settings and New Game flows with disposable saves, road clearance, the new fleet and FM decks. **tests/portraits.gd** checks all 12 heads, expression data, hair and texture bindings. **tests/street_objects.gd** checks controller cameras, driving and movable street furniture. **tests/panic.gd** checks approaching and reversing cars, escape routes and pedestrian reactions. Other runs cover the campaigns, races, music and movement, rollovers and repairs, pedestrian impacts, island routes, benchmark reports and lighting settings on both renderers. The script uses the local editor or a console executable supplied via **-GodotExe**. Test saves and logs stay in a new folder under **.build-tools/test-runs**.
 

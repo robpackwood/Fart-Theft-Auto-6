@@ -1,4 +1,4 @@
-"""Read-only check of both 3.8.33 exports and the Windows distribution ZIP."""
+"""Read-only check of the Mac and Windows exports and the Windows distribution ZIP."""
 import argparse
 import hashlib
 import plistlib
@@ -10,7 +10,7 @@ APP = "Gas City - Metal HD 8.2.app"
 WIN = "GasCity-OpenCity-Windows"
 BINARY = "GasCity-OpenCity.exe"
 PACK = "GasCity-OpenCity.pck"
-VERSION = "3.8.33"
+BUILDS = {"3.8.33": "56", "3.8.34": "57"}
 EXPECTED = {
     "project.binary", "GODOT-NOTICES.txt", "assets/ART-CREDITS.txt",
     "assets/detail/registration.res", "assets/detail/vendor_aprons.res",
@@ -24,7 +24,7 @@ def require(condition, message):
         raise ValueError(message)
 
 
-def inspect(path):
+def inspect(path, version):
     """Inspect the plain, relative-offset Godot 4.7.2 pack emitted by this project."""
     directory = {}
     with path.open("rb") as stream:
@@ -42,14 +42,18 @@ def inspect(path):
             require(not name.startswith(("tests/", "docs/", "tools/", "dist/", ".devnotes/",
                                          ".build-tools/", ".claude/")), f"Unexpected content {name}")
             directory[name] = base + offset, size, digest
-        require(EXPECTED <= directory.keys(), f"Missing {EXPECTED - directory.keys()}")
+        expected = EXPECTED.copy()
+        if version == "3.8.34":
+            expected.update({"scripts/airwaves_ending.gdc", "scripts/story_log.gdc",
+                             "scripts/story_phone.gdc", "scripts/live_finale.gdc"})
+        require(expected <= directory.keys(), f"Missing {expected - directory.keys()}")
         # Godot stores this per-file checksum in the directory. Read the
         # contents in storage order so sequential access stays efficient.
         for name, (offset, remaining, digest) in sorted(directory.items(), key=lambda pair: pair[1][0]):
             stream.seek(offset)
             check = hashlib.md5(usedforsecurity=False)
             if name == "project.binary":
-                require(VERSION.encode() in stream.read(remaining), f"Wrong game version in {path}")
+                require(version.encode() in stream.read(remaining), f"Wrong game version in {path}")
                 stream.seek(offset)
             while remaining:
                 data = stream.read(min(remaining, 1024 * 1024))
@@ -61,16 +65,17 @@ def inspect(path):
     return {name: fields[1:] for name, fields in directory.items() if name != "project.binary"}
 
 
-def verify(root, windows):
+def verify(root, windows, version):
+    build = BUILDS[version]
     contents = root / APP / "Contents"
     with (contents / "Info.plist").open("rb") as f:
         info = plistlib.load(f)
     require(info["CFBundleIdentifier"] == "games.gascity.farttheftauto6.metal" and
-            info["CFBundleShortVersionString"] == VERSION and info["CFBundleVersion"] == "56",
+            info["CFBundleShortVersionString"] == version and info["CFBundleVersion"] == build,
             "Wrong Mac bundle or build")
     require((contents / "MacOS" / info["CFBundleExecutable"]).is_file(), "Missing Mac executable")
-    mac = inspect(contents / "Resources" / "Gas City.pck")
-    win = inspect(windows / PACK)
+    mac = inspect(contents / "Resources" / "Gas City.pck", version)
+    win = inspect(windows / PACK, version)
     require(mac == win, "The two exports have different game files")
     with ZipFile(root / (WIN + ".zip")) as archive:
         require(sorted(archive.namelist()) == sorted((BINARY, PACK, "ART-CREDITS.txt", "GODOT-NOTICES.txt")),
@@ -82,12 +87,13 @@ def verify(root, windows):
                     require(data == disk.read(1024 * 1024), f"Archive differs from {name}")
                     if not data:
                         break
-    print("PASS build 56, matching game content and verified Windows ZIP")
+    print(f"PASS build {build}, matching game content and verified Windows ZIP")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", nargs="?", type=Path, default=Path("dist"))
     parser.add_argument("--windows", type=Path, help="Override the unpacked Windows folder")
+    parser.add_argument("--version", choices=BUILDS, default="3.8.33")
     args = parser.parse_args()
-    verify(args.root, args.windows or args.root / WIN)
+    verify(args.root, args.windows or args.root / WIN, args.version)
