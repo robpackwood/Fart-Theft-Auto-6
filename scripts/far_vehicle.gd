@@ -87,8 +87,9 @@ func _build(car:Node3D,id:int)->ArrayMesh:
 	else:
 		var low:MeshInstance3D=car.get_node("StreetBody")
 		for i in low.mesh.get_surface_count():
-			var style:=i
-			if id in [3,4] and i>=3:style=7-i
+			# The older cars have a sixth chrome layer. Fold it into the
+			# vertex-coloured trim, keeping slot 5 for wheels on the horizon.
+			var style:=2 if i==5 else i
 			_add(low.mesh,i,low.transform,style,BLACK,style==2)
 		var kit:=car.get_node_or_null("BodyKit") as MeshInstance3D
 		if kit:_add(kit.get_meta("distant_kit",kit.mesh),0,kit.transform,2,BLACK,true)

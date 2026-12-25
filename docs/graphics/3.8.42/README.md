@@ -159,3 +159,13 @@ Occupants turn on their lights at different times. The schedule follows the addr
 On Metal at 1280 × 720 the fraction of pixels changing by more than 40 levels between the last two coast views dropped from 6.47% to 1.29%. At dawn it fell from 8.27% to 1.42%. The measurement averages absolute differences over the three 8-bit channels per pixel. It includes both twilight changes above, streetlights switching and any traffic movement.
 
 [glazing_render](../../../tests/glazing_render.gd) holds the lighting fixed and samples four buildings. Halfway through, there must be rooms in daylight, rooms in transition and rooms already lit. On both renderers, no test pixel changed by more than 0.065 in luminance between the last twilight sample and night. [skyline_render](../../../tests/skyline_render.gd) also exercises outages in offices, workshops and apartments.
+
+## Keeping the wheel arches open
+
+![The previous distant car, the full model and the new distant car](sedans.jpg)
+
+Left to right, the old street body at 46 m, the detailed car at 44 m and the new street body at 46 m. [The controlled camera](body_range.gd) uses an orthographic lens to make changes in shape visible. Copy the script into `tests/` in a temporary project and run with a disposable test profile and `-- --skip-warmup`.
+
+Rust Bucket and The Last Legs now use the original sedan's panels at both distances. The previous box covered part of each wheel and lost the window posts. The two street models share one 4,871-triangle resource derived from 58,690 triangles. Each window retains a regular grid so the roof deformation won't bend a long triangle across the glass. Both levels share one visibility centre. The farthest representation reuses that geometry and folds chrome into the trim pass.
+
+For rebuilding, run [street_sedan.py](../street_sedan.py) in the Blender 4.5 Python environment, then `godot --headless --path . --script res://docs/graphics/pack_street_sedan.gd`. The [fleet test](../../../tests/fleet.gd) verifies both cars' panel bounds, six material assignments, mesh budget and clear lines of sight to all four wheels. The front, side and rear captures were also checked on Metal and Compatibility.

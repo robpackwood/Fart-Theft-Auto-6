@@ -39,6 +39,42 @@ func wheel_ranges()->void:
 
 # Recesses, open faces and handed meshes must survive indexing and
 # quantisation of Blender's exposure into the vertex alpha channel.
+func worn_sedans()->void:
+	var seen:={}
+	const RangeModel:=preload("res://scripts/vehicle_distance.gd")
+	for car:Node3D in g.vehicle_obstacles:
+		var series:int=car.get_meta("series")
+		if series not in [3,4] or seen.has(series):continue
+		seen[series]=true
+		var close:MeshInstance3D=car.get_meta("cabin_glass")
+		var road:MeshInstance3D=car.get_node("StreetBody")
+		var label:String=g.Fleet.SPECS[series].name
+		var size_delta:=close.mesh.get_aabb().size.distance_to(road.mesh.get_aabb().size)
+		check(road.custom_aabb==close.custom_aabb and road.visibility_range_begin==close.visibility_range_end
+			and road.transform==close.transform and size_delta<.035,label+" common body switch and matching dimensions")
+		var faces:=road.mesh.get_faces()
+		check(faces.size()<5600*3 and road.mesh.get_surface_count()==6,label+" street mesh budget and six finishes")
+		var roles:=true
+		for slot in RangeModel.SHELL.get_surface_count():
+			var donor_slot:int=g.art.sedan_distance.materials[slot]
+			var name:String=RangeModel.SHELL.surface_get_name(slot)
+			roles=roles and close.mesh.surface_get_material(donor_slot).resource_name==name
+			roles=roles and road.get_active_material(slot)==close.get_active_material(donor_slot)
+		check(roles,label+" glass, chrome and both live lamp circuits retain their materials")
+		# A box across the wheel could pass a bounds test. Look inwards
+		# through each arch at hub height from just outside the fender.
+		var open:=true
+		for hub:Node3D in car.get_meta("axles"):
+			var outboard:=signf(hub.position.x)
+			var start:=road.transform.affine_inverse()*Vector3(outboard*1.32,.39,hub.position.z)
+			var stop:=road.transform.affine_inverse()*Vector3(outboard*.846,.39,hub.position.z)
+			for k in range(0,faces.size(),3):
+				if Geometry3D.segment_intersects_triangle(start,stop,faces[k],faces[k+1],faces[k+2])!=null:
+					open=false
+					break
+		check(open,label+" wheels remain visible through all four arches")
+	check(seen.size()==2,"Both older body shapes checked")
+
 func cast_shade(mesh:Mesh,slot:=0)->bool:
 	var tint:PackedColorArray=mesh.surface_get_arrays(slot)[Mesh.ARRAY_COLOR]
 	var shadow:=0
@@ -343,6 +379,7 @@ func run()->void:
 	g.set_process(false)
 	g._start_run(true)
 	wheel_ranges()
+	worn_sedans()
 	wheel_models()
 	personal_sedan()
 	workshop_shade()

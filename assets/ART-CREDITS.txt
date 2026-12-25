@@ -34,6 +34,7 @@ Dusk — https://polyhaven.com/a/qwantani_dusk_2_puresky
 Storm — https://polyhaven.com/a/overcast_soil_puresky
 
 White four-door sedan by Innerscene, batched and recolored at runtime
+Street versions for Rust Bucket and The Last Legs reduced in Blender from the same panels
 https://www.innerscene.com/tools/library/3d-parts/white-four-door-sedan-1f271353
 
 Animated human by Quaternius, distributed by UMRAM-Bilkent and shaded in-game

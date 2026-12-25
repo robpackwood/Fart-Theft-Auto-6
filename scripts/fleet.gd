@@ -64,7 +64,8 @@ func fit(car:Node3D,body:MeshInstance3D,trim:RefCounted) -> void:
 			shells[key]=_form(part.mesh,id)
 		part.mesh=shells[key]
 		ObjectValues.write(part, "chassis_ratio",length_ratio(id))
-		part.custom_aabb=part.mesh.get_aabb()
+		# Use exactly the same centre for both sides of the 45 m switch.
+		part.custom_aabb=body.mesh.get_aabb()
 	trim.special(car,id)
 
 # Two crossed blades and their mounting arms are part of the donor's
