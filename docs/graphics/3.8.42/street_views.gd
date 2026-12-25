@@ -62,6 +62,13 @@ func run()->void:
 	var local:=car.global_basis
 	var player:=g.player.position
 	print("Cast ",pos," ",local," player ",player)
+	var kit=g.city.island.upper_floors
+	for batch in g.city.get_node("GulfOfGas").find_children("*","MultiMeshInstance3D",true,false):
+		if kit.REACH.has(batch.name):
+			var reach:float=kit.REACH[batch.name]
+			if not preload("res://tests/island.gd").facade_range(batch,reach):
+				failed=true
+				print("WRONG ",batch.name," ",batch.visibility_range_end," ",batch.multimesh.get_aabb())
 	for setup in [["day",792.,weather.CLEAR],["dusk",1085.,weather.BREEZE],
 			["night",1310.,weather.CLEAR],["rain",1340.,weather.STORM],
 			["cloud",840.,weather.HIGH],["breaks",1000.,weather.BREAKS]]:

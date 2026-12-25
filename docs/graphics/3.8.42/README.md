@@ -21,3 +21,9 @@ The sunset panorama now provides the broad colour of the light relative to the s
 [sky_weather_render](../../../tests/sky_weather_render.gd) uses the actual HDR panoramas. On the fixed north-facing trade-wind view, 57.4% of sampled pixels in Metal had at least one channel above 0.997 in 3.8.41. This fell to 0.3% in the beta. This measures highlight clipping in that sky view only. The test also checks east and west at sundown and compares the last and first sky frames at both clock transitions. Clear, trade winds, drizzle and thunderstorm frames matched at each boundary in Forward+ and Compatibility. [skyline_render](../../../tests/skyline_render.gd) checks the moon, bright plate and lightning.
 
 For the city views, copy [street_views.gd](street_views.gd) into the tests directory in an isolated development copy. Set the profile under `.build-tools/test-runs` and launch Godot with `--windowed --resolution 2560x1440 --script res://tests/street_views.gd -- --skip-warmup --views=day,dusk,night --cameras=towers,coast`. Omit the two filters for the full survey.
+
+## Upper-floor visibility
+
+[island](../../../tests/island.gd) now checks the rendering distance from the nearest parcels in a batch. The old assertion expected the configured distance to the centre even after build 64 started allowing for the size of the sector. The test requires a bounded allowance, the Forward+ fade or Compatibility margin, and unlimited reach on the clock towers. This correction leaves the actual game distances alone.
+
+The street capture script checks the real GPU bounds too. Both renderers measured 249.2 to 297.1 metres for the arcades and 442.4 to 492 metres for the sunshades on upper floors. The island and street_visibility suites passed.

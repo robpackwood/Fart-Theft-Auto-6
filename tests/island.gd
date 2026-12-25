@@ -15,6 +15,20 @@ func check(ok:bool,label:String) -> void:
 		failures+=1
 		push_error("FAIL "+label)
 
+# The range is measured to a batch centre. Its near edge can be a sector
+# radius closer. Only the Forward+ fade consumes the extra margin.
+static func facade_range(batch:MultiMeshInstance3D,reach:float)->bool:
+	if reach==.0:return batch.visibility_range_end==.0
+	var size:=batch.multimesh.get_aabb().size
+	var radius:=minf(52.,.5*Vector2(size.x,size.z).length())
+	var allowance:=clampf(.14*reach,16.,48.)
+	if not is_equal_approx(batch.visibility_range_end,reach+radius+allowance):return false
+	if RenderingServer.get_current_rendering_method()=="forward_plus":
+		return (batch.visibility_range_fade_mode==GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+			and is_equal_approx(batch.visibility_range_end_margin,allowance))
+	return (batch.visibility_range_fade_mode==GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
+		and batch.visibility_range_end_margin<=allowance)
+
 func upper_facades(city:Node3D)->void:
 	var kit:RefCounted=city.island.upper_floors
 	var total:=0
@@ -42,7 +56,9 @@ func upper_facades(city:Node3D)->void:
 				check(block.visibility_range_end==.0 and block.material_override==kit.clock,"Civic clock stays in the skyline beyond the street-detail range")
 			found[block.name]=found.get(block.name,0)+mesh.instance_count
 			valid=valid and mesh.mesh==kit.meshes[block.name] and mesh.use_custom_data
-			valid=valid and is_equal_approx(block.visibility_range_end,kit.REACH[block.name])
+			if not facade_range(block,kit.REACH[block.name]):
+				push_error("Unexpected facade distance for %s at %s"%[block.name,sector.name])
+				valid=false
 			total+=mesh.instance_count
 	for name:StringName in kit.REACH:
 		if not found.has(name) or found[name]!=kit.stats[name]:valid=false
