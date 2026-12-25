@@ -1,6 +1,7 @@
 // A small virtual city reflected in the lacquer and glass. World-space bearings
 // keep buildings fixed as the driver turns. Translation supplies parallax.
 #include "res://scripts/palette.gdshaderinc"
+#define REFLECT_SHOPS
 #include "res://scripts/island_rays.gdshaderinc"
 #include "res://scripts/block_light.gdshaderinc"
 #include "res://scripts/traffic_reflection.gdshaderinc"
@@ -60,16 +61,15 @@ vec3 virtual_avenue(vec3 ray, vec3 world, float blur) {
 vec3 avenue(vec3 ray, vec3 world, float blur) {
 	vec3 street=virtual_avenue(ray,world,blur);
 #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
-	// Preserve the silhouettes from the world-space rays. Add the fine
-	// detail of nearby storefronts inside the original downtown grid.
+	// The Puff Street probe is a fallback for the cheaper non-traced view.
 	float range=1.-smoothstep(87.,171.,max(abs(world.x),abs(world.z)));
 	float focus=1.-smoothstep(.041,.11,blur);
 	float fade=range*focus*(1.-smoothstep(.389,.811,abs(ray.y)));
 	vec3 direction=normalize(ray+vec3(sin(world.x*.127),.0,sin(world.z*.127))*.265);
 	float pixel=max(length(dFdx(direction)),length(dFdy(direction)));
-	if(fade>.002){
+	if(!gas_rt && fade>.002){
 		vec3 block=reflected_block(direction,pixel,blur*.52,gas_sun.w);
-		street=mix(street,block*(gas_rt?.774:.42),fade*(gas_rt?.386:.584));
+		street=mix(street,block*.42,fade*.584);
 	}
 #endif
 	if(gas_rt && traffic_ready && blur<.113)return reflected_vehicles(street,normalize(ray),world,blur);

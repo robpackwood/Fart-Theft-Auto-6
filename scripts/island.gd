@@ -139,6 +139,7 @@ func trace_core() -> void:
 			for y in range(floori(bounds.position.y/CELL),floori(bounds.end.y/CELL)+1):
 				_record(Vector2i(x,y),bounds,25.0,Color("eadbc5"))
 	_record_plates()
+	preload("res://scripts/reflected_shops.gd").place(grid,GRID)
 	atlas=ImageTexture.create_from_image(grid)
 	RenderingServer.global_shader_parameter_set("gas_grid",atlas)
 	set_tracing(traced)

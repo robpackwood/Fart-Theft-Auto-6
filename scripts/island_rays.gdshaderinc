@@ -5,6 +5,9 @@
 #define ISLAND_RAYS
 #include "res://scripts/office_lighting.gdshaderinc"
 #include "res://scripts/power_grid.gdshaderinc"
+#ifdef REFLECT_SHOPS
+#include "res://scripts/reflect_shop.gdshaderinc"
+#endif
 global uniform bool gas_rt;
 global uniform sampler2D gas_grid : filter_nearest, repeat_disable;
 global uniform vec4 gas_sun;
@@ -169,7 +172,11 @@ vec3 query_city(vec3 origin, vec3 ray, float blur, bool shadow_ray) {
 				surface = mix(surface,window,mix(0.37,glass,detail))*(1.-.36*bar*fine);
 				float sign_strip = (1.0-smoothstep(0.08,0.25,abs(p.y-3.37))) * detail;
 				surface += sign_strip * (levels.z>.5?.11:1.) * mix(vec3(0.03,0.68,0.84),vec3(1.0,0.20,0.08),step(0.49,data.y)) * (1.0-0.81*day)*supply;
-				return art_color(mix(surface,gas_horizon,smoothstep(32.0,350.0,hit)*0.89));
+				vec3 proxy=art_color(mix(surface,gas_horizon,smoothstep(32.0,350.0,hit)*0.89));
+#ifdef REFLECT_SHOPS
+				if(!roof && p.y<9.6 && hit<82.)return counter_light(proxy,p,n,address,levels.w,day,supply,hit,blur);
+#endif
+				return proxy;
 			}
 		}
 		if (min(next.x,next.y) > end_at) {break;}

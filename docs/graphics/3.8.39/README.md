@@ -332,3 +332,13 @@ The blue coupe picks up the wheels and doors of a vehicle beside it. Its rear-vi
 These are approximations at 6 cm resolution. Fine trim, occupants, decals and dents do not resolve in a reflected car. The reflection fades between 11 and 19 m from the panel and 17 and 28 m from the camera. No extra scene camera or per-car render target.
 
 To rebuild, run [traffic_moulds.gd](traffic_moulds.gd) with an isolated profile, run [traffic_volume.py](traffic_volume.py) in Blender Python with the directory of 15 binary meshes, copy the resulting `traffic.volume` to `.build-tools/graphics/models/`, then run [pack_traffic.gd](pack_traffic.gd) with a graphics device. It checks all 96 planes after reload. [traffic_views.gd](traffic_views.gd) takes the street shots. `traffic_render` checks all 15 shapes, orientation, hidden vehicles, paint occlusion, RT off and self rejection. Breaking one rear circuit removed 656 of 1,312 lit pixels on Metal and 649 of 1,298 on Compatibility.
+
+## Storefronts at their own addresses
+
+[Silent But Deli before](deli-glass-before.jpg) · [After](deli-glass.jpg) · [Slider Palace before](slider-glass-before.jpg) · [After](slider-glass.jpg)
+
+![The deli and the pickle sign reflected in the coupe](deli-glass.jpg)
+
+The High vehicle shader looks up the actual wall intersected by a ray. Each of 95 locations has two orthographic exposures with the front at 384² and each return wall at 128². The 190 compressed layers occupy 23.8 MiB on the GPU. The city grid records the layer at each central or outlying commercial address. Silent But Deli uses the position and normal of its entrance so the tower keeps its floor data and lighting. Blackouts dim the signs and interior, and the light follows the clock through twilight. Other buildings and upper floors retain their existing procedural reflections. Balanced retains the inexpensive Puff Street environment on Forward+.
+
+The images are static. They include displays, signs and interiors, with no moving pedestrians or vehicles baked into the street. The glass and paint trace moving traffic separately. [shop_faces.gd](shop_faces.gd) captures 760 wall views from the live game under Metal with an isolated profile. Copy its `user://shop_faces.res` to `assets/detail/` after the byte-for-byte reload check. Rebuild after renaming or relocating shops. [storefront_views.gd](storefront_views.gd) takes the street shots. The island test checks the 95 addresses. The `shop_render` test compares 14 projected views on each renderer with the original texture data and switches the power off. Maximum mean absolute RGB error on the fronts was under 2% of full scale on both paths.

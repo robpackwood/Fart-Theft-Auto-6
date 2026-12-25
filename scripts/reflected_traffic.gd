@@ -24,6 +24,7 @@ func _init()->void:
 
 func bind(surface:ShaderMaterial)->void:
 	if not field:return
+	preload("res://scripts/reflected_shops.gd").bind(surface)
 	surface.set_shader_parameter("nearby_cars",poses)
 	surface.set_shader_parameter("vehicle_shapes",field)
 	surface.set_shader_parameter("traffic_ready",true)

@@ -280,6 +280,28 @@ func apartments(world:RefCounted,book:RefCounted)->void:
 	check(ok and counts==PackedInt32Array([241,251,290,288,186,189,174,153]) and occupied.size()==1772,
 		"Ground-floor rooms match the directory at 1,070 apartments and 702 offices")
 
+func reflected_shops(city:Node3D)->void:
+	var album:=preload("res://scripts/reflected_shops.gd").FACES
+	var places:PackedVector2Array=album.get_meta("places")
+	var deli:Vector4=album.get_meta("deli")
+	var ok:bool=places.size()==city.shops_open.size()+city.other_shops.size() and places.size()==95
+	var unique:={}
+	for shop:Dictionary in city.shops_open+city.other_shops:
+		var step:Vector3=shop.lot.position
+		var cell:=(Vector2(step.x,step.z)/23.).floor()
+		var i:=places.find(cell)
+		if i<0 or unique.has(cell):
+			ok=false
+			continue
+		unique[cell]=true
+		var levels:Color=city.island.grid.get_pixelv(Vector2i(cell)+Vector2i(48,432))
+		if shop.get("kind")=="deli":
+			ok=ok and i+1==places.size() and levels.g>.0 and levels.a>0.
+			ok=ok and deli.is_equal_approx(Vector4(step.x,step.z,shop.normal.x,shop.normal.z))
+		else:
+			ok=ok and levels.g==.0 and levels.a==-1.-i
+	check(ok,"Every city shop maps to its own four elevations without displacing the deli's tower")
+
 func reflected_floors(world:RefCounted)->void:
 	var ok:=true
 	var offices:=0
@@ -326,6 +348,7 @@ func test() -> void:
 	check(world.lots.size()>2000 and world.palms.size()>1000,"New districts have buildings and trees")
 	check(world.traced and world.atlas.get_size()==Vector2(96,480),"Ray tracing has a floating-point island acceleration grid")
 	reflected_floors(world)
+	reflected_shops(city)
 	var valid:=true
 	for key:Vector2i in world.lots:
 		var rect:Rect2=world.lots[key]
