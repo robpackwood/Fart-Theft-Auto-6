@@ -1,5 +1,9 @@
 # Gas City · 3.8.42 beta
 
+[Drag across 14 pairs in the local viewer](../index.html#65-slider-crossing) · [Smile](../index.html#65-portrait) · [Garage](../index.html#65-glass) · [Weather](../index.html#65-sunset)
+
+Open the viewer in a browser from a local checkout. Drag the divider or tap either version. The four City pairs compare the previous release's menu art with the beta. The other pairs isolate individual changes during development. The game cameras are matched, though traffic and rain can move between captures.
+
 ## The Finger's expression
 
 ![Two daylight angles and a night view, old on top and beta underneath](smile.jpg)

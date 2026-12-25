@@ -48,7 +48,7 @@ footer a{color:var(--gold)}
 <main>
 <header><b>Fart Theft Auto 6: Gas City</b><span>Mac &nbsp;·&nbsp; Metal</span></header>
 <div class="gallery-head"><h1>In-game graphics review</h1>
-<select id="collection" aria-label="Gallery collection"><option value="new">After Hours · 3.8.39</option><option value="previous">After Hours · 3.8.33</option><option value="archive">Earlier scenes</option></select></div>
+<select id="collection" aria-label="Gallery collection"><option value="beta">After Hours · 3.8.42 beta</option><option value="new">After Hours · 3.8.39</option><option value="previous">After Hours · 3.8.33</option><option value="archive">Earlier scenes</option></select></div>
 <nav aria-label="Scenes"></nav>
 <figure>
 <a id="frame" target="_blank" rel="noopener"><img id="large" alt=""><img id="earlier" alt="" hidden><span id="divider" hidden></span><span id="drag" hidden></span><span id="full">Full size ↗</span></a>
@@ -66,6 +66,26 @@ footer a{color:var(--gold)}
 // override the source directory and supply a single frame when needed.
 // The release has its own hash namespace. Existing bookmarks, including
 // earlier shots at the same location, still open their original captures.
+const build65=[
+["City",[
+["65-slider-crossing","Last stop at Slider Palace","Watch the brake lights, plate recess and the red reflection across the crossing.","slider-crossing"],
+["65-midnight-pursuit","Midnight pursuit","Three projector lenses sit inside each running light. Look for their reflections across the wet paint.","midnight-pursuit"],
+["65-riverside-night","The river bridge","Look for the low beams under the front bumper and the rippled white reflections on the bridge deck.","riverside-night"],
+["65-golden-quay","Golden Quay","A tower crane breaks the skyline just behind the train. The cloud layer now carries through sunset.","golden-quay"]]],
+["Smile",[
+["65-portrait","A quieter smile","Move the divider over the corners of the mouth. The lips meet in a shallower curve, with less shadow at either end.","portrait"],
+["65-portrait-night","A night on Gust","The same pose under streetlights. The corner on his right still lifts slightly higher.","portrait-night"]]],
+["Garage",[
+["65-glass","Midday glare","Look through the rear window. The sun still catches the glass while the heating wires fade in the distance.","glass"],
+["65-coupe","The blue coupe","Follow the curve of the rear wheel arch up to the door handle. The metallic paint takes its reflections from the shape of the panels.","coupe"],
+["65-plate","BEAN-01","Look along the lower bumper and into the pocket behind the plate.","plate"],
+["65-tread","The front tyre","The police cruiser sits behind the coupe. Its lights reflect in the water but leave the rubber dark.","tread"]]],
+["Weather",[
+["65-sunset","Sunset on Gust","The clouds keep their shape through the change in light. Look above the elevated line.","sunset"],
+["65-sunshower","A passing shower","Puddles now cross the kerb onto the sidewalk, collecting at the seams in the concrete.","sunshower"],
+["65-crosswalk","After the rain","Look at the crossing under the pedestrians’ feet. The painted stripes and the surrounding asphalt now share the same puddles.","crosswalk"],
+["65-rooftops","Building the skyline","Look for the crane high above the rooftops on the right, then follow the clouds across the city.","rooftops"]]]
+];
 const build62=[
 ["Lighting",[
 ["62-arcade","The Fartcade","Follow the pink glow from the arcade sign across the pavement, the player and the blue coupe.","arcade"],
@@ -160,9 +180,10 @@ const waterfront=[
 ['night-radio','97.3 FM · The Draft','The broadcast tower rises above a glazed studio, with a steel mast and a red light for aircraft.'],
 ['night-studio','Behind the sign','A close look at one of the rooms beneath the radio sign. The desks, partitions and back wall appear at different depths.']]]
 ];
-const starts={new:0,previous:build62.length,archive:build62.length+afterHours.length};
-function collection(i){return i<starts.previous?'new':i<starts.archive?'previous':'archive'}
+const starts={beta:0,new:build65.length,previous:build65.length+build62.length,archive:build65.length+build62.length+afterHours.length};
+function collection(i){return i<starts.new?'beta':i<starts.previous?'new':i<starts.archive?'previous':'archive'}
 const sets=[
+...build65,
 ...build62,
 ...afterHours,
 ...waterfront,
@@ -271,6 +292,12 @@ const pairs={
  power:['running.png','shutdown.png','Online','Offline']
 };
 const singles={};
+for(const [,items] of build65){
+ for(const [id,,,name] of items){
+   const file='3.8.42/compare/'+name;
+   pairs[id]=[file+'-before.jpg',file+'.jpg','Earlier','Updated'];
+ }
+}
 for(const [,items] of build62){
  for(const [id,,,name] of items){
    const file='3.8.39/'+name;

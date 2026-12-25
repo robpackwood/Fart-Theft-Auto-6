@@ -3,6 +3,14 @@
 
 [Plan](../Graphics-Plan.md) · [In-game captures](index.html) · [Editable models](sources/)
 
+### After Hours · 3.8.42 beta
+
+[Review 14 pairs in a local browser](index.html#65-slider-crossing) · [In-game tests and captures](3.8.42/README.md)
+
+| [Rain by Slider Palace](index.html#65-slider-crossing) | [The Finger in photo mode](index.html#65-portrait) |
+| --- | --- |
+| ![Brake lights over a wet crosswalk](3.8.42/compare/slider-crossing.jpg) | ![The Finger in daylight](3.8.42/compare/portrait.jpg) |
+
 ### After Hours · Streets and traffic
 
 Build 56 brings the work from 3.8.32 and 3.8.33 together. A right turn out of the precinct, a wet street at night and a food order at a stand each exercise a different part of the new models, driving and character systems.
