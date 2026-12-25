@@ -8,6 +8,7 @@ render_mode unshaded, cull_disabled;
 #include "res://scripts/surface_grain.gdshaderinc"
 #include "res://scripts/impact_rings.gdshaderinc"
 #include "res://scripts/wind_sea.gdshaderinc"
+#include "res://scripts/shoaling.gdshaderinc"
 #include "res://scripts/harbor_wake.gdshaderinc"
 uniform bool storm=false;
 // The moving wake is local to the job, with no cost in a street view.
@@ -46,27 +47,17 @@ void vertex(){
 	sea_slope=field.xy;
 	float elevation=field.z;
 	p+=orbit;
-	// Each train turns towards the local beach normal in the shallows.
-	float bend=1.13*sin(VERTEX.x*.071+VERTEX.z*.089)+.52*sin(VERTEX.x*.13-VERTEX.z*.22);
-	float phase_b=depth*.747+tide_clock(TIME)*2.74+bend+.56*sin(depth*.26+tide_clock(TIME)*.89+p.y*.146+p.x*.112);
-	float set=.55+.45*sin(tide_clock(TIME)*.64+VERTEX.x*.038+VERTEX.z*.051);
-	float shallow_band=smoothstep(-1.,5.,depth)*(1.-smoothstep(12.,45.,depth))*rough;
-	float roll=sin(phase_b)-.195*cos(2.*phase_b);
 	steepness=crest;
-	roller=vec2(phase_b*.159154943-.07,shallow_band*(.62+.38*set));
-	breaker=roll*shallow_band*(.62+.38*set);
-	elevation+=.27*breaker;
-	// Use the local gradient of the precomputed coast distance rather
-	// than mixing the east and west sides of the island at the seam.
-	vec2 outward=normalize(VERTEX.xz*vec2(.64,1.));
-	sea_slope+=outward*.202*(cos(phase_b)+.39*sin(2.*phase_b))*shallow_band*(.62+.38*set);
-	surf=depth+1.06+.92*sin(tide_clock(TIME)*1.41+bend*.59)+.33*cos(tide_clock(TIME)*2.1+p.y*.47);
-	elevation+=rip_height(p);
-	float runup=.034+.045*smoothstep(.0,2.,surf);
-	float y=mix(runup,elevation-.09,smoothstep(.25,6.,depth));
-	// Stay just above the wet sand on the last metre of swash.
-	y=max(y,.014-.35*smoothstep(-.35,3.,depth));
-	if(depth>3.) y=mix(y,elevation-.09,smoothstep(3.,7.,depth));
+	roller=vec2(.0);
+	surf=depth+1.06;
+	breaker=.0;
+	if(depth<45.){
+		vec3 coast=shoaling(VERTEX.xz,p,depth,tide_clock(TIME),UV.x*(6.28318530718/3840.),rough,UV2,roller,surf);
+		breaker=coast.z;
+		elevation+=.27*breaker;
+		sea_slope+=coast.xy;
+	}
+	float y=swash_height(elevation+rip_height(p),surf,depth);
 	world=vec3(p.x,y,p.y);
 	VERTEX=world;
 }

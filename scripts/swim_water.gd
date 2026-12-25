@@ -47,13 +47,17 @@ func build(game:Node3D)->void:
 	var face:=PackedInt32Array()
 	points.resize((around+1)*stride)
 	tex.resize(points.size())
+	var slope:=PackedVector2Array()
+	slope.resize(points.size())
 	for i in around+1:
 		var sample:=i+FIRST*Ocean.SEGMENTS
 		var angle:=TAU*sample/float(Ocean.SECTORS*Ocean.SEGMENTS)
 		var edge:Vector2=shore.shore(angle)
 		var axis:=Vector2.from_angle(angle)
 		axis/=700.*(axis/BOUNDS).length()
+		var gradient:=Ocean.depth_gradient(shore,angle,axis)
 		for j in stride:
+			slope[i*stride+j]=gradient
 			var p:=edge+axis*bands[j]
 			points[i*stride+j]=Vector3(p.x,.0,p.y)
 			tex[i*stride+j]=Vector2(sample,bands[j])
@@ -76,6 +80,7 @@ func build(game:Node3D)->void:
 	data.resize(Mesh.ARRAY_MAX)
 	data[Mesh.ARRAY_VERTEX]=points
 	data[Mesh.ARRAY_TEX_UV]=tex
+	data[Mesh.ARRAY_TEX_UV2]=slope
 	data[Mesh.ARRAY_INDEX]=face
 	mesh=ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data)
@@ -127,7 +132,9 @@ func wake(at:Vector2,axis:Vector2,pace:float,angle:float,boost:float,amount:floa
 
 func depth(at:Vector2)->float:
 	# Mesh UV.y is elliptical distance measured from this bearing's coast.
-	if at.y<-697.:return 64.
+	# Only take the offshore shortcut past the largest possible beach
+	# radius plus the entire breaker band: 667*(1+(39+31+12+45)/700).
+	if at.y<-800.:return 64.
 	var edge:Vector2=shore.shore(at.angle())
 	return ((at/BOUNDS).length()-(edge/BOUNDS).length())*700.
 
@@ -146,9 +153,11 @@ func field(p:Vector2,d:float,t:float)->Vector3:
 		var q:=p+orbit
 		var bend:=1.13*sin(p.x*.071+p.y*.089)+.52*sin(p.x*.13-p.y*.22)
 		var phase:=d*.747+t*2.74+bend+.56*sin(d*.26+t*.89+q.y*.146+q.x*.112)
+		var wave:=Vector2(.86,0.)+.386*Vector2.from_angle(165.*p.angle()-.198*d-.39*t)
+		phase+=wave.angle()
 		var group:=.55+.45*sin(t*.64+p.x*.038+p.y*.051)
 		var shoal:=smoothstep(-1.,5.,d)*(1.-smoothstep(12.,45.,d))*gain
-		y+=.27*(sin(phase)-.195*cos(2.*phase))*shoal*(.62+.38*group)
+		y+=.27*(sin(phase)-.195*cos(2.*phase))*shoal*(.62+.38*group)*wave.length()
 		var surf:=d+1.06+.92*sin(t*1.41+bend*.59)+.33*cos(t*2.1+q.y*.47)
 		var runup:=.034+.045*smoothstep(.0,2.,surf)
 		var wet:=lerpf(runup,y-.09,smoothstep(.25,6.,d))

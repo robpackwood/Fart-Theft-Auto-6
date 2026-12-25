@@ -140,6 +140,78 @@ func rain(sea:RefCounted)->void:
 	RenderingServer.global_shader_parameter_set("gas_tide_time",-1.)
 	RenderingServer.global_shader_parameter_set("gas_front",Vector4.ZERO)
 
+func waterline(sea:RefCounted,island:RefCounted)->void:
+	# Compare the displaced ocean vertices with the CPU solution in
+	# metres. The shader executes the same wave functions as open_ocean.
+	var water:=preload("res://scripts/swim_water.gd").new()
+	water.shore=island
+	var points:=Image.create(96,44,false,Image.FORMAT_RGBAF)
+	var reference:=Image.create(96,44,false,Image.FORMAT_RGBAF)
+	var error:=.0
+	for i in 48:
+		var panel:MeshInstance3D=sea.sea_root.get_node("Breakers%d"%i)
+		var data:=panel.mesh.surface_get_arrays(0)
+		for x in 2:
+			var column:=i*2+x
+			var idx:=x*40*84
+			var grad:Vector2=data[Mesh.ARRAY_TEX_UV2][idx]
+			var at:Vector3=data[Mesh.ARRAY_VERTEX][idx+10]
+			var p:=Vector2(at.x,at.z)
+			var u:=Vector2(.1,0.)
+			var v:=Vector2(.0,.1)
+			var slope:=Vector2(water.depth(p+u)-water.depth(p-u),water.depth(p+v)-water.depth(p-v))*5.
+			error=maxf(error,slope.distance_to(grad))
+			for j in 44:
+				var vertex:Vector3=data[Mesh.ARRAY_VERTEX][idx+10+j]
+				var base:=Vector2(vertex.x,vertex.z)
+				var d:float=data[Mesh.ARRAY_TEX_UV][idx+10+j].y
+				var t:=j*.573+column*.117
+				water.gain=.88 if (column+j)%2 else 1.65
+				var cpu:=water.field(base,d,t)
+				points.set_pixel(column,j,Color(base.x,base.y,d,t))
+				reference.set_pixel(column,j,Color(cpu.y,water.gain,grad.x,grad.y))
+	water.free()
+	print("Worst beach gradient error ",error)
+	check(error<.006,"Each bay follows the actual depth gradient")
+	var material:=ShaderMaterial.new()
+	var shader:=Shader.new()
+	shader.code="""
+shader_type canvas_item;
+#include "res://scripts/swell.gdshaderinc"
+#include "res://scripts/shoaling.gdshaderinc"
+uniform sampler2D point_field : filter_nearest;
+uniform sampler2D values : filter_nearest;
+void fragment(){
+	vec4 pt=texture(point_field,UV);
+	vec4 ref=texture(values,UV);
+	vec2 orbit;
+	float crest;
+	vec3 sea=offshore_swell(pt.xy,pt.w,smoothstep(-2.,39.,pt.z)*ref.y,1.,orbit,crest);
+	vec2 roller;
+	float surf;
+	float angle=floor(UV.x*96.)*6.28318530718/96.;
+	vec3 coast=shoaling(pt.xy,pt.xy+orbit,pt.z,pt.w,angle,ref.y,ref.zw,roller,surf);
+	float delta=abs(swash_height(sea.z+.27*coast.z,surf,pt.z)-ref.x);
+	COLOR=vec4(delta*500.,1.,0.,1.);
+}
+"""
+	material.shader=shader
+	material.set_shader_parameter("point_field",ImageTexture.create_from_image(points))
+	material.set_shader_parameter("values",ImageTexture.create_from_image(reference))
+	var chart:=ColorRect.new()
+	chart.size=Vector2(96.,44.)
+	chart.material=material
+	root.add_child(chart)
+	var result:=await photo("height")
+	chart.free()
+	var maximum:=.0
+	for y in 44:
+		for x in 96:
+			var color:=result.get_pixel(x,y)
+			maximum=maxf(maximum,color.r if color.g>.98 and color.b<.02 else 1.)
+	print("4224 CPU and device heights, peak error signal ",maximum)
+	check(maximum<.49,"Calm and storm swim heights agree with rendered surf within one millimetre")
+
 func run()->void:
 	if DisplayServer.get_name()=="headless":
 		quit(2)
@@ -201,6 +273,7 @@ func run()->void:
 	await wind_sea(sea)
 	await breakers(sea)
 	await rain(sea)
+	await waterline(sea,island)
 	cam.transform=side
 	cam.fov=42.
 	fleet.track(cam.position,-90.,t)

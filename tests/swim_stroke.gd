@@ -25,5 +25,20 @@ func _initialize()->void:
 	if error>.002 or min_dot<.967 or highest-lowest<.527:
 		quit(1)
 		return
+	var water:=Water.new()
+	water.shore=preload("res://scripts/island.gd").new()
+	var worst:=.0
+	for i in 3840:
+		var angle:=TAU*i/3840.
+		var edge:Vector2=water.shore.shore(angle)
+		var axis:=Vector2.from_angle(angle)
+		axis/=700.*(axis/Water.BOUNDS).length()
+		for d:float in [-1.,.0,6.51,29.,45.]:
+			worst=maxf(worst,absf(water.depth(edge+axis*d)-d))
+	water.free()
+	print("Maximum depth error within surf ",worst)
+	if worst>.0015:
+		quit(1)
+		return
 	print("PASS swim_stroke")
 	quit()

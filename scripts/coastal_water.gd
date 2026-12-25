@@ -33,6 +33,13 @@ func _coarse(step:int)->PackedInt32Array:
 			else:idx.append_array([b,a+width,b+width])
 	return idx
 
+# ∇depth is normal to the beach and evaluates to 1 along the
+# displacement used for each metre of depth. Both meshes share it.
+static func depth_gradient(island:RefCounted,angle:float,axis:Vector2)->Vector2:
+	var tangent:Vector2=island.shore(angle+.0008)-island.shore(angle-.0008)
+	var outward:=Vector2(tangent.y,-tangent.x)
+	return outward/outward.dot(axis)
+
 func build(root:Node3D,island:RefCounted)->void:
 	sea_root=Node3D.new()
 	sea_root.name="OpenOcean"
@@ -72,6 +79,8 @@ func build(root:Node3D,island:RefCounted)->void:
 	var uv:=PackedVector2Array()
 	points.resize((SEGMENTS+1)*stride)
 	uv.resize(points.size())
+	var slope:=PackedVector2Array()
+	slope.resize(points.size())
 	for sector in SECTORS:
 		for i in SEGMENTS+1:
 			var idx:=sector*SEGMENTS+i
@@ -81,8 +90,10 @@ func build(root:Node3D,island:RefCounted)->void:
 			# therefore a different number of metres on each bearing.
 			var axis:=Vector2.from_angle(angle)
 			axis/=700.*(axis/Vector2(834.,667.)).length()
+			var gradient:=depth_gradient(island,angle,axis)
 			for j in stride:
 				var d:=distance_band[j]
+				slope[i*stride+j]=gradient
 				var p:=edge+axis*d
 				points[i*stride+j]=Vector3(p.x,0,p.y)
 				uv[i*stride+j]=Vector2(idx,d)
@@ -90,6 +101,7 @@ func build(root:Node3D,island:RefCounted)->void:
 		data.resize(Mesh.ARRAY_MAX)
 		data[Mesh.ARRAY_VERTEX]=points
 		data[Mesh.ARRAY_TEX_UV]=uv
+		data[Mesh.ARRAY_TEX_UV2]=slope
 		data[Mesh.ARRAY_INDEX]=index
 		var piece:=MeshInstance3D.new()
 		var mesh:=ArrayMesh.new()

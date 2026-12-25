@@ -656,3 +656,14 @@ At 19 m above the breakers the harbor test compares against empty foam channels.
 [Shared capillary waves](../../../scripts/impact_rings.gdshaderinc) now take an explicit time, so the asphalt still uses the scene clock while the sea uses the swimmer's. The ocean samples the rain field twice with different scales, bearings and rates. Each new impact has its own position. The surface slope and the smaller wind waves distort the response.
 
 The harbor test isolates the ripple pass in a storm. After half a second, 0 of 786 strong responses remained in the same pixel on Metal, 54 of 2,647 on Compatibility. Both images were unchanged with the clock stopped. The pavement, tire spray, lamp reflection, gutter and tread tests also ran on both paths.
+
+## Beach shape and wave interference
+
+| Wind | One incoming direction | Crossing waves |
+| --- | --- | --- |
+| Calm | [![Calm](wave-trains-before.jpg)](wave-trains-before.jpg) | [![Crossing swell](wave-trains.jpg)](wave-trains.jpg) |
+| Storm | [![Storm](shallows-before.jpg)](shallows-before.jpg) | [![Crossing swell](shallows.jpg)](shallows.jpg) |
+
+The [shared shoaling equation](../../../scripts/shoaling.gdshaderinc) combines the amplitude and phase of two wave trains before sharpening the crest. The normal follows the gradient of the distance from each bay, including the tangential component of the second swell. Both the normal ocean and the fine race mesh store this gradient. The updated foam span is 36–103 pixels on Metal and 26–81 on Compatibility.
+
+[Height comparison](../../../tests/harbor_render.gd) samples 4,224 actual mesh positions in calm and rough conditions. Both renderers agreed with the swim calculation within 1 mm. A separate test found the old deep water shortcut cut through 164 of 3,840 shoreline bearings. The shortcut now starts beyond the outermost possible breaker. [Swim stroke](../../../tests/swim_stroke.gd) checks the full coast at five depths, with a maximum discrepancy of 0.279 mm.
