@@ -2933,7 +2933,7 @@ func _recycle_cloud(cloud:Node3D)->void:
 func update_clouds(delta: float) -> void:
 	for i in range(clouds.size() - 1, -1, -1):
 		var cloud := clouds[i]
-		var wake := _traffic_wake_at(cloud.position)
+		var wake := _traffic_wake_at(cloud.position,cloud)
 		cloud.drift(delta, wind + wake, city, camera, (1.8 if cloud.visual_only else 1.0) + minf(wake.length() * 0.45, 1.8))
 		if cloud.life <= 0.0:
 			clouds.remove_at(i)
@@ -2945,14 +2945,16 @@ func update_clouds(delta: float) -> void:
 			if person.position.distance_to(cloud.position) < 2.1 - 0.52*smoothstep(0.88,1.92,cloud.lift) and _street_visible(cloud.position, person.position):
 				expose(person, cloud.position)
 
-func _traffic_wake_at(point: Vector3) -> Vector3:
+func _traffic_wake_at(point: Vector3, plume:Plume=null) -> Vector3:
 	const REACH := 4.2
 	var wake := Vector3.ZERO
 	if current_car:
 		var flow := -current_car.global_basis.z * float(current_car.get_meta("speed",0.0))
-		var distance := point.distance_to(current_car.position-flow.normalized()*2.6)
+		var behind:=current_car.position-flow.normalized()*2.6
+		var distance := point.distance_to(behind)
 		if distance < REACH and _street_visible(current_car.position,point):
 			wake += flow * (1.0-distance/REACH)*0.34
+			if plume:plume.slipstream(point-behind,flow,1.-distance/REACH)
 	for car in traffic:
 		var velocity: Vector3 = car.get_meta("wake_velocity", Vector3.ZERO)
 		if velocity.length_squared() < 0.25:
@@ -2961,6 +2963,7 @@ func _traffic_wake_at(point: Vector3) -> Vector3:
 		var distance := point.distance_to(behind)
 		if distance < REACH and _street_visible(car.position, point):
 			wake += velocity * (1.0 - distance / REACH) * 0.65
+			if plume:plume.slipstream(point-behind,velocity,1.-distance/REACH)
 	return wake.limit_length(5.0)
 
 func _build_patrol_grid() -> void:

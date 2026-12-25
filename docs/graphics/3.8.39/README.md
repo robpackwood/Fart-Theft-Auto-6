@@ -795,3 +795,9 @@ Each actor has three stationary parcels at different stages of the Blender simul
 | ![Before](eyeline-before.jpg) | ![After](eyeline.jpg) |
 
 The same [orbit](duo_views.gd) at −0.65 radians now directs both faces towards the actual camera. Each actor takes up to 7.7° of yaw and 5.3° of pitch through the posed neck, with the remaining angle and close-range convergence applied at the eyes. Head turns relax as the camera passes behind. All offsets derive from the original mark, so a round trip or stationary camera leaves the subjects still. The two accusation poses retain their sideways glances.
+
+## Air behind a passing car
+
+[![Translation](draft-before.jpg)](draft-before.jpg) [![Circulation](draft.jpg)](draft.jpg)
+
+[Drive a car through the plume](draft_views.gd) at 9.5 m/s. The six pairs of recorded positions, velocities and remaining lifetimes matched exactly. At each visible vehicle the game samples differences in flow at six points. Air moving down the centre and paired vortices behind the pillars deform the density field. That deformation decays independently after the car moves on. The opposite sides of a test car differed in mean green-channel response by 0.0171 on Metal and 0.0074 on Compatibility. After settling the difference from the original image was zero on each renderer.

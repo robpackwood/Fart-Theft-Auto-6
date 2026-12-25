@@ -68,6 +68,16 @@ func run()->void:
 	var returned:=change(full,await shot())
 	print("Base ",base," held ",held," orbit ",orbit," return ",returned)
 	check(base.y>.013 and base.y>base.z*1.2 and held<.0001 and returned<.0001 and orbit>.008,"The same smoke volume survives a camera orbit")
+	var sides:Array[Image]=[]
+	for side:float in [-1.,1.]:
+		plume.slipstream(Vector3(side*.82,.16,.0),Vector3.BACK*11.3,.951)
+		plume._air_turn(.252)
+		sides.append(await shot())
+		plume._air_turn(2.)
+	var wake:=change(sides[0],sides[1])
+	var calm:=change(full,await shot())
+	print("Passing car, opposite sides ",wake," settled ",calm)
+	check(wake>.001 and calm<.0001,"Passing cars turn the smoke and leave its path intact")
 	var wall:=MeshInstance3D.new()
 	var sheet:=BoxMesh.new()
 	sheet.size=Vector3(15.,15.,.02)

@@ -10,6 +10,7 @@ uniform sampler3D eddies : repeat_enable,filter_linear;
 uniform sampler3D pulse : repeat_disable,filter_linear;
 uniform vec4 state=vec4(.0,1.,.0,.0);
 uniform vec3 shear=vec3(.0);
+uniform mat3 circulation=mat3(1.);
 varying vec3 local;
 varying flat vec3 eye;
 varying flat mat3 axes;
@@ -77,10 +78,12 @@ void fragment(){
 	vec2 mean=vec2(.0);
 	// The airflow bends the leading edge. A faster cross-current also
 	// folds the sides into the passing car's slipstream.
+	vec3 inflow=circulation*eye;
+	vec3 drift=circulation*d;
 	vec3 offset=vec3(2.1,4.1,-2.7)*age+state.z;
 	for(int i=0;i<steps;i++){
 		vec3 p=eye+d*t;
-		vec3 q=p;
+		vec3 q=inflow+drift*t;
 		q.xz-=shear.xz*(p.y+.38*dot(p,p));
 		q.y+=shear.y*p.x;
 		q+=sin(p.zxy*15.3+offset)*(.009+.013*age+.008*state.w);

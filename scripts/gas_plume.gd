@@ -18,6 +18,9 @@ var material:ShaderMaterial
 var oriented:=false
 var phase:=.0
 var frame:=Basis.IDENTITY
+const STILL:=Basis(Vector3.ZERO,Vector3.ZERO,Vector3.ZERO)
+var impulse:=STILL
+var roll:=STILL
 
 static func bind_cloud(surface:ShaderMaterial)->void:
 	surface.set_shader_parameter("wisps",preload("res://assets/materials/vapor.res"))
@@ -41,6 +44,8 @@ func _ready() -> void:
 
 func restart()->void:
 	oriented=false
+	impulse=STILL
+	roll=STILL
 	life=LIFE
 	visual_only=false
 	release_velocity=Vector3.ZERO
@@ -51,6 +56,45 @@ func restart()->void:
 	strength=1.
 	transform=Transform3D.IDENTITY
 	show()
+
+# Counter-rotating cores behind the two rear pillars and faster flow
+# near the car's centreline. Local X is transverse and Z points up-road.
+static func _velocity(p:Vector3)->Vector3:
+	var out:=Vector3(.0,.0,1./(.89+.77*p.x*p.x+1.45*p.y*p.y+.156*p.z*p.z))
+	for sign_x:float in [-1.,1.]:
+		var x:=p.x-sign_x*.835
+		var spin:=sign_x*.329/(.234+x*x+p.y*p.y)
+		out.x-=p.y*spin
+		out.y+=x*spin
+	return out
+
+func slipstream(offset:Vector3,speed:Vector3,weight:float)->void:
+	speed.y=.0
+	var v:=speed.length()
+	if v<.5:return
+	var forward:=speed/v
+	var road:=Basis(Vector3.UP.cross(forward),Vector3.UP,forward)
+	var center:=road.transposed()*(offset+Vector3.UP*(lift-.16))
+	var gradient:=STILL
+	# Sample six points around the centre, keeping only differential
+	# motion. The original wind simulation owns translation and hits.
+	for i in 3:
+		var arm:=Basis.IDENTITY[i]*.54
+		gradient[i]=(_velocity(center+arm)-_velocity(center-arm))*(minf(v,18.)*.413*weight/1.08)
+	var wake:=road*gradient*road.transposed()
+	for i in 3:impulse[i]+=wake[i]
+
+func _air_turn(delta:float)->void:
+	var decay:=exp(-4.69*delta)
+	for i in 3:roll[i]=roll[i]*decay+impulse[i]*((1.-decay)/4.69)
+	impulse=STILL
+	var peak:=maxf(roll.x.length(),maxf(roll.y.length(),roll.z.length()))
+	if peak>.64:roll*=.64/peak
+	if peak<.0012:roll=STILL
+	var change:=frame.transposed()*roll*frame
+	var sample_space:=Basis.IDENTITY
+	for i in 3:sample_space[i]-=change[i]
+	material.set_shader_parameter("circulation",sample_space)
 
 func drift(delta: float, breeze: Vector3, city: Node3D, _camera: Camera3D, decay_rate: float = 1.0, open_air := false) -> void:
 	life -= delta * decay_rate
@@ -78,6 +122,7 @@ func drift(delta: float, breeze: Vector3, city: Node3D, _camera: Camera3D, decay
 		frame=Basis(Vector3.UP.cross(axis),Vector3.UP,axis)
 		phase=fposmod(global_position.dot(Vector3(4.93,2.04,3.57)),TAU)
 		oriented=true
+	_air_turn(delta)
 	var flow:=frame.transposed()*airflow
 	var shear:=Vector3(flow.x,.0,flow.z).limit_length(2.67)*(.079+.046*age)
 	shear.y=clampf(frame.x.dot(eddy)*.061,-.21,.21)

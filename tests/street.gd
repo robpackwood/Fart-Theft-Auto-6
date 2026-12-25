@@ -127,6 +127,23 @@ func clouds_and_cargo() -> void:
 	puff.release_velocity=Vector3.BACK
 	puff.drift(.0,Vector3.ZERO,game.city,game.camera)
 	check(puff.chamber.visible and is_equal_approx(puff.chamber.global_basis.x.length(),.641*.83) and puff.chamber.global_basis.z.normalized().dot(Vector3.BACK)>.999,"Reuse restores the chamber at the scripted scale and new direction")
+	# The direction of the rotation reverses across a passing car.
+	var samples:Array[Basis]=[]
+	for x:float in [-.8,.8]:
+		puff.restart()
+		for j in 28:
+			puff.slipstream(Vector3(x,.16,.0),Vector3.BACK*10.,.96)
+			puff.drift(TICK,Vector3.ZERO,game.city,game.camera,1.,true)
+		samples.append(puff.roll)
+	var left:=samples[0]
+	var right:=samples[1]
+	print("Pillar vortices ",left," ",right)
+	check(absf(left.y.x)>.052 and absf(left.y.x+right.y.x)<.001 and absf(left.x.z+right.x.z)<.001,"Opposed wake circulation and centreline entrainment")
+	var pose:=puff.roll
+	puff.drift(.0,Vector3.ZERO,game.city,game.camera,1.,true)
+	check(puff.roll.is_equal_approx(pose) and puff.position==Vector3.ZERO,"Air deformation does not change gameplay position and holds at zero delta")
+	puff.drift(1.62,Vector3.ZERO,game.city,game.camera,1.,true)
+	check(puff.roll==puff.STILL,"Trailing eddy disperses once the vehicle leaves")
 	puff.queue_free()
 	var w: Node = game.wedding
 	w.checkpoint = 2
@@ -135,6 +152,12 @@ func clouds_and_cargo() -> void:
 	ride.set_meta("speed",10.0)
 	var slip: Vector3 = game._traffic_wake_at(ride.position+ride.basis.z*2.6)
 	check(slip.dot(-ride.basis.z) > 2.7, "A moving car draws vapor into its wake")
+	var track:Vapor=game.acquire_cloud()
+	track.position=ride.position+ride.basis.z*2.6+ride.basis.x*.75
+	track.visual_only=true
+	game.update_clouds(TICK)
+	check(track.roll!=track.STILL and track.impulse==track.STILL,"The actual player vehicle feeds one shear impulse per frame")
+	game.clear_clouds()
 	game.toot()
 	w.tour.show_art.tick(0.1,1.0)
 	check(game.debris.active.size() == 1, "Boost knocks a cup loose from its roof mount")
