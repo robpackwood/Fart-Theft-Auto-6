@@ -1014,3 +1014,12 @@ Run `heist_floor`, `burglary` and `pest_control` for room confinement, open door
 A fleeing pest now has a lateral preference, yields to traffic and checks both legs of a bend before changing its route. The gate stays clear all the way to the sidewalk. The body pitches down as the front legs cross a tread and recovers on level pavement. A single extra instanced draw covers the contact shadows, including under the queen's crown.
 
 In `pest_control` the all-at-once drill clears 63 workers at 30, 60 and 120 Hz. For one room at a time, count workers within 26.3 cm of an earlier worker outside a 1.56 m radius from the bait, every 60 Hz frame. The share of close samples fell from 45.0% to 8.6% in the laundry, 53.5% to 5.4% in the kitchen and 38.0% to 6.1% in the lounge. The slowest individual room now clears in 6.74 seconds. The route test checks the outer gate and steps too.
+
+## Through the front door
+
+Pest in Peace now changes cameras only after the third successful hit on the queen. The lens follows her actual route and height down the steps, then cuts to the sidewalk on her own side of the gate. Hold Space or A to keep watching from the floor plan. The result returns to the player, with no extra wait for the last insect, reward or checkpoint. The door and lights are removed when returning to the plan or leaving the job.
+
+Build BreezyPorch with [porch.py](porch.py) and [import.gd](../import.gd). The address, porch lights, shaded ceiling and open door close off the exposed section of the cutaway house for the low shot. The three meshes contain 15,431, 6,189 and 1,764 triangles. [extermination_views.gd](extermination_views.gd) visits both cuts at 30 Hz. [pest_control.gd](../../../tests/pest_control.gd) also checks pause, the manual view, framing, visibility and payout.
+
+* Threshold [before](eviction-before.jpg) and [after](eviction.jpg)
+* Steps [before](treads-before.jpg) and [after](treads.jpg)

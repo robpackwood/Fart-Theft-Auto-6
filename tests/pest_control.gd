@@ -146,6 +146,7 @@ func run()->void:
 	var tickets:=g.wallet.packets
 	var mask:=g.camera.cull_mask
 	var env:=g.camera.environment
+	var original_iris:Variant=g.view_lens.get_shader_parameter("aperture")
 	var place:Vector3=task.address("pest")
 	var doors:Array=g.stores.registry.doors.filter(func(d):return d.title=="2875 Breezy Pines" and d.get("zone","")=="house")
 	check(doors.size()==1 and place==doors[0].step,"GPS points at the real cottage")
@@ -217,9 +218,37 @@ func run()->void:
 	press(KEY_F)
 	tick(8)
 	check(job.swarm.queen.fleeing and not task.finished and g.wallet.balance==cash,"Payout waits for the actual escape")
-	tick(14)
-	await snap("escape")
-	tick(58)
+	var porch:=false
+	var pavement:=false
+	var fits:=true
+	for i in 72:
+		tick(1)
+		var bug=job.swarm.queen
+		if job.exit_shot==&"porch" and not porch:
+			porch=true
+			check(job.house.street_front.visible and job.house.street_front.mesh.resource_name=="BreezyPorch"
+					and job.house.door_lamps[0].visible,"Porch reveal carries the front wall and porch sconces")
+			await snap("escape")
+			var pose:=g.camera.global_transform
+			var at:Vector2=bug.pos
+			press(KEY_ESCAPE)
+			tick(5)
+			check(g.paused and g.camera.global_transform==pose and at==bug.pos,"Pause holds the outdoor camera and queen")
+			g._toggle_pause()
+			g.keys=[KEY_SPACE]
+			tick(1)
+			check(job.exit_shot==&"" and not job.house.street_front.visible and is_equal_approx(g.camera.fov,39.),
+					"Survey returns immediately to the playable cutaway")
+			g.keys=[]
+			continue
+		if job.exit_shot==&"pavement":pavement=true
+		if job.exit_shot!=&"":
+			var subject:Vector3=job.to_global(Vector3(bug.pos.x,job.house.contact(bug.pos)+.291,bug.pos.y))
+			var sight:=g.camera.global_position.direction_to(subject)
+			fits=fits and sight.dot(-g.camera.global_basis.z)>.995 and job.house.street_front.visible
+	check(porch and pavement and fits,"Cameras follow the live queen across the landing, gate and pavement")
+	check(not job.house.street_front.visible and not job.house.door_lamps[1].visible
+			and g.view_lens.get_shader_parameter("aperture")==original_iris,"The front wall, lamps and lens release after the getaway")
 	check(task.finished and task.won and job.swarm.queen.gone and job.house.colony.visible_instance_count==0 and job.house.footprints.visible_instance_count==0,"Every pest left via the front door")
 	check(g.wallet.balance==cash+650 and g.wallet.packets==mini(tickets+1,g.wallet.POCKET_LIMIT) and g.bumper_stickers.PEST_STICKER in g.bumper_stickers.unlocked(g),"Cash, a packet if there is room, and a new sticker earned")
 	var saved:=from_disk()

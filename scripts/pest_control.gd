@@ -30,6 +30,8 @@ var bursts:=0
 var hits:=0
 var record:=0
 var intro:=.0
+var exit_shot:=&""
+var settings:Dictionary={}
 var scramble:AudioStreamWAV
 
 # A rush of little feet on the parquet. Generate one short sample on
@@ -67,6 +69,8 @@ func setup(manager:Node)->void:
 
 func enter(progress:int)->void:
 	hero=host.hero
+	for setting:StringName in [&"aperture",&"focus_distance",&"rush"]:
+		settings[setting]=g.view_lens.get_shader_parameter(setting)
 	host.isolate(House.LAYER)
 	g.camera.environment=house.room_env
 	g.camera.fov=39.
@@ -80,6 +84,7 @@ func enter(progress:int)->void:
 		host.say("pest_door","FLO","Three rooms. One exit. Make those little suckers run for it.",3.2)
 
 func reset(progress:int)->void:
+	_reset_view()
 	stage=progress
 	swarm.reset(g.campaign.logbook.pest_rooms,stage)
 	if stage==0:
@@ -108,7 +113,15 @@ func pause(_stop:bool)->void:
 	# The host suspends the simulation, job audio and input as one unit.
 	pass
 
+func _reset_view()->void:
+	house.porch(false)
+	exit_shot=&""
+	g.camera.fov=39.
+	for key in settings:g.view_lens.set_shader_parameter(key,settings[key])
+
 func leave()->void:
+	_reset_view()
+	settings.clear()
 	hero.clench(.0)
 	hero.transform=Transform3D.IDENTITY
 
@@ -179,6 +192,33 @@ func _gas(dt:float)->void:
 	if cloud_left<=.0 and hits==0:
 		ui.notice("No hits. Get closer for the next one.",T.SUN,1.36)
 
+# These shots run on the insect's route after the last hit. Holding
+# survey always returns to the plan, including while the queen escapes.
+func _porch_view()->void:
+	var bug:Swarm.Roach=swarm.queen
+	var z:=bug.pos.y
+	var street:=z>10.51
+	var next:=&"pavement" if street else &"porch"
+	var t:=smoothstep(4.38,10.61,z)
+	var aim:=House.floor_at(bug.pos,House.contact(bug.pos)+.291)
+	var eye:=Vector3(-.39+.631*t,.626+.127*t,z+2.918+.26*t)
+	var angle:=33.8-2.6*t
+	if street:
+		var side:=signf(bug.pos.x)
+		var turn:=smoothstep(10.51,11.68,z)
+		eye=Vector3(side*(2.71+1.01*turn),1.06,13.32+.47*turn)
+		aim.x+=side*.109
+		angle=30.3+2.4*turn
+	house.porch(true)
+	g.camera.fov=angle
+	g.camera.global_position=to_global(eye)
+	g.camera.look_at(to_global(aim))
+	g.view_lens.set_shader_parameter("rush",.0)
+	g.view_lens.set_shader_parameter("aperture",.466)
+	g.view_lens.set_shader_parameter("focus_distance",eye.distance_to(aim)-.116)
+	if exit_shot!=next:g.camera.reset_physics_interpolation()
+	exit_shot=next
+
 func _frame(dt:float,snap:=false)->void:
 	g.player.global_position=to_global(House.floor_at(pos,.022))
 	g.player.rotation=Vector3(.0,heading,.0)
@@ -194,14 +234,22 @@ func _frame(dt:float,snap:=false)->void:
 	if time>.84 or speed.length()>.1:intro=move_toward(intro,.0,dt*(2. if speed.length()>.1 else .75))
 	var blend:=smoothstep(.0,1.,maxf(survey,intro))
 	var focus:Vector2=(pos*.83+speed*.103).lerp(Vector2(0,.72),blend)
-	if swarm.queen.fleeing:
-		focus=Vector2(.0,clampf(swarm.queen.pos.y-1.1,2.,7.))
+	if swarm.queen.fleeing and not swarm.queen.gone:
+		focus=Vector2(.0,clampf(swarm.queen.pos.y-1.1,2.,10.64))
 		blend=.06
 	lens=lens.lerp(focus,1. if snap else 1.-exp(-dt*6.2))
+	if swarm.queen.fleeing and not swarm.queen.gone and swarm.queen.pos.y>=4.38 and not wide:
+		_porch_view()
+		return
+	var cut:=exit_shot!=&""
+	if cut:
+		_reset_view()
+		lens=focus
 	var at:=to_global(House.floor_at(lens,.48))
 	var pitch:=deg_to_rad(lerpf(53.,68.,blend))
 	g.camera.global_position=at+Vector3(0,sin(pitch),cos(pitch))*lerpf(9.47,21.55,blend)
 	g.camera.look_at(at)
+	if cut:g.camera.reset_physics_interpolation()
 
 func step(dt:float)->void:
 	time+=dt
@@ -238,6 +286,8 @@ func overlay(deck:HUD)->void:
 		deck.goal("Watch her go!",3,3,HUD.LIME)
 		deck.prompt=""
 		deck.hint=""
+		deck.box(Rect2(1006,24,248,39),HUD.BASE,10)
+		deck.centre(Vector2(1130,50),"Hold %s   •   Floor plan"%("A" if pad else "Space"),226,18,HUD.PALE,T.BOLD)
 		return
 	if rush:
 		deck.goal("Chase the queen",swarm.phase,3,T.SUN)
