@@ -1,4 +1,4 @@
-"""Read-only check of the Mac and Windows exports and the Windows distribution ZIP."""
+"""Check both Godot exports and compare distribution ZIPs with the unpacked games."""
 import argparse
 import hashlib
 import plistlib
@@ -10,7 +10,7 @@ APP = "Gas City - Metal HD 8.2.app"
 WIN = "GasCity-OpenCity-Windows"
 BINARY = "GasCity-OpenCity.exe"
 PACK = "GasCity-OpenCity.pck"
-BUILDS = {"3.8.33": "56", "3.8.34": "57", "3.8.35": "58", "3.8.36": "59", "3.8.37": "60", "3.8.38": "61", "3.8.39": "62", "3.8.40": "63", "3.8.41": "64"}
+BUILDS = {"3.8.33": "56", "3.8.34": "57", "3.8.35": "58", "3.8.36": "59", "3.8.37": "60", "3.8.38": "61", "3.8.39": "62", "3.8.40": "63", "3.8.41": "64", "3.8.42": "65"}
 EXPECTED = {
     "project.binary", "GODOT-NOTICES.txt", "assets/ART-CREDITS.txt",
     "assets/detail/registration.res", "assets/detail/vendor_aprons.res",
@@ -44,6 +44,20 @@ def inspect(path, version):
             directory[name] = base + offset, size, digest
         expected = EXPECTED.copy()
         build = int(BUILDS[version])
+        if build >= 65:
+            expected.update({
+                "assets/detail/LuffingCrane.res", "assets/detail/TowerCrane.res",
+                "assets/detail/bean01.res", "assets/detail/patrol.res", "assets/detail/street_sedan.res",
+                "assets/portraits/choice_1.png.import", "assets/portraits/choice_2.png.import",
+                "scripts/tower_crane.gdshader", "scripts/coach_led.gdshader",
+                "scripts/car_glass.gdshader", "scripts/dipped.gdshader", "scripts/lamp_return.gdshader",
+                "scripts/lead_sculpt.gdshaderinc", "scripts/portrait.gdshader",
+                "scripts/road_paint.gdshader", "scripts/sidewalk.gdshader",
+                "scripts/vehicle_paint.gdshader", "scripts/street_warmup.gdc",
+                "scripts/island_weather.gdc", "scripts/forward_lighting.gdc", "scripts/after_hours.gdshaderinc",
+                "scripts/distant_buildings.gdshader", "scripts/window_glass.gdshader", "scripts/cloud_layer.gdshader",
+            })
+            expected.update(f"assets/doors/{car}{side}0.res" for car in range(11, 15) for side in "lr")
         if build >= 63:
             expected.update({"scripts/trailer_screen.gdc", "assets/final-cut.ogv", "assets/final-cut.srt",
                              "assets/type/title-prints.res", "assets/east-bank.png.import"})
@@ -86,7 +100,11 @@ def inspect(path, version):
             stream.seek(offset)
             check = hashlib.md5(usedforsecurity=False)
             if name == "project.binary":
-                require(version.encode() in stream.read(remaining), f"Wrong game version in {path}")
+                project = stream.read(remaining)
+                require(version.encode() in project, f"Wrong game version in {path}")
+                if build == 65:
+                    require(b"application/config/release_channel" in project and b"Beta" in project,
+                            f"Missing beta channel in {path}")
                 stream.seek(offset)
             while remaining:
                 data = stream.read(min(remaining, 1024 * 1024))
@@ -98,7 +116,26 @@ def inspect(path, version):
     return {name: fields[1:] for name, fields in directory.items() if name != "project.binary"}
 
 
-def verify(root, windows, version):
+def verify_zip(path, base, names, executable=None):
+    """Compare streamed bytes without extracting several GB a second time."""
+    with ZipFile(path) as archive:
+        require(sorted(archive.namelist()) == sorted(names), f"Unexpected ZIP contents in {path}")
+        if executable:
+            mode = archive.getinfo(executable).external_attr >> 16
+            require(mode & 0o100, f"Missing execute permission on {executable}")
+        for item in archive.infolist():
+            if item.is_dir():
+                continue
+            with archive.open(item) as member, (base / item.filename).open("rb") as disk:
+                while True:
+                    data = member.read(1024 * 1024)
+                    require(data == disk.read(1024 * 1024), f"Archive differs from {item.filename}")
+                    if not data:
+                        break
+    print(f"Verified {path.name}")
+
+
+def verify(root, windows, version, both_zips=False):
     build = BUILDS[version]
     contents = root / APP / "Contents"
     with (contents / "Info.plist").open("rb") as f:
@@ -110,23 +147,21 @@ def verify(root, windows, version):
     mac = inspect(contents / "Resources" / "Gas City.pck", version)
     win = inspect(windows / PACK, version)
     require(mac == win, "The two exports have different game files")
-    with ZipFile(root / (WIN + ".zip")) as archive:
-        require(sorted(archive.namelist()) == sorted((BINARY, PACK, "ART-CREDITS.txt", "GODOT-NOTICES.txt")),
-                "Unexpected ZIP contents")
-        for name in archive.namelist():
-            with archive.open(name) as member, (windows / name).open("rb") as disk:
-                while True:
-                    data = member.read(1024 * 1024)
-                    require(data == disk.read(1024 * 1024), f"Archive differs from {name}")
-                    if not data:
-                        break
-    print(f"PASS build {build}, matching game content and verified Windows ZIP")
+    verify_zip(root / (WIN + ".zip"), windows, (BINARY, PACK, "ART-CREDITS.txt", "GODOT-NOTICES.txt"))
+    if both_zips:
+        names = [APP + "/"]
+        for entry in (root / APP).rglob("*"):
+            names.append(entry.relative_to(root).as_posix() + ("/" if entry.is_dir() else ""))
+        verify_zip(root / "GasCity-OpenCity-Mac.zip", root, names,
+                   f"{APP}/Contents/MacOS/{info['CFBundleExecutable']}")
+    print(f"PASS build {build}, matching game content and verified distribution")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", nargs="?", type=Path, default=Path("dist"))
     parser.add_argument("--windows", type=Path, help="Override the unpacked Windows folder")
+    parser.add_argument("--both-zips", action="store_true", help="Also check the zipped Mac app and launch permission")
     parser.add_argument("--version", choices=BUILDS, default="3.8.33")
     args = parser.parse_args()
-    verify(args.root, args.windows or args.root / WIN, args.version)
+    verify(args.root, args.windows or args.root / WIN, args.version, args.both_zips)

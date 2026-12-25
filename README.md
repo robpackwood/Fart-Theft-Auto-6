@@ -13,19 +13,23 @@ The game runs with the included models and textures. Blender is optional for edi
 
 [Completed graphics plan](docs/Graphics-Plan.md) · City and rail stability, rain performance, dolphins, mission props, cast and the trailer
 
-## Play Gas City · After Hours 3.8.41
+## Play Gas City · After Hours 3.8.42 Beta
 
-**Build 64** refines the male lead’s smile and chin, gives the wedding cake chocolate bands and smooths transitions as you approach cars, palms, shopfronts and train tracks. [See the in-game changes and camera checks](docs/graphics/3.8.41/README.md).
+**Build 65** gives The Finger a subtler smile. Drive BEAN-01 through a wet intersection to see the new lamps, paint, reflections and road markings. Watch the crane hooks swing above downtown and the office lights come on floor by floor at dusk.
 
-Choose **Watch Trailer** on the title menu to see the updated footage and hear Dot’s new dolphin call. The two-minute film plays offline with English captions available. All eight rotating backgrounds and the Settings previews use the updated city and cars.
+[![BEAN-01 braking near Slider Palace](docs/graphics/3.8.42/compare/slider-crossing.jpg)](docs/graphics/3.8.42/README.md)
+
+[Compare 14 pairs of game captures](docs/graphics/index.html#65-slider-crossing) in a local browser or [see the smile, evening windows and camera tests](docs/graphics/3.8.42/README.md). All eight title views, the Settings previews and both player portraits were recorded again for the beta.
+
+Choose **Watch Trailer** to play the two-minute film offline with optional English captions. The film uses [build 64](docs/graphics/3.8.41/README.md), including the chocolate-striped wedding cake and revised dialogue.
 
 The graphics update brings moving building shadows, furnished storefronts, new character animation and more detailed vehicles to both desktop builds. Drive the blue coupe past the shops after dark, ride the elevated train or swim with the dolphins in **Critical Ass**. [Drag between 21 pairs of game captures](docs/graphics/index.html#62-arcade) in a local browser or [see how the Blender assets were made](docs/graphics/3.8.39/README.md). The mission pages include ending spoilers.
 
-[Check Mac frame times and desktop test results](docs/graphics/3.8.39/desktop.md) before choosing a graphics preset.
+[Check beta frame times and desktop test results](docs/graphics/3.8.42/desktop.md) before choosing a graphics preset. Local builds include a [Mac ZIP](dist/GasCity-OpenCity-Mac.zip), a [Windows ZIP](dist/GasCity-OpenCity-Windows.zip) and [SHA-256 checksums](dist/GasCity-3.8.42-Beta-SHA256.txt) in `dist`. The ZIPs are separate from the Git checkout.
 
 [![The downtown lights returning in Critical Ass](docs/graphics/3.8.39/circuit-on.jpg)](docs/graphics/3.8.39/README.md)
 
-The previous build replaced 38 fart effects and the prank blaster sound. Try **F** on foot, hold **Shift** to sprint, or preview the new takes in [Toot Booth](#toot-booth). Open **M → Gear** for [upgrades](#permanent-gear) and check AirMail for [gas bonuses on nine jobs](#fuel-up-for-a-job). The streets light up at **7 PM** and daylight returns at **6 AM**. Choose any of 28 jobs, switch at a checkpoint or walk away and explore. Complete every job to open **Dead Air**. Your performance and your record deal lead to [six possible endings](#how-the-ending-works).
+The game includes 38 fart effects and a prank blaster sound. Try **F** on foot, hold **Shift** to sprint, or preview the new takes in [Toot Booth](#toot-booth). Open **M → Gear** for [upgrades](#permanent-gear) and check AirMail for [gas bonuses on nine jobs](#fuel-up-for-a-job). The streets light up at **7 PM** and daylight returns at **6 AM**. Choose any of 28 jobs, switch at a checkpoint or walk away and explore. Complete every job to open **Dead Air**. Your performance and your record deal lead to [six possible endings](#how-the-ending-works).
 
 | [Pick any job](#using-the-phone) | [See what remains](#how-the-ending-works) |
 | --- | --- |
@@ -89,7 +93,7 @@ Roof rooms and balconies now keep their outlines in long views. The train and tr
 
 Choose **Watch Trailer** above **Quit** to play *The Final Cut*. The menu music pauses and resumes automatically. Your story stays where you left it.
 
-[![Watch Trailer selected in the 3.8.40 title menu](docs/graphics/3.8.40/watch-trailer.jpg)](docs/overnight/film/README.md)
+[![Watch Trailer selected in the 3.8.42 beta](docs/graphics/3.8.42/watch-trailer.jpg)](docs/overnight/film/README.md)
 
 The game includes the [720p movie](assets/final-cut.ogv) and [English captions](assets/final-cut.srt). The [production notes](docs/overnight/film/README.md) cover the 20 new gameplay recordings and how to rebuild both 1080p editions.
 
@@ -146,10 +150,10 @@ The [13 roadside ads](dist/Gas%20City%20-%20Street%20Details/index.html#roadad01
 
 Every listener gets the same $39.99 bill for one fart. Follow the money through Gas City and decide who gets the rights to the single on 97.3 The Draft.
 
-- **After Hours on Mac** · [Play the Mac app](dist/Gas%20City%20-%20Metal%20HD%208.2.app) from this project’s `dist` folder. The filename stays the same for existing shortcuts. Look for **After Hours 3.8.41** on the title screen. **F1** or **⌘⇧N** captures a screenshot and **Shift+F1** opens Controls. See [Developer notes](#developer-notes).
+- **After Hours on Mac** · [Play the Mac app](dist/Gas%20City%20-%20Metal%20HD%208.2.app) from this project’s `dist` folder. The filename stays the same for existing shortcuts. Look for **After Hours 3.8.42 Beta** on the title screen. **F1** or **⌘⇧N** captures a screenshot and **Shift+F1** opens Controls. See [Developer notes](#developer-notes).
 - **Mac source launcher** · [Gas City - F1 Notes.command](Gas%20City%20-%20F1%20Notes.command) runs the working copy with the local Godot executable.
 - **Character tools** · [Edit the Blender rigs](dist/Gas%20City%20-%20HD5%20Motion.blend) · [Rebuild the faces and hair](docs/portraits/README.md) · [Motion sources and credits](docs/motion/README.md)
-- **Windows x64 · After Hours 3.8.41** · Extract [GasCity-OpenCity-Windows.zip](dist/GasCity-OpenCity-Windows.zip). Keep `GasCity-OpenCity.pck` beside `GasCity-OpenCity.exe` and run the executable. The Windows build uses Godot’s Compatibility renderer. Some lighting and material effects require Forward+.
+- **Windows x64 · After Hours 3.8.42 Beta** · Extract [GasCity-OpenCity-Windows.zip](dist/GasCity-OpenCity-Windows.zip). Keep `GasCity-OpenCity.pck` beside `GasCity-OpenCity.exe` and run the executable. The Windows build uses Godot’s Compatibility renderer. Some lighting and material effects require Forward+.
 - **Watch** · [Double Trouble, a 22-second city short](dist/GasCity-Double-Trouble-1080p.mp4) · [Heartbreaker’s aviators and boots](dist/GasCity-Heartbreaker-1080p.mp4) · [Overheard, three conversations](dist/GasCity-Overheard-1080p.mp4) · [Battle of the Buns, full first mission](dist/GasCity-OpenCity-Battle-of-the-Buns.mp4) · [Pedestrian animation study](dist/GasCity-Pedestrians-1080p.mp4)
 - **Preview** · [Playable models](dist/GasCity-OpenCity-Players.png) · [Heartbreaker](dist/GasCity-OpenCity-Hearts.png) · [Gallery with radio sample](dist/GasCity-OpenCity-Preview.html) · [Offline gallery and five videos](dist/GasCity-OpenCity-Videos.zip) · [3.3 car to skyscraper walkthrough](dist/GasCity-OpenCity-Walkthrough.mp4)
 - **Project** · Edit the current game in this working folder. The [Open City archive](dist/GasCity-OpenCity-Source.zip) predates After Hours. See [credits and sources](assets/ART-CREDITS.txt).
@@ -645,7 +649,7 @@ Run `.\Test-GasCity.ps1 -CheckDevNotes` to test the overlay in a window with dis
 - **scripts/city.gd** generates the neighborhood and handles street collisions.
 - **scripts/asphalt.gdshader** and **scripts/masonry.gdshader** combine photographic materials with procedural detail.
 
-To verify build 64 in `dist`, use `python3 docs/graphics/3.8.33/verify_release.py --version 3.8.41` with both desktop exports, the extracted Windows folder and the ZIP present. The [package check](docs/graphics/3.8.33/verify_release.py) compares both games and checks that the campaign scripts shipped.
+To verify build 65 in `dist`, use `python3 docs/graphics/3.8.33/verify_release.py --version 3.8.42 --both-zips` with the Mac app, extracted Windows folder and both ZIPs present. The [package check](docs/graphics/3.8.33/verify_release.py) compares both games, checks that the campaign scripts shipped and verifies the files in each archive.
 
 Run **Test-GasCity.ps1** in PowerShell for isolated test runs on Windows or macOS. Use `-GodotExe` to supply the full path to the Godot executable. On Mac this is the binary inside `Godot.app/Contents/MacOS`, and on Windows use the console executable. Add `-Suite story_log,phone,races` to run a selection. For a driving and roadside check, use `-Suite chase_camera,traffic_flow,quick_bites,curb_pickup`. The Afterdark tests cover GPS, train schedules and boarding, four indoor shifts, the fair, the movie stunt, the cruiser mission, the seven title shots, pedestrian continuity and burning wrecks. The `city_clock` suite checks dusk and dawn, the HUD, headlights, time shortcuts, saving and staged events. The `forecast` suite checks live cues, early and missed attempts, checkpoint recovery, both control schemes, rewards and replays. The `open_jobs` suite starts and suspends all 28 jobs in reverse order with zero completions. `story_log` checks the finale with each possible job missing and migrates an older studio save. The `editions` and `finale` suites verify the three score ranges, both deals, replay behavior and the saved release. The other suites exercise delivery chains, evidence photos, the studio, record playback, wallet transactions, clothes, vehicle takeovers, police reports, the five-burrito rating and the North Pier mission. **tests/venues.gd** enters and exits the kitchen and fight ring 60 times, then checks 60 delivery cancellations in the same city. New checks cover the full coastal drive, three restaurant deliveries in traffic, shifts in the kitchen at six update rates, all the fight lessons, controller prompts, a complete round trip through the photo controls, step placement, the sound pads, shop directions and long-session performance history. They cover the Gas Tax story and both duel options, boxing, pursuits, wallet saves and purchases, the new fleet, water recovery, traffic recycling, towing, pushes and nitrous. **tests/rush.gd** verifies the Settings and New Game flows with disposable saves, road clearance, the new fleet and FM decks. **tests/portraits.gd** checks all 12 heads, expression data, hair and texture bindings. **tests/street_objects.gd** checks controller cameras, driving and movable street furniture. **tests/panic.gd** checks approaching and reversing cars, escape routes and pedestrian reactions. Other runs cover the campaigns, races, music and movement, rollovers and repairs, pedestrian impacts, island routes, benchmark reports and lighting settings on both renderers. The script uses the local editor or a console executable supplied via **-GodotExe**. Test saves and logs stay in a new folder under **.build-tools/test-runs**.
 
@@ -655,7 +659,7 @@ To check how the display behaves without the game, use `.\Test-GasCity.ps1 -Chec
 
 For a repeatable simulation, run `.\Test-GasCity.ps1 -SimulateLaps 8`. It advances 57,600 steps at a fixed delta without rendering. Use this to check recycling, object counts and update cost. Only the graphical test measures rendered FPS.
 
-Run `.\Test-GasCity.ps1 -CheckGraphics gl_compatibility` and `.\Test-GasCity.ps1 -CheckGraphics forward_plus` separately on a machine that supports each renderer. The 25 graphics tests cover the opening, streets, windows, cars, faces, the restaurant and displays, patrols and boat wakes. They include the material override limit, building reflections, headlights, tire spray, wiper contacts, cabin controls and other moving parts. These checks need a graphical session. See [testing the graphics update](docs/graphics/3.8.33/testing.md) for the full list.
+Run `.\Test-GasCity.ps1 -CheckGraphics gl_compatibility` and `.\Test-GasCity.ps1 -CheckGraphics forward_plus` separately on a machine that supports each renderer. The 42 graphics tests cover the opening, streets, windows, cars, faces, the restaurant and displays, patrols and boat wakes. They include the material override limit, building reflections, headlights, tire spray, wiper contacts, cabin controls and other moving parts. These checks need a graphical session. The current suite list lives in [Test-GasCity.ps1](Test-GasCity.ps1).
 
 The wall relief texture array ships with the project. To rebuild it after changing the material scans, use `godot --path . --windowed --rendering-method gl_compatibility --script res://docs/pack-terrain.gd -- walls`. Omit `-- walls` to rebuild the terrain array.
 

@@ -140,7 +140,10 @@ func setup(g:Node3D)->void:
 	instructions=T.label(page,"",Rect2(64,655,435,38),17,T.PAPER,T.BODY)
 	station=T.label(page,"97.3    THE DRAFT",Rect2(512,655,256,38),18,T.MINT,T.NARROW,HORIZONTAL_ALIGNMENT_CENTER)
 	var version:String=ProjectSettings.get_setting("application/config/version","")
-	var edition:=T.label(page,"AFTER HOURS    "+version,Rect2(808,655,247,38),17,T.SUN,T.NARROW,HORIZONTAL_ALIGNMENT_RIGHT)
+	var channel:String=ProjectSettings.get_setting("application/config/release_channel","")
+	if not channel.is_empty():version+="    "+channel.to_upper()
+	var edition:=T.label(page,"AFTER HOURS    "+version,Rect2(792,655,263,38),17,T.SUN,T.NARROW,HORIZONTAL_ALIGNMENT_RIGHT)
+	edition.name="Edition"
 	Press.outline(edition,2,Color("061225b9"))
 	T.label(page,"Built by Asstra",Rect2(937,655,276,38),18,T.PAPER,T.BOLD,HORIZONTAL_ALIGNMENT_RIGHT)
 	loading=Press.card(self,Rect2(66,422,450,64))

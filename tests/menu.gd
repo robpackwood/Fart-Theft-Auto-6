@@ -70,6 +70,12 @@ func run()->void:
 	await process_frame
 	check(ui.captions[0].text=="PLAY STORY" and ui.title.text=="DEAD AIR","Fresh story has a single opening")
 	check(ui.scene.size.x==1352 and ui.get_child(4).size.y<=272,"City and logo scale to their intended rectangles")
+	var edition:Label=ui.page.get_node("Edition")
+	var version:String=ProjectSettings.get_setting("application/config/version")
+	var channel:String=ProjectSettings.get_setting("application/config/release_channel","")
+	check(version in edition.text and (channel.is_empty() or edition.text.ends_with(channel.to_upper()))
+		and edition.get_combined_minimum_size().x<=edition.size.x and edition.get_rect().end.x<=1056.,
+		"Title identifies the build without covering the studio credit")
 	var scenes:Dictionary={}
 	for j in ui.VIEWS.size():
 		ui.time=ui.BLEND*j+1.3
