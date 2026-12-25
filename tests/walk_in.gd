@@ -45,6 +45,7 @@ func run()->void:
 	expect(sign.number.text=="HORN","Horn has its own response")
 	sign.tick(5.)
 	expect(sign.number.text=="42" and sign.elapsed<0.,"Deli resets even on a long frame")
+	await _workday(spots.laundry)
 	var door:Dictionary=spots.bell
 	var preview:=g.city.counter_windows
 	var furniture:=g.city.shopfronts
@@ -54,18 +55,29 @@ func run()->void:
 		if preview.room.visible:break
 		await process_frame
 		preview.update(g.city,street_eye)
+	var worker:Node3D=s.crew.clerk
+	var posted:AnimationPlayer=worker.get_meta("animation")
 	var stocked:=preview.walls.mesh
+	expect(worker.is_visible_in_tree() and posted.active and worker.get_parent()==preview.room,"The window shows an active counter clerk")
+	var occupied:=0
+	for member:Node3D in s.team.values():
+		if member.get_meta("animation").active:occupied+=1
+	expect(s.team.size()==12 and occupied==1,"Only the visible clerk animates in the shared cast")
 	expect(preview.room.visible and preview.address==door.step and not s.room.visible and s.operating.is_empty(),"Moving past the window shows a furnished Taco Hut without opening it")
 	expect(stocked!=null and stocked.resource_path==furniture.cache_path(door.step) and stocked.get_meta("door")==door.step,"Street windows load this branch's baked layout")
 	preview.update(g.city,street_eye+Vector3.UP*25.)
 	expect(not preview.room.visible and preview.stocks.is_empty(),"Distant views restore the inexpensive window displays")
+	expect(not posted.active,"Distant interiors stop the clerk's animation")
 	preview.update(g.city,street_eye)
+	var before:=worker.global_transform
 	g.player.position=door.step-Vector3.BACK*.58
 	s.walking=Vector2.RIGHT
 	s.outside(.6)
 	s.walk_in()
 	preview.update(g.city,street_eye)
 	expect(s.room.visible and not preview.room.visible and s.walls.mesh==stocked and s.active_window==preview.occupied,"Doorway takes over the same mesh without overlapping windows")
+	expect(s.clerk==worker and worker.get_parent()==s.room and posted.active and worker.global_transform.is_equal_approx(before),
+		"The counter and pavement use the same employee in the same pose at the threshold")
 	expect(not s.inside,"Walking past a door does not pull you inside")
 	expect(preview.insert.visible and preview.insert.get_parent()==door.door and preview.insert.global_transform==door.door.global_transform,"Clear glass follows the moving hinge during the crossing shot")
 	s.walking=Vector2.UP
@@ -157,6 +169,50 @@ func run()->void:
 	await create_timer(.2).timeout
 	if not failed:print("PASS walk_in")
 	quit(failed)
+
+func _workday(shop:Dictionary)->void:
+	var preview:=g.city.counter_windows
+	var street_eye:Vector3=shop.step+Vector3(1.9,1.32,3.1)
+	for i in 48:
+		preview.update(g.city,street_eye)
+		if preview.room.visible:break
+		await process_frame
+	var crew=s.crew
+	var day:float=g.city.clock_minutes
+	var time:float=g.game_time
+	var supply:Vector4=g.city.window_spill.supply
+	g.city.clock_minutes=781.
+	crew.phase=.0
+	crew._stage(.0,true)
+	var drum:MeshInstance3D=crew.tumble.get_child(0)
+	var closed:=drum.basis
+	var lo:=INF
+	var hi:=-INF
+	var prior:float=crew.clerk.position.x
+	var continuous:=true
+	for i in 240:
+		g.game_time+=.061
+		preview.update(g.city,street_eye)
+		var x:float=crew.clerk.position.x
+		lo=minf(lo,x)
+		hi=maxf(hi,x)
+		if absf(x-prior)>.091:continuous=false
+		prior=x
+	expect(continuous and lo< -1.21 and hi>.99,"Clerk walks to both stations without a jump at the shift loop")
+	expect(crew.tumble.get_child_count()==12 and drum.is_visible_in_tree() and not drum.basis.is_equal_approx(closed),"Twelve laundry drums run behind the glass by day")
+	var warm:=drum.basis
+	g.city.clock_minutes=90.
+	g.game_time+=.08
+	preview.update(g.city,street_eye)
+	g.city.clock_minutes=781.
+	g.city.window_spill.supply.y=.0
+	g.game_time+=.08
+	preview.update(g.city,street_eye)
+	expect(warm.is_equal_approx(drum.basis),"The drums stop overnight and on loss of power")
+	g.city.window_spill.supply=supply
+	g.city.clock_minutes=day
+	g.game_time=time
+	preview.update(g.city,street_eye+Vector3.UP*31.)
 
 func _deli_returns(stand:Dictionary)->void:
 	var rewards=s.rewards

@@ -47,9 +47,10 @@ var kitchen:=preload("res://scripts/kitchen.gd").new()
 var room:=Node3D.new()
 var walls:MeshInstance3D
 var display:MeshInstance3D
-var tumble:Node3D
+var crew:=preload("res://scripts/counter_crew.gd").new()
 var clerk:Node3D
-var team:={}
+var team:Dictionary:
+	get:return crew.cast
 var signs:=preload("res://scripts/counter_boards.gd").new()
 var overlay:=CanvasLayer.new()
 var counter:Panel
@@ -89,6 +90,8 @@ func setup(host:Node3D)->void:
 	room.name="CounterService"
 	room.hide()
 	g.add_child(room)
+	crew.setup(g,g.city.counter_windows.room)
+	g.city.counter_windows.crew=crew
 	overlay.layer=57
 	overlay.hide()
 	g.add_child(overlay)
@@ -192,24 +195,8 @@ func _stock(shop:Dictionary)->void:
 	preload("res://scripts/interior_finishes.gd").tune(walls.material_override,hash(shop.step),Shop.PAINT[shop.style])
 	walls.mesh=g.city.shopfronts.suite(shop.style,shop.step)
 	preload("res://scripts/interior_finishes.gd").contacts(walls.material_override,walls.mesh.get_meta("footprints"))
-	if shop.kind=="laundry" and not tumble:tumble=preload("res://scripts/shift_props.gd").moving_loads(room,walls.material_override)
-	if tumble:tumble.visible=shop.kind=="laundry"
 	signs.show_menu(shop)
-	if clerk:clerk.hide()
-	var avatar:int={"laundry":7,"coffee":9,"tower":2,"deli":5,"bell":4,"castle":3,"pizza":5,"tailor":1,"pranks":6,"oven":10,"tickets":8}[shop.kind]
-	if shop.kind in ["bell","castle","pizza"]:avatar=posmod(hash(shop.step),12)
-	if not team.has(avatar):
-		clerk=Node3D.new()
-		room.add_child(clerk)
-		clerk.position=Vector3(.07,.16,-1.)
-		clerk.rotation.y=PI
-		g.art.person(clerk,Shop.PAINT[shop.style],avatar)
-		g.art.pause_when_hidden(clerk)
-		team[avatar]=clerk
-	else:
-		clerk=team[avatar]
-		clerk.show()
-	clerk.get_meta("clothing").set_shader_parameter("jacket",Shop.PAINT[shop.style])
+	clerk=crew.assign(room,shop,walls.material_override,false)
 	display.visible=shop.kind=="pranks"
 	if display.visible:display.mesh=g.pranks.model(1)
 	room.show()
@@ -273,6 +260,7 @@ func caption()->String:
 
 func outside(dt:float)->void:
 	g.city.shopfronts.dill.tick(dt)
+	crew.serve(dt)
 	passage.finish()
 	if latch.is_finite() and Vector2(g.player.position.x-latch.x,g.player.position.z-latch.z).length_squared()>4.84:latch=Vector3.INF
 	var lead:=Vector3.ZERO
@@ -509,11 +497,7 @@ func tick(dt:float)->void:
 	if home.here:
 		home.tick(dt)
 		return
-	if tumble and tumble.visible and not g.campaign.shifts.paused:
-		var i:=0
-		for drum:Node3D in tumble.get_children():
-			drum.rotate_object_local(Vector3.BACK,dt*(2.18+.49*(i%3))*(1. if i%2 else -1.))
-			i+=1
+	if not g.campaign.shifts.paused:crew.serve(dt)
 	if g.campaign.shifts.playing:
 		g.campaign.shifts.advance(dt)
 		return

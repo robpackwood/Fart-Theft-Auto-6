@@ -1,8 +1,8 @@
 extends RefCounted
 
 # Through the shopfront glass. The two bays share the same room and the
-# walking player takes it over without spawning clerks, menus or missions
-# for the drive-by view.
+# walking player takes it over with the same moving clerk and laundry.
+# No interactive menus or missions run in the drive-by view.
 const Shop:=preload("res://scripts/shopfront_set.gd")
 const Finish:=preload("res://scripts/interior_finishes.gd")
 const Surface:=preload("res://scripts/surface_library.gd")
@@ -17,6 +17,7 @@ var frame:=ShaderMaterial.new()
 var pane_finish:=ShaderMaterial.new()
 var insert:MeshInstance3D
 
+var crew:RefCounted
 var room:Node3D
 var walls:MeshInstance3D
 var wood:=ShaderMaterial.new()
@@ -155,7 +156,9 @@ func _present(city:Node3D,shop:Dictionary,opacity:float)->void:
 			var print:ShaderMaterial=veils[i].material_override
 			print.set_shader_parameter("stock_layout",float(stock))
 			print.set_shader_parameter("open_at_night",stock in Shop.LATE_DISPLAYS)
+		if crew:crew.assign(room,shop,wood,true)
 		room.show()
+	if crew:crew.window_step(city)
 	_reveal(city,shop,opacity)
 	for veil in veils:
 		veil.visible=opacity<.999

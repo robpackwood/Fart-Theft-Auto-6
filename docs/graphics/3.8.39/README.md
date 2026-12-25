@@ -878,3 +878,13 @@ The four train poses remain unchanged. The new dining clips accommodate each cha
 | ![Croissant with berries](DanishPlate.jpg) | ![Two patties and sesame on brioche](DoubleSlider.jpg) | ![Pepperoni and olives](CornerSlice.jpg) | ![Fried corn taco with salsa](StreetTaco.jpg) | ![Hot chili with sour cream](ChiliBowl.jpg) |
 
 Run `kitchen.py` in Blender Python, then import `DanishPlate DoubleSlider StreetTaco CornerSlice ChiliBowl` with the common importer. The three detail levels bake short-range occlusion into the food and the subdivided dish, including the wells below the food. The table shader places contact shadows under served dishes and the caddy. The `counters` test checks menu assignment per address, plate height and edge clearance, dish LODs and cleaning up the contact shading after service. `lunch_views.gd` takes all five close-ups in the game.
+
+## Live counter staff
+
+| Unstaffed preview | Working counter |
+| --- | --- |
+| ![View through the laundry window](laundromat-before.jpg) | ![The clerk on duty](laundromat.jpg) |
+
+Street windows and shop interiors share the same cast and laundry drums. The visible employee walks between the ends of the counter and the register, with a slower pace between meal rushes. When the door opens, that employee continues in the walkable room and returns to the register. After the player walks away all the offscreen animations stop. The laundry drums run during open hours in the window and on demand inside, provided the power is on.
+
+Use `shift_views.gd` to photograph the real windows. `walk_in` advances past both stations, cuts and restores power, checks the late shift, streams out the employee and tests continuity across the door. `thresholds` checks the shopkeeper pool throughout moving camera shots, including skipped entrances and exits.
