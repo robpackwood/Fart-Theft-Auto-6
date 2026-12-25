@@ -877,7 +877,7 @@ vec3 portrait_pigment(vec3 skin, vec2 f, float grain, float fine) {
 	// The smile moves the dimple on the sculpt. Fade the fixed crease
 	// on the front study where that fold is already modelled.
 	float fold=oval(f,vec2(.031,.053),vec2(.013,.014));
-	weight*=1.-(woman?.226:.182)*fold;
+	weight*=1.-(woman?.226:.288)*fold;
 	vec2 uv=portrait_uv;
 	// Registration around a rounded nose is slightly different along
 	// the alar rim than it is on the flat cheek beside it.
@@ -1131,13 +1131,13 @@ void fragment() {
 				vec3 lip_skin=mix(pale,lip_tone,tint)*(1.-.255*seam+.159*pore+.051*soft_noise+.034*channels);
 				skin=mix(skin,lip_skin,(.112+.743*tint)*around);
 				skin*=1.-vec3(.04,.11,.092)*around*tint;
-				ao=mix(ao,.955-.177*seam,.853*around);
+				ao=mix(ao,.955-.237*seam,.853*around);
 				n=normalize(mix(n,normalize(NORMAL),.093+.46*around));
-				float dimples=oval(f,vec2(.026,.043),vec2(.0078,.0062))*face;
-				skin*=1.-vec3(.102,.126,.132)*dimples;
-				float blend=oval(f,vec2(.027,.043),vec2(.01,.007))*face;
-				skin=mix(skin,art_color(vec3(.762,.521,.436))*(1.+.116*pore),.35*blend);
-				ao*=1.-.078*blend;
+				float dimples=oval(f,vec2(.026,.048),vec2(.0065,.0054))*face;
+				skin*=1.-vec3(.071,.102,.107)*dimples;
+				float blend=oval(f,vec2(.028,.05),vec2(.009,.006))*face;
+				skin=mix(skin,art_color(vec3(.746,.494,.414))*(1.+.116*pore),.25*blend);
+				ao*=1.-.077*blend;
 				float philtrum=oval(f,vec2(.0048,.0545),vec2(.0019,.006))*face;
 				skin*=1.+.061*philtrum;
 				float alar=oval(f,vec2(.0109,.0693+.304*(f.x-.0112)),vec2(.0044,.00245))*face;

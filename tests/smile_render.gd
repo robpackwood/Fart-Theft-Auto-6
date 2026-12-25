@@ -23,8 +23,10 @@ func key()->Shader:
 	var shader:=Shader.new()
 	var code:=preload("res://scripts/portrait.gdshader").code
 	code=code.replace("render_mode cull_disabled","render_mode unshaded, cull_disabled")
+	code=code.replace("void fragment() {","uniform bool trace_lip=false;\nvoid fragment() {")
 	code=code.replace("ALBEDO=max(color,vec3(0.0));",
-		"ALBEDO=part==5?vec3(1.,float(UV2.y>.5 && UV2.y<1.5),float(UV2.y>1.5 && UV2.y<2.5)):vec3(.0);")
+		"ALBEDO=part==5?vec3(1.,float(UV2.y>.5 && UV2.y<1.5),float(UV2.y>1.5 && UV2.y<2.5)):vec3(.0);" +
+		"if(trace_lip) ALBEDO=vec3(.0,.0,float(part==0 && UV.x>.755 && rest.z>.085));")
 	shader.code=code.replace("EMISSION=bounce;","EMISSION=vec3(.0);")
 	return shader
 
@@ -42,6 +44,33 @@ func sample_at(pic:Image,offset:int)->Vector4:
 			if c.b>.6:sum.z+=1.
 		if floor_y>=0:sum.w+=180-floor_y
 	return sum/(MM*20.)
+
+# The upper and lower lips meet along U = 0.755 on the male head.
+# Measure in projection so this includes both the animation and sculpt.
+func lip_line(pic:Image,offset:int)->float:
+	var total:=.0
+	for x in range(355+offset*10,365+offset*10):
+		for y in SIZE.y:
+			if pic.get_pixel(x,y).b>.6:
+				total+=180-y
+				break
+	return total/(MM*10.)
+
+func quiet_smile(test:ShaderMaterial)->void:
+	test.set_shader_parameter("trace_lip",true)
+	test.set_shader_parameter("effort",Vector4(.0,.0,.245,.0))
+	var image:=await capture()
+	var centre:=lip_line(image,0)
+	var left:=lip_line(image,-27)-centre
+	var right:=lip_line(image,27)-centre
+	print("Half-smile rise (mm) ",left," ",right)
+	check(left>1.5 and left<3.7 and right>2.8 and right<5.25,"A subtle lift on both sides")
+	check(right>left and right-left<2.1,"Keep the slight one-sided smile")
+	for side in [-1,1]:
+		var tip:=lip_line(image,side*27)
+		check(tip-lip_line(image,side*29)<.52,"No downturn at the lip corner")
+		check(tip>lip_line(image,side*19),"Smile still rises toward the cheek")
+	test.set_shader_parameter("trace_lip",false)
 
 func capture()->Image:
 	for i in 3:await RenderingServer.frame_post_draw
@@ -78,6 +107,7 @@ func run()->void:
 		test.set_shader_parameter("pose_time",.65)
 		face.material_override=test
 		camera.position=Vector3(0.,.043,1.)
+		if id==1:await quiet_smile(test)
 		var previous:=.0
 		var wide:=.0
 		var name_tag:="Player %d "%id

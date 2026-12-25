@@ -107,6 +107,10 @@ void skin_folds(vec2 f,float face,float fine,float pore,float grain,vec3 dx,vec3
 	// Light passes through the thin edges of a fold. The warmer shadow
 	// under its lip gives way to a narrow band of exposed cheek.
 	if(lead_id>0)blood*=.23;
+	if(lead_id==1){
+		corner*=.26;
+		fold*=.48+.48*smile_push;
+	}
 	if(lead_id==2){
 		// Preserve the crease at the eyelid margin but ease the secondary
 		// trough and smile folds when the cheek is at rest.

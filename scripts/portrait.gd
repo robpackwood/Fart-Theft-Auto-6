@@ -184,7 +184,7 @@ func cast_lead(woman:bool)->void:
 	finish.set_shader_parameter("stubble",.0 if woman else .226)
 	finish.set_shader_parameter("age",.185 if woman else .60)
 	finish.set_shader_parameter("relief_gain",.245 if woman else .422)
-	finish.set_shader_parameter("smile",.446 if woman else .207)
+	finish.set_shader_parameter("smile",.446 if woman else .154)
 	finish.set_shader_parameter("mouth_height",.0468 if woman else .0395)
 	finish.set_shader_parameter("beard_shape",0 if woman else 1)
 	finish.set_shader_parameter("beard_length",.0 if woman else .00148)

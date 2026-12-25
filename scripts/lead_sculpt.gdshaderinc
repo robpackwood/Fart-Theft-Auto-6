@@ -133,15 +133,21 @@ void fit_finger(vec3 p, int region, vec2 pose, inout vec3 v, inout vec3 normal) 
 		v.x*=1.+.012*mouth+.014*corner*smile_weight;
 		v.z-=.00165*mouth;
 		if(region!=5){
-			// The expression target already lifts both corners. Keep the
-			// dimple shallow to avoid pinching the outer edge of the lips.
+			// Release the lip corners for speech and surprise.
 			float ease=(1.-smoothstep(.0,.38,speech.x+speech.y))*(1.-reaction.x);
-			float end_lip=front*oval(f,vec2(.031,.044),vec2(.0075,.010));
-			float curl=(.00095+.00155*smile_weight)*ease;
-			v.z-=.00035*corner*smile_weight;
-			v.y+=.00028*mouth+.00054*corner+end_lip*curl;
-			v.y-=.0011*mouth*(1.-smoothstep(.0,.026,x))*ease;
-			v.x-=sign(p.x)*.00085*end_lip*ease;
+			// Keep both rims on the same arc through the last few
+			// millimetres. Let the cheek take the strain on a broad grin.
+			float grin=smoothstep(.25,.85,effort.z);
+			float edge=front*oval(f,vec2(.028,.050),vec2(.013,.012))*ease;
+			float span=smoothstep(.0,.029,abs(v.x));
+			float turn=smoothstep(.015,.034,abs(v.x));
+			v.x-=sign(p.x)*edge*span*mix(.00305,.00218,grin);
+			v.z+=.00035*edge-.00042*mouth*(1.-grin)*ease;
+			v.y+=.00028*mouth+.00044*corner-.00058*mouth*(1.-span)*ease;
+			float lift=.00231+.00145*smile_weight+.00143*grin;
+			float arc=.0504+lift*turn+.00113*smoothstep(-.024,.024,v.x);
+			float join=mix(.31,.66,turn)*mix(1.,smoothstep(.016,.030,x),grin);
+			v.y+=edge*join*clamp(arc-v.y,-.0038,.0038);
 		}
 	}
 	if(region==2 || region==0){
