@@ -76,19 +76,9 @@ void fragment() {
 		ALBEDO = mix(ALBEDO, vec3(0.32, 0.35, 0.34), rivet);
 		EMISSION = vec3(0.07, 0.10, 0.08) * reflective_border;
 	}
-	if (license_plate) {
-		vec2 margin = min(plate_at, 1.0 - plate_at);
-		float edge = min(margin.x * 2.9, margin.y);
-		float rim = 1.0 - smoothstep(0.013, 0.030, abs(edge - 0.052));
-		ALBEDO = mix(ALBEDO, vec3(0.19, 0.23, 0.22), rim * 0.68);
-		if (plate_light) {
-			float falloff = mix(0.78, 1.18, clamp(plate_at.y, 0.0, 1.0));
-			EMISSION = ALBEDO * vec3(0.39, 0.35, 0.29) * falloff;
-		}
-	}
 	METALLIC = mix(base_metallic, 0.58, exposed);
 	ROUGHNESS = 0.58 - max(0.0, base_metallic - 0.23) * 0.28 + dirt * 0.35 + blister * 0.12 - water * 0.18 - runoff * 0.10;
-	if(!license_plate&&!plate_light&&!street_name_plate&&!bumper_rubber){
+	if(!street_name_plate&&!bumper_rubber){
 		float adjustment=.0;
 		ALBEDO=metal_finish(ALBEDO,face,paint_wear,clamp(base_metallic*2.,.0,1.),detail,adjustment);
 		ROUGHNESS=clamp(ROUGHNESS+adjustment,.144,.967);

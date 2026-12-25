@@ -214,6 +214,24 @@ func plate_after_impact()->void:
 	var driver:Node3D=g.player_car
 	g.bodywork.restore(driver)
 	var plate:Node3D=driver.get_node("LicensePlate")
+	var stamped:MeshInstance3D=plate.get_node("Stamp")
+	const Stock:=preload("res://scripts/registration.gd")
+	var readable:bool=stamped.get_meta("registration")=="BEAN-01"
+	var checked:=0
+	for vehicle:Node3D in g.vehicle_obstacles:
+		var mount:Node=vehicle.get_node_or_null("LicensePlate")
+		if not mount:continue
+		var sheet:MeshInstance3D=mount.get_node("Stamp")
+		var number:String=sheet.get_meta("registration")
+		var finish:ShaderMaterial=sheet.material_override
+		var a:Vector4=finish.get_shader_parameter("first")
+		var b:Vector4=finish.get_shader_parameter("last")
+		var printed:=""
+		for i in int(finish.get_shader_parameter("count")):
+			printed+=Stock.DIES[int(a[i] if i<4 else b[i-4])]
+		readable=readable and number==printed and sheet.mesh==stamped.mesh and mount.get_child_count()==1
+		checked+=1
+	check(readable and checked>=15,"Fleet plates retain their registrations on one shared pressing")
 	var rest:=plate.transform
 	pose.mount(driver)
 	pose._pose(driver,.032,-.044,.059)
@@ -236,7 +254,8 @@ func plate_after_impact()->void:
 	check(plate.transform.is_equal_approx(driving) and not plate.has_meta("mount_rest"),
 		"Repair restores the undamaged registration while pitched")
 	pose.settle(driver)
-	check(plate.transform.is_equal_approx(rest),"Plate returns to factory mount after suspension settles")
+	check(plate.transform.is_equal_approx(rest) and stamped==plate.get_node("Stamp")
+		and stamped.get_meta("registration")=="BEAN-01","Plate returns to factory mount after suspension settles")
 
 func test() -> void:
 	if not Driver.isolated_profile():

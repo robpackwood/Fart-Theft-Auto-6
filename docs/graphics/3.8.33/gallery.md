@@ -1,6 +1,6 @@
 # Compare the eight graphics changes
 
-Open [the local gallery](../index.html) in a browser from the checkout. All 34 scenes use local images from Godot on Metal. GitHub shows the HTML source online, so the stills below also link directly to the JPEGs.
+Open [the local gallery](../index.html) in a browser from the checkout. All 37 scenes use local images from Godot on Metal. GitHub shows the HTML source online, so the stills below also link directly to the JPEGs.
 
 Drag across a pair or move the slider to compare the same shot at two points in development. Each comparison isolates one change. The chase camera follows the same path with two different camera positions. The pedestrian crossing and the carton handoff are single frames. Use the arrow keys to step through a category and **Full size** to open the image occupying more than half the frame. Choose **Earlier scenes** to return to the previous gallery.
 

@@ -92,6 +92,34 @@ func build() -> MeshInstance3D:
 	car.add_child(wheel)
 	return car.get_node("Horizon")
 
+# Read each of the seven letter cells on the real plate. The same dies
+# must stay legible when the two lamp pools come on after sunset.
+func registration(scene:Node3D)->void:
+	var part:=preload("res://scripts/registration.gd").press("BEAN-01",.16)
+	scene.add_child(part)
+	camera.size=.356
+	camera.position=Vector3(0,0,1.)
+	var surface:=.0
+	for night in [false,true]:
+		RenderingServer.global_shader_parameter_set("gas_sun",Vector4(0.,1.,0.,0. if night else 1.))
+		var shot:=await picture()
+		var contrast:=1.
+		for i in 7:
+			var low:=1.
+			var high:=.0
+			for j in range(-7,8):
+				for k in range(-10,11):
+					var ink:=sample(shot,(i-3)*.373/7.+j*.0026,-.005+k*.0029,0).get_luminance()
+					low=minf(low,ink)
+					high=maxf(high,ink)
+			contrast=minf(contrast,high-low)
+		var enamel:=sample(shot,.203,.002).get_luminance()
+		print("Plate night ",night," contrast ",contrast," sheet ",enamel)
+		check(contrast>.27,"All plate cells retain dark type on reflective stock")
+		if night:check(enamel>surface+.025,"Plate lamps illuminate the sheet at night")
+		else:surface=enamel
+	RenderingServer.global_shader_parameter_set("gas_sun",Vector4(0.,1.,0.,1.))
+
 func run() -> void:
 	if DisplayServer.get_name() == "headless":
 		quit(2)
@@ -205,6 +233,11 @@ func run() -> void:
 	fx.advance(5.)
 	shot = await picture()
 	check(sample(shot,track.x,track.y).is_equal_approx(background),"No stale tracks after the final fade")
+	# Use the same dim illumination for both readbacks so that paper
+	# white does not clip before the plate lamps turn on.
+	light.light_energy=.22
+	world.environment.ambient_light_energy=.26
+	await registration(scene)
 	scene.queue_free()
 	await process_frame
 	if not mistakes:

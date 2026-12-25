@@ -216,42 +216,7 @@ func license_plate(car: Node3D, registration: String, depth: float) -> void:
 	var height:float=[.636,.496,.49,.636,.636,.71,.548,.781,.644,.755][series]
 	mount.position=Vector3(0,height,depth-(.21 if series==6 else 0.))
 	car.add_child(mount)
-	var enamel := Color("f5eed5")
-	city.block(mount, Vector3(0,0,-0.034), Vector3(0.514, 0.181, 0.09), Color("172134"))
-	var face: MeshInstance3D = city.block(mount, Vector3.BACK * 0.018, Vector3(0.481, 0.158, 0.015), enamel)
-	face.material_override = city._street_enamel(enamel)
-	ObjectValues.write(face, "license_plate", true)
-	var housing := Color("37444a")
-	var lens_color := Color("f0d6a5")
-	city.block(mount, Vector3(0, 0.081, 0.034), Vector3(0.19, 0.023, 0.035), housing, false).material_override = city._street_enamel(housing)
-	var lens: MeshInstance3D = city.block(mount, Vector3(0, 0.075, 0.052), Vector3(0.16, 0.009, 0.009), lens_color, false)
-	var refresh_light := func(is_night: bool) -> void:
-		if is_instance_valid(face):
-			ObjectValues.write(face, "plate_light", is_night)
-			lens.material_override = city.material(lens_color, is_night)
-	city.time_changed.connect(refresh_light)
-	refresh_light.call(city.night)
-	for x: float in [-0.206, 0.206]:
-		city.block(mount, Vector3(x, 0.052, 0.029), Vector3(0.015, 0.015, 0.008), Color("6d746e"))
-	var state: Label3D = city._sign(mount, "GAS CITY", Vector3(0, 0.045, 0.029), 19, Color("3e655f"))
-	state.pixel_size = 0.00145
-	state.outline_size = 0
-	var permit_color := Color("b87e50") if registration.begins_with("WGN") else Color("56827b")
-	city.block(mount, Vector3(0.143, 0.046, 0.027), Vector3(0.037, 0.023, 0.004), permit_color, false)
-	var permit: Label3D = city._sign(mount, "OK?", Vector3(0.143, 0.046, 0.030), 18, Color("fff1d5"))
-	permit.name = "InspectionDecal"
-	permit.pixel_size = 0.00054
-	permit.outline_size = 0
-	var number: Label3D = city._sign(mount, registration, Vector3(0, -0.017, 0.029), 31, Color("263843"))
-	number.pixel_size = 0.00232
-	number.outline_size = 0
-	# A permit glyph is under a pixel long before the whole car fades.
-	# Keep the enamel and stamped number legible the longest.
-	for part: GeometryInstance3D in mount.get_children():
-		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		if part == face:
-			continue
-		part.visibility_range_end = 32.0 if part == number else 24.0 if part == mount.get_child(0) else 14.0
+	mount.add_child(preload("res://scripts/registration.gd").press(registration,stamp.x))
 
 var coach_trim:=ShaderMaterial.new()
 var tail_stock:=ShaderMaterial.new()
