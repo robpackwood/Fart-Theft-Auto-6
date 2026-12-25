@@ -152,3 +152,14 @@ The irises now sit behind a curved, refractive surface. When the camera moves, p
 | [![Before](cornea-before.jpg)](cornea-before.jpg) | [![Refracted iris and lid contact](cornea.jpg)](cornea.jpg) |
 
 [Capture the cast](cast_views.gd) with `--cast=1`, `2`, `leads`, `locals` or `everybody`. The [lid study](lid_fit.gd) measures eyelid margins in the rendered rest and smile poses. Use it in place of a graphical test script for a new fit. The [eye test](../../../tests/eye_render.gd) also varies the incident ray while holding the lids and aim still. The shift measured about 1.92 to 2.21 mm across two players and three residents on Metal and Compatibility. Both renderers test visibility and closure for 52 eyes, temporarily hiding glasses to see behind them. Player eyewear stays on in the game.
+
+## Brow and lash fit
+
+The [Blender study](../sources/Brows.blend) holds two cropped orbital surfaces and four articulated brows. In the game both complete heads keep the same number of vertices. Each pair of brows has 789 hairs, with short upright strands toward the nose and longer overlapping strokes flowing toward the temples. The bases sit just inside the skin. The end of each lash on the first lead now curls with the lid.
+
+| Lead | 3.8.38 | 3.8.39 |
+| --- | --- | --- |
+| Pull My Finger | [![Old arch](cast1-eyes-before.jpg)](cast1-eyes-before.jpg) | [![Refitted brows and lashes](cast1-eyes.jpg)](cast1-eyes.jpg) |
+| Heartbreaker | [![Old arch over frames](cast2-eyes-before.jpg)](cast2-eyes-before.jpg) | [![Refitted brows above the aviators](cast2-eyes.jpg)](cast2-eyes.jpg) |
+
+Start with [the contact bake](../3.8.32/hairshade.md). Run [brows.py](brows.py) with Blender's Python, NumPy and SciPy, then `godot --headless --path . --script res://docs/graphics/3.8.39/pack_brows.gd`. The packer checks the prior head topology, positions and all four custom channels outside the refit before building either model. Run portraits, principals, wardrobe, cast and the standalone performers test. Inspect the result with eye_render, portrait_render, driving_pose_render and [cast views](cast_views.gd).

@@ -234,13 +234,6 @@ void fit_heartbreaker(vec3 p, int region, vec2 uv, vec2 pose, float jaw_delta, i
 			v.z+=.0018*lash;
 		}
 	}
-	if(region==2) {
-		float root=1.-smoothstep(.014,.027,x);
-		v.y+=.0022*root+.00041*smoothstep(.024,.04,x)-.0033*smoothstep(.04,.053,x);
-		v.y=mix(v.y,.13,.19);
-		v.x+=sign(p.x)*(.00076*root-.0015*smoothstep(.041,.053,x));
-		v.z+=.0005;
-	}
 }
 
 void vertex() {
@@ -547,20 +540,26 @@ void vertex() {
 	if(part==7 && resident_tone.a>.5){
 		grow_beard(rest,NORMAL,UV,UV2.y,length(MODELVIEW_MATRIX[3].xyz),VERTEX);
 	}
-	if(part==2 && lead_id!=2){
+	if(part==2 && lead_id==0){
 		// Each tapered brow hair carries one seed along the whole ribbon.
 		float outer=smoothstep(.029,.052,abs(rest.x));
 		float whisk=fract(UV2.y*31.73+.17)-.5;
 		float taper=1.-.45*outer;
 		float comb=(.0061*whisk+.0039*(UV2.y-.5))*taper;
 		comb+=UV.y*(.0017-.0029*outer);
-		VERTEX.y+=comb*(lead_id==1?.45:.78+.21*nuance.z);
+		VERTEX.y+=comb*(.78+.21*nuance.z);
 		VERTEX.z+=.00016+.16*comb;
-		if(lead_id==1){
-			VERTEX.y+=.00106*smoothstep(-.022,.031,rest.x)*smoothstep(.023,.04,abs(rest.x));
-			VERTEX.y-=.0022*smoothstep(.04,.056,abs(rest.x));
-			VERTEX.y+=.00085;
-		}
+	}
+	if(part==4 && lead_id==1){
+		// Lift the tips off the upper lid. Lower lashes angle out along
+		// the rim and follow the cheek instead of pointing straight down.
+		float top=smoothstep(.109,.112,rest.y);
+		float roll=UV.y*UV.y;
+		float sweep=UV.y*smoothstep(.021,.041,abs(rest.x));
+		VERTEX.y+=UV.y*(.00073-.00018*UV2.y)*(1.-top);
+		VERTEX.y+=roll*(.00069+.00026*UV2.y)*top*(1.-closure);
+		VERTEX.x+=sign(rest.x)*sweep*(.00096-.00028*UV2.y);
+		VERTEX.z+=.00036*UV.y;
 	}
 	if(lead_id!=2 && part==0 && rest.y<.067 && rest.y>.019 && rest.z>.08){
 		// Bring the lower vermilion up to the upper lip at rest.
@@ -584,12 +583,6 @@ void vertex() {
 	}
 	if(lead_id==2){
 		fit_heartbreaker(rest,part,UV,pose.xy,CUSTOM2.y,VERTEX);
-		if(part==2){
-			float seed=fract(UV2.y*23.791+.16)-.5;
-			float inner=1.-smoothstep(.012,.039,abs(rest.x));
-			VERTEX.y+=seed*.0025+inner*(.00043+.00079*UV.y);
-			VERTEX.z+=seed*.00041;
-		}
 		if(part==5 && UV2.y>.5 && UV2.y<2.5){
 			// Dental UV.y runs from incisal edge to gum. Shorten the
 			// crowns from that edge, keeping the roots behind the lips.
@@ -1743,7 +1736,10 @@ void fragment() {
 				float lower=1.-smoothstep(.109,.114,rest.y);
 				color=mix(color*.38,art_color(vec3(.525,.32,.26)),.84*lower);
 				if(lead_id==2)color=mix(color,art_color(vec3(.493,.304,.24)),.19+.79*lower);
-				if(lead_id==1)color=mix(color,art_color(vec3(.635,.426,.319)),.49+.22*lower);
+				if(lead_id==1){
+					vec3 lash=mix(vec3(.229,.141,.114),vec3(.418,.265,.186),lower);
+					color=art_color(lash)*(.81+.37*UV.y+.31*UV2.y);
+				}
 			}
 			if(part==7) {
 				if(beard_shape>0){
@@ -1767,7 +1763,7 @@ void fragment() {
 					if(fract(UV2.y*71.88+.186)>brow_density)discard;
 					// Dark brown shafts with a lighter tip, rooted in the
 					// same curved shadow as the distant eyebrow.
-					vec3 brow=mix(art_color(vec3(.199,.139,.118)),art_color(vec3(.316,.202,.17)),UV.y);
+					vec3 brow=mix(art_color(vec3(.15,.093,.078)),art_color(vec3(.292,.188,.155)),UV.y);
 					color=mix(color,brow,.88);
 					color*=.86+.41*fract(UV2.y*55.92);
 				}
@@ -1779,12 +1775,14 @@ void fragment() {
 					color=mix(color,hair*.78,.38*skin_depth);
 				}
 				if(lead_id==1){
-					color=mix(color,art_color(vec3(.375,.263,.206)),.74+.17*UV2.y);
+					vec3 fibre=mix(vec3(.189,.119,.083),vec3(.41,.285,.211),UV2.y);
+					color=art_color(fibre)*(.83+.43*UV.y+.14*(1.-taper));
 				}
 			}
 			rough=0.77;
 		}
 		rough-=wet*0.13;
+		if(part==2 || part==4)n=faceforward(n,-VIEW,n);
 		if (part==3 || part==6 || part==8 || part==9) {
 			vec3 normal=n;
 			n=faceforward(normal,-VIEW,normal);

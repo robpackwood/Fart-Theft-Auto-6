@@ -150,7 +150,31 @@ func check_neck(data:Array,actor:String)->void:
 	check(checked.x>200 and checked.y>200 and folds==0,
 		actor+" continuous left and right neck surfaces at rest and in speech (%d folds)"%folds)
 
+func check_brows(head:ArrayMesh,label:String)->void:
+	var data:=head.surface_get_arrays(0)
+	var p:PackedVector3Array=data[Mesh.ARRAY_VERTEX]
+	var tag:PackedVector2Array=data[Mesh.ARRAY_TEX_UV2]
+	var uv:PackedVector2Array=data[Mesh.ARRAY_TEX_UV]
+	var lift:PackedFloat32Array=data[Mesh.ARRAY_CUSTOM2]
+	var roots:=Vector2i.ZERO
+	var animated:=Vector2i.ZERO
+	var valid:=true
+	for i in p.size()-7:
+		if tag[i].x!=2. or uv[i]!=Vector2.ZERO:continue
+		var side:=int(p[i].x>0.)
+		roots[side]+=1
+		var width:=p[i+1].distance_to(p[i])
+		var tip:=p[i+7].distance_to(p[i+6])
+		valid=valid and width<.00023 and width>.000056 and tip<width*.14
+		valid=valid and p[i].y>.115 and p[i].y<.141 and tag[i+7]==tag[i]
+		if lift[i*4+1]>.0005: animated[side]+=1
+	check(valid and roots.x+roots.y==789 and absi(roots.x-roots.y)==1,
+		label+" has paired, tapered brows with submillimetre roots")
+	check(animated.x>300 and animated.y>300,label+" lifts the brow with the forehead "+str(animated))
+
 func _initialize() -> void:
+	check_brows(preload("res://assets/portraits/finger.res"),"finger")
+	check_brows(preload("res://assets/portraits/singer.res"),"singer")
 	check_transport(preload("res://assets/portraits/finger.res"),"finger")
 	var actors := {}
 	var styles := {}
