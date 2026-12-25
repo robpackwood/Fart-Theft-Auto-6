@@ -1004,3 +1004,13 @@ Build `field_camera.py` and import `NewsCamera`. The three-level tripod, focus r
 The exterminator and clock missions now use the Blender smoke cache. The game clips each growing volume at the same partitions and high furniture used for line of sight. Each pixel stops at the first opaque surface. Only the original gameplay radius decides who is hit and who hears the blast. The house renders at most seven local volumes in the private mission layer. Their age follows the mission, so it freezes on pause.
 
 Run `heist_floor`, `burglary` and `pest_control` for room confinement, open doors, timing, restarts and both jobs. `extermination_views.gd` reproduces the blast series and the queen's escape using an isolated checkpoint.
+
+## Evacuation routes
+
+| Shortest path | Shared door opening |
+| --- | --- |
+| ![Tight queue](escape-lanes-before.jpg) | ![Multiple escape paths](escape-lanes.jpg) |
+
+A fleeing pest now has a lateral preference, yields to traffic and checks both legs of a bend before changing its route. The gate stays clear all the way to the sidewalk. The body pitches down as the front legs cross a tread and recovers on level pavement. A single extra instanced draw covers the contact shadows, including under the queen's crown.
+
+In `pest_control` the all-at-once drill clears 63 workers at 30, 60 and 120 Hz. For one room at a time, count workers within 26.3 cm of an earlier worker outside a 1.56 m radius from the bait, every 60 Hz frame. The share of close samples fell from 45.0% to 8.6% in the laundry, 53.5% to 5.4% in the kitchen and 38.0% to 6.1% in the lounge. The slowest individual room now clears in 6.74 seconds. The route test checks the outer gate and steps too.

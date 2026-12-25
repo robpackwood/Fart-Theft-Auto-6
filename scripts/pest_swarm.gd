@@ -18,6 +18,7 @@ class Roach:
 	var size:=1.
 	var pace:=1.
 	var room:=0
+	var lane:=.0
 	var path:=PackedVector2Array()
 	var next:=0
 	var gone:=false
@@ -57,6 +58,7 @@ func reset(rooms:int,stage:int)->void:
 		for i in PER_ROOM:
 			var bug:=Roach.new()
 			bug.room=area
+			bug.lane=(float(i%3)-1.)*.486+.032*sin(3.1*i)
 			bug.phase=(i+area*PER_ROOM)*2.39996
 			bug.size=.79+.42*absf(sin(bug.phase*7.11))
 			bug.pace=.83+.65*absf(sin(bug.phase*3.09))
@@ -75,11 +77,54 @@ func reset(rooms:int,stage:int)->void:
 
 func _run_out(bug:Roach)->void:
 	bug.fleeing=true
-	bug.path=map.route(bug.pos,EXITS[0])
+	var side:=1. if sin(bug.phase)>.0 else -1.
+	var lane:=bug.lane if bug!=queen else .047*side
+	bug.path=map.route(bug.pos,EXITS[0]+Vector2.RIGHT*lane)
 	bug.next=0
-	bug.path.append(EXITS[1])
-	bug.path.append(Vector2(.43*sin(bug.phase),8.34))
-	bug.path.append(Vector2(2.52 if sin(bug.phase)>.0 else -2.52,11.68))
+	# Move interior corners into the door opening where there is space.
+	# Keep both adjoining segments clear, even on the route from the stove.
+	var prev:=bug.pos
+	for i in bug.path.size()-1:
+		var at:=bug.path[i]
+		var flow:=prev.direction_to(bug.path[i+1])
+		var delta:=flow.orthogonal()*lane
+		for factor:float in [1.,.49,-.53]:
+			var next:=at+delta*factor
+			if map.free_point(next) and map.straight(prev,next) and map.straight(next,bug.path[i+1]):
+				bug.path[i]=next
+				break
+		prev=bug.path[i]
+	bug.path.append(EXITS[1]+Vector2.RIGHT*lane)
+	bug.path.append(Vector2(lane*1.26,8.34))
+	# Do not take the diagonal shortcut through the fence and gateposts.
+	bug.path.append(Vector2(lane*1.22+side*.117,10.678))
+	bug.path.append(Vector2(2.52*side,11.68))
+
+func _evacuate(bug:Roach,dt:float)->void:
+	var forward:=bug.pos.direction_to(bug.path[bug.next])
+	var side:=forward.orthogonal()
+	var pace:=bug.pace*3.58
+	var free:=1.
+	var evade:=.0
+	for other:Roach in brood:
+		if other==bug or other.gone or not other.fleeing:continue
+		var delta:=other.pos-bug.pos
+		if delta.length_squared()>.781:continue
+		var ahead:=forward.dot(delta)
+		var lateral:=side.dot(delta)
+		var width:=.205*(bug.size+other.size)
+		if ahead<-.12 or absf(lateral)>=width:continue
+		var share:=1.-absf(lateral)/width
+		evade+=(-1. if lateral>.0 else 1.)*share*(1.-smoothstep(.17,.56,ahead))
+		# Yield to the body ahead. A minimum pace breaks ties at corners.
+		if ahead>.0:
+			var speed:=3.58*other.pace
+			free=minf(free,lerpf(.486,1.,smoothstep(width-.11,width+.17,ahead))*minf(1.,speed/pace)+.43*(1.-share))
+	if absf(evade)>.01 and bug.pos.y<10.58 and bug.pos.distance_squared_to(bug.path[bug.next])>.039:
+		var at:=bug.pos+side*clampf(evade,-1.,1.)*dt*minf(pace*.64,2.68)
+		var safe:=absf(at.x)<.58 if at.y>=5.19 and bug.pos.y>=5.19 else map.free_point(at) and map.straight(at,bug.path[bug.next])
+		if safe:bug.pos=at
+	bug.dash(dt,pace*maxf(.47,free))
 
 func _skitter(bug:Roach,dt:float,big:=false)->void:
 	var t:=time*bug.pace+bug.phase
@@ -101,7 +146,7 @@ func tick(dt:float)->void:
 	time+=dt
 	for bug in brood:
 		if bug.gone:continue
-		if bug.fleeing:bug.dash(dt,3.58*bug.pace)
+		if bug.fleeing:_evacuate(bug,dt)
 		else:_skitter(bug,dt)
 	if mask!=7 or queen.gone:return
 	if queen.next<queen.path.size():queen.dash(dt,3.82)

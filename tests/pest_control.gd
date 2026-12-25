@@ -65,6 +65,46 @@ func blast(stage:int,pad:=false)->void:
 	tick(25)
 	check(job.stage==stage and from_disk().step_for("pest")==stage,"Checkpoint "+str(stage)+" reached and saved")
 
+func lanes()->void:
+	for j in 3:
+		var bugs:=Bugs.new()
+		bugs.reset(7^(1<<j),2)
+		bugs.fumigate(Bugs.FOOD[j],2.49,j+1)
+		var total:=0
+		var close:=0
+		var worst:=0
+		var last:=.0
+		var on_path:=true
+		for step in 480:
+			bugs.tick(1./60.)
+			var count:=0
+			for i in bugs.brood.size():
+				var a=bugs.brood[i]
+				if a.gone:continue
+				if a.pos.y>=5.19 and a.pos.y<=10.57 and absf(a.pos.x)>.85:on_path=false
+				last=step/60.
+				if a.pos.distance_to(Bugs.FOOD[j])<1.56:continue
+				total+=1
+				for k in i:
+					if not bugs.brood[k].gone and a.pos.distance_squared_to(bugs.brood[k].pos)<.263*.263:
+						count+=1
+						break
+			close+=count
+			worst=maxi(count,worst)
+		print("Evacuation ",j,"  close ",close," / ",total,"  worst ",worst,"  last ",last)
+		check(on_path and last<7.99 and total>0 and close<total*.181 and worst<11,
+				"Run through the gate without piling up in room "+str(j))
+	const House:=preload("res://scripts/pest_house.gd")
+	check(absf(House.deck_height(8.7)-.0085)<.001 and absf(House.deck_height(11.)+.3105)<.001,
+			"Porch exit drops to the sidewalk")
+	var last_height:=House.deck_height(8.91)
+	var smooth:=true
+	for k in 200:
+		var y:=House.deck_height(8.91+.01*k)
+		smooth=smooth and y<=last_height+.0001 and last_height-y<.011
+		last_height=y
+	check(smooth and House.contact(Vector2(0.,5.64))>.041,"Smooth descent over the saddle and treads")
+
 func simulate()->void:
 	for rate:int in [30,60,120]:
 		var bugs:=Bugs.new()
@@ -93,6 +133,7 @@ func run()->void:
 		quit(2)
 		return
 	simulate()
+	lanes()
 	g=Driver.new()
 	root.add_child(g)
 	g.set_process(false)
@@ -119,7 +160,7 @@ func run()->void:
 		quit(1)
 		return
 	tick(4)
-	check(job.house.colony.visible_instance_count==63 and job.house.royal.visible_instance_count==0 and task.hero.guided,"House starts infested with the live lead")
+	check(job.house.colony.visible_instance_count==63 and job.house.royal.visible_instance_count==0 and job.house.footprints.visible_instance_count==63 and task.hero.guided,"House starts infested with the live lead")
 	check(job.house.colony.mesh.resource_name=="Roach" and job.house.royal.mesh.resource_name=="Queen","Instanced insects use the new meshes")
 	check(job.house.colony.use_colors and job.house.royal.use_colors,"Both insect batches preserve their Blender vertex paint on OpenGL")
 	var leg_pose:Color=job.house.colony.get_instance_custom_data(0)
@@ -179,7 +220,7 @@ func run()->void:
 	tick(14)
 	await snap("escape")
 	tick(58)
-	check(task.finished and task.won and job.swarm.queen.gone and job.house.colony.visible_instance_count==0,"Every pest left via the front door")
+	check(task.finished and task.won and job.swarm.queen.gone and job.house.colony.visible_instance_count==0 and job.house.footprints.visible_instance_count==0,"Every pest left via the front door")
 	check(g.wallet.balance==cash+650 and g.wallet.packets==mini(tickets+1,g.wallet.POCKET_LIMIT) and g.bumper_stickers.PEST_STICKER in g.bumper_stickers.unlocked(g),"Cash, a packet if there is room, and a new sticker earned")
 	var saved:=from_disk()
 	check(saved.best.has("pest") and saved.messages.has("pest") and saved.pest_rooms==0 and saved.active=="","Clean save with record and follow-up")
