@@ -827,3 +827,14 @@ Both rendering methods produced all 14 views. `street_visibility` checks downtow
 [Two groups one face cycle apart](street_outfits.gd) isolate this change on the same 3.8.39 street. The 50 background walkers downtown and 36 in the reusable island pool wear 53 head and garment combinations. All six everyday patterns fit both body families. Each gets a reproducible selection of cloth, legwear, ink and one of 23 dyes. Uniforms, wedding guests and named actors retain their roles. The distant shader uses the actual hat flag and the average contribution of grey hairs. The pool test saw 17 hats, none on long or afro styles, and 28 distant hair colours with a visible silver contribution.
 
 [Reconstruct the fitted mesh cache](outfit_cost.gd) three times headless on Apple M5 Max. Picking all six cuts independently for each size took a median 1.264 seconds for 72 meshes. Sharing a rack of three patterns per size took 1.056 seconds for 60 meshes and saved 291,239 vertices while increasing the number of head and garment combinations from 51 to 53. The earlier four-colour downtown scheme needed 50 meshes. This timing covers mesh preparation alone. Pool recycling, continuity, wardrobe, street and panic tests passed.
+
+## Things to carry
+
+[![Earlier pedestrian](held-coffee-before.jpg)](held-coffee-before.jpg) [![Coffee break](held-coffee.jpg)](held-coffee.jpg)
+[![Earlier walk](groceries-before.jpg)](groceries-before.jpg) [![Grocery run](groceries.jpg)](groceries.jpg)
+
+[![Drink](sip.jpg)](sip.jpg) [![Messages](texting.jpg)](texting.jpg) [![Cloth bag](tote.jpg)](tote.jpg)
+
+[Bake three items](errands.py) and import `SidewalkCoffee TextMessage Groceries` with [import.gd](../import.gd). Editable [cup](../sources/SidewalkCoffee.blend), [phone](../sources/TextMessage.blend) and [bag](../sources/Groceries.blend). [Six people in three poses](carry_views.gd) on Metal and Compatibility. The upper arm, forearm, palm and fingers solve to the handle or case. An idle customer raises a cup to the fitted lip point. A phone invites a glance when the owner is free. The canvas bag swings as a damped pendulum. Reactions, the beach and fighting clear the hand. Releasing a rig back to the pool clears its motion.
+
+The recycle suite checks 2,304 poses across 24 carriers. The largest resting gap between the drinking slot and lip target was 0.009 mm. This checks attachment points, excluding expression displacement in the face shader. Eight phone fits had zero hand vertices through the display and 41–59 within 3 mm of the case. Maximum overlap at a grip was under 1.8 mm. The bag reached 0.188 radians of swing. All three items reuse a single material and one mesh per type.

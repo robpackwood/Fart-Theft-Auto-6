@@ -141,6 +141,101 @@ func outfits()->void:
 	check(count==86 and matched and caps>5 and silver>0,"Stable dress, hair and headwear across the pedestrian pool")
 	check(combinations.size()>=39 and closet.size()==12 and colours.size()>=20 and prints.size()>=11,"All six everyday cuts fit both body families with varied dye and ink")
 
+const Carry:=preload("res://scripts/street_carry.gd")
+
+func screen_clearance(person:Node3D,hold:Carry)->Vector3:
+	# Skin the same vertices as the renderer. Count contact within 3 mm
+	# of the case, and any fingers in front of the glass independently.
+	var part:MeshInstance3D=person.get_meta("actor_model").find_children("*","MeshInstance3D",true,false)[0]
+	var arrays:=part.mesh.surface_get_arrays(0)
+	var points:PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
+	var kinds:PackedVector2Array=arrays[Mesh.ARRAY_TEX_UV2]
+	var ids:PackedInt32Array=arrays[Mesh.ARRAY_BONES]
+	var weights:PackedFloat32Array=arrays[Mesh.ARRAY_WEIGHTS]
+	var rig:=hold.get_skeleton()
+	var case_space:=hold.item.global_transform.affine_inverse()*rig.global_transform
+	var bind:Array[Transform3D]=[]
+	for j in part.skin.get_bind_count():
+		var bone:=rig.find_bone(part.skin.get_bind_name(j))
+		bind.append(case_space*rig.get_bone_global_pose(bone)*part.skin.get_bind_pose(j))
+	var hits:=0
+	var contact:=0
+	var peak:=-INF
+	for i in points.size():
+		if points[i].z<.0 or roundi(kinds[i].y)!=24:continue
+		var q:=Vector3.ZERO
+		for k in 4:
+			var slot:=i*4+k
+			q+=bind[ids[slot]]*points[i]*weights[slot]
+		var edge:=maxf(absf(q.x)-.0365,absf(q.y)-.0755)
+		var inside:=minf(-edge,q.z+.0055)
+		peak=maxf(peak,inside)
+		if inside>-.003:contact+=1
+		if edge<-.003 and q.z>.005:hits+=1
+	return Vector3(hits,contact,peak*1000.)
+
+func errands()->void:
+	var types:={}
+	var street:={}
+	var safe:=true
+	var freed:=true
+	var moves:=0
+	var highest:=.0
+	var worst:=.0
+	var tilt:=.0
+	for person:Node3D in g.people+g.island_crowds._resting:
+		var hold:Carry=person.get_meta("shoulder_transfer").carry
+		if not hold:continue
+		types[hold.kind]=true
+		safe=safe and person.has_meta("street_outfit") and hold.item.mesh==Carry.MODELS[hold.kind]
+		safe=safe and not person.get_meta("clothing").get_shader_parameter("freight_worker")
+		var active:bool=person in g.people
+		if active:street[hold.kind]=true
+		var player:AnimationPlayer=person.get_meta("animation")
+		var resume:=player.active
+		player.active=true
+		person.show()
+		var rig:=hold.get_skeleton()
+		for walk in [false,true]:
+			player.play(&"Human Armature|Walk" if walk else &"Human Armature|Idle",.0)
+			for step in 48:
+				player.seek((step+.5)*player.current_animation_length/48.,true)
+				hold.follow(person,player,.035,15.38-hold.phase*13.)
+				hold._process_modification_with_delta(.035)
+				hold.attachment.on_skeleton_update()
+				var centre:=hold.item.global_position
+				safe=safe and hold.active and hold.item.visible and centre.is_finite()
+				var pivot:Vector3=rig.to_global(hold.wrist.origin)
+				safe=safe and absf(pivot.distance_to(centre)-hold.grip.length())<.012
+				if not walk and hold.kind==Carry.COFFEE and step>=36:
+					var mouth:=rig.to_global(rig.get_bone_global_pose(hold.head)*hold.portrait.transform*hold.mouth)
+					worst=maxf(worst,hold.item.to_global(Carry.SLOT).distance_to(mouth))
+				if walk and hold.kind==Carry.MARKET:
+					tilt=maxf(tilt,absf(hold.pendulum))
+					safe=safe and centre.y-person.position.y>.49
+				if hold.kind==Carry.PHONE:
+					highest=maxf(highest,hold.lift)
+					if step==47 and not walk:
+						var screen:=screen_clearance(person,hold)
+						print("Screen ",person.get_meta("index")," ",screen)
+						safe=safe and screen.x==0. and screen.y>=4. and screen.z<2.
+				moves+=1
+		person.set_meta("flee",1.)
+		hold.follow(person,player,.03,1.)
+		freed=freed and not hold.active and not hold.item.visible
+		person.set_meta("flee",.0)
+		if not active:
+			g.art.residents.seaside(person,true)
+			hold.follow(person,player,.03,2.)
+			freed=freed and not hold.active and not hold.item.visible
+			g.art.residents.seaside(person,false)
+			person.hide()
+		player.active=resume
+		g.art.animate(person,.0)
+	print("Errands ",moves," poses, cup gap mm ",worst*1000.," raised ",highest," swing ",tilt)
+	check(safe and types.size()==3 and street.size()==3 and moves>=1500,"Carry props follow the grip across standing and walking poses")
+	check(freed and highest>.95 and tilt>.02 and tilt<=.29 and worst<.005,"Cups meet the lips, bags swing, phones lift and reactions and beaches free the hand")
+
 func stream()->void:
 	var traffic:Node=g.island_traffic
 	var crowd:Node=g.island_crowds
@@ -222,6 +317,7 @@ func run()->void:
 	bursts()
 	long_rain()
 	outfits()
+	errands()
 	stream()
 	budget()
 	g.queue_free()

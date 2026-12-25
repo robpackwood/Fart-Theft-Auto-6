@@ -2,6 +2,8 @@ extends SkeletonModifier3D
 
 # A small additive performance on near street rigs only. The walk loops
 # and collision controller still own the hips, planted feet and route.
+const Carry:=preload("res://scripts/street_carry.gd")
+var carry:Carry
 const Transfer:=preload("res://scripts/travel_pose.gd")
 const Pose:=preload("res://scripts/captured_pose.gd")
 const JOINTS:=[&"Spine",&"Spine2",&"Head",&"LeftArm",&"LeftForeArm",&"RightArm",&"RightForeArm"]
@@ -24,6 +26,11 @@ func attach(person:Node3D)->void:
 	name="ShoulderTransfer"
 	skeleton.add_child(self)
 	person.set_meta("shoulder_transfer",self)
+	if person.has_meta("street_outfit") and not person.get_meta("clothing").get_shader_parameter("freight_worker"):
+		var type:=Carry.choice(int(person.get_meta("index")))
+		if type>=0:
+			carry=Carry.new()
+			carry.attach(person,type)
 
 func clear()->void:
 	if active:active=false

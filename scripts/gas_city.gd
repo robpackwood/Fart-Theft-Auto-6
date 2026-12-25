@@ -2728,6 +2728,7 @@ func update_people(frame_time: float) -> void:
 		var transfer:CitizenTransfer=person.get_meta("shoulder_transfer")
 		if person==boxing.rival or person==boxing.challenger or injuries.is_active(person) or panic.is_active(person):
 			transfer.clear()
+			if transfer.carry:transfer.carry.rest()
 			continue
 		var gap := person.position.distance_squared_to(player.position)
 		var delta: float = frame_time + person.get_meta("deferred_move", 0.0)
@@ -2740,6 +2741,7 @@ func update_people(frame_time: float) -> void:
 		animation.active = person.position.distance_squared_to(camera.position)<54.*54.
 		var on_stage:=wedding.active and mission == 0 and int(person.get_meta("index")) < 4
 		transfer.follow(person,animation,delta,near and not on_stage and not person.has_meta("reaction") and person.get_meta("flee",.0)<=.0)
+		if transfer.carry:transfer.carry.follow(person,animation,delta,game_time)
 		if on_stage:
 			if wedding.tour_active:
 				var mic: Vector3 = wedding.tour.MIC

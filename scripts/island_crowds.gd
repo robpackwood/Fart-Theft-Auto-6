@@ -266,6 +266,8 @@ func _park(person: Node3D) -> void:
 	_game.people.erase(person)
 	if person.has_meta("reaction"):
 		_game.art.residents.pose_reaction(person, 3.0)
+	var carry:Node=person.get_meta("shoulder_transfer").carry
+	if carry:carry.rest()
 	person.hide()
 	person.process_mode = Node.PROCESS_MODE_DISABLED
 	_resting.append(person)
