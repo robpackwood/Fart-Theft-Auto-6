@@ -497,3 +497,17 @@ Use [pack_fields.gd](pack_fields.gd) with `-- roof_marks` to pack the four chann
 Run [night_windows.py](night_windows.py) in Blender 4.5 with Cycles to rebuild [Evening.blend](../sources/Evening.blend) and 24 passes. Supply them with the [existing tower passes](../3.8.32/suites.md) to [night_floors.gd](../night_floors.gd) in Godot with a display. Layers 42–53 pack the rear wall and premultiplied foreground side by side. The material clips the furniture against the room box and limits both mip taps to their own elevation. This adds 6.9 MB on disk and uses the same sampler on both renderers.
 
 The skyline graphics test probes the three ranges independently with black and white replacements. Metal detected 1,787 office, 711 residential and 605 industrial samples. Compatibility detected 1,329, 640 and 580 respectively. All dimmed with the power off. No sample crossed to another building in this test. The reflected-floor switch test also passed on both renderers.
+
+## Keeping lit windows steady in motion
+
+The wall shader now integrates both edges of a narrow rail. When a pixel straddles two windows, it uses the neighboring tenant's actual light switch and tint for the overlapping area. The neighboring room uses an average transmission value to keep the expensive furniture projection to one per pixel.
+
+[glazing_render.gd](../../../tests/glazing_render.gd) moves four towers one pixel in quarter steps with screen-space AA off. A jump is an intermediate sample differing from the interpolated endpoints by more than 0.103 on a 0–1 display scale. The test also checks brightness and contrast so a blank or heavily blurred wall fails.
+
+| Distance | Metal vertical, before → after | Metal horizontal | Compatibility vertical | Compatibility horizontal |
+| --- | --- | --- | --- | --- |
+| 334 m | 0.48 → 0.14% | 3.39 → 0.82% | 0.37 → 0.07% | 2.98 → 0.69% |
+| 752 m | 1.26 → 0.36% | 2.15 → 0.35% | 0.05 → 0.00% | 1.36 → 0.04% |
+| 1,100 m | 4.73 → 0.47% | 4.23 → 0.40% | 0.91 → 0.01% | 2.66 → 0.06% |
+
+Run the [motion driver](motion_views.gd) with `--standard --facades --no-bench` and [score the frames](motion.py). On Metal High with regular MSAA and FXAA at 2560 × 1440, registered whole-crop deviation over 24 frames changed from 1.81 to 1.63 across the bay, 2.96 to 2.82 from above the rail line and 2.12 to 1.97 along the street. Mean edge strengths changed from 10.12 to 9.74, 15.24 to 14.93 and 12.49 to 12.13 respectively. The measurements include blinkers, moving signs and real room light changes.

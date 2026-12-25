@@ -93,6 +93,12 @@ func run()->void:
 	await finish()
 
 func pans(m:String)->void:
+	if OS.get_cmdline_user_args().has("--facades"):
+		g.city.set_clock(1310.)
+		await pass_view(m,"sky",Vector3(-18.,36.,90.),Vector3(14.,22.,-18.))
+		await pass_view(m,"bay",Vector3(-103.,79.,492.),Vector3(14.,39.,-18.))
+		await pass_view(m,"wall",Vector3(38.,18.,-38.),Vector3(31.,23.,-305.))
+		return
 	g.city.set_clock(805.)
 	await pass_view(m,"line",Vector3(-23.46,10.61,18.),Vector3(-23.,8.16,-6.))
 	await pass_view(m,"trestle",Vector3(-17.93,2.3,23.),Vector3(-23.55,7.4,.0))

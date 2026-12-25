@@ -52,7 +52,11 @@ void vertex() {
 }
 
 float line(float p, float width, float aa) {
-	return 1.0-smoothstep(width-0.45*aa,width+0.55*aa,abs(p));
+	// Filter the two sides independently. A thin rail viewed at a
+	// distance contributes only the fraction of a pixel that it covers.
+	float spread=max(.00001,.79*aa);
+	float d=abs(p);
+	return smoothstep(-spread,spread,width-d)-smoothstep(-spread,spread,-width-d);
 }
 
 // Balanced mode projects one opposite wall. It samples the neighboring
@@ -97,6 +101,35 @@ vec3 opposite_wall(vec3 point, vec3 ray, vec3 wall_normal, float blur){
 	return art_color(light)*(.436*clear*glass*smoothstep(.16,.48,angle)*city_supply(image));
 }
 
+// Where a pixel overlaps a second window, evaluate the switch and
+// average transmission of that room. The full furniture pass runs only
+// once. These addresses must match the ones in the near window below.
+vec3 adjacent_light(vec2 index,float bays,float style,bool office,vec3 sky,float grazing) {
+	float suite=room_lottery(index+floor(origin*.71)+round(face.xz)*7.);
+	vec3 tint;
+	float power;
+	if(office){
+		float row=max(0.,index.y+floor_offset);
+		float key=office_key(origin,row,1.);
+		vec3 span=office_span(index,bays,key,origin,row,face.xz);
+		vec4 lamp=office_lamp(span,key,office_key(origin,0.,0.),suite);
+		power=lamp.a;
+		tint=art_color(lamp.rgb);
+	}else{
+		float seed=room_lottery(vec2(index.y+floor_offset,style*39.)+round(face.xz)*3.7);
+		power=suite_power(index.x,suite,seed,style,false);
+		tint=mix(vec3(1.),art_color(suite_lamps(suite,seed,style,false)),.69);
+	}
+	// Approximate the room average in display space on GL and linear
+	// space on Metal. Both include a little ambient through unlit glass.
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	vec3 through=vec3(.053)+tint*power*(office?.381:.378);
+#else
+	vec3 through=vec3(.011)+tint*power*(office?.312:.334);
+#endif
+	return (through*(1.-.59*grazing)+sky*(.286+.56*grazing)*(1.-power*.43));
+}
+
 void fragment() {
 	float range_m = distance(world,CAMERA_POSITION_WORLD);
 	float close_up = 1.0 - smoothstep(98.0,268.0,range_m);
@@ -120,7 +153,7 @@ void fragment() {
 	vec2 grid = vec2((along/width+0.5)*bays, (local.y+mass.y*0.5-0.10)/3.08);
 	vec2 cell = fract(grid);
 	vec2 pane = abs(cell-0.5);
-	vec2 aa = clamp(fwidth(grid),vec2(0.003),vec2(0.31));
+	vec2 aa=clamp(fwidth(grid),vec2(.003),vec2(.51));
 	vec2 aperture = warehouse ? vec2(0.359,0.247) : (office ? vec2(0.443,0.413) : vec2(0.296,0.294));
 	// Narrow sash windows on stucco apartments, continuous curtain
 	// walls or deep piers on offices, clerestories on older warehouses.
@@ -150,7 +183,11 @@ void fragment() {
 		aperture.y=0.384;
 	}
 	float wall = 1.0-abs(face.y);
-	float glazing = line(pane.x,aperture.x,aa.x)*line(pane.y,aperture.y,aa.y)*wall;
+	// Integrate the edges before applying the bright pane and its
+	// jamb. Preserve the occupancy stripes along a foreshortened wall.
+	vec2 filter_size=aa*(1.06+.28*smoothstep(vec2(.027),vec2(.168),aa));
+	vec2 cover=vec2(line(pane.x,aperture.x,filter_size.x),line(pane.y,aperture.y,filter_size.y));
+	float glazing=cover.x*cover.y*wall;
 	float suite = room_lottery(floor(grid) + floor(origin*0.71)+round(face.xz)*7.0);
 	float floor_seed = room_lottery(vec2(floor(grid.y)+floor_offset,style*39.0)+round(face.xz)*3.7);
 	float warm = step(office ? 0.71 : 0.39,suite);
@@ -179,7 +216,7 @@ void fragment() {
 		on=smoothstep(.0,.37,lamp_power);
 	}
 	float powered = on*(night?1.0:(office?0.65:0.32));
-	float blind = smoothstep(0.31,0.82,suite)*step(0.62,cell.y);
+	float blind = smoothstep(0.31,0.82,suite)*smoothstep(.62-aa.y,.62+aa.y,cell.y);
 	// The reflection follows the eye and the sky even outside the traced
 	// area. A slight deviation per pane breaks up reflected verticals.
 	vec3 ray = normalize(world-CAMERA_POSITION_WORLD);
@@ -480,6 +517,26 @@ void fragment() {
 		glass+=mix(vec3(1.),lamp_tone,.69)*emission*(1.-.54*grazing);
 		glass*=1.-.19*smoothstep(163.,706.,range_m);
 	}
+	// For foreshortened banks the next bay may be only a fraction
+	// of a pixel away. Keep the central office in full detail. Fade
+	// across the shared jamb instead of crossing the light switch.
+	if(night && glazing>.001 && max(aa.x,aa.y)>.035){
+		vec2 adjacent=vec2(line(1.-pane.x,aperture.x,filter_size.x),
+			line(1.-pane.y,aperture.y,filter_size.y));
+		vec2 weight=adjacent*cover.yx;
+		float neighbor=max(weight.x,weight.y);
+		if(neighbor>.002){
+			vec2 dir=weight.x>=weight.y?vec2(sign(cell.x-.5),0.):vec2(0.,sign(cell.y-.5));
+			vec2 index=floor(grid)+dir;
+			if(index.x>=0. && index.x<bays && index.y>=0. && index.y<mass.y/3.08-.5){
+				float amount=neighbor*smoothstep(.035,.093,max(aa.x,aa.y));
+				vec3 across=adjacent_light(index,bays,style,office,reflected,grazing);
+				across*=1.-(office?.35:.19)*smoothstep(119.,681.,range_m);
+				glass=mix(glass,across,amount/(glazing+amount));
+				glazing+=amount;
+			}
+		}
+	}
 	// Glazing is installed in batches. Group a few neighbouring panes,
 	// then blend to the average coating below a pixel. Keep the same
 	// tint through changes of weather, camera and occupancy.
@@ -554,15 +611,15 @@ void fragment() {
 	if(office && pattern_id==0.0 && installed!=2.) {
 		vec2 diagonal=vec2(along*.167)+vec2(1.,-1.)*(world.y*.083);
 		vec2 widths=max(fwidth(diagonal),vec2(.003));
-		vec2 ribs=1.0-smoothstep(.014-widths*.47,.024+widths*.53,abs(fract(diagonal)-.5));
+		vec2 ribs=vec2(line(fract(diagonal.x)-.5,.019,widths.x),line(fract(diagonal.y)-.5,.019,widths.y));
 		feature=max(ribs.x,ribs.y);
 	}else if (pattern_id==1.0 || pattern_id==4.0){
 		float vertical_bar=line(0.5-pane.x,.058,aa.x);
-		float pair=step(.5,mod(floor(grid.x+.5),2.0));
+		float pair=smoothstep(.5-aa.x,.5+aa.x,abs(mod(grid.x+1.,2.)-1.));
 		feature=max(rim,vertical_bar*pair);
 		outline=feature*line(.5-pane.x,.016,aa.x);
 	}else if(pattern_id==2.0 || pattern_id==6.0){
-		float floor_pair=mod(grid.y,3.0);
+		float floor_pair=mod(grid.y+1.,3.)-1.;
 		feature=line(floor_pair-.112,.086,aa.y);
 		outline=line(floor_pair-.198,.024,aa.y);
 	} else if (pattern_id==7.0){
@@ -702,9 +759,8 @@ void fragment() {
 			vec3 tube=art_color(mix(vec3(.27,.96,.91),vec3(1.,.42,.19),smoothstep(.29,.74,signature)));
 			if (signature<.2)tube=art_color(vec3(.45,.61,1.));
 			else if (signature>.88)tube=art_color(vec3(1.,.22,.46));
-			float strip=1.-smoothstep(.026,.075+x_aa*.49,abs(edge_x-.215));
-			float filter_m=clamp(.12/max(.12,x_aa),.0,1.);
-			float border=strip*filter_m*step(.63,design)*smoothstep(4.,13.,world.y);
+			float strip=line(edge_x-.215,.052,max(.034,x_aa));
+			float border=strip*step(.63,design)*smoothstep(4.,13.,world.y);
 			float corner=1.-smoothstep(.18,1.88,edge_x);
 			if(installed>=.0){
 				// Real diffusers replace painted edges on the new assemblies.
