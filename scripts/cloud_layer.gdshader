@@ -17,11 +17,29 @@ uniform bool wet = false;
 uniform bool night = false;
 uniform bool sunset = false;
 
-float stars(vec2 st) {
-	vec3 a = fract(floor(st).xyx*vec3(0.1031,0.103,0.0973));
-	a += dot(a,a.yzx+19.19);
-	float rnd = fract((a.x+a.y)*a.z);
-	return (1.0-smoothstep(0.0,0.16,length(fract(st)-0.5)))*smoothstep(0.93,1.0,rnd);
+float stars(vec3 d) {
+	// Stereographic coordinates avoid a seam or a pinched pole. Jitter
+	// the stars inside their cells and integrate points below pixel size.
+	vec2 st=d.xz*(182./(1.+max(d.y,.0)));
+	vec3 a=fract(floor(st).xyx*vec3(.1031,.103,.0973));
+	a+=dot(a,a.yzx+19.19);
+	vec3 rnd=fract((a.xxy+a.yzz)*a.zyx);
+	vec2 delta=fract(st)-.5+(rnd.xy-.5)*.55;
+	float size=mix(.039,.096,smoothstep(.990,1.,rnd.z));
+	float pixel=min(.2,.44*length(fwidth(st)));
+	float width=size*size+pixel*pixel;
+	return exp(-dot(delta,delta)/width)*(size*size/width)*smoothstep(.926,1.,rnd.z);
+}
+
+float lunar_disc(vec3 ray,vec3 light,float distance_to_moon) {
+	// A lit sphere with a soft terminator. Use the same direction
+	// as the moonlight on the street and the sea.
+	vec3 tangent=normalize(vec3(light.z,0.,-light.x)+vec3(.0001,.0,.0));
+	vec2 q=vec2(dot(ray,tangent),dot(ray,cross(light,tangent)))/.021;
+	float z=sqrt(max(.0,1.-dot(q,q)));
+	float phase=max(.0,.76*z+.59*q.x+.27*q.y);
+	float aa=max(.00079,fwidth(distance_to_moon)*.61);
+	return (1.-smoothstep(.021-aa,.021+aa,distance_to_moon))*(.084+1.04*sqrt(phase));
 }
 
 void sky() {
@@ -40,6 +58,7 @@ void sky() {
 	float blur = AT_CUBEMAP_PASS ? 2.3 : .32;
 	vec3 clear_sky = vec3(0.);
 	float rain_cover = cover;
+	float silver=.0;
 	if(cover < .999) {
 		float shelter = smoothstep(.086,.57,sun_distance);
 		vec3 p = normalize(d + vec3(sin(gas_air.x*1.24)*.379,0.,sin(gas_air.y*1.21)*.327)*height*shelter);
@@ -47,20 +66,47 @@ void sky() {
 		float e = asin(clamp(p.y,0.,1.));
 		vec2 uv=vec2(.595+a/TAU,.5-atan(2.172*sin(e),cos(e))/PI);
 		vec3 raw = wet ? textureLod(other_plate,uv,blur).rgb : textureLod(plate,uv,blur).rgb;
-		// Clip the captured disc before adding the time-dependent key.
-		vec3 scene = min(raw*vec3(1.41,1.52,1.66),vec3(5.8));
-		clear_sky=scene*(1.+scene*.072)/(scene+.62);
-		{
-			float air=smoothstep(.01,.205,clear_sky.b-clear_sky.r);
-			clear_sky*=mix(vec3(1.),vec3(.53,.91,1.24),air);
-			vec3 blue=mix(vec3(.57,.795,1.01),vec3(.015,.152,.535),pow(height,.445));
-			clear_sky=mix(clear_sky,blue,pale);
-			clear_sky*=vec3(1.+warmth*.144,1.,1.-warmth*.141);
-		}
+		// Separate the relatively neutral cloud from blue air. This also
+		// limits the old solar hotspot in the HDR panorama. Keep it in wind
+		// space while the sun and its forward scattering follow the clock.
+		float mist=1.-smoothstep(.035,.36,p.y);
+		vec2 old_disc=(uv-vec2(.595,.234))*vec2(13.,11.);
+		float flare=exp(-dot(old_disc,old_disc));
+		float whiteness=raw.r/(raw.b+.008);
+		float cloud=smoothstep(.291+.28*mist+.254*flare,.795+.095*mist+.09*flare,whiteness);
+		cloud*=1.-pale*mix(.749,1.,smoothstep(.094,.47,height));
+		float luma=dot(raw,vec3(.26,.65,.09));
+		float lit=(1.-.37*flare)*luma/(luma+.58+.798*flare);
+		silver=cloud*(.19+lit*.81);
+		float toward=clamp(.5+.5*dot(d,solar),.0,1.);
+		float scatter=toward*toward*toward*toward;
+		vec3 blue=mix(vec3(.555,.731,.963),vec3(.008,.083,.377),pow(height,.307));
+		blue+=vec3(.047,.144,.193)*scatter;
+		// A cool base in shade and a warm shoulder on the lit edge.
+		vec3 cotton=mix(vec3(.133,.222,.373),vec3(1.124,1.135,1.133),lit);
+		cotton+=.075*scatter;
+		clear_sky=mix(blue,cotton,cloud);
+		clear_sky*=vec3(1.+warmth*.144,1.,1.-warmth*.141);
 		if(amber>.0) {
-			vec3 evening=min(textureLod(dusk_plate,vec2(.6038+a/TAU,.5-e/PI),blur).rgb*vec3(.63,.52,.51),vec3(4.));
-			evening=evening*(1.+evening*.072)/(evening+.62);
-			evening*=mix(vec3(.62,.75,1.17),vec3(1.3,1.08,.94),smoothstep(-.37,.9,dot(d,solar)));
+			// Read the broad dusk colour relative to the moving key. Keep
+			// cloud detail on the same plate as in daylight through the fade.
+			float around=atan(dot(d.xz,vec2(-solar.z,solar.x)),dot(d.xz,solar.xz)+.000001);
+			vec2 dusk_uv=vec2(.61+around/TAU,.5-asin(clamp(height,.0,1.))/PI);
+			vec3 glow=textureLod(dusk_plate,dusk_uv,4.8).rgb;
+			vec3 evening=glow*vec3(.222,.196,.282);
+			evening=evening/(evening+.687);
+			evening*=mix(vec3(.525,.747,1.26),vec3(1.174,.811,.558),scatter);
+			float gilded=smoothstep(.252,.903,lit);
+			vec3 bank=mix(vec3(.134,.10,.191),vec3(.664,.403,.521),gilded);
+			vec3 glow_rim=mix(vec3(.34,.134,.155),vec3(1.41,.762,.278),gilded);
+			bank=mix(bank,glow_rim,scatter);
+			// A thinner edge transmits more light towards the sunset.
+			bank+=vec3(.468,.19,.061)*scatter*(1.-cloud);
+			float rim=smoothstep(.48,.93,lit)*exp(-sun_distance*2.85);
+			bank+=vec3(.52,.356,.133)*rim;
+			evening=mix(evening,bank,cloud*.92);
+			float dust=exp(-height*5.)*(.31+.69*toward);
+			evening=mix(evening,vec3(1.045,.531,.382),dust*.56);
 			clear_sky=mix(clear_sky,evening,amber);
 		}
 	}
@@ -72,7 +118,7 @@ void sky() {
 		vec3 raw = wet ? textureLod(plate,uv,blur).rgb : textureLod(other_plate,uv,blur).rgb;
 		vec3 scene=raw*mix(vec3(.345,.367,.404),vec3(.174,.196,.237),gas_front.y);
 		veil=scene*(1.+scene*.072)/(scene+.62);
-		veil*=mix(vec3(1.),mix(vec3(1.46,.81,.65),vec3(.66,.68,.95),smoothstep(.0,.62,height)),amber);
+		veil*=mix(vec3(1.),mix(vec3(1.46,.81,.65),vec3(.66,.68,.95),smoothstep(.0,.62,height)),amber*(1.-darkness));
 		// Let a bank of thickening cloud cover only parts of the sunlit plate.
 		float optical=clamp(.53-dot(veil,vec3(.21,.72,.07)),-.43,.41);
 		rain_cover=clamp(cover+4.*cover*(1.-cover)*optical,0.,1.);
@@ -80,22 +126,22 @@ void sky() {
 	vec3 sky_rgb=mix(clear_sky,veil,rain_cover);
 	if (darkness > 0.) {
 		vec3 daylight = sky_rgb;
-		// The daytime HDR plate contains a solar disc many stops above
-		// white. Squaring that radiance in the night cloud pass creates a
-		// second sun in the filtered sky reflections. Compress only the
-		// highlights, keeping the cloud contrast and the actual moon.
-		float energy=max(0.,dot(sky_rgb,vec3(0.21,0.72,0.07)));
-		float high=max(0.,energy-.78);
-		float clouds=min(.78,energy)+.29*(1.-exp(-high*3.44828));
-		sky_rgb = vec3(.0026,.006,.021)+vec3(.047,.068,.105)*clouds*clouds;
+		// Keep the moonlit field independent of the sunset palette. At
+		// the clock handoff the same cloud banks cross both skies.
+		float rain_light=dot(veil,vec3(.21,.72,.07));
+		float clouds=mix(.129+.86*silver,clamp(rain_light,.0,.96),rain_cover);
+		sky_rgb=mix(vec3(.012,.024,.063),vec3(.0019,.004,.015),smoothstep(.03,.74,height));
+		sky_rgb+=vec3(.037,.061,.113)*clouds*clouds;
 		// City glow caught under low cloud, with dark gaps out at sea.
-		float pool = pow(.5+.39*cos(azimuth*3.0)+.11*cos(azimuth*7.),2.);
-		float lower = exp(-max(0.,d.y)*9.2)*(.32+.68*clouds);
-		sky_rgb += mix(vec3(.017,.022,.045),vec3(.122,.063,.043),pool)*lower;
-		if (cover<.997) {
-			sky_rgb += (1.-cover)*vec3(0.30,0.47,0.69)*(1.-smoothstep(.38,.88,clouds))*stars(vec2(azimuth,asin(d.y))*122.0)*smoothstep(0.02,0.36,d.y);
-			float moon = sun_distance;
-			sky_rgb += (1.-cover)*vec3(0.69,0.81,1.0)*(0.25*exp(-moon*9.0)+1.0-smoothstep(0.020,0.022,moon));
+		float pool=pow(max(.0,.5+.39*cos(azimuth*3.)+.11*cos(azimuth*7.)),2.);
+		float lower=exp(-height*6.7)*(.37+.92*clouds);
+		sky_rgb+=mix(vec3(.018,.023,.046),vec3(.161,.066,.049),pool)*lower;
+		if(cover<.997) {
+			float clear=(1.-cover)*(1.-smoothstep(.16,.62,clouds));
+			if(!AT_CUBEMAP_PASS)sky_rgb+=vec3(.32,.456,.716)*clear*stars(d)*smoothstep(.049,.38,height);
+			float moon=lunar_disc(d,solar,sun_distance);
+			float halo=.21*exp(-sun_distance*9.);
+			sky_rgb+=(1.-cover)*vec3(.69,.81,1.)*(halo+moon*(1.-.42*clouds));
 		}
 		sky_rgb = mix(daylight,sky_rgb,darkness);
 	}

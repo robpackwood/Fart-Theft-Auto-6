@@ -11,3 +11,13 @@ The old smile pulled the corners up twice. A dark dimple below the lip also made
 [smile_render](../../../tests/smile_render.gd) traces the projected lip boundary using the live vertex shader. At the photo pose the two corners rose 3.76 and 5.93 mm above the centre in 3.8.41. They rise 2.93 and 4.63 mm in Metal now. The test also checks the seal, teeth and vowels. It and [portrait_render](../../../tests/portrait_render.gd) passed in Forward+ and Compatibility.
 
 For fixed views, copy [expression_views.gd](expression_views.gd) to the tests directory in a development copy and use Godot's `--script res://tests/expression_views.gd` with a temporary profile. The three series show the front, a three-quarter angle and the lips in detail at six smile strengths and during speech. The photo comparison uses [duo_views.gd](../3.8.39/duo_views.gd) with its version guard set to the two builds compared here.
+
+## Sunset over Gust Avenue
+
+![The same view at 6:05 PM, from 3.8.41 above and the beta below](evening.jpg)
+
+The sunset panorama now provides the broad colour of the light relative to the sun. The daylight cloud layer carries its shape and wind through dusk. Clouds have shaded bases and translucent edges, and the bright spot from the original daytime exposure no longer competes with the moving sun. At night, the moon has a lit edge, the city lights tint the undersides of clouds and the stars fade behind them.
+
+[sky_weather_render](../../../tests/sky_weather_render.gd) uses the actual HDR panoramas. On the fixed north-facing trade-wind view, 57.4% of sampled pixels in Metal had at least one channel above 0.997 in 3.8.41. This fell to 0.3% in the beta. This measures highlight clipping in that sky view only. The test also checks east and west at sundown and compares the last and first sky frames at both clock transitions. Clear, trade winds, drizzle and thunderstorm frames matched at each boundary in Forward+ and Compatibility. [skyline_render](../../../tests/skyline_render.gd) checks the moon, bright plate and lightning.
+
+For the city views, copy [street_views.gd](street_views.gd) into the tests directory in an isolated development copy. Set the profile under `.build-tools/test-runs` and launch Godot with `--windowed --resolution 2560x1440 --script res://tests/street_views.gd -- --skip-warmup --views=day,dusk,night --cameras=towers,coast`. Omit the two filters for the full survey.
