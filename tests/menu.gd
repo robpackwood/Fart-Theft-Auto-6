@@ -82,6 +82,8 @@ func run()->void:
 			await process_frame
 		ui.advance(ui.DISSOLVE-.1)
 		check(ui.next.visible and ui.next.texture and ui.next.texture.resource_path==ui.VIEWS[(j+1)%ui.VIEWS.size()],"Transition to scene %s including wrap"%j)
+	var previews:=load("res://assets/type/title-prints.res") as Texture2D
+	check(previews.get_size()==Vector2(2304,1296),"Settings has a 3 by 3 sheet for the city captures")
 	check(scenes.size()==8 and ui.LOOKS.size()==8 and not "res://assets/who-dealt-it.png" in scenes and not false in scenes.values(),"Eight city and car 4K backgrounds with only the active shot visible between transitions")
 	check(ProjectSettings.get_setting("application/boot_splash/image")==ui.VIEWS[0] and ui.VIEWS[0]=="res://assets/east-bank.png","Launch and title both open over East Bank")
 	walk("Fresh")

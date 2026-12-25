@@ -77,7 +77,7 @@ void fragment(){
 		c=c*vec3(1.14,1.105,1.09)+vec3(0.0,.002,.008);
 	}
 	if(shot==0){
-		c+=beam(uv,vec2(.599,.488))+beam(uv,vec2(.407,.47))*.62;
+		c+=beam(uv,vec2(.492,.525))+beam(uv,vec2(.64,.518))*.62;
 		c+=vec3(.04,.16,.35)*haze(uv,vec2(.458,.674),vec2(.086,.04));
 	}
 	if(shot==1){
@@ -87,9 +87,9 @@ void fragment(){
 		c+=vec3(.12,.09,.05)*sun*haze(uv,vec2(.64,.69),vec2(.089,.164))*smoothstep(.66,.91,l);
 	}
 	if(shot==2){
-		c+=beam(uv,vec2(.597,.466))+beam(uv,vec2(.868,.449));
+		c+=beam(uv,vec2(.608,.444))+beam(uv,vec2(.845,.428));
 		float level=.5+.5*sin(seconds*6.2);
-		vec2 blue=vec2(.437,.326);
+		vec2 blue=vec2(.383,.37);
 		vec2 red=blue+vec2(.037,-.002);
 		vec3 cool=vec3(.055,.29,1.0)*(.2+level);
 		vec3 warm=vec3(1.,.061,.035)*(1.2-level);
@@ -119,7 +119,7 @@ void fragment(){
 	if(shot==5){
 		// The photographed rain is already in the plate. Animate only the reflected light.
 		float shimmer=.74+.26*sin(2.6*seconds+uv.x*42.);
-		c+=vec3(.117,.006,.014)*shimmer*haze(uv,vec2(.775,.808),vec2(.08,.10));
+		c+=vec3(.117,.006,.014)*shimmer*haze(uv,vec2(.768,.79),vec2(.08,.10));
 	}
 	if(shot==6){
 		vec2 a=vec2(.5,.424);
@@ -140,8 +140,8 @@ void fragment(){
 		c+=vec3(.57,.82,1.)*.36*spark*haze(uv,vec2(.759,.242),vec2(.012,.003));
 	}
 	if(shot==8){
-		c+=beam(uv,vec2(.589,.619))+.89*beam(uv,vec2(.741,.612));
-		float sign=haze(uv,vec2(.63,.325),vec2(.19,.056));
+		c+=beam(uv,vec2(.506,.645))+.89*beam(uv,vec2(.60,.644));
+		float sign=haze(uv,vec2(.61,.30),vec2(.19,.056));
 		c+=vec3(.089,.21,.254)*sign*(.85+.15*cos(seconds*2.22));
 		c+=vec3(.063,.134,.18)*haze(uv,vec2(.705,.813),vec2(.08,.15));
 	}

@@ -10,12 +10,14 @@ The [Blender surface studio](surfaces/README.md) covers the editable room sets, 
 
 ## Startup and title
 
+[The title camera driver](title-views.gd) captures the After Hours 3.8.39 street geometry, weather and vehicles through Metal. Run it with the game imported, a 1280 × 720 window, `--script res://docs/title-views.gd -- --skip-warmup` and an isolated Godot profile under `.build-tools/test-runs`. It renders internally at 3840 × 2160. Add `--proof` after `--` for a quick review. Copy the eight named plates from that profile to `assets/` and run [title-prints.gd](title-prints.gd) for Settings. The optional B cover stays separate.
+
 The title cycles through eight 3840 × 2160 in-game views. East Bank is also the boot splash. **Pick Your Player** shows the current in-game models in [The Finger](../assets/portraits/choice_1.png) and [Heartbreaker](../assets/portraits/choice_2.png) portraits. Keep the [back-to-back illustration](../assets/who-dealt-it.png) as a modeling reference for likeness, hair and clothing. It is excluded from exports. Use current in-game captures for publication because the reference predates the restaurant renames.
 
 1. [East Bank](../assets/east-bank.png) looks up at the illuminated brickwork and fire escapes over Air Biscuits.
 2. [Midnight pursuit](../assets/midnight-pursuit.png) brings a blue coupe and a police cruiser onto Puff Street.
 3. [Golden quay](../assets/golden-quay.png) catches the Crosstown train above the canal at sunset.
-4. [Flatulent Records](../assets/flatulent-records.png) visits the recording studio.
+4. [Flatulent Records](../assets/flatulent-records.png) frames a red coupe in front of the record shop.
 5. [Riverfront fair](../assets/riverfront-fair.png) looks out over the midway from just above the tents.
 6. [Slider crossing](../assets/slider-crossing.png) follows a coupe through the rain by Slider Palace.
 7. [West End](../assets/west-end.png) follows the westbound train past the Ferris wheel.
@@ -25,7 +27,7 @@ An 80-second loop adds rain, headlamp glow, reflections, running lights around t
 
 ### Current opening artwork
 
-The local Metal edition restores the earlier shirt silhouette from the original back-to-back illustration and retains the dark blue iris detail. The splash, title menu and character cards share that master.
+The splash and title share the East Bank render. The character illustration is reserved for reference and the separate alternate cover.
 
 ### Earlier HD 8.2 edits
 
