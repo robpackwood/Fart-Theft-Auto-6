@@ -373,16 +373,16 @@ static func _rooftops(game:Node3D,check:Callable)->void:
 		correct=correct and not units.is_empty()
 		for unit:MeshInstance3D in units:
 			correct=correct and unit.mesh==city.office_shell.EQUIPMENT.get_meta(kind)
-			correct=correct and unit.material_override==city.office_shell.surface
+			correct=correct and unit.material_override==city.office_shell.surface and unit.visibility_range_end==0.
 			var lot:=unit.get_parent()
 			if kind=="Tank":
 				landmark=landmark or unit.to_global(Vector3(0,1.48,.74)).is_equal_approx(city.skyline_photo_target)
 				lot=lot.get_parent()
 			if kind=="NorthLights":
 				correct=correct and not lot.has_node("Chillers") and not lot.has_node("RoofWaterTank")
-				correct=correct and is_zero_approx(unit.visibility_range_end)
 			elif kind=="Chillers":
-				correct=correct and unit.mesh.get_meta("motors").size()==4
+				var counts:PackedInt32Array=unit.mesh.get_meta("indices")
+				correct=correct and unit.mesh.get_meta("motors").size()==4 and counts[2]<=3600 and counts[2]<counts[1]
 			else:
 				correct=correct and lot.has_node("Chillers")
 			correct=correct and not lot.has_node("OfficeCrown")

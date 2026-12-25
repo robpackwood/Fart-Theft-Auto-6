@@ -2,6 +2,7 @@
 Origins align with the existing roof slab, joke signs and camera targets.
 """
 from pathlib import Path
+from shutil import copyfile
 from math import sin,cos,pi,tau
 import bpy
 from mathutils import Vector
@@ -33,13 +34,47 @@ def rivet(at,r):
     kit.lathe([(-.005,0,''),(-.005,r,JAMB),(.003,r,STEEL),
                (.007,.79*r,FOIL),(.008,0,ZINC)],6,(x,y,z),'z')
 
+def distant_fan(x,y,z,size):
+    # The 0.6 m rotor is still legible from the elevated line. Keep the
+    # motor, six blades and rolled lip on the lightest housing as well.
+    w=.956*size
+    h=.414*size
+    r=.371*size
+    box((x,y+h*.5,z),(w,h,w),VENT)
+    box((x,y+h+.012,z),(w+.052,.037,w+.056),ZINC)
+    y+=h
+    cylinder(x,y,z,[(.026,0,''),(.026,r,BASE),(.116,r,BASE),
+                    (.131,r-.017,ZINC),(.131,r-.047,FOIL),
+                    (.051,r-.047,JAMB),(.051,0,PITCH)],10)
+    cylinder(x,y,z,[(.044,0,''),(.044,r*.195,MOTOR),(.112,r*.195,MOTOR),
+                    (.112,0,STEEL)],6)
+    for k in range(6):
+        phi=k*tau/6
+        blade=[]
+        for d,angle,tip in ((.154,-.288,0.),(.154,.328,.012),
+                            (.798,.634,.015),(.807,.229,0.)):
+            a=phi+angle
+            blade.append((x+d*r*cos(a),y+.069+tip,z+d*r*sin(a)))
+        # A single folded vane with thickness. Avoid a two-sided material
+        # on the entire roof, especially in the directional shadow pass.
+        solid(blade+[(u,v+.008,w) for u,v,w in blade],
+              [(3,2,1,0),(4,5,6,7)]+[(j,(j+1)%4,(j+1)%4+4,j+4) for j in range(4)],BLADE)
+    site.rotors.append((x,z))
+
+
 def skid(x,z):
     # Dielectric mount, ribbed base and dual coils.
     box((x,.044,z),(1.796,.092,1.254),TAR,.012 if lod==2 else 0.)
     box((x,.179,z),(1.754,.218,1.193),ENAMEL,.014 if lod==2 else 0.)
     for s in (-1,1):
-        exhaust(x+s*.426,.217,z-.071,.809)
-    if not lod:return
+        fan=exhaust if lod else distant_fan
+        fan(x+s*.426,.217,z-.071,.809)
+    if not lod:
+        for s in (-1,1):
+            box((x,.295,z+.531*s),(1.773,.251,.152),PAN)
+            box((x,.415,z+.527*s),(1.79,.041,.199),FOIL)
+        rail((x,.28,z+.613),(1.61,.164,.022),JAMB)
+        return
     for s in (-1,1):
         box((x,.121,z+.582*s),(1.775,.051,.091),ZINC)
         box((x,.297,z+.531*s),(1.737,.199,.146),PAN,.015 if lod==2 else 0.)
@@ -67,7 +102,13 @@ def banks():
     for s in (-1,1):skid(1.72*s,-1.32)
     box((-2.8,.34,2.35),(.372,.68,.374),VENT)
     box((-2.8,.712,2.35),(.527,.089,.53),STEEL,.014 if lod==2 else 0.)
-    if not lod:return
+    if not lod:
+        # The central return is visible between the two pairs of fans.
+        box((0,.134,-2.301),(.684,.269,.568),VENT)
+        for s in (-1,1):
+            rail((.934*s,.147,-2.256),(1.303,.065,.064),TUBE)
+            rail((1.557*s,.147,-2.056),(.066,.066,.427),TUBE)
+        return
     box((-2.8,.038,2.35),(.601,.097,.61),TAR)
     box((-2.8,.102,2.35),(.497,.105,.491),ZINC)
     box((-2.8,.623,2.35),(.41,.126,.408),JAMB)
@@ -230,4 +271,5 @@ if __name__=='__main__':
         mat.roughness=.234 if tag==7 else .334 if tag in (2,3,6) else .747 if tag==4 else .51
         mat.metallic=.62 if tag in (2,3,6) else .284 if tag in (1,8) else .0
     bpy.ops.wm.save_as_mainfile(filepath=str(out/'Roof Plant.blend'),compress=True)
+    copyfile(out/'Roof Plant.blend',site.root/'docs/graphics/sources/Roof Plant.blend')
     print('PASS plant')

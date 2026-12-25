@@ -124,7 +124,7 @@ The six core towers have 328 fitted window openings. Each family uses one repeat
 
 On the other roofs, `mechanical.py` builds twin condenser banks, an exhaust hood, a riveted rain tank and sawtooth factory skylights. The tank and vent signs remain real labels. The roof material packs height, mineral reflectance, water retention and lap seams in a four-channel texture. The Blender scene shows a 4.32 m square with four rolls of felt. The game uses the same material on wet and dry decks.
 
-`roof_parts.gd` checks the footprint, normals, finish and motor count before packing each mesh. All three levels of detail share the same origin. The second UV coordinate of each moving vertex holds the centre of its rotor. The shader respects the photo clock and local power supply. The Metal test below compares pixels at different times, with the clock held and with power cut. The island test checks the sightline to the photo-tour tank.
+`roof_parts.gd` checks the footprint, normals, finish and motor count before packing each mesh. All three levels of detail share the same origin. The second UV coordinate of each moving vertex holds the centre of its rotor. The shader respects the photo clock and local power supply. The graphics suite renders all three fan meshes on both Metal and Compatibility, comparing pixels at different times, with the clock held and with power cut. The Blender export also updates [Roof Plant.blend](<../graphics/sources/Roof Plant.blend>). The island test checks the sightline to the photo-tour tank.
 
 ```sh
 for part in membrane offices mechanical; do

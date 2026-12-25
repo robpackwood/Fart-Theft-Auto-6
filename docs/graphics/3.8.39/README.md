@@ -462,3 +462,13 @@ The original ranges removed a whole lot's upper railings, stone surrounds, flowe
 In the 14 High survey frames, keeping the trim cost 3 to 71 additional draws. The change in triangles ranged from a saving of 32,688 to an increase of 7,096. The additional draws are the cost of keeping each building's own culling bounds. The gallery uses native crops of the 18° long lens view. Separately captured [daylight](windward.jpg) and [night](crosstown.jpg) contact sheets show both lines.
 
 Recreate the levels in [WindowIrons.blend](../sources/WindowIrons.blend) with [window_irons.py](window_irons.py) under Blender Python, then run [pack_irons.gd](pack_irons.gd) headless as in the [detail kit](../../detail/README.md). The detail suite verifies the saved index buffers and every mounted group after the street pass runs.
+
+## Rooftop machinery
+
+| Distance view | Four operating fans |
+| --- | --- |
+| [![Original far mesh](roof-bed-before.jpg)](roof-bed-before.jpg) | [![Roof with blades and grilles](roof-bed.jpg)](roof-bed.jpg) |
+
+The lightest of the three Blender meshes now has 1,132 triangles for both condenser banks together. It retains all four rolled collars, motors and sets of six blades, plus the central cabinet and connected copper elbows. The same packed pivots drive all 284 rotors on 71 roofs. The banks, hooded vents and tanks stay attached beyond the old 120 and 144 m cuts. All use the same surface and power grid as the original close models.
+
+The [Blender generator](../../overnight/mechanical.py) writes [Roof Plant.blend](<../sources/Roof Plant.blend>) and the [roof components](../../overnight/pack_mechanical.gd). [condenser_render](../../../tests/condenser_render.gd) reads back each set of indices at a common scale. It checks movement inside every collar, stationary housings, paused time, power loss and factory glazing. [sash_views.gd](sash_views.gd) supplies the matched roof crops.

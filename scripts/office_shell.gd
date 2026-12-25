@@ -62,9 +62,7 @@ func equipment(parent:Node3D,kind:String,at:Vector3)->MeshInstance3D:
 	unit.mesh=EQUIPMENT.get_meta(kind)
 	unit.position=at
 	unit.material_override=surface
-	# The skylights form the whole roof silhouette at every distance.
-	if kind!="NorthLights":
-		unit.visibility_range_end=120. if kind=="Chillers" else 144.
-		unit.visibility_range_end_margin=3.
+	# Keep tank, fan banks and hoods on the skyline with the skylights.
+	# Each assembly has a coarse profile in the same indexed surface.
 	parent.add_child(unit)
 	return unit
