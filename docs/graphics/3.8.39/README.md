@@ -376,3 +376,15 @@ Each car carries its own dirt and moisture through the current run. The finish s
 [silt.py](silt.py) simulates four 5.12 m strips of spray, impacts, runoff and mineral edges. Run it with NumPy and SciPy, then [pack_fields.gd](pack_fields.gd) with `-- tread_throw`. The paint shader reuses the window stop slot for surface history. Tyres and rims share a coarser update, including the street wheel proxy. Distant parked vehicles continue drying without updating draws. The last, single-mesh horizon proxy keeps its baked finish.
 
 [spray_views.gd](spray_views.gd) samples the coastal path before photographing the same vehicle back at the crossing. The fleet test checks accumulation, repair, hinges, wheel proxies and drying out of view. Simulated paint moisture on a parked car after the storm was 0.8125 at ten seconds and zero at sixty seconds. The tyre, optics, traffic, motor, crumple and wiper render checks passed on both graphics paths.
+
+## Brake lights in a queue
+
+[Waiting car before](queue-before.jpg) · [Running lights](follow.jpg) · [Braking](queue.jpg) · [Fog](fog.jpg)
+
+![Signal light on the grille of the following vehicle](queue.jpg)
+
+[Pedestrian before](footbrake-before.jpg) · [Brake light](footbrake.jpg) · [Turn signal](indicator.jpg)
+
+Brake lamps and flashing turn signals now throw red and amber onto nearby surfaces above the road at night and in wet weather. A horizontal halo gathers around each bright lens in fog. The dipped headlamp patterns and asphalt reflections keep their separate optical passes. The spill uses one additional instanced draw, with a maximum of two volumes per vehicle. It fades from 16 to 24 metres. Short clearance checks per illuminated side limit the reach at walls and traffic. Surface orientation and depth come from the camera, so a fully transparent surface won't catch this pass.
+
+[queue_views.gd](queue_views.gd) records the pedestrian and the following grille. The power suite checks both turn signals and circuit outages on all 15 bodies. The lamp return suite checks light colour, idle versus braking, mist and an opaque blocker. Mean red on the test wall rose from 0.087 to 0.304 on Metal. The blocked patches were black on both renderers. The existing low beam and lens checks passed as well.

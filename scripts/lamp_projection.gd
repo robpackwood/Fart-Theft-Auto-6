@@ -20,6 +20,8 @@ const HALOGEN:=4
 const LED:=0
 var returns:MultiMesh
 var sources:=0
+var signals:MultiMesh
+var lit_pairs:=0
 
 func wet_road(owner:Node3D)->void:
 	returns=MultiMesh.new()
@@ -82,7 +84,62 @@ func reflections(car:Node3D,pose:Transform3D,id:int,power:Vector4,night:bool,wat
 			indicator.x+=.076
 			reflect_lamp(ground,pose,indicator,side,INDICATOR,front*.596,water)
 
+# Two compact volumes per car at most. Share the brake pair's coverage
+# with the amber lamp. The second volume is only for a front turn signal.
+func signal_mount(owner:Node3D)->void:
+	signals=MultiMesh.new()
+	signals.transform_format=MultiMesh.TRANSFORM_3D
+	signals.use_custom_data=true
+	signals.mesh=BoxMesh.new()
+	signals.instance_count=LIMIT*2
+	signals.visible_instance_count=0
+	var pool:=MultiMeshInstance3D.new()
+	pool.name="SignalSpill"
+	pool.multimesh=signals
+	pool.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	pool.ignore_occlusion_culling=true
+	pool.extra_cull_margin=4.
+	var material:=ShaderMaterial.new()
+	material.shader=preload("res://scripts/brake_spill.gdshader")
+	material.render_priority=-19
+	pool.material_override=material
+	owner.add_child(pool)
+
+func pair(frame:Transform3D,width:float,range_m:Vector2,watts:Color)->void:
+	frame.basis=frame.basis*Basis.from_scale(Vector3(width,range_m.x,range_m.y))
+	signals.set_instance_transform(lit_pairs,frame)
+	signals.set_instance_custom_data(lit_pairs,watts)
+	lit_pairs+=1
+
+func signal_spill(g:Node3D,car:Node3D,pose:Transform3D,id:int,power:Vector4,strength:float)->void:
+	var fade:=1.-smoothstep(16.,24.,g.camera.global_position.distance_to(pose.origin))
+	if fade<=.0:return
+	var gain:float=fade*strength*(1. if g.city.night else .19)
+	var stop:float=1. if car.get_meta("braking_lens",false) else (.109 if g.city.night else .0)
+	var turn:float=car.get_meta("indicator_side",.0)
+	for end in (2 if turn!=.0 else 1):
+		var socket:Vector3=Mount.REAR[id] if end==0 else Mount.FRONT[id]
+		var frame:=Transform3D(pose.basis,pose*Vector3(.0,socket.y,socket.z))
+		var left:=power.z if end==0 else power.y
+		var right:=power.w if end==0 else power.x
+		if end!=0:
+			# Rotate right and back together to preserve culling.
+			frame.basis=Basis(-pose.basis.x,pose.basis.y,-pose.basis.z)
+			turn=-turn
+			stop=.0
+		var watts:=Color(left*stop,right*stop,left*.716 if turn<.0 else .0,right*.716 if turn>.0 else .0)*gain
+		if watts.r+watts.g+watts.b+watts.a<.003:continue
+		var limit:=Vector2.ONE*2.68
+		for i in 2:
+			if watts[i]+watts[i+2]<.045:continue
+			var origin:=frame.origin+frame.basis.x*socket.x*(i*2.-1.)
+			var target:=origin+frame.basis.z*2.68
+			var hit:Vector3=g.city.camera_clearance(origin,target,close,car)
+			limit[i]=origin.distance_to(hit)+.14
+		pair(frame,socket.x,limit,watts)
+
 func mount(owner:Node3D)->void:
+	signal_mount(owner)
 	wet_road(owner)
 	beams=MultiMesh.new()
 	beams.transform_format=MultiMesh.TRANSFORM_3D
@@ -117,10 +174,12 @@ func project(g:Node3D)->void:
 	distances.clear()
 	close.clear()
 	sources=0
+	lit_pairs=0
 	var night:bool=g.city.night
 	var water:float=g.city.weather.film
 	if (not night and water<.096) or g.immersion.active:
 		returns.visible_instance_count=0
+		signals.visible_instance_count=0
 		beams.visible_instance_count=0
 		return
 	var camera:Vector3=g.camera.global_position
@@ -148,6 +207,7 @@ func project(g:Node3D)->void:
 		if car!=current:strength*=.773
 		if strength<.001:continue
 		reflections(car,pose,id,output,night,water,strength)
+		signal_spill(g,car,pose,id,output,strength)
 		if not night or output.x+output.y<.001:continue
 		var centre:Vector3=Mount.FRONT[id]
 		var width:=centre.x
@@ -170,3 +230,4 @@ func project(g:Node3D)->void:
 		count+=1
 	beams.visible_instance_count=count
 	returns.visible_instance_count=sources
+	signals.visible_instance_count=lit_pairs

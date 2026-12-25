@@ -89,6 +89,25 @@ func circuits(car:Node3D)->void:
 	mirrored(car,id,Vector4.ONE,8)
 	g.vehicle_effects.turn_signal(car,.0,false)
 	g.vehicle_effects.reverse_lamps(car,false)
+	var lamps:RefCounted=g.vehicle_effects.projection
+	var save:Vector3=g.camera.position
+	g.camera.position=car.position+Vector3(.0,1.4,7.)
+	g.vehicle_effects.brake_lamps(car,true)
+	g.vehicle_effects.turn_signal(car,-1.,true)
+	lamps.lit_pairs=0
+	lamps.signal_spill(g,car,Mount.frame(car),id,Vector4.ZERO,1.)
+	check(lamps.lit_pairs==0,"Dark lenses cast no light")
+	lamps.signal_spill(g,car,Mount.frame(car),id,Vector4(0.,1.,1.,1.),1.)
+	check(lamps.lit_pairs==1,"Broken left headlamp stops front amber projection")
+	lamps.lit_pairs=0
+	lamps.signal_spill(g,car,Mount.frame(car),id,Vector4.ONE,1.)
+	check(lamps.lit_pairs==2,"Both turn lamps live on %d"%id)
+	g.camera.position=car.position+Vector3.BACK*25.
+	lamps.signal_spill(g,car,Mount.frame(car),id,Vector4.ONE,1.)
+	check(lamps.lit_pairs==2,"Distant cars leave the spill pool")
+	g.vehicle_effects.brake_lamps(car,false)
+	g.vehicle_effects.turn_signal(car,.0,false)
+	g.camera.position=save
 	print("CIRCUITS ",id," complete")
 
 func test()->void:

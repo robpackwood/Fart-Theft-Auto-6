@@ -51,6 +51,47 @@ func readback(power:Vector4,film:float,night:=true)->Image:
 	for frame in 5:await RenderingServer.frame_post_draw
 	return root.get_texture().get_image()
 
+func emit(watts:Color,limit:=2.68)->Image:
+	project.lit_pairs=0
+	project.pair(Transform3D(Basis.IDENTITY,Vector3.UP*.78),.7,Vector2.ONE*limit,watts)
+	project.signals.visible_instance_count=project.lit_pairs
+	for i in 5:await RenderingServer.frame_post_draw
+	return root.get_texture().get_image()
+
+func signals()->void:
+	project.returns.visible_instance_count=0
+	car.hide()
+	var panel:=MeshInstance3D.new()
+	var screen:=BoxMesh.new()
+	screen.size=Vector3(4.,2.,.04)
+	panel.mesh=screen
+	panel.position=Vector3(.0,.78,1.01)
+	panel.material_override=pavement.material_override
+	scene.add_child(panel)
+	var target:=Vector3(-.7,.78,.99)
+	camera.position=Vector3(-.21,.89,-.77)
+	camera.look_at(Vector3(.0,.78,.99))
+	camera.fov=50.
+	var red:=sample(await emit(Color(1,0,0,0)),target)
+	var dim:=sample(await emit(Color(.109,0,0,0)),target)
+	var failed_side:=sample(await emit(Color(0,1,0,0)),target)
+	var amber:=sample(await emit(Color(0,0,1,0)),target)
+	var blocked:=sample(await emit(Color(1,0,0,0),.21),target)
+	print("SPILL red ",red," idle ",dim," right ",failed_side," amber ",amber," blocked ",blocked)
+	check(red.x>.053 and red.x>red.y*2.55 and red.x>dim.x*1.7,"Brake light strikes a vertical surface")
+	check(failed_side.x<red.x*.25 and blocked.length()<.01,"Separate circuits and range clipping")
+	check(amber.y>red.y*2. and amber.y>amber.z*2. and amber.x>amber.y,"Amber indicator")
+	panel.hide()
+	camera.position=Vector3(-.7,.78,2.45)
+	camera.look_at(Vector3(-.7,.78,.0))
+	var clear:=sample(await emit(Color(1,0,0,0)),target)
+	RenderingServer.global_shader_parameter_set("gas_front",Vector4(.7,.04,.95,.0))
+	var mist:=sample(await emit(Color(1,0,0,0)),target)
+	panel.show()
+	var hidden:=sample(await emit(Color(1,0,0,0)),target)
+	print("SIGNAL clear ",clear," mist ",mist," occluded ",hidden)
+	check(mist.x>clear.x*1.78 and mist.x>.082 and hidden.length()<.01,"Fog glow stops at an opaque blocker")
+
 func test()->void:
 	root.mode=Window.MODE_WINDOWED
 	root.size=Vector2i(576,324)
@@ -111,6 +152,7 @@ func test()->void:
 		camera.look_at(road*Vector3(.876*angle,.0,-3.89),road.basis.y)
 		var front:=sample(await readback(Vector4.ONE,1.),reflection(Mount.FRONT[11],1.))
 		check(front.z>.081 and front.z>=front.x,"Cold projector glint")
+	await signals()
 	scene.queue_free()
 	await process_frame
 	if not failed:print("PASS lamp_return_render")
