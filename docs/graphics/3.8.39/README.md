@@ -1077,3 +1077,7 @@ The first breaker can run Silent But Deli without starting the laundry or lighti
 | Downtown lit | [before](circuit-on-before.jpg) | [after](circuit-on.jpg) |
 
 Use [mains_views.gd](mains_views.gd) to capture the three cuts. [lighting.gd](../../../tests/lighting.gd), [walk_in.gd](../../../tests/walk_in.gd) and [critical_ass.gd](../../../tests/critical_ass.gd) cover the switch order, street previews, partial repair and restoration.
+
+## Desktop regression checks
+
+The settings test reads the imported crossing texture through Godot and compares the reduced pixels with the Performance card. That exercises the same source the desktop game can open in the pack. The coastal traffic test now releases its dummy audio mixer through the shared shutdown helper. A fixed quarter-second delay could leave an audio resource active when several test processes were running. Repeat with `./Test-GasCity.ps1 -Suite rush,coast_lanes` in PowerShell.

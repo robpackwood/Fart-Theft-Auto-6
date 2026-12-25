@@ -43,7 +43,7 @@ func test()->void:
 	check(printed,"Settings highlights every preview with the matching caption")
 	panel.buttons[4].grab_focus()
 	var preview:AtlasTexture=panel.dial_page.print_tex
-	var frame:=Image.load_from_file("res://assets/slider-crossing.png")
+	var frame:Image=load("res://assets/slider-crossing.png").get_image()
 	check(frame!=null and frame.get_size()==Vector2i(3840,2160),"Performance uses a full-size city capture")
 	if frame:
 		frame.convert(Image.FORMAT_RGB8)

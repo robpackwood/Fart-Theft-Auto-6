@@ -1,6 +1,7 @@
 extends SceneTree
 
 const Driver := preload("res://tests/test_driver.gd")
+const AudioShutdown := preload("res://tests/audio_shutdown.gd")
 const Road := preload("res://scripts/coast_lanes.gd")
 const Island := preload("res://scripts/island.gd")
 var failures := 0
@@ -102,10 +103,7 @@ func run() -> void:
 		grid = grid and not unit.has_meta("coast_route") and traffic.homes[i].is_finite()
 		grid = grid and game.traffic_routes[traffic.start+i].size()==4 and game.traffic_speed[traffic.start+i]<8.
 	check(grid and traffic.fleet==fleet,"All reused drivers recover ordinary block routes and speeds inland")
-	game.sound.suspend()
-	game.queue_free()
-	await process_frame
-	await create_timer(.25).timeout
+	await AudioShutdown.finish(self,game)
 	if not failures:
 		print("PASS coast_lanes")
 	quit(failures)
