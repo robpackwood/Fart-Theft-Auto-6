@@ -953,3 +953,7 @@ Build `weather_unit.py` and import `WeatherPier FieldMic SeaBreeze Anemometer`. 
 Two routes share a painted clapboard terminal with intercoms, document trays, side shutters, portholes, downpipes and vents. The new casing leaves the active window system in charge of the doorway. The two boarding points keep their original approaches and 6.2 × 3 m solid footprints. Verge planting now excludes both pads without consuming different random draws along the shore. The work lights follow the blackout circuit.
 
 Build `tickets.py` and import `PierOffice` for 14,937 / 7,471 / 1,320 triangles in one surface. `ticket_views.gd` installs the real swinging entrances. Run `pier` for both gate identities, clearance, batch inputs, route colours and the mission itself.
+
+## Citywide door test
+
+The `open_city` test walked through all 2,160 addresses on the new build. The 42 furnished storefronts need two checks at the door. Their transparent pane and frame must inherit the opening leaf's mesh and hinge and the entrance must recover its original finish on departure. The deli keeps its dedicated shopfront. The test still checks the original door geometry for every address and the original finish for every other entrance.

@@ -33,6 +33,9 @@ func run()->void:
 	var police_desks := {}
 	var door_counts:={}
 	var entrances:RefCounted=c.shopfronts.entrances
+	var glass:RefCounted=c.counter_windows
+	var clear_doors:=0
+	var deli_doors:=0
 	var independents:={}
 	var themes:={}
 	var cabinets:RefCounted=c.independent_windows
@@ -89,7 +92,18 @@ func run()->void:
 		var detached:bool=residential and door.get("trade","")!="Apartment"
 		var expected:Mesh=entrances.porch if detached else entrances.flat if residential else entrances.leaf
 		door_counts[expected.resource_name]=door_counts.get(expected.resource_name,0)+1
-		verify(leaf.mesh==expected and leaf.material_override==entrances.material,"Door type "+door.title)
+		verify(leaf.mesh==expected,"Door type "+door.title)
+		# Silent But Deli has its own storefront, separate from the two-bay shops.
+		var furnished:bool=door in c.shops_open and door.kind!="deli"
+		if door.kind=="deli" and door in c.shops_open:deli_doors+=1
+		if furnished:
+			clear_doors+=1
+			verify(glass.pivot==leaf and leaf.material_override==glass.frame and glass.original==entrances.material
+				and glass.insert.get_parent()==leaf and glass.insert.visible and glass.insert.mesh==leaf.mesh
+				and glass.insert.material_override==glass.pane_finish and glass.insert.transform.is_equal_approx(Transform3D.IDENTITY),
+				"Clear pane follows the hinge at "+door.title)
+		else:
+			verify(leaf.material_override==entrances.material,"Door finish "+door.title)
 		if door.kind=="visit":
 			var casing:MeshInstance3D=leaf.get_parent()
 			verify(casing.mesh==(entrances.veranda if detached else entrances.surround)
@@ -154,9 +168,14 @@ func run()->void:
 		verify(g.player.position.distance_to(landing)<.07 and g.player.visible and g.game_interface.gameplay.visible,"Wrong return "+door.title+str(step))
 		g.player.position=step+out*3.
 		s.outside(1.)
+		if furnished:
+			verify(not glass.pivot and not glass.insert.visible and leaf.material_override==entrances.material,
+				"Restore the solid leaf on departure from "+door.title)
 		if count%250==0:
 			print("Checked ",count,"   windows ",s.windows.get_child_count(),"   cached rooms ",s.visit.sets.size())
 			await process_frame
+	verify(clear_doors+deli_doors==c.shops_open.size() and clear_doors>0 and deli_doors==1,
+		"All two-bay counters use the clear door and the deli keeps its own storefront")
 	print("Door types ",door_counts)
 	# The palaces and one pizzeria replace apartments. The other two replace offices with working leaves.
 	var branches:int=c.island.PALACES.size()+1
