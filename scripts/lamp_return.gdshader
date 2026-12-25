@@ -68,7 +68,12 @@ void fragment(){
 	vec3 dy=dFdy(point);
 	vec3 n=cross(dx,dy);
 	float flatness=abs(dot(normal,n))/max(.00000001,length(n));
-	float receiving=smoothstep(.46,.89,flatness)*(1.-smoothstep(.071,.222,abs(height)));
+	// Paint and paving sit just above the road. The old 22 cm band also
+	// accepted tyre treads, kerbs and low trim as wet asphalt. Allow a
+	// little more grade error where a bridge rolls into a different pitch.
+	float grade_allowance=.026*smoothstep(.0002,.009,1.-abs(normal.y));
+	float receiving=smoothstep(.90,.985,flatness)
+		*(1.-smoothstep(.021,.049+grade_allowance,abs(height)));
 	float outward=dot(delta,outwards);
 	if(receiving<.001 || outward<-.26){discard;}
 	float fade=smoothstep(-.21,.28,outward);

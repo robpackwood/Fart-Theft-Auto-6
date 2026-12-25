@@ -145,6 +145,12 @@ func test()->void:
 		var turn:=sample(await readback(Vector4.ONE,1.,false),lhs)
 		check(project.sources==2 and turn.x>turn.z*2.1 and turn.y>.011,"Amber signal during daylight")
 		car.set_meta("indicator_side",.0)
+		# A shallow obstruction such as the bottom of another tyre or
+		# kerb also needs to mask the road's reflection.
+		pavement.position.y=.095
+		var raised:=sample(await readback(Vector4.ONE,1.),rhs)
+		print("LEDGE ",index," ",raised)
+		check(raised.length()<.01,"Wet road light stays below a raised ledge")
 		pavement.position.y=.6
 		check(sample(await readback(Vector4.ONE,1.),rhs).length()<.001,"Raised obstruction hides reflection")
 		pavement.position.y=.0

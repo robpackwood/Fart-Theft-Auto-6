@@ -117,3 +117,11 @@ On the train alone, excluding moving water, the mean absolute second difference 
 A vehicle in another car's headlights could show the beam on the wrong side of a body panel. The shader now orients the surface using the camera ray and checks the direction of the light. Fog still catches the beam between the eye and an obstruction.
 
 [headlamp_render](../../../tests/headlamp_render.gd) measures both sides of an opaque black panel 6 m from a single lamp. Forward+ measured 0.333 on the lit face and 0.332 on the far face before the change. These became 0.333 and 0.008. Compatibility measured 0.198 and 0.198 before, then 0.198 and 0.000. All five beam profiles, the fog check and [road reflections](../../../tests/lamp_return_render.gd) passed on both renderers.
+
+## Tyres in reflected light
+
+![The police headlight reflection on a tyre before and after the change](tyre.jpg)
+
+A second fault showed up in the rain outside the museum. The cruiser's headlights reflected across the tread of BEAN-01. The wet road pass used to accept geometry up to 22 cm above the street. It now follows the slope of the road, checks the angle of the surface and fades out between 2.1 and 4.9 cm on a level street. A sloped bridge approach has an extra 2.6 cm of clearance.
+
+[lamp_return_render](../../../tests/lamp_return_render.gd) puts a 9.5 cm obstruction above the road at three inclinations. The road reflection on that surface dropped to zero on both renderers. Tail, brake, reverse and indicator reflections remain visible on the pavement. These are matched crops from the Midnight Pursuit camera, with the same police car behind the coupe.
