@@ -1023,3 +1023,9 @@ Build BreezyPorch with [porch.py](porch.py) and [import.gd](../import.gd). The a
 
 * Threshold [before](eviction-before.jpg) and [after](eviction.jpg)
 * Steps [before](treads-before.jpg) and [after](treads.jpg)
+
+## A crown for the close-up
+
+[Before](regalia-before.jpg) and [after](regalia.jpg) at the same frame on the landing. The spun brass profile is hollow, with rolled edges, individual prongs, pearls and inset tourmalines and garnets. Flat gemstone facets and curved brass reflect two broad highlights in the porch camera. Only the queen uses those highlights. The 63 workers keep their existing geometry.
+
+Run `insect(lod, True)` in [pests.py](../pests.py) at levels 0, 1 and 2 and import Queen. This produces 1,940 / 6,298 / 11,038 triangles in one mesh. [pest_control.gd](../../../tests/pest_control.gd) checks the metal and stone codes and single draw surface. Reproduce with [extermination_views.gd](extermination_views.gd) at run-39.

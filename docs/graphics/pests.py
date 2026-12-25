@@ -63,16 +63,58 @@ def insect(lod,queen):
                 for k in range(3):
                     p=Vector(knee).lerp(Vector(heel),.33+.18*k)
                     w.tube('Tibial spur',points([p,p+Vector((.017,-.006,.005))]),[.003,.0007],AMBER,gait,n=4)
-    if queen:
-        w.lathe('Royal band',[(.127,.056),(.151,.071),(.18,.074),(.188,.071)],'e8a629',6,(0,0,-.099),sides=n+4)
-        w.bead('Gold trim',(0,.157,-.099),.069,.005,'ffda6a',6)
-        for i in range(7):
-            a=tau*i/7
-            p=(.055*cos(a),.172,-.099+.055*sin(a))
-            q=(.08*cos(a),.24+.017*(i%2),-.099+.08*sin(a))
-            w.tube('Coronet',[p,q],[.031,.005],'f7ba31',6,n=6+lod)
-            w.oval('Ruby',q,(.012,.014,.012),'d52513',4,n=6+lod*2)
+    if queen:coronet(w,lod)
     w.export()
+
+def coronet(w,lod):
+    # Hollow spun band with folded lips. The open back is visible from
+    # above, and the dark inner edge separates the points on the porch.
+    base=Vector((0,0,-.099))
+    gold='dd953b'
+    bright='ffdb8a'
+    outline=[(.13,.054),(.147,.068),(.15,.073),(.156,.073),(.158,.069),
+             (.179,.071),(.181,.075),(.186,.075),(.188,.071),(.188,.066),
+             (.183,.064),(.147,.061),(.131,.049)]
+    if not lod:outline=[outline[i] for i in (0,2,7,9,12)]
+    w.lathe('Rolled brass',outline,gold,6,base,sides=[14,28,56][lod],loop=True,
+            shade=lambda p:mix(rgb('5b280e'),rgb(gold),smooth(.061,.071,hypot(p[0],p[2]+.099))))
+    if lod:
+        for y,r in [(.154,.073),(.184,.074)]:
+            w.tube('Lip',ring(base+Vector((0,y,0)),(r,0,0),(0,0,r),14*(lod+1)),
+                   .0023,bright,6,loop=True,ref=(0,1,0),n=4+lod)
+    up=Vector((0,1,0))
+    for i in range(7):
+        a=tau*i/7-pi*.5
+        side=Vector((cos(a),0,sin(a)))
+        along=side.cross(up)
+        def seat(r,h):return base+side*r+up*h
+        height=.249-.014*(i%2)
+        def cusp(r,y,width,depth):
+            return ring(seat(r,y),side*depth,along*width,6+2*lod)
+        w.loft('Fleuron',[cusp(.068,.18,.032,.004),cusp(.07,.19,.031,.006),
+               cusp(.078,.211,.015,.005),cusp(.085,height-.007,.007,.004)],gold,6)
+        w.lathe('Cut garnet',[(-.012,.002),(-.002,.012),(.003,.012),(.012,.006)],
+                'ac1024',7,seat(.085,height),sides=6+2*lod,flat=True)
+        if not lod:continue
+        w.lathe('Crown setting',[(.0,.004),(.006,.011),(.008,.011)],bright,6,
+                seat(.085,height-.014),sides=8)
+        w.tube('Keel',[seat(.076,.184),seat(.083,.211),seat(.089,height-.009)],
+               [.0029,.002,.0013],bright,6,n=5)
+        w.lathe('Bezel',[(.068,.012),(.072,.0115),(.074,.01)],bright,6,
+                seat(0,.169),axis=side,sides=10)
+        w.lathe('Tourmaline',[(.072,.009),(.076,.009),(.08,.004)],
+                '0e6664' if i%2 else '871529',7,seat(0,.169),axis=side,sides=8,flat=True)
+        if lod==2:
+            for s in [-1,1]:
+                r=side*cos(.27)+along*s*sin(.27)
+                p=base+.071*r+.169*up
+                w.oval('Seed pearl',p,(.004,.004,.004),'ffedc6',4,n=6)
+                w.tube('Chased rim',[seat(.075,.187)+s*.028*along,
+                       seat(.081,.21)+s*.015*along,seat(.088,height-.01)+s*.006*along],
+                       [.002,.0018,.0011],bright,6,n=4)
+    for (color,slot),mat in w.materials.items():
+        mat.metallic=.87 if slot==6 else .0
+        if slot in (6,7):mat.roughness=.25 if slot==6 else .13
 
 def bait(lod):
     w=Prop('Bait',lod)

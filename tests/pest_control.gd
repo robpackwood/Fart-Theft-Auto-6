@@ -208,6 +208,14 @@ func run()->void:
 	walk(1,-2.16)
 	walk(0,5.41)
 	tick(28)
+	var crown:Mesh=job.house.royal.mesh
+	var codes:PackedVector2Array=crown.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]
+	var gems:=0
+	var rims:=0
+	for code in codes:
+		if code.x==7.:gems+=1
+		if code.x==6.:rims+=1
+	check(gems>100 and rims>600 and crown.get_surface_count()==1,"Faceted stones and rolled brass stay in the same instanced royal mesh")
 	await snap("queen")
 	blast(4)
 	walk(0,.16)

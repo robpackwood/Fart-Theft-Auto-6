@@ -24,7 +24,7 @@ void vertex() {
 		VERTEX.y+=max(.0,cos(phase)*gait)*.036*bend;
 	}
 	COLOR.rgb=art_color(COLOR.rgb);
-	if (part!=6.) COLOR.rgb*=mix(vec3(.76,.61,.47),vec3(1.18,1.13,.94),INSTANCE_CUSTOM.y);
+	if (part<6.) COLOR.rgb*=mix(vec3(.76,.61,.47),vec3(1.18,1.13,.94),INSTANCE_CUSTOM.y);
 }
 void fragment() {
 	float wing=float(part==5.);
@@ -46,7 +46,7 @@ void fragment() {
 	vec3 chitin=texture(finish_wingcase,wing_uv*vec2(2.16,3.03)).rgb;
 	float vein=chitin.r*wing;
 	float mark=chitin.g-.48;
-	float tone=aa*(1.-gold);
+	float tone=aa*float(part<6.);
 	ALBEDO*=1.+tone*(.36*mark-.167*vein-.251*(1.-chitin.b));
 	// Let the uneven cuticle broaden the lamp reflection so it cannot
 	// wipe out whole patches of wing at the close mission camera.
@@ -54,4 +54,21 @@ void fragment() {
 	CLEARCOAT_ROUGHNESS=.251+.17*chitin.b-.087*wing;
 	ROUGHNESS+=tone*(.072*vein-.119*mark);
 #endif
+	// Broad porch softboxes reflected in the rolled rims. Garnets and
+	// tourmalines use the same lobes, with a second, tinted internal face.
+	if (part>=6.) {
+		vec3 ray=reflect(-VIEW,NORMAL);
+		float strips=pow(abs(dot(ray,normalize(vec3(.74,.26,.68)))),24.);
+		float gleam=pow(abs(dot(ray,normalize(vec3(.35,-.86,.31)))),64.);
+		float flash=strips+.84*gleam;
+		ROUGHNESS=part==7.?.135:.254;
+		CLEARCOAT=.3;
+		if (part==7.) {
+			ALBEDO*=.46;
+			EMISSION=shell*(.33+.71*rim+1.4*ray.x*ray.x)+.71*flash;
+		} else {
+			ALBEDO*=.62+.26*ray.y;
+			EMISSION=shell*(.093+.166*rim+.11*ray.y*ray.y)+mix(shell,vec3(1.),.42)*flash*.93;
+		}
+	}
 }
