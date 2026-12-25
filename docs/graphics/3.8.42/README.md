@@ -125,3 +125,11 @@ A vehicle in another car's headlights could show the beam on the wrong side of a
 A second fault showed up in the rain outside the museum. The cruiser's headlights reflected across the tread of BEAN-01. The wet road pass used to accept geometry up to 22 cm above the street. It now follows the slope of the road, checks the angle of the surface and fades out between 2.1 and 4.9 cm on a level street. A sloped bridge approach has an extra 2.6 cm of clearance.
 
 [lamp_return_render](../../../tests/lamp_return_render.gd) puts a 9.5 cm obstruction above the road at three inclinations. The road reflection on that surface dropped to zero on both renderers. Tail, brake, reverse and indicator reflections remain visible on the pavement. These are matched crops from the Midnight Pursuit camera, with the same police car behind the coupe.
+
+## First trip down Gust Avenue
+
+Two more cameras visit the first bend while the loading meter is visible. This lets the renderer prepare surfaces behind the corner that it cannot see from the starting position. The [endurance run](../../../tests/endurance.gd) checks that the original camera transform, field of view, visibility mask and menu return before a lap.
+
+I compared the two versions of [street warmup](../../../scripts/street_warmup.gd) immediately before the Gust Avenue route at 2560 × 1440 with no image readback. The previous six views left a 395 ms frame on the first daylight pass at four samples and a 389 ms frame at two samples. Neither of the eight-view daylight passes exceeded 25 ms in the measured section. All four trials used temporary profiles on the same M5 Max. The change shifts work to loading. A later sunset pass still hit a 571 ms frame.
+
+The automatic `--benchmark` shortcut bypasses the normal startup cameras. To reproduce the player path, run the game from a fresh profile, wait for the title options and press **Shift+B** to start the benchmark.

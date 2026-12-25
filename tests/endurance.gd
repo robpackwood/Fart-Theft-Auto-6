@@ -41,11 +41,16 @@ func run()->void:
 	if simulation:
 		print("Fixed 60 Hz simulation only. Frame times measure test throughput without rendering.")
 	else:
+		var view:Camera3D=g.camera
+		var start_view:=[view.transform,view.fov,view.cull_mask]
 		var boot:=Time.get_ticks_msec()
 		var screen:=preload("res://scripts/street_warmup.gd").new()
 		screen.warm(g)
 		await screen.tree_exited
 		await process_frame
+		if [view.transform,view.fov,view.cull_mask]!=start_view or not g.game_interface.title_screen.page.visible:
+			push_error("Street warmup left the camera or menu in a preview state")
+			bad=true
 		print("First render and warmup ",Time.get_ticks_msec()-boot," ms")
 		print("Actual window ",root.size," 3D scale ",root.scaling_3d_scale," focus ",root.has_focus()," renderer ",RenderingServer.get_current_rendering_method())
 	g._start_island()

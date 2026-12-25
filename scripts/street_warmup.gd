@@ -5,6 +5,9 @@ extends CanvasLayer
 # defer upload or shader specialization until a surface is first drawn.
 const Press:=preload("res://scripts/press.gd")
 const VIEWS:=[
+	# The first bend on Gust exposes surfaces hidden by the starting block.
+	[Vector3(-1.33,3.34,-1.4),Vector3(.11,1.48,-13.4),"CHECKING THE LIGHTS"],
+	[Vector3(.18,3.08,-16.8),Vector3(-2.,1.48,-28.3),"CLEARING THE CROSSWALK"],
 	[Vector3(4.9,1.8,9.6),Vector3(1.2,1.15,3.),"WARMING THE SEATS"],
 	[Vector3(-61.,2.1,69.),Vector3(79.,2.,69.),"CHECKING THE AIR QUALITY"],
 	[Vector3(31.,2.,69.),Vector3(-119.,1.5,69.),"OPENING THE SHOPS"],
