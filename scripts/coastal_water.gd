@@ -133,6 +133,7 @@ func track(game:Node3D)->void:
 	var near:bool=coast<90. or by_river or splash
 	if not near and not tracked:return
 	tracked=near
+	if near:shipping.spray.set_shader_parameter("breeze",Vector2(game.wind.x,game.wind.z))
 	var car:Node3D=game.current_car if near else null
 	var frame:=Vector4.ZERO
 	var tint:=Vector4.ZERO

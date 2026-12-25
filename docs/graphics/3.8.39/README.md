@@ -716,3 +716,11 @@ On both renderers, upward probes into the launch reflection narrowed from 96 pix
 [Wake views](wake_views.gd) sample each route at one-second intervals for the sharpest turns. [Pressure solver](pressure_wake.py) takes the waterline of each evaluated Blender hull and calculates the linear gravity-wave response of the translating pressure patch at 10.4 and 6.85 m/s. A second pass carries bubbles from the breaking crests and the two screw positions into the return flow. Run with NumPy and SciPy, then pack with [pack_fields.gd](pack_fields.gd) and `-- ship_wake`. The wake changes surface normals, light and foam without changing the height used for collision.
 
 The renderer samples nine positions and tangents along 80 m of the actual route. The overhead test looks down 40 m behind each vessel and compares the centroid of the visible wake with the earlier ship position. The tangent control missed by 55–81 pixels. The curved wake was within 5.9 pixels on Metal and 2.5 on Compatibility. [Harbor](../../../tests/harbor.gd) also checks history across the route seam on both full circuits.
+
+## Spray in the air
+
+| Waterline | Windblown spray |
+| --- | --- |
+| [![Launch](spray-bow-before.jpg)](spray-bow-before.jpg) | [![Across the cutwater](spray-bow.jpg)](spray-bow.jpg) |
+
+[Drop shader](../../../scripts/bow_spray.gdshader) estimates the water height and slope at launch on each side of the hull, then integrates gravity, velocity and wind. Individual streaks and soft mist share one batch of 1,900 quads. Its contribution fades by 82 m and the draw retires at 88 m. The harbor test compares both bows with and without spray, changes only the crosswind, then checks a repeated frame with the clock held. Metal measured a 0.0045 and 0.0100 change in mean luminance with the wind. Both paths gave zero for a repeat.

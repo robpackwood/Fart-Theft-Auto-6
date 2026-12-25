@@ -375,6 +375,37 @@ func headland(sea:RefCounted)->void:
 	cam.fov=fov
 	fleet.track(cam.position,-90.,5.)
 
+func cutwater(sea:RefCounted)->void:
+	var start:=cam.transform
+	var fov:=cam.fov
+	var fleet:RefCounted=sea.shipping
+	for k in 2:
+		var t:=5.
+		var p:Vector3=fleet.position_at(k,0,t)
+		var fwd:Vector3=(fleet.position_at(k,0,t+.55)-fleet.position_at(k,0,t-.55)).normalized()
+		var side:=fwd.cross(Vector3.UP)
+		var target:=p+fwd*(6.817 if k else 3.922)+side*(2.17 if k else 1.191)
+		cam.position=target+fwd*2.6+Vector3.UP*1.66+side*7.
+		cam.look_at(target)
+		cam.fov=32.
+		RenderingServer.global_shader_parameter_set("gas_tide_time",t)
+		fleet.track(cam.position,-60.,t)
+		var plume:MultiMeshInstance3D=fleet.vessels[11 if k else 0].get_node("Bow spray")
+		var active:=await photo("spray%d"%k)
+		var repeat:=change(active,await photo("held%d"%k))
+		fleet.spray.set_shader_parameter("breeze",Vector2(-1.5,1.))
+		var wind:=change(active,await photo("wind%d"%k))
+		plume.hide()
+		var response:=change(active,await photo("dry%d"%k))
+		fleet.spray.set_shader_parameter("breeze",Vector2(.45,-.15))
+		plume.show()
+		print("Bow spray ",k," wet ",response," breeze ",wind," held ",repeat)
+		check(response>.0001 and wind>.00001 and repeat<.00005,"Bow spray tracks wind and pauses with the water")
+	RenderingServer.global_shader_parameter_set("gas_tide_time",-1.)
+	cam.transform=start
+	cam.fov=fov
+	fleet.track(cam.position,-90.,5.)
+
 func run()->void:
 	if DisplayServer.get_name()=="headless":
 		quit(2)
@@ -440,6 +471,7 @@ func run()->void:
 	await trim_check()
 	await hull_fields(sea)
 	await headland(sea)
+	await cutwater(sea)
 	await bridge_windows(fleet,t,false)
 	cam.transform=side
 	cam.fov=42.

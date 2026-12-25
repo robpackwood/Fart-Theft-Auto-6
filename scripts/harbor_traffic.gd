@@ -12,12 +12,30 @@ var nearby:=false
 var chart:ShaderMaterial
 var shown:=0
 var glazing:=ShaderMaterial.new()
+var spray:=ShaderMaterial.new()
+
+func bow_drops()->MultiMesh:
+	var rng:=RandomNumberGenerator.new()
+	rng.seed=450733
+	var drops:=MultiMesh.new()
+	drops.transform_format=MultiMesh.TRANSFORM_3D
+	drops.use_custom_data=true
+	drops.mesh=QuadMesh.new()
+	drops.instance_count=1900
+	drops.custom_aabb=AABB(Vector3(-5.,-5.,-9.),Vector3(19.,11.,18.))
+	for i in drops.instance_count:
+		drops.set_instance_transform(i,Transform3D.IDENTITY)
+		drops.set_instance_custom_data(i,Color(rng.randf(),rng.randf(),rng.randf(),rng.randf()))
+	return drops
 
 func prepare(parent:Node3D,island:RefCounted,ocean:ShaderMaterial)->void:
 	_world=Node3D.new()
 	_world.name="HarborFleet"
 	parent.add_child(_world)
 	chart=ocean
+	spray.shader=preload("res://scripts/bow_spray.gdshader")
+	spray.set_shader_parameter("froth",preload("res://assets/materials/sea_field.png"))
+	var drops:=bow_drops()
 	glazing.shader=preload("res://scripts/vessel_glass.gdshader")
 	_paint.shader=preload("res://scripts/vessel.gdshader")
 	_paint.set_shader_parameter("names",preload("res://assets/vessel_names.res"))
@@ -47,6 +65,15 @@ func prepare(parent:Node3D,island:RefCounted,ocean:ShaderMaterial)->void:
 			pane.extra_cull_margin=ship.extra_cull_margin
 			ship.add_child(pane)
 			ObjectValues.write(pane,"movement",3+k)
+			var plume:=MultiMeshInstance3D.new()
+			plume.name="Bow spray"
+			plume.multimesh=drops
+			plume.visibility_range_end=88.
+			plume.material_override=spray
+			plume.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			plume.gi_mode=GeometryInstance3D.GI_MODE_DISABLED
+			ship.add_child(plume)
+			ObjectValues.write(plume,"movement",3+k)
 			ship.hide()
 			vessels.append(ship)
 	_surface=null
