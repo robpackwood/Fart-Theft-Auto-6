@@ -2135,8 +2135,15 @@ func expose(person: Node3D, source := Vector3.INF, direct := false) -> void:
 			mission = 1
 			message("Get in your blue car by the start!", 3.0)
 
+# A regular packet takes the starting reserve to full effectiveness.
+const START_RESERVE:=25.
+const READY_GAS:=65.
+
+func preparation()->float:
+	return clampf(inverse_lerp(START_RESERVE,READY_GAS,gas),.0,1.)
+
 func use_packet()->String:
-	if not running or paused or immersion.active or dash.active or club.active or campaign.finale.active or campaign.race.modal() or lunch.serving or lunch.active:
+	if not running or paused or immersion.active or dash.active or club.active or campaign.finale.active or campaign.race.modal() or lunch.serving:
 		return "Save it for the street"
 	if gas>=99.99:return "Gas full"
 	if wallet.packets<=0:return "Earn paste on jobs"

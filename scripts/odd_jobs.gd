@@ -149,6 +149,8 @@ func handle(event:InputEvent)->void:
 	if finished:
 		if clear_time>(2.05 if id=="heist" else .7) and (k in [KEY_ENTER,KEY_KP_ENTER,KEY_E,KEY_SPACE,KEY_ESCAPE] or b in [JOY_BUTTON_A,JOY_BUTTON_B,JOY_BUTTON_Y,JOY_BUTTON_START]):_exit()
 	elif k==KEY_ESCAPE or b==JOY_BUTTON_START:g._toggle_pause()
+	elif id in Book.PREP and (k==KEY_1 or b==JOY_BUTTON_X):
+		deck.notice("Bean paste   /   "+g.use_packet(),Color("ffce80"))
 	else:job.action(k,b)
 
 func pause(yes:bool)->void:

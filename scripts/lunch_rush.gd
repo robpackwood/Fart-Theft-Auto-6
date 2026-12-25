@@ -228,7 +228,7 @@ func restore(reason:="") -> void:
 	g.pursuit.reset(g)
 	g.clear_clouds()
 	g.heat = 0.
-	g.gas = 100.
+	g.gas = maxf(g.START_RESERVE,g.gas)
 	g.cabin = 0.
 	g.horn_cooldown = 0.
 	g.fart_cooldown = 0.
@@ -308,7 +308,10 @@ func _ready_to_serve() -> bool:
 		_:return called and g.pursuit.escapes>escapes and not g.pursuit.active and g.heat<1.
 
 func aim_rate() -> float:
-	return .75 if g.wallet.has_kit("deli") else 1.
+	return lerpf(1.30,1.,g.preparation())*(.75 if g.wallet.has_kit("deli") else 1.)
+
+func needs_gold() -> bool:
+	return g.gas<40. and not g.wallet.has_kit("deli")
 
 func aim() -> float:
 	return absf(fposmod(aim_time*1.19,2.)-1.)
@@ -381,6 +384,7 @@ func instruction() -> String:
 			return "Stay hidden   •   The inn is next" if g.pursuit.search>.36 else "Lose police   •   Turn, then boost [%s]"%fart
 	if distance()<=RADIUS:
 		if speed()>7.:return "Brake in the circle    •    Hold [%s]"%("A" if pad else "Space")
+		if _ready_to_serve() and needs_gold():return "[%s]  Low gas   •   Hit gold or use paste"%use
 		if _ready_to_serve():return "[%s]  Launch lunch    •    Aim for the gold!"%use
 	if order==CHEESE:
 		if warmth<50. and g.gas<8.:return "Out of gas! Release [%s] to recharge"%fart
@@ -400,6 +404,9 @@ func guide() -> void:
 func _dispatch() -> void:
 	if not _ready_to_serve():
 		g.message(instruction() if distance()<=RADIUS or order==INN and not called else "Stop in the gold circle at "+customer()+".",1.7)
+		return
+	if needs_gold() and not bullseye():
+		g.message("SHORT THROW   •   Aim for gold or use bean paste. Try again!",1.4)
 		return
 	perfect = bullseye() and clean
 	serving = true

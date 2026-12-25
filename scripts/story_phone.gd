@@ -341,7 +341,9 @@ func _body()->void:
 	_box(Rect2(211,680,156,5),Color("e0e3e9"),3)
 	_word(108,107,225,"AirMail",38,PAPER,T.BOLD)
 	var n:int=logbook.unread()
-	_word(313,100,150,"$%d"%owner_story.g.wallet.balance,20,MINT,T.BOLD,HORIZONTAL_ALIGNMENT_RIGHT)
+	var tank:float=owner_story.g.gas
+	_word(253,100,99,"%d%% GAS"%int(tank),17,MINT if tank>=owner_story.g.READY_GAS else SUN,T.BOLD,HORIZONTAL_ALIGNMENT_CENTER)
+	_word(355,100,108,"$%d"%owner_story.g.wallet.balance,20,MINT,T.BOLD,HORIZONTAL_ALIGNMENT_RIGHT)
 	_box(TAB_RECT,Color("0b1325"),15)
 	for i in TABS.size():
 		var x:=97+i*128
@@ -457,7 +459,11 @@ func _details()->void:
 	else:
 		_avatar(Vector2(602,270),sender,28)
 		_word(651,259,330,sender,21,_colour(sender),T.BOLD)
-		_bars(Vector2(1099,253),_colour(sender),24)
+		if not inbox and id in Book.PREP:
+			var full:bool=owner_story.g.gas>=owner_story.g.READY_GAS
+			var tip:String=("READY" if full else "FILL TO 65%")+"   /   "+Book.PREP[id].to_upper()
+			_word(838,259,356,tip,17,MINT if full else SUN,T.BOLD,HORIZONTAL_ALIGNMENT_RIGHT)
+		else:_bars(Vector2(1099,253),_colour(sender),24)
 		draw_multiline_string(T.BODY,Vector2(651,292),words,HORIZONTAL_ALIGNMENT_LEFT,540,22,6,PAPER,TextServer.BREAK_MANDATORY|TextServer.BREAK_WORD_BOUND)
 	_line(BAR_X,414,BAR_W,Color("34435c"))
 	if switching:

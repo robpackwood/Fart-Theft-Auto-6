@@ -130,7 +130,8 @@ func _grid()->void:
 	g.pursuit.reset(g)
 	g.heat=.0
 	g.nitrous.cut()
-	g.gas=100. if bonus or id!="dock" else 66.
+	g.gas=maxf(g.START_RESERVE,g.gas)
+	if id=="dock":g.gas=100. if bonus else minf(66.,g.gas)
 	g.camera_shake=.0
 	g.horn_cooldown=.0
 	g.fart_cooldown=.0
@@ -305,6 +306,9 @@ func recover(sank:=false)->void:
 		if sank:_grid()
 		else:g.message("Traffic on the line. Try again in a moment.",1.9)
 
+func gate_fuel(turn:bool)->float:
+	return (14. if turn else 6.)*lerpf(.65,1.,g.preparation())
+
 func tick(dt:float)->void:
 	if not active or phase!=GO:return
 	if g.current_car!=player.car:
@@ -315,7 +319,7 @@ func tick(dt:float)->void:
 	var crossed:=player.measure(dt)
 	if crossed and not player.done:
 		_target()
-		g.gas=minf(100.,g.gas+(16. if line.turn[player.gate-1] else 7.))
+		g.gas=minf(100.,g.gas+gate_fuel(line.turn[player.gate-1]!=0))
 		g.wedding.tour.audio.ding(player.gate%3)
 	place=1
 	gap=INF

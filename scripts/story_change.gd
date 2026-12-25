@@ -42,7 +42,8 @@ static func arrive(g:Node3D,id:String,checkpoint:int)->void:
 	g.hot_box_time=0.
 	g.cabin=0.
 	g.heat=0.
-	g.gas=100.
+	# Starting or resuming from the phone must not buy a free full tank.
+	g.gas=maxf(g.START_RESERVE,g.gas)
 	g.patrol_event=false
 	g.arrest_timer=0.
 	g.camera_shake=0.

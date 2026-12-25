@@ -5,7 +5,6 @@ const HUD:=preload("res://scripts/assignment_hud.gd")
 const T:=HUD.T
 const MARK:=-.52
 const CUE:=3.82 # "wind" begins 3.86 seconds into forecast_advisory.ogg.
-const WINDOW:=2.6
 enum { WALK, REPORT, LIVE, CUT, GUST }
 var host:Node
 var g:Node3D
@@ -23,6 +22,9 @@ var late:=false
 var delay:=.0
 var takes:=0
 var push_in:=.0
+
+func cue_window()->float:
+	return lerpf(1.15,2.,g.preparation())
 
 func setup(manager:Node)->void:
 	host=manager
@@ -172,7 +174,7 @@ func step(dt:float)->void:
 				if host.voice.playing:elapsed=maxf(elapsed,host.voice.get_playback_position())
 				if elapsed>=CUE:_phase(LIVE)
 		LIVE:
-			if elapsed>=WINDOW:_miss(true)
+			if elapsed>=cue_window():_miss(true)
 		CUT:
 			if elapsed>=2.05:
 				_clear_gust()
@@ -241,6 +243,9 @@ func overlay(ui:HUD)->void:
 	ui.word(Vector2(1031,65),"GUST" if blast else "WIND",76,20,accent,T.NARROW)
 	ui.word(Vector2(1031,91),"MPH",72,18,Color.WHITE)
 	ui.centre(Vector2(1167,92),str(speed),110,56,T.SUN if speed>45 else Color.WHITE,T.HEAD)
+	if phase==REPORT or alert:
+		ui.draw_rect(Rect2(1010,110,226,34),navy)
+		ui.centre(Vector2(1123,134),"GAS %d%%    /    %.2f s"%[int(g.gas),cue_window()],207,19,accent,T.NARROW)
 	var headline:="NORTH PIER FORECAST"
 	var prompt:="Wait for “wind advisory”"
 	var caption:String=ui.line
@@ -267,4 +272,4 @@ func overlay(ui:HUD)->void:
 	ui.centre(Vector2(1032,597),prompt,338,28,T.INK if alert else Color.WHITE,T.BOLD)
 	ui.draw_rect(Rect2(43,635,1193,46),Color("f4f7ff"))
 	ui.word(Vector2(66,666),caption,1130,24,T.INK)
-	if alert:ui.draw_rect(Rect2(43,534,1193*(1.-elapsed/WINDOW),7),T.SUN)
+	if alert:ui.draw_rect(Rect2(43,534,1193*(1.-elapsed/cue_window()),7),T.SUN)

@@ -123,6 +123,7 @@ func action(k:int,b:int)->void:
 		return
 	bursts+=1
 	reach=range_now()
+	g.gas=maxf(.0,g.gas-3.)
 	source=pos
 	gas=.0
 	hits=0
@@ -147,7 +148,7 @@ func _walk(dt:float)->void:
 		host.effect(g.footstep_audio.sounds[step],-24. if running else -29.)
 
 func _gas(dt:float)->void:
-	gas=minf(1.,gas+dt/REFILL)
+	gas=minf(1.,gas+dt*lerpf(.75,1.,g.preparation())/REFILL)
 	if cloud_left<=.0:return
 	cloud_left=maxf(.0,cloud_left-dt)
 	radius=reach*(1.-pow(cloud_left/LIFE,3.))
@@ -250,12 +251,12 @@ func overlay(deck:HUD)->void:
 			deck.marker(_pin(p),"%s   %d"%[Swarm.ROOMS[i].to_upper(),swarm.left[i]],HUD.LIME,hot)
 	var label:="HITS LEFT   %d"%(3-swarm.phase) if rush else "%d / %d  EVICTED"%[Swarm.TOTAL-swarm.left[0]-swarm.left[1]-swarm.left[2],Swarm.TOTAL]
 	deck.box(Rect2(942,24,314,81),HUD.BASE,13)
-	deck.word(Vector2(961,52),"GAS",77,18,HUD.LIME,T.NARROW)
+	deck.word(Vector2(961,52),"GAS %d%%"%int(g.gas),77,18,T.SUN if g.gas<g.READY_GAS else HUD.LIME,T.NARROW)
 	deck.word(Vector2(1034,52),label,201,18,HUD.PALE,T.NARROW,HORIZONTAL_ALIGNMENT_RIGHT)
 	deck.meter(Vector2(965,79),274.,12.,gas,HUD.LIME if ready else HUD.SOFT)
 	var key:="RB" if pad else "F"
 	if moving:deck.prompt="Follow the queen through the door"
-	elif not ready:deck.prompt="Gas refilling   •   Keep moving"
+	elif not ready:deck.prompt="Pressure building   •   Keep moving"
 	elif in_range:deck.prompt="[%s]   Fart now!"%key
 	else:deck.prompt="Catch "+("the queen" if rush else "bugs")+" in the green circle"
 	deck.hint=("%s   Move      %s   Fart      Hold %s   Floor plan"%["Stick" if pad else "WASD",key,"A" if pad else "Space"]) if gas>=.98 else "Wait for full pressure for a wider blast"

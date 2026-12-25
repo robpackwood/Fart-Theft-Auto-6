@@ -10,7 +10,7 @@ APP = "Gas City - Metal HD 8.2.app"
 WIN = "GasCity-OpenCity-Windows"
 BINARY = "GasCity-OpenCity.exe"
 PACK = "GasCity-OpenCity.pck"
-BUILDS = {"3.8.33": "56", "3.8.34": "57", "3.8.35": "58", "3.8.36": "59"}
+BUILDS = {"3.8.33": "56", "3.8.34": "57", "3.8.35": "58", "3.8.36": "59", "3.8.37": "60"}
 EXPECTED = {
     "project.binary", "GODOT-NOTICES.txt", "assets/ART-CREDITS.txt",
     "assets/detail/registration.res", "assets/detail/vendor_aprons.res",
@@ -43,14 +43,18 @@ def inspect(path, version):
                                          ".build-tools/", ".claude/")), f"Unexpected content {name}")
             directory[name] = base + offset, size, digest
         expected = EXPECTED.copy()
-        if version == "3.8.36":
+        if version == "3.8.37":
+            expected.update({"scripts/wallet.gdc", "scripts/counter_service.gdc", "scripts/city_atlas.gdc",
+                             "scripts/runner.gdc", "scripts/gas_city.gdc", "scripts/lunch_rush.gdc",
+                             "scripts/burglary.gdc", "scripts/street_race.gdc", "scripts/pest_control.gdc"})
+        if version in ("3.8.36", "3.8.37"):
             expected.update({"scripts/city.gdc", "scripts/game_interface.gdc", "scripts/cloud_layer.gdshader"})
-        if version in ("3.8.35", "3.8.36"):
+        if version in ("3.8.35", "3.8.36", "3.8.37"):
             expected.update({"scripts/forecast.gdc", "assets/speech/cast/b82c504c9355.wav.import",
                              "assets/odd_jobs/forecast_advisory.ogg.import",
                              "assets/odd_jobs/forecast_desk.ogg.import",
                              "assets/odd_jobs/forecast_reaction.ogg.import"})
-        if version in ("3.8.34", "3.8.35", "3.8.36"):
+        if version in ("3.8.34", "3.8.35", "3.8.36", "3.8.37"):
             expected.update({"scripts/airwaves_ending.gdc", "scripts/story_log.gdc",
                              "scripts/story_phone.gdc", "scripts/live_finale.gdc"})
         require(expected <= directory.keys(), f"Missing {expected - directory.keys()}")

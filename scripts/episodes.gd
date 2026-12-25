@@ -13,6 +13,12 @@ const INDOOR := {"froth":"coffee","spin":"laundry","pickle":"deli","board":"towe
 const TIPS := ["club", "dash", "coast"]
 const JOBS := ["fondue", "deli", "chili"]
 const RACES := ["express", "dock", "final"]
+# These use the player's current tank throughout the job.
+const PREP := {
+	"forecast":"Longer live cue", "heist":"Slower pressure", "pest":"Faster recharge",
+	"fondue":"Steadier aim", "deli":"Steadier aim", "chili":"Steadier aim",
+	"express":"More gate fuel", "dock":"More gate fuel", "final":"More gate fuel"
+}
 const RIDES := ["express", "coast", "dock", "final", "dash"]
 const ENDINGS := ["", "THE PEOPLE’S STATION", "THE GOLDEN RECORD"]
 const PHOTOS := ["Fart at meter 14 and photograph the bill", "Drive the loan car to Silent But Deli", "Honk by the deli and photograph the bill"]

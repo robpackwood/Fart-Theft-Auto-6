@@ -267,7 +267,7 @@ func _snatch(dt:float)->void:
 	ui.notice(["Tips recovered","Cash in the bag","Clock ticking"][stage-1],T.MINT,1.28)
 
 func pressure_rate()->float:
-	return (1.36 if running else 1.)*(.7 if g.wallet.has_kit("laundry") else 1.)
+	return (1.36 if running else 1.)*lerpf(1.24,1.,g.preparation())*(.7 if g.wallet.has_kit("laundry") else 1.)
 
 func _pressure_clock(dt:float)->void:
 	pressure+=dt*pressure_rate()/portion
@@ -475,6 +475,7 @@ func overlay(deck:HUD)->void:
 	deck.box(Rect2(at+Vector2(0,3),Vector2(295,86)),HUD.DIM,13)
 	deck.box(Rect2(at,Vector2(295,86)),HUD.BASE,13)
 	deck.word(at+Vector2(16,25),"BEAN PRESSURE" if _cover()<0 else "SOUND COVER",164,17,tint,T.NARROW)
+	deck.word(at+Vector2(181,25),"GAS %d%%"%int(g.gas),94,17,T.SUN if g.gas<g.READY_GAS else T.MINT,T.NARROW,HORIZONTAL_ALIGNMENT_RIGHT)
 	deck.word(at+Vector2(17,57),"Next fart",179,29,T.PAPER,T.HEAD)
 	deck.word(at+Vector2(174,56),"%.1f s"%maxf(.0,timer),101,32,tint,T.HEAD,HORIZONTAL_ALIGNMENT_RIGHT)
 	deck.meter(at+Vector2(21,72),263.,8.,pressure,tint)

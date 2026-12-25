@@ -15,7 +15,7 @@ const SPECIALS:={
 	"coffee":{"title":"Cold Brew Press","cost":525,"effect":"Each bean paste packet restores up to 65 gas instead of 40."},
 	"pranks":{"title":"Subwoofer Shorts","cost":900,"effect":"25% more reach against street crowds and house pests."},
 	"laundry":{"title":"Carbon Lining","cost":950,"effect":"30% slower pressure buildup while burgling the house."},
-	"deli":{"title":"Gyro Tray","cost":750,"effect":"Slows the Lunch Rush delivery aim meter by 25%."},
+	"deli":{"title":"Gyro Tray","cost":750,"effect":"Lunch Rush aim moves 25% slower. Weak throws reach the door."},
 	"tickets":{"title":"Slipstream Valve","cost":1350,"effect":"Adds a quarter second to every nitrous tap at no extra gas cost."},
 	"tower":{"title":"Offshore Stash","cost":1450,"effect":"Keep 75% of your cash when the cops bust you."}
 }

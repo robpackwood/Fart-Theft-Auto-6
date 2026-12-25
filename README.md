@@ -13,9 +13,9 @@ The game runs with the included models and textures. Blender is optional for edi
 
 [Completed graphics plan](docs/Graphics-Plan.md) · City and rail stability, rain performance, dolphins, mission props, cast and the trailer
 
-## Play Gas City · After Hours 3.8.36
+## Play Gas City · After Hours 3.8.37
 
-**Build 59** adds a clock beside your cash. The streets light up at **7 PM** and daylight returns at **6 AM**. Choose any of 28 jobs, switch at a checkpoint or walk away and explore. Complete every job to open **Dead Air**. Your performance and your record deal lead to [six possible endings](#how-the-ending-works).
+**Build 60** adds [seven permanent upgrades](#permanent-gear) and gas-powered sprinting. Open **M → Gear** for store locations. Check AirMail for [gas bonuses on nine jobs](#fuel-up-for-a-job). The streets light up at **7 PM** and daylight returns at **6 AM**. Choose any of 28 jobs, switch at a checkpoint or walk away and explore. Complete every job to open **Dead Air**. Your performance and your record deal lead to [six possible endings](#how-the-ending-works).
 
 | [Pick any job](#using-the-phone) | [See what remains](#how-the-ending-works) |
 | --- | --- |
@@ -124,10 +124,10 @@ The [13 roadside ads](dist/Gas%20City%20-%20Street%20Details/index.html#roadad01
 
 Every listener gets the same $39.99 bill for one fart. Follow the money through Gas City and decide who gets the rights to the single on 97.3 The Draft.
 
-- **After Hours on Mac** · [Play the Mac app](dist/Gas%20City%20-%20Metal%20HD%208.2.app) from this project’s `dist` folder. The filename stays the same for existing shortcuts. Look for **After Hours 3.8.36** on the title screen. **F1** or **⌘⇧N** captures a screenshot and **Shift+F1** opens Controls. See [Developer notes](#developer-notes).
+- **After Hours on Mac** · [Play the Mac app](dist/Gas%20City%20-%20Metal%20HD%208.2.app) from this project’s `dist` folder. The filename stays the same for existing shortcuts. Look for **After Hours 3.8.37** on the title screen. **F1** or **⌘⇧N** captures a screenshot and **Shift+F1** opens Controls. See [Developer notes](#developer-notes).
 - **Mac source launcher** · [Gas City - F1 Notes.command](Gas%20City%20-%20F1%20Notes.command) runs the working copy with the local Godot executable.
 - **Character tools** · [Edit the Blender rigs](dist/Gas%20City%20-%20HD5%20Motion.blend) · [Rebuild the faces and hair](docs/portraits/README.md) · [Motion sources and credits](docs/motion/README.md)
-- **Windows x64 · After Hours 3.8.36** · Extract [GasCity-OpenCity-Windows.zip](dist/GasCity-OpenCity-Windows.zip). Keep `GasCity-OpenCity.pck` beside `GasCity-OpenCity.exe` and run the executable. The Windows build uses Godot’s Compatibility renderer. Some lighting and material effects require Forward+.
+- **Windows x64 · After Hours 3.8.37** · Extract [GasCity-OpenCity-Windows.zip](dist/GasCity-OpenCity-Windows.zip). Keep `GasCity-OpenCity.pck` beside `GasCity-OpenCity.exe` and run the executable. The Windows build uses Godot’s Compatibility renderer. Some lighting and material effects require Forward+.
 - **Watch** · [Double Trouble, a 22-second city short](dist/GasCity-Double-Trouble-1080p.mp4) · [Heartbreaker’s aviators and boots](dist/GasCity-Heartbreaker-1080p.mp4) · [Overheard, three conversations](dist/GasCity-Overheard-1080p.mp4) · [Battle of the Buns, full first mission](dist/GasCity-OpenCity-Battle-of-the-Buns.mp4) · [Pedestrian animation study](dist/GasCity-Pedestrians-1080p.mp4)
 - **Preview** · [Playable models](dist/GasCity-OpenCity-Players.png) · [Heartbreaker](dist/GasCity-OpenCity-Hearts.png) · [Gallery with radio sample](dist/GasCity-OpenCity-Preview.html) · [Offline gallery and five videos](dist/GasCity-OpenCity-Videos.zip) · [3.3 car to skyscraper walkthrough](dist/GasCity-OpenCity-Walkthrough.mp4)
 - **Project** · Edit the current game in this working folder. The [Open City archive](dist/GasCity-OpenCity-Source.zip) predates After Hours. See [credits and sources](assets/ART-CREDITS.txt).
@@ -180,6 +180,22 @@ Press **Tab / Back** or choose **Phone** from Pause. Use **Q and E / L1 and R1**
 - Older careers keep completed jobs, records and any saved studio take. If jobs are missing, the studio waits for you to finish them before you can resume or replay the finale.
 - Open **Inbox** to hear messages. The finale puts your own mix here. Use **M / Triangle** on the phone to browse music. Press **1 / Square** there to use a bean paste packet for up to 40 gas (65 with the Cold Brew Press).
 
+### Fuel up for a job
+
+AirMail shows your current gas next to your cash. Look for **Fill to 65%** on a job card. You can still take the job with an empty tank. Your gas carries over with at least 25 to get you moving. Eat a meal or use a packet with **1 / Square** in AirMail to top up. A regular packet takes you from 25 to 65, and extra gas gives you room to sprint or boost.
+
+| [Gas sprint on the street](docs/campaign/gas-sprint.jpg) | [Preparing for Wind Advisory](docs/campaign/gas-phone.jpg) |
+| --- | --- |
+| ![Jet burst during a sprint](docs/campaign/gas-sprint.jpg) | ![AirMail shows the gas level and the benefit of fueling up](docs/campaign/gas-phone.jpg) |
+
+The effect changes gradually between 25 and 65 gas.
+
+- **Wind Advisory** gives you 1.15 to 2 seconds to hit the cue. The yellow bar shows the time left.
+- **Breaking Wind & Entering** builds pressure up to 24% faster when low. Watch the next fart countdown as you sprint.
+- **Pest in Peace** spends 3 gas per blast. The pressure meter fills up to 25% slower when low, but even an empty tank can recharge. In these three jobs you can also press **1 / Square** without opening AirMail.
+- **Lunch Rush** speeds up the aiming meter by up to 30%. Below 40 gas, hit the gold zone or use the Gyro Tray. You can retry a short throw at the curb.
+- **The three street races** pay back up to 6 gas at straight gates and 14 at corners. Running low cuts that refill by up to 35%. The wet grid still caps starting gas at 66 unless you earned its extra launch.
+
 ### How the ending works
 
 **Dead Air** has six endings. Your performance sets the outcome of the broadcast. Your choice of who gets the single decides whose story you see in the *Gas City Gazette*. The studio shows your score before you sign. **Encore** plays the broadcast again. Release another take to change the result.
@@ -206,7 +222,7 @@ Open **M / D-pad Up → Gear** to compare upgrades, see your cash and set GPS to
 | --- | --- | ---: | --- |
 | Fartisan Coffee | Cold Brew Press | $525 | Bean paste restores up to 65 gas, including at the fridge. |
 | De-Toot My Suit | Turbo Treads | $675 | Each sprint burst costs 3 gas. |
-| Silent But Deli | Gyro Tray | $750 | Lunch Rush’s delivery aim meter moves 25% slower. |
+| Silent But Deli | Gyro Tray | $750 | Lunch Rush’s aim meter moves 25% slower and weak throws reach the door. |
 | Pane in the Butt | Subwoofer Shorts | $900 | Farts reach 25% farther against pedestrians on foot and pests in the house. |
 | Stink & Spin | Carbon Lining | $950 | Pressure builds 30% slower during the burglary. |
 | Toot Class Air | Slipstream Valve | $1,350 | Each nitrous tap lasts a quarter second longer for the same gas. |
@@ -605,7 +621,7 @@ Run `.\Test-GasCity.ps1 -CheckDevNotes` to test the overlay in a window with dis
 - **scripts/city.gd** generates the neighborhood and handles street collisions.
 - **scripts/asphalt.gdshader** and **scripts/masonry.gdshader** combine photographic materials with procedural detail.
 
-To verify build 59 in `dist`, use `python3 docs/graphics/3.8.33/verify_release.py --version 3.8.36` with both desktop exports, the extracted Windows folder and the ZIP present. The [package check](docs/graphics/3.8.33/verify_release.py) compares both games and checks that the campaign scripts shipped.
+To verify build 60 in `dist`, use `python3 docs/graphics/3.8.33/verify_release.py --version 3.8.37` with both desktop exports, the extracted Windows folder and the ZIP present. The [package check](docs/graphics/3.8.33/verify_release.py) compares both games and checks that the campaign scripts shipped.
 
 Run **Test-GasCity.ps1** in PowerShell for isolated test runs on Windows or macOS. Use `-GodotExe` to supply the full path to the Godot executable. On Mac this is the binary inside `Godot.app/Contents/MacOS`, and on Windows use the console executable. Add `-Suite story_log,phone,races` to run a selection. For a driving and roadside check, use `-Suite chase_camera,traffic_flow,quick_bites,curb_pickup`. The Afterdark tests cover GPS, train schedules and boarding, four indoor shifts, the fair, the movie stunt, the cruiser mission, the seven title shots, pedestrian continuity and burning wrecks. The `city_clock` suite checks dusk and dawn, the HUD, headlights, time shortcuts, saving and staged events. The `forecast` suite checks live cues, early and missed attempts, checkpoint recovery, both control schemes, rewards and replays. The `open_jobs` suite starts and suspends all 28 jobs in reverse order with zero completions. `story_log` checks the finale with each possible job missing and migrates an older studio save. The `editions` and `finale` suites verify the three score ranges, both deals, replay behavior and the saved release. The other suites exercise delivery chains, evidence photos, the studio, record playback, wallet transactions, clothes, vehicle takeovers, police reports, the five-burrito rating and the North Pier mission. **tests/venues.gd** enters and exits the kitchen and fight ring 60 times, then checks 60 delivery cancellations in the same city. New checks cover the full coastal drive, three restaurant deliveries in traffic, shifts in the kitchen at six update rates, all the fight lessons, controller prompts, a complete round trip through the photo controls, step placement, the sound pads, shop directions and long-session performance history. They cover the Gas Tax story and both duel options, boxing, pursuits, wallet saves and purchases, the new fleet, water recovery, traffic recycling, towing, pushes and nitrous. **tests/rush.gd** verifies the Settings and New Game flows with disposable saves, road clearance, the new fleet and FM decks. **tests/portraits.gd** checks all 12 heads, expression data, hair and texture bindings. **tests/street_objects.gd** checks controller cameras, driving and movable street furniture. **tests/panic.gd** checks approaching and reversing cars, escape routes and pedestrian reactions. Other runs cover the campaigns, races, music and movement, rollovers and repairs, pedestrian impacts, island routes, benchmark reports and lighting settings on both renderers. The script uses the local editor or a console executable supplied via **-GodotExe**. Test saves and logs stay in a new folder under **.build-tools/test-runs**.
 
