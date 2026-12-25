@@ -957,3 +957,7 @@ Build `tickets.py` and import `PierOffice` for 14,937 / 7,471 / 1,320 triangles 
 ## Citywide door test
 
 The `open_city` test walked through all 2,160 addresses on the new build. The 42 furnished storefronts need two checks at the door. Their transparent pane and frame must inherit the opening leaf's mesh and hinge and the entrance must recover its original finish on departure. The deli keeps its dedicated shopfront. The test still checks the original door geometry for every address and the original finish for every other entrance.
+
+## Fairground purchase regression
+
+The player can regain up to a 16% reserve after resting for two seconds. On the midway route that lifted gas from 15% to 16% before the third order. The `midway` suite now checks the reserve after waiting, then the precise $2 debit and 32-point refill across two button presses at each of the six stalls. Both `midway` and `sprint` pass without changing recovery or purchase rules.

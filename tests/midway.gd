@@ -87,11 +87,13 @@ func run()->void:
 		open=open and g.city.clear_at(g.player.position,.417) and not g.city.clear_at(m.stalls[i].global_position,.38)
 		g.gas=15.
 		tick(13)
+		# Idling between booths regenerates an emergency reserve of up to 16.
+		var reserve:=g.gas
 		var before:=g.wallet.balance
 		if i%2:press(KEY_Q)
 		else:press(JOY_BUTTON_X,true)
 		press(KEY_Q)
-		check(c.counter==i and g.gas==47. and g.wallet.balance==before-2,"One purchase at "+m.Ground.NAMES[i])
+		check(c.counter==i and reserve>=15. and reserve<=16. and is_equal_approx(g.gas-reserve,32.) and g.wallet.balance==before-2,"One purchase at "+m.Ground.NAMES[i])
 	check(open,"Clear paths past solid carts")
 	g.player.position=m.SITE
 	var initial:Vector3=m.pods[0].global_position
