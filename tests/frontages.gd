@@ -22,6 +22,35 @@ static func districts(city:Node3D, check:Callable)->void:
 			hoists+=1
 			clear=clear and shape.get_aabb().position.y>2.53 and absf(part.position.z)<4.51
 	check.call(meters>=5 and hoists>=2 and clear,"Mill frames, power cabinets and overhead pulleys preserve sidewalk clearance")
+	var levels:=true
+	var mounted:={}
+	for piece:MultiMeshInstance3D in city.find_children("*","MultiMeshInstance3D",true,false):
+		if piece.material_override!=kit.finish:continue
+		var model:=piece.multimesh
+		var shape:=model.mesh
+		mounted[shape]=int(mounted.get(shape,0))+model.instance_count
+		var sizes:PackedInt32Array=shape.get_meta("indices")
+		levels=levels and sizes[0]>sizes[1] and sizes[1]>sizes[2] and sizes[2]<1450
+		# Godot's dummy renderer discards MultiMesh transforms. The district
+		# capture reruns this check with the actual Metal and GL buffers.
+		if DisplayServer.get_name()=="headless":continue
+		for i in model.instance_count:
+			var at:=model.get_instance_transform(i)
+			var extents:=at*shape.get_aabb()
+			levels=levels and model.custom_aabb.grow(.001).encloses(extents)
+			levels=levels and at.basis.determinant()>.999 and extents.position.y>=1.62
+			if shape==kit.FLIGHT:
+				var landings:MultiMesh=piece.get_parent().get_node("IronLanding").multimesh
+				var matches:=0
+				for j in landings.instance_count:
+					var step:=landings.get_instance_transform(j).origin
+					var rise:=step.y-at.origin.y
+					if step.distance_to(at.origin)<2.36 and (absf(rise)<.01 or absf(rise-1.55)<.01):matches+=1
+				levels=levels and matches==2
+	for mesh:ArrayMesh in [kit.LANDING,kit.FLIGHT,kit.SHADE,kit.FINS,kit.BALCONY]:
+		levels=levels and int(mounted.get(mesh,0))>0
+	print("DATA upper floors ",kit.counts)
+	check.call(levels,"District fittings have five model families and consistent levels and landings")
 	var budget:=true
 	for mesh:ArrayMesh in [kit.FRAME,kit.HOIST,kit.SWITCH]:
 		var counts:PackedInt32Array=mesh.get_meta("indices")

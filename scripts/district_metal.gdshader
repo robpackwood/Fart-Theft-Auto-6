@@ -8,6 +8,7 @@ uniform sampler2D brick : source_color, filter_linear_mipmap_anisotropic, repeat
 uniform sampler2D brushed : filter_linear_mipmap_anisotropic, repeat_enable;
 global uniform vec4 gas_sun;
 global uniform vec4 gas_front;
+global uniform vec4 gas_air;
 global uniform vec3 gas_sky;
 global uniform vec3 gas_horizon;
 varying vec3 p;
@@ -15,6 +16,13 @@ varying vec3 facing;
 varying flat float lot;
 
 void vertex() {
+	// The rolled edge catches a breeze while the housing stays attached.
+	if(abs(UV2.x-8.)<.1 && VERTEX.z>.33 && VERTEX.y<.65) {
+		float ripple=sin(7.*gas_air.x+5.*VERTEX.x+3.*VERTEX.z);
+		float drag=smoothstep(.33,.895,VERTEX.z);
+		VERTEX.y+=.009*drag*ripple;
+		NORMAL.y+=.015*drag*ripple;
+	}
 	p = (MODEL_MATRIX * vec4(VERTEX,1.)).xyz;
 	facing = MODEL_NORMAL_MATRIX * NORMAL;
 	lot = fract(dot(floor(MODEL_MATRIX[3].xz/23.),vec2(.1531,.3937)));
@@ -65,6 +73,10 @@ void fragment() {
 	} else if(slot==7){
 		EMISSION=base*city_supply(p)*(.11+2.92*(1.-smoothstep(.01,.43,gas_sun.w)));
 		rough=.29;
+	} else if(slot==10) {
+		metal=.0;
+		rough=.89;
+		BACKLIGHT=base*.25;
 	} else {
 		metal=.0;
 		rough=.74;

@@ -84,6 +84,11 @@ func run()->void:
 	g.player.hide()
 	var c:Node3D=g.city
 	c.weather.select(c,g.camera,c.weather.CLEAR)
+	if "districts" in c.boulevard:
+		var checks:=load("res://tests/frontages.gd")
+		checks.districts(c,func(ok:bool,label:String):
+			if not ok:failed=true
+			print("CHECK ",ok," ",label))
 	var styles:={"mill":Vector2i(-3,-1),"coffee":Vector2i(-2,1),"seaside":Vector2i(0,-2),
 		"brick":Vector2i(-2,-2),"mansard":Vector2i(-1,2),"wharf":Vector2i(0,4),"tower":Vector2i(3,-1),"office":Vector2i(2,-1),"spin":Vector2i(-1,-1)}
 	var selected:=PackedStringArray()

@@ -62,3 +62,16 @@ godot --headless --path . --script res://docs/graphics/import.gd -- FoundryFrame
 ```
 
 The Blender script exports three independent meshes with baked short-range occlusion. The Godot importer indexes the meshes and packs the three levels into one compressed resource per model. Only the packed assets are required at runtime.
+
+## Upper floors
+
+Brownstones now have open fire escapes with return stairs and grated landings. Look for copper finials and planted balconies below mansard roofs, sewn teal canvas on the coastal blocks, and deep bronze-edged sunshades in the financial district. Each type shares its mesh across windows on the same block.
+
+| Scene | 3.8.38 | 3.8.39 |
+| --- | --- | --- |
+| Wharf | [![Old ironwork](wharf-side-before.jpg)](wharf-side-before.jpg) | [![Return stairs](wharf-side.jpg)](wharf-side.jpg) |
+| Mansard | [![Old stone building](mansard-side-before.jpg)](mansard-side-before.jpg) | [![Planted balcony](mansard-side.jpg)](mansard-side.jpg) |
+| Coffee | [![Old windows](coffee-side-before.jpg)](coffee-side-before.jpg) | [![Shade cloth](coffee-side.jpg)](coffee-side.jpg) |
+| Office | [![Old tower](tower-close-before.jpg)](tower-close-before.jpg) | [![Sunshades](tower-close.jpg)](tower-close.jpg) |
+
+Use the same Blender and import commands with `IronLanding ReturnStair BelvedereRail RivieraShade ExchangeFins`. The [district driver](district_views.gd) checks the live MultiMesh transforms, bounds, mesh budgets and stair alignments before capturing frames. The headless island suite checks mounted parts and triangle counts. Godot's dummy renderer discards the per-instance transforms.

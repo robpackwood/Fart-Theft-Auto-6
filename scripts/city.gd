@@ -767,6 +767,7 @@ func _build_lot(x: int, z: int) -> void:
 				block(lot,Vector3(side*frame.x,frame.y,4.34),Vector3(frame.z,frame.w,.32),wall).material_override=building.material_override
 		block(lot,Vector3(0,1.235,-4.39),Vector3(8.56,2.19,.22),wall).material_override=building.material_override
 	_frontage.build(lot, plan, floor_count, height)
+	boulevard.districts.upper(self,lot,tile,plan,floor_count)
 	var number := (x + HALF_CITY + 1) * 100 + (z + HALF_CITY) * 8 + 11
 	# The downtown numbering grid would give the western branch a negative address.
 	if satellite:number=1101+2*island.DINERS.find(tile)

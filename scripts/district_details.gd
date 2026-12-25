@@ -35,3 +35,74 @@ func foundry(city:Node3D, lot:Node3D, tile:Vector2i)->void:
 		city.register_camera_prop(lift,bounds.get_center(),bounds.size)
 	var box:=put(lot,SWITCH,2,Vector3(-1.46,0,0),false)
 	city.obstacle(box,Vector3(0,.96,.331),Vector2(.58,.494))
+
+const Front := preload("res://scripts/frontage.gd")
+const LANDING := preload("res://assets/detail/IronLanding.res")
+const FLIGHT := preload("res://assets/detail/ReturnStair.res")
+const BALCONY := preload("res://assets/detail/BelvedereRail.res")
+const SHADE := preload("res://assets/detail/RivieraShade.res")
+const FINS := preload("res://assets/detail/ExchangeFins.res")
+
+# The original diamond rail belongs on bare windows. Keep it off the
+# stairwell, the deep office reveals and the planted loggias.
+static func guard(style:int,normal:Vector3,x:float)->bool:
+	match style:
+		Front.BRICK:return normal.z<-.5 or absf(x)>1.
+		Front.MANSARD:return absf(x)>1.
+		Front.OFFICE,Front.MILL:return false
+	return true
+
+func _mount(city:Node3D,lot:Node3D,rows:Dictionary,shape:ArrayMesh,side:int,x:float,y:float,reverse:=false)->void:
+	var wall:=Basis(Vector3.UP,side*PI*.5)
+	var pivot:=Vector3(x,y,6.121 if reverse else 4.5)
+	var pose:=Transform3D(wall.rotated(Vector3.UP,PI if reverse else 0.),wall*pivot)
+	if not rows.has(shape):rows[shape]=[]
+	rows[shape].append(pose)
+	if shape==LANDING or shape==BALCONY:
+		var box:AABB=pose*shape.get_aabb()
+		city.register_camera_prop(lot,box.get_center(),box.size)
+
+func upper(city:Node3D,lot:Node3D,tile:Vector2i,plan:int,floors:int)->void:
+	var rows:={}
+	for row in range(1,floors):
+		var centre:=1.21+row*1.55
+		match plan:
+			Front.BRICK:
+				for side in [1,3]:
+					_mount(city,lot,rows,LANDING,side,0.,centre-.60)
+					if row<floors-1:
+						_mount(city,lot,rows,FLIGHT,side,0.,centre-.60,row%2==0)
+			Front.MANSARD:
+				for side in [1,2,3]:
+					if side==2 and row==1:continue
+					_mount(city,lot,rows,BALCONY,side,0.,centre-.534)
+			Front.OFFICE:
+				for side in [1,2,3]:
+					# Half the office blocks have a paired sun screen, the
+					# others a continuous bank on the two side elevations.
+					if side==2 and posmod(row+tile.x,3)!=0:continue
+					if posmod(tile.x-tile.y,2)==0 and row%3==1:continue
+					_mount(city,lot,rows,FINS,side,0.,centre)
+			Front.RESORT:
+				# Avoid the projecting glass bays at the penthouse level.
+				var pavilion:=tile==Vector2i(-1,-1) or tile==Vector2i(0,-2) or posmod(7*tile.x+3*tile.y,4)==1
+				if pavilion and row==floors-1:continue
+				for side in [1,2,3]:
+					_mount(city,lot,rows,SHADE,side,0.,centre)
+	for shape:ArrayMesh in rows:
+		var poses:Array=rows[shape]
+		var group:=MultiMesh.new()
+		group.transform_format=MultiMesh.TRANSFORM_3D
+		group.mesh=shape
+		group.instance_count=poses.size()
+		var bounds:AABB=poses[0]*shape.get_aabb()
+		for i in poses.size():
+			group.set_instance_transform(i,poses[i])
+			bounds=bounds.merge(poses[i]*shape.get_aabb())
+		group.custom_aabb=bounds
+		var piece:=MultiMeshInstance3D.new()
+		piece.name=shape.resource_name
+		piece.multimesh=group
+		piece.material_override=finish
+		lot.add_child(piece)
+		counts[piece.name]=int(counts.get(piece.name,0))+poses.size()

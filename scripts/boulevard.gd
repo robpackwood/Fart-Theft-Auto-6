@@ -149,7 +149,7 @@ func display_windows(lot: Node3D, walls: Array[Node3D], style: int, taco: bool, 
 					# Clear the entry signs and the occupied pavement. Retain
 					# each facade's rhythm across the three upper bays.
 					var pattern := posmod(roundi(lot.position.x/23.)+roundi(lot.position.z/23.),3)
-					if not precinct and at.y>2. and (pattern==0 or (pattern==1 and absf(at.x)>1.)):
+					if not precinct and at.y>2. and districts.guard(style,wall.basis.z,at.x) and (pattern==0 or (pattern==1 and absf(at.x)>1.)):
 						guards.append(opening)
 		# A rear counter at the precincts takes the place of a display.
 		if precinct and wall.basis.z.z < -.5: continue

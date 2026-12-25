@@ -96,8 +96,6 @@ func build(lot: Node3D, style_id: int, floors: int, height: float) -> void:
 			if side != 0:_shop(style_id)
 			if style_id in [BRICK, MANSARD, MILL]:
 				_rain_pipe(height, style_id == MILL)
-			if style_id == BRICK and side in [1, 3]:
-				_fire_escape(floors)
 		_plans[key] = [crown, _mesh.commit(), _windows.plan(style_id, floors)]
 		_mesh = null
 	_windows.mount(lot, _plans[key][2])
@@ -368,20 +366,3 @@ func _mansard(height: float, side: int) -> void:
 	_box(Vector3(0, y + 1.495, 3.998), Vector3(8.196, 0.094, 0.215), IRON)
 	if side == 0:
 		_box(Vector3(0, y + 1.436, 0), Vector3(8.01, 0.11, 8.01), IRON)
-
-func _fire_escape(floors: int) -> void:
-	for row in range(1, floors):
-		var y := 0.61 + row * 1.55
-		var s := -1.0 if row % 2 else 1.0
-		_box(Vector3(0, y, 4.935), Vector3(3.952, 0.102, 0.82), IRON)
-		for rail: float in [0.17, 0.75]:
-			_box(Vector3(0, y + rail, 5.329), Vector3(3.963, 0.046, 0.047), IRON)
-			for x: float in [-1.961, 1.961]:
-				_box(Vector3(x, y + rail, 4.94), Vector3(0.046, 0.041, 0.82), IRON)
-		for i in 19:
-			_box(Vector3((i - 9) * 0.217, y + 0.383, 5.325), Vector3(0.026, 0.73, 0.03), IRON)
-		if row < floors - 1:
-			for i in 10:
-				_box(Vector3(s * (i - 4.5) * 0.218, y + (i + 0.5) * 0.155, 4.976), Vector3(0.254, 0.035, 0.594), IRON)
-			for dy: float in [0, 0.69]:
-				_box(Vector3(0, y + 0.775 + dy, 5.257), Vector3(2.706, 0.072, 0.058), IRON, s * 0.618)
