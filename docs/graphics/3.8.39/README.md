@@ -400,3 +400,13 @@ The two Blender needles read speed in mph and engine speed in thousands of rpm. 
 The phone supplies up to eight upcoming route segments. Position, yaw and route update even at a constant speed. An orange marker appears only at a confirmed end. A partial route stays open. A patrol car driven by an officer has its own heading and speed with no player route. There is no second navigation calculation or live map camera. [navigator_bake.gd](navigator_bake.gd) draws the base map once from the atlas and the occupied lots at one pixel per metre. Copy its checked `user://navigator.res` to `assets/detail/` after road changes.
 
 The detail test checks independent cars, turns, partial and cleared pins. The cluster render test samples the needle at two speeds and engine loads and checks the route before and after a right turn on Metal and Compatibility. [panel_views.gd](panel_views.gd) places an inspection camera inside the cabin.
+
+## A clearer view through the wheel
+
+[Before](straight-view-before.jpg) · [After](straight-view.jpg) · [Left lock](left-view.jpg) · [Right lock](right-view.jpg) · [Night](night-spoke.jpg)
+
+![Swept spokes and the driver's hands](straight-spoke.jpg)
+
+The blue car keeps its 32 mm grip, steering axis and original contact angles. The horn pad sits lower and both spokes sweep down around the instruments. The [Blender wheel](../sources/TouringWheel.blend) has a saddle-stitched inner seam, leather joints, perforations, thumb switches and a blue enamel badge. The button markings light up with the ignition. These switch details are cosmetic. The model uses one draw with 11,700, 3,744 or 992 triangles and leaves the eleven passenger designs and the police vehicles alone.
+
+Build [touring_wheel.py](touring_wheel.py) with `TouringWheel`, then run the graphics importer with that key. Both images in the wheel comparison use the new gauges. [grip_views.gd](grip_views.gd) inspects through the wheel and over the driver's shoulder. Rays from the inspection point to 51 targets on the marks and needle sweeps reached 35 targets with the new spokes versus 20 before. The fleet suite checks those rays, switch power and leather thickness. The driving pose and cluster renders passed on both graphics paths.

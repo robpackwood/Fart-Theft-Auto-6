@@ -115,11 +115,59 @@ func wheel_models() -> void:
 	check(aligned and rolling,"All 60 hubs face outward and spin independently of their brake saddles")
 	check(mapped,"Street and horizon wheels retain the correct face for every model")
 
+func dash_sightlines(shape:Mesh,pose:Transform3D)->int:
+	# Driver eye to the printed dial numbers, graduations and hand travel.
+	var faces:=shape.get_faces()
+	var inverse:=pose.affine_inverse()
+	var eye:=inverse*Vector3(-.424,1.18,-.381)
+	var clear:=0
+	for dial in 2:
+		var hub:=Vector3(-.346 if dial else -.512,.849,-.88)
+		var labels:=7 if dial else 8
+		for step in (labels+1):
+			var angle:=PI*(1.25-1.5*step/labels)
+			for r:float in [.029,.045,.061]:
+				var end:=inverse*(hub+Vector3(cos(angle),sin(angle),.0)*r)
+				var view:=true
+				for i in range(0,faces.size(),3):
+					if Geometry3D.segment_intersects_triangle(eye,end,faces[i],faces[i+1],faces[i+2])!=null:
+						view=false
+						break
+				if view:clear+=1
+	return clear
+
+func grips(cabin:Node3D)->void:
+	const Riders:=preload("res://scripts/rider_clothes.gd")
+	var wheel:MeshInstance3D=cabin.steering_rim
+	var stock:ArrayMesh=preload("res://assets/detail/bean01.res").get_meta("Steering")
+	var clear:=dash_sightlines(wheel.mesh,wheel.transform)
+	var previous:=dash_sightlines(stock,wheel.transform)
+	print("Instrument target visibility of 51 samples ",previous," to ",clear)
+	check(clear>=previous+4 and clear>=32,"Swept spokes expose the instrument faces from the driving position")
+	var mesh:=wheel.mesh.surface_get_arrays(0)
+	var grips_ok:=wheel.mesh==preload("res://assets/detail/TouringWheel.res")
+	for side:float in [-1.,1.]:
+		var centre:=Vector3(side*.15*cos(Riders.GRIP),.138*sin(Riders.GRIP),.0)
+		var peak:=.0
+		var back:=.0
+		for i in mesh[Mesh.ARRAY_VERTEX].size():
+			var p:Vector3=mesh[Mesh.ARRAY_VERTEX][i]
+			if mesh[Mesh.ARRAY_TEX_UV2][i].x==1. and Vector2(p.x-centre.x,p.y-centre.y).length()<.007:
+				peak=maxf(peak,p.z)
+				back=minf(back,p.z)
+		grips_ok=grips_ok and peak>=.0158 and back<=-.0158
+	check(grips_ok,"Blender leather wraps both original 32 mm grips")
+	cabin._gauges(11.,2000.,2,true)
+	check(ObjectValues.read(wheel,&"key_on")==true,"Buttons light with instruments")
+	cabin._gauges(.0,.0,0,false)
+	check(ObjectValues.read(wheel,&"key_on")==false,"Buttons switch off when parking")
+
 func personal_sedan()->void:
 	var car:Node3D=g.player_car
 	var body:MeshInstance3D=car.get_node("Coachwork")
 	var low:MeshInstance3D=car.get_node("StreetBody")
 	var cabin:Node3D=car.get_node("Cockpit")
+	grips(cabin)
 	check(body.mesh.resource_name=="BEAN-01" and body.mesh.get_surface_count()==5 and low.mesh.get_surface_count()==5,"Personal coachwork with five live surfaces at both distances")
 	check((body.get_aabb().size-low.get_aabb().size).length()<.04 and body.visibility_range_end==low.visibility_range_begin,"The street model follows the new silhouette")
 	check(body.mesh!=g.police.get_node("Coachwork").mesh and car.get_node("Horizon").mesh!=g.police.get_node("Horizon").mesh,"Patrols still use the stock sedan at every distance")

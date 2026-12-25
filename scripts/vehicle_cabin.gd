@@ -95,7 +95,13 @@ func mount(parent: Node3D, upholstery: ShaderMaterial, parts: Dictionary) -> voi
 	cluster.name = "CenterStack"
 	cluster.visibility_range_end = 11.
 	_add(workshop.get_meta(interior),leather,Vector3.ZERO).name = interior
-	steering_rim = _add(workshop.get_meta("Steering"),leather,Riders.MOUNT+Riders.HUB)
+	if car.has_meta("bean_01"):
+		var wrapped:=ShaderMaterial.new()
+		wrapped.shader=preload("res://scripts/touring_wheel.gdshader")
+		wrapped.set_shader_parameter("relief",preload("res://assets/materials/brown_leather_nor_gl.jpg"))
+		steering_rim=_add(preload("res://assets/detail/TouringWheel.res"),wrapped,Riders.MOUNT+Riders.HUB)
+	else:
+		steering_rim = _add(workshop.get_meta("Steering"),leather,Riders.MOUNT+Riders.HUB)
 	steering_rim.name = "SteeringRim"
 	steering_rim.rotation.x = Riders.TILT
 	steering_rim.visibility_range_end = 13.
@@ -265,6 +271,8 @@ func _gauges(speed: float, rpm: float, gear: int, on: bool) -> void:
 	if satnav and on:_route()
 	var reading := Vector4(Units.mph(speed),clampf(rpm/7000.,0.,1.),float(gear),1.) if on else Vector4.ZERO
 	if last_reading.is_equal_approx(reading):return
+	if last_reading.w!=reading.w and car.has_meta("bean_01"):
+		ObjectValues.write(steering_rim,&"key_on",on)
 	last_reading = reading
 	ObjectValues.write(cluster, "readings",reading)
 
