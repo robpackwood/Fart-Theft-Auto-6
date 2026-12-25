@@ -1,5 +1,6 @@
 extends SceneTree
 
+const Driver:=preload("res://tests/test_driver.gd")
 const Avenues:=preload("res://scripts/avenues.gd")
 const Units:=preload("res://scripts/units.gd")
 var failures:=0
@@ -14,8 +15,15 @@ func check(ok:bool,label:String)->void:
 
 func test()->void:
 	# Only exercise the actual title reset on a dedicated empty test profile.
-	var profile:=OS.get_user_data_dir().replace("\\","/").to_lower()
-	if not profile.contains("/.build-tools/test-runs/") or not profile.contains("/rush/appdata/"):
+	if not Driver.isolated_profile():
+		quit(1)
+		return
+	var base:=ProjectSettings.globalize_path("res://.build-tools/test-runs").simplify_path()+"/"
+	var profile:=ProjectSettings.globalize_path("user://").simplify_path().trim_prefix(base)
+	var run_id:=profile.get_slice("/",0)
+	var folder:="Library/Application Support" if OS.get_name()=="macOS" else "appdata"
+	var prefix:=run_id+"/rush/"+folder+"/Godot/app_userdata/"
+	if run_id.length()!=32 or not run_id.is_valid_hex_number() or not profile.begins_with(prefix):
 		push_error("Run via Test-GasCity.ps1 in its isolated Rush profile.")
 		quit(1)
 		return

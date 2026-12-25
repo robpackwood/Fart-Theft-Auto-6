@@ -15,6 +15,8 @@ $godot = '/Applications/Godot.app/Contents/MacOS/Godot'
 
 The first command runs four quick checks. The second runs 110 headless cases including both lighting paths. Run the last two separately in a desktop session with a GPU supporting the chosen renderer. Allow the game windows to open and close. Test saves, settings and logs go under a fresh `.build-tools/test-runs` directory per invocation and a separate profile per suite. The runner restores the shell’s profile variables on exit. An engine or shader error, nonzero status or missing suite pass line fails the run.
 
+The `rush` suite exercises New Game and backs up disposable progress. It requires a headless session under the current checkout’s test directory, a 32-digit hexadecimal run ID, and the suite’s own `rush/Library/Application Support` (Mac) or `rush/appdata` (Windows) folder. A different test folder is rejected before the scene loads.
+
 ## What to check
 
 - Steering, braking, contact patches and deformation — `bumper`, `convoy`, `suspension`, `traffic_ride`, `tumbling`, `wheel_travel`.
