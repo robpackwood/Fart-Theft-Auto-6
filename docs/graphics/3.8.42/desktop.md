@@ -81,7 +81,11 @@ All 119 headless tests passed, along with 42 graphical tests in Forward+ and 42 
 
 If Godot is installed outside the project's build tools, pass the path to its executable with `-GodotExe`.
 
-The clean Godot 4.7.2 import preserved all 716 script and shader IDs. The two release packs contained the same 8,569 entries. A separate import and export from source also matched. The [pack checker](../3.8.33/verify_release.py) reads the bundled game data, build number, version and beta label. With both ZIPs and their unpacked games in `dist`, run these from the project root on a Mac.
+The clean Godot 4.7.2 import preserved all 716 script and shader IDs. The Mac and Windows release packs contained the same 8,569 entries. A clean export of commit `84c6172` matched 8,565 entries byte for byte, including `project.binary`. Godot assigned new internal IDs to the opening, main scene, sedan and pedestrian. Their 328 nodes, resources and references matched after accounting for those IDs.
+
+To repeat that last comparison, run [dump_scenes.gd](dump_scenes.gd) as an external script against each pack. Use one disposable test profile as described above, passing `-- ship` for the distributed pack and `-- git` for the clean export. Run `python3 docs/graphics/3.8.42/compare_scenes.py PATH` with the folder containing the eight `.tscn` dumps as `PATH`. The [comparison](compare_scenes.py) follows the resource references by declaration order and checks all other text, including mesh buffers. Use this only to diagnose clean imports. The two desktop releases must still match directly.
+
+The [pack checker](../3.8.33/verify_release.py) reads the bundled game data, build number, version and beta label. With both ZIPs and their unpacked games in `dist`, run these from the project root on a Mac.
 
 ```sh
 python3 docs/graphics/3.8.33/verify_release.py --version 3.8.42 --both-zips
