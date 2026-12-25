@@ -34,6 +34,42 @@ func tally(img:Image,r:Rect2i)->Vector3:
 			if c.r>.16 and c.r>c.b+.103 and c.r>c.g+.049:count.z+=1.
 	return count
 
+func change(a:Image,b:Image)->float:
+	var error:=.0
+	for y in range(10,260,2):
+		for x in range(10,422,2):
+			error+=absf(a.get_pixel(x,y).get_luminance()-b.get_pixel(x,y).get_luminance())
+	return error/(206.*125.)
+
+func wind_sea(sea:RefCounted)->void:
+	var waves:Texture2DArray=sea.material.get_shader_parameter("wind_sea")
+	check(waves and waves.get_layers()==128 and waves.get_width()==144 and waves.get_height()==144,"Blender wind sea has 128 frames")
+	var blank:=Image.create(4,4,false,Image.FORMAT_RGBA8)
+	blank.fill(Color(.5,.5,.5,.5))
+	blank.generate_mipmaps()
+	var layers:Array[Image]=[]
+	for i in 128:layers.append(blank)
+	var still:=Texture2DArray.new()
+	check(still.create_from_images(layers)==OK,"Neutral water control")
+	var shore:=Island.shore(.97,-24.)
+	cam.position=Vector3(shore.x,6.74,shore.y)
+	cam.look_at(cam.position+Vector3(3.,-6.,4.))
+	cam.fov=55.
+	var frames:Array[Image]=[]
+	for index in 7:
+		RenderingServer.global_shader_parameter_set("gas_tide_time",8.+(index-3)/48.)
+		frames.append(await photo("chop%d"%index))
+	var steps:=PackedFloat32Array()
+	for i in 6:steps.append(change(frames[i],frames[i+1]))
+	var repeat:=change(frames[6],await photo("frozen"))
+	sea.material.set_shader_parameter("wind_sea",still)
+	var response:=change(frames[6],await photo("neutral"))
+	sea.material.set_shader_parameter("wind_sea",waves)
+	RenderingServer.global_shader_parameter_set("gas_tide_time",-1.)
+	print("Wind sea frame delta ",steps," frozen ",repeat," response ",response)
+	check(response>.008 and repeat<.001,"Short waves move reflected light and hold on the swim clock")
+	check(steps[0]>.0005 and steps[2]<steps[0]*2.1 and steps[3]<steps[5]*2.1,"No luminance jump through the short wave loop")
+
 func run()->void:
 	if DisplayServer.get_name()=="headless":
 		quit(2)
@@ -90,6 +126,12 @@ func run()->void:
 	var hull:=tally(day,above)
 	print("Hull ",hull)
 	check(hull.y>350.,"The ferry shows its yellow hull above water")
+	var side:=cam.transform
+	sea.material.set_shader_parameter("ferry",Vector4.ZERO)
+	await wind_sea(sea)
+	cam.transform=side
+	cam.fov=42.
+	fleet.track(cam.position,-90.,t)
 	sun.light_energy=.11
 	env.ambient_light_energy=.18
 	island.sky(Vector3(.0,-1.,0.),Color("0a1124"),Color("192947"),0.)

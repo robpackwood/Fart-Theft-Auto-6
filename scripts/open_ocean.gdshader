@@ -5,6 +5,7 @@ render_mode unshaded, cull_disabled;
 #include "res://scripts/river_channel.gdshaderinc"
 #include "res://scripts/surface_wake.gdshaderinc"
 #include "res://scripts/swell.gdshaderinc"
+#include "res://scripts/wind_sea.gdshaderinc"
 #include "res://scripts/harbor_wake.gdshaderinc"
 uniform bool storm=false;
 // The moving wake is local to the job, with no cost in a street view.
@@ -75,7 +76,11 @@ void fragment(){
 	float hours=gas_sun.w;
 	float night=1.-smoothstep(.01,.35,hours);
 	float stormy=clamp(gas_front.y*.75+gas_air.z*.49-.151,0.,1.);
-	vec2 sheet=vec2(-.37,.64)*tide_clock(TIME);
+	float t_sea=tide_clock(TIME);
+	vec2 sheet=vec2(-.37,.64)*t_sea;
+	float resolved=1.-smoothstep(61.,154.,dist);
+	vec4 chop=vec4(.0);
+	if(resolved>.0)chop=wind_ripples(p,t_sea,dist,stormy)*resolved;
 	vec4 waves=texture(water_detail,(p+sheet)*.046);
 	vec4 detail=texture(water_detail,(p.yx+.29*sheet.yx)*vec2(.142,.19)+waves.xy*.012);
 	vec4 micro=texture(water_detail,(p-sheet*.27)*.395+.02*detail.rg);
@@ -172,7 +177,9 @@ void fragment(){
 		peak=mix(peak,crest,blend);
 	}
 	slope*=offshore;
-	slope+=((waves.xy-.5)*.236+(detail.yx-.5)*.152+(micro.rg-.5)*.093*near_mask)*(.52+.48*coastal)*(1.+stormy*.57);
+	vec2 short_waves=((waves.xy-.5)*.236+(detail.yx-.5)*.152+(micro.rg-.5)*.093*near_mask)*(1.+stormy*.57);
+	slope+=(short_waves*(1.-resolved*.62)+chop.xy)*(.52+.48*coastal);
+	peak+=chop.w*(.105+.137*stormy)+chop.z*.313;
 	slope*=.17+.83*offshore;
 	slope+=wake.xy;
 	// Short travelling rain rings interrupt the sun track during storms.
@@ -234,7 +241,7 @@ void fragment(){
 	water+=art_color(vec3(.28,.82,.64))*hours*(1.-deep)*beams*.38*near_mask;
 	vec3 shelf=art_color(vec3(.50,.519,.437)*(.78+.4*bank))*(.24+.76*hours);
 	water=mix(shelf,water,smoothstep(-1.5,3.,line));
-	water+=art_color(vec3(.09,.57,.5))*max(.0,breaker)*hours*.31;
+	water+=art_color(vec3(.09,.57,.5))*max(.0,breaker+.53*chop.w)*hours*.31;
 	water=mix(water,art_color(vec3(.018,.073,.145))+water*.14,night);
 	water*=1.-.64*shade;
 	solar*=1.-surface;

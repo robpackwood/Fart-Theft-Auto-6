@@ -616,3 +616,18 @@ The water follows the actual 100 public works inlets, preserving their quest loc
 After [foundry.py](../../overnight/foundry.py), run [runoff.py](runoff.py) under Blender Python with SciPy and NumPy. It samples the high-resolution inlet in Foundry.blend, detects 18 openings covering 0.10656 m² and solves steady distributed flow with the iron slots as outlets. The residual between total inflow and discharge must be under 0.01%. Run [pack_fields.gd](pack_fields.gd) with `-- gutter` for the two 192 × 1920 layers. The first contains velocity, camber and distance to openings, the second capillary slopes, streaks and foam. The game advances the water level and moves tracers along this baked field. It does not solve fluid dynamics for every block each frame. Only six nearby strips can draw and they leave the draw list when dry.
 
 [The GPU test](../../../tests/gutter_render.gd) reads a fixed 432 × 270 view over plain pavement. It counts pixels changing by more than 0.026 in blue relative to dry pavement. Drizzle, storm and 15 seconds of drainage produced 47,873, 68,509 and 35,530 on Metal and 46,943, 67,381 and 34,512 on Compatibility. A frozen frame and the dry return must match their respective controls.
+
+## A moving wind sea around the island
+
+| View | Earlier in this build | Short waves |
+| --- | --- | --- |
+| Beside the ferry | [![Calm](wind-ripples-before.jpg)](wind-ripples-before.jpg) | [![Changing reflections](wind-ripples.jpg)](wind-ripples.jpg) |
+| Above a squall | [![Squall](wind-deep-before.jpg)](wind-deep-before.jpg) | [![Crest breakup](wind-deep.jpg)](wind-deep.jpg) |
+
+[Sea views](sea_views.gd) · [Editable Blender ocean](../sources/Wind%20Sea.blend) · [Baker](short_sea.py)
+
+A 9 × 9 m patch of Blender Ocean provides 128 time samples at 16 Hz. The bake removes the low frequencies already represented by the shared swell, inverts horizontal displacement to find the surface over each sample and measures the local loss of area on the crests. It blends the signed displacement over the two seconds of extra simulation before computing slope, height and compression. Use Blender Python with SciPy, then [pack_fields.gd](pack_fields.gd) with `-- wind_sea`. The slope change at the wrap measured 0.03492 versus 0.03458 on average. All seven mip levels round-tripped for each frame.
+
+[The shader](../../../scripts/wind_sea.gdshaderinc) blends adjacent samples and adds smaller ripples on a different bearing at a second playback rate near the viewer. These waves vary reflections and whitecaps while the original swell still controls boat, swimmer and waterline height. The game needs no Blender process.
+
+The harbor test holds the camera 6.74 m above the water and samples seven frames at 48 Hz spanning the end of the first eight-second cycle. Mean luminance changes were 0.0124–0.0137 on Metal and 0.0131–0.0142 on Compatibility. Freezing the tide clock gave zero change in both runs. Replacing only the wave array with neutral values changed mean luminance by 0.0374 and 0.0381 respectively.

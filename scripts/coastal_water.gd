@@ -38,6 +38,7 @@ func build(root:Node3D,island:RefCounted)->void:
 	sea_root.name="OpenOcean"
 	root.add_child(sea_root)
 	material.shader=preload("res://scripts/open_ocean.gdshader")
+	material.set_shader_parameter("wind_sea",preload("res://assets/detail/wind_sea.res"))
 	material.set_shader_parameter("shoal",preload("res://assets/materials/shoal.res"))
 	material.set_shader_parameter("spindrift",preload("res://assets/materials/spindrift.res"))
 	if RenderingServer.get_current_rendering_method()=="forward_plus":
