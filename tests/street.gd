@@ -117,6 +117,16 @@ func clouds_and_cargo() -> void:
 	for i in 60:
 		puff.drift(TICK,Vector3.FORWARD,game.city,game.camera)
 	check(puff.release_velocity.length() < 0.4 and puff.position.x > 0.7 and puff.position.z < -4.7 and puff.lift > 0.3, "The gas jet decays, drifts downwind and rises")
+	var frame:=puff.chamber.global_basis.orthonormalized()
+	var shear:Vector3=puff.material.get_shader_parameter("shear")
+	check(frame.z.dot(Vector3.RIGHT)>.999 and shear.x>.02,"Gas keeps its launch axis while a crosswind bends the top")
+	puff.drift(1.75,Vector3.ZERO,game.city,game.camera)
+	check(not puff.chamber.visible,"Near-empty gas retires its render pass")
+	puff.restart()
+	puff.scale=Vector3.ONE*.641
+	puff.release_velocity=Vector3.BACK
+	puff.drift(.0,Vector3.ZERO,game.city,game.camera)
+	check(puff.chamber.visible and is_equal_approx(puff.chamber.global_basis.x.length(),.641*.83) and puff.chamber.global_basis.z.normalized().dot(Vector3.BACK)>.999,"Reuse restores the chamber at the scripted scale and new direction")
 	puff.queue_free()
 	var w: Node = game.wedding
 	w.checkpoint = 2

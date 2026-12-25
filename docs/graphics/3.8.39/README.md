@@ -754,3 +754,27 @@ The [stroke test](../../../tests/swim_stroke.gd) exercises the three bodies at 3
 Run [dolphin_glass.py](dolphin_glass.py) after [Bottlenose](../bottlenose.py), then [pack_traffic.gd](pack_traffic.gd) with `-- --pod`. The export reads the Blender skin and samples nearest surface distance and countershading every 25 mm. Its long axis occupies the texture row. A 64-slice depth gave an exact round trip through the compatibility driver, which had repeated a slice in a 56-slice test.
 
 When the pod is present the sea traces both the reflected ray and the ray bent into the water. Light attenuates by channel. Each animal has its own scale, attitude, three control points from the animated spine and flukes, and a soft cast shadow in the water. This approximates fin motion and fine skin detail at the resolution of the field. The harbor test hides the skin itself, moves the flukes below and above the water, and measures their effect on the waves. The empty image returns after the pod leaves on both renderers.
+
+## Gas in three dimensions
+
+[Pulse.blend](../sources/Pulse.blend) has three offset nozzles and a 4.4 m gas domain. [entrainment.py](entrainment.py) drives the source for 5–9 frames at 25 fps. To reproduce, run the standalone Blender 4.5 LTS binary from the project root with `-b --factory-startup --python-exit-code 1 --python docs/graphics/3.8.39/entrainment.py`. The bake uses a 144³ Mantaflow grid for 70 frames and removes the temporary cache on normal exit. The Python-only Blender package failed to initialize its fluid module on the test machine. The standalone build worked. Blender is only needed to make new assets.
+
+Run [pulse_volume.py](pulse_volume.py) and [eddies.py](eddies.py) with NumPy and SciPy. Run [pack_traffic.gd](pack_traffic.gd) once each with `-- --pulse` and `-- --eddies`. These store 32 ages in a single 256×256×128 texture and a smaller seamless field of turbulent velocities. A six-direction calculation of extinction inside the smoke supplies the local scattering direction. The GPU interpolates ages and integrates density from the camera to the first opaque surface. Street lamps, headlights, daylight and the position of the viewer affect the result. Gusts and vehicle slipstreams change the shape in world space. The underlying game rules for movement, detection and cost are unchanged.
+
+[Plume views](plume_views.gd) exercises the same city, car and two releases from three angles. In [the graphics test](../../../tests/plume_render.gd) a black wall through the middle of the gas left 75% of green-channel intensity. Moving it in front of the cloud reduced that to zero. Returning the camera to its original position reproduced the original frame. Both renderers pick up blue light from an actual nearby lamp, allow the camera to enter the cloud, and clear the last trace on expiry.
+
+To measure draw cost use `--time --paired` on the preview driver. The test alternates a hidden and visible release along the same arc, reverses order six times, discards six frames after each switch and samples 192 frames per state at 2560×1440. The earlier effect used seven quads per cloud. The volume uses one draw and rejects empty corners, clips to scene depth and reduces the number of samples in dissipating or weak releases. The same isolated project used the previous gas script for the comparison.
+
+| Warm Metal run on M5 Max | Previous median increment | Volume, two runs |
+| --- | ---: | ---: |
+| Two sprint bursts | 0.09 ms | 0.28 / 0.14 ms |
+| Five rapid releases | 1.10 ms | 1.41 / 1.22 ms |
+| Close beside the player | 0.41 ms | 1.51 / 1.35 ms |
+
+The single-release differences were negative in all three runs, within the variability of a warming scene. The repeated-release p95 ranged from 17.68 to 18.33 ms for the volume and from 16.17 to 17.22 ms in the matching hidden controls. This is a stress case and can exceed the 16.67 ms budget.
+
+| Camera | Seven layers | Bounded volume |
+| --- | --- | --- |
+| Street | [![Day](pulse-day-before.jpg)](pulse-day-before.jpg) | [![Day](pulse-day.jpg)](pulse-day.jpg) |
+| Following the player | [![Rear](pulse-aft-before.jpg)](pulse-aft-before.jpg) | [![Rear](pulse-aft.jpg)](pulse-aft.jpg) |
+| After dark | [![Night](pulse-night-before.jpg)](pulse-night-before.jpg) | [![Night](pulse-night.jpg)](pulse-night.jpg) |

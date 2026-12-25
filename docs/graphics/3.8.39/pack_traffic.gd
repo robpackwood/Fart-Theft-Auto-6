@@ -6,6 +6,12 @@ func _initialize()->void:
 	if "--pod" in OS.get_cmdline_user_args():
 		fleet="pod"
 		size=Vector3i(128,48,64)
+	if "--pulse" in OS.get_cmdline_user_args():
+		fleet="pulse"
+		size=Vector3i(256,256,128)
+	if "--eddies" in OS.get_cmdline_user_args():
+		fleet="eddies"
+		size=Vector3i(64,64,64)
 	var destination:="res://assets/detail/"+fleet+"_volume.res"
 	var field:=FileAccess.get_file_as_bytes("res://.build-tools/graphics/models/"+fleet+".volume")
 	var stride:=size.x*size.y*4

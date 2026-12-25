@@ -1,8 +1,8 @@
 extends Node3D
 
 const LIFE := 2.8
-const SHADER := preload("res://scripts/gas_plume.gdshader")
-static var quad := QuadMesh.new()
+const SHADER := preload("res://scripts/pulse.gdshader")
+static var box:=BoxMesh.new()
 var life := LIFE
 var visual_only := false
 var release_velocity := Vector3.ZERO
@@ -13,7 +13,11 @@ var buoyancy := 0.0
 var current := Vector3.ZERO
 var eddy := Vector3.ZERO
 var strength := 1.0
-var puffs: Array[MeshInstance3D] = []
+var chamber:=MeshInstance3D.new()
+var material:=ShaderMaterial.new()
+var oriented:=false
+var phase:=.0
+var frame:=Basis.IDENTITY
 
 static func bind_cloud(surface:ShaderMaterial)->void:
 	surface.set_shader_parameter("wisps",preload("res://assets/materials/vapor.res"))
@@ -21,20 +25,17 @@ static func bind_cloud(surface:ShaderMaterial)->void:
 		surface.set_shader_parameter("particle_volume",load("res://assets/detail/billow.res"))
 
 func _ready() -> void:
-	for i in 7:
-		var puff := MeshInstance3D.new()
-		puff.mesh = quad
-		puff.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		var surface := ShaderMaterial.new()
-		surface.shader = SHADER
-		bind_cloud(surface)
-		surface.set_shader_parameter("phase", float(i) * 13.12)
-		surface.set_shader_parameter("strength", strength)
-		puff.material_override = surface
-		add_child(puff)
-		puffs.append(puff)
+	chamber.name="Pulse"
+	chamber.mesh=box
+	chamber.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	material.shader=SHADER
+	material.set_shader_parameter("pulse",preload("res://assets/detail/pulse_volume.res"))
+	material.set_shader_parameter("eddies",preload("res://assets/detail/eddies_volume.res"))
+	chamber.material_override=material
+	add_child(chamber)
 
 func restart()->void:
+	oriented=false
 	life=LIFE
 	visual_only=false
 	release_velocity=Vector3.ZERO
@@ -46,7 +47,7 @@ func restart()->void:
 	transform=Transform3D.IDENTITY
 	show()
 
-func drift(delta: float, breeze: Vector3, city: Node3D, camera: Camera3D, decay_rate: float = 1.0, open_air := false) -> void:
+func drift(delta: float, breeze: Vector3, city: Node3D, _camera: Camera3D, decay_rate: float = 1.0, open_air := false) -> void:
 	life -= delta * decay_rate
 	var steps := maxi(1,ceili(delta*60.0))
 	var h := delta/steps
@@ -66,30 +67,30 @@ func drift(delta: float, breeze: Vector3, city: Node3D, camera: Camera3D, decay_
 		eddy = eddy.lerp(jet.cross(Vector3.UP),1.0-exp(-h*3.0))
 	var airflow := current + release_velocity + Vector3.UP*buoyancy
 	var age := clampf(1.0 - life / LIFE, 0.0, 1.0)
-	var view_airflow := camera.global_basis.inverse() * airflow
-	var screen_airflow := Vector2(view_airflow.x, -view_airflow.y).limit_length(2.0) * 0.5
-	var view_light: Vector3 = camera.global_basis.inverse() * city.sun.global_basis.z
-	var screen_light := Vector2(view_light.x, -view_light.y).limit_length()
-	var daylight := 0.48 if city.night else (0.76 if city.wet else 1.0)
-	for i in puffs.size():
-		var puff := puffs[i]
-		var phase := float(i) * 2.39996
-		var spread := 0.24 + smoothstep(0.0,0.17,age) * 0.21 + age * 0.98
-		var curl := phase + age * (0.68 + 0.07 * i)
-		var drift_offset := airflow * age * float(i) * 0.045
-		var rise := Vector3.UP * (0.49 + lift + sin(phase+age*2.1) * (0.26+age*0.29))
-		var branch := Vector3(cos(curl) * spread, 0, sin(curl) * spread) + drift_offset
-		branch += eddy * (sin(curl + age*6.0)*0.21*age)
-		var origin := global_position + rise
-		var limited: Vector3 = origin + branch if open_air else city.camera_clearance(origin, origin + branch)
-		puff.position = to_local(limited)
-		puff.quaternion = camera.quaternion
-		var spread_fraction := clampf(origin.distance_to(limited) / maxf(branch.length(), 0.01), 0.0, 1.0)
-		puff.scale = Vector3.ONE * (0.62 + smoothstep(0.0,0.12,age) * 0.51 + age * 0.87 + 0.21 * cos(phase)) * lerpf(0.64, 1.0, spread_fraction)
-		if age==0.0 or age<=delta*decay_rate/LIFE+.001:
-			puff.material_override.set_shader_parameter("strength",strength)
-		puff.material_override.set_shader_parameter("age", age)
-		puff.material_override.set_shader_parameter("airflow", screen_airflow)
-		puff.material_override.set_shader_parameter("light_direction", screen_light)
-		puff.material_override.set_shader_parameter("light_tint", city.sun.light_color)
-		puff.material_override.set_shader_parameter("daylight", daylight)
+	if not oriented:
+		var axis:=(release_velocity*Vector3(1.,0.,1.)).normalized()
+		if axis.is_zero_approx():axis=Vector3.BACK
+		frame=Basis(Vector3.UP.cross(axis),Vector3.UP,axis)
+		phase=fposmod(global_position.dot(Vector3(4.93,2.04,3.57)),TAU)
+		oriented=true
+	var flow:=frame.transposed()*airflow
+	var shear:=Vector3(flow.x,.0,flow.z).limit_length(2.67)*(.079+.046*age)
+	shear.y=clampf(frame.x.dot(eddy)*.061,-.21,.21)
+	var span:=.83+1.19*smoothstep(.0,.149,age)+age*(1.792-.828*age)
+	chamber.visible=age<.944
+	if not chamber.visible:return
+	span*=lerpf(1.,.751,smoothstep(.0,.49,1.-strength))
+	var size:=Vector3(span,span*.786,span*1.17)*global_basis.get_scale().abs()
+	var center:=global_position+Vector3.UP*(.768+lift)
+	# Trim the box on each side against the same walls as the gas
+	# simulation. Depth clipping handles people and vehicles inside it.
+	if not open_air:
+		for k in [0,2]:
+			var v:Vector3=frame[k]*size[k]*.5
+			var left:Vector3=city.camera_clearance(center,center-v)
+			var right:Vector3=city.camera_clearance(center,center+v)
+			size[k]=maxf(.18,left.distance_to(right))
+			center=(right+left)*.5
+	chamber.global_transform=Transform3D(frame.scaled_local(size),center)
+	material.set_shader_parameter("state",Vector4(age,strength,phase,clampf((decay_rate-1.)*.41,.0,.92)))
+	material.set_shader_parameter("shear",shear)
