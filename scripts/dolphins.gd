@@ -7,6 +7,10 @@ var course:Course
 var age:=-1.
 var previous:=PackedFloat32Array()
 var motion:=PackedFloat32Array()
+const Breach:=preload("res://scripts/breach.gd")
+var paths:Array[Breach]=[]
+var last:=Vector2.ZERO
+var pace:=Vector2.ZERO
 var answered:=false
 
 func build(track:Course)->void:
@@ -22,6 +26,7 @@ func build(track:Course)->void:
 		add_child(body)
 		body.fit(skin,i)
 		pod.append(body)
+		paths.append(Breach.new())
 		previous.append(-1.)
 		motion.append(.0)
 	clear()
@@ -36,14 +41,20 @@ func clear()->void:
 		pod[i].hide()
 		previous[i]=-1.
 		motion[i]=.0
+		paths[i].started=false
 
 func update(dt:float,p:Vector2,speed:float,host:Node)->void:
 	var s:=course.along(p)
+	var target:=Vector2(s,course.lateral(p))
 	if age<.0:
 		if s<143. or s>185. or not host.line("bottle"):return
 		age=.0
+		pace=Vector2(speed,.0)
+		last=target-pace*dt
 		show()
 	if not visible:return
+	if dt>.0:pace=pace.lerp((target-last)/dt,1.-exp(-dt*4.23))
+	last=target
 	age+=dt
 	if age>15.72 or s>course.distance-21.:
 		hide()
@@ -62,32 +73,17 @@ func update(dt:float,p:Vector2,speed:float,host:Node)->void:
 			body.hide()
 			wakes[i]=Vector4.ZERO
 			continue
-		var sign_x:float=1. if not i else -1.
-		var boost:=smoothstep(.0,1.73,t)
-		var exit_t:=smoothstep(span-1.76,span,t)
-		var side:=sign_x*(1.767+.421*sin(2.47*t)+3.19*exit_t)
-		var lead:float=-3.01+5.89*boost+1.442*sin(t*1.852+i)+5.19*exit_t
-		var lateral:float=course.lateral(p)+side
-		if absf(lateral)>13.35:lateral*=.941
-		var pos:=course.at(s+lead,lateral)
-		# A ballistic breach, easing back into a shallow glide below the
-		# surface. Pitch is continuous across the underwater cycle boundary.
-		var phase:=fposmod(t+.0625,3.275)-1.6375
-		var apex:=1.37 if i==2 else 1.11
-		var half_air:=sqrt(2.*apex/9.81)
-		var submerged:=maxf(.0,absf(phase)-half_air)
-		var lift:=apex-4.905*minf(phase*phase,half_air*half_air)
-		lift-=9.81*half_air*submerged*exp(-3.7*submerged)+.69*smoothstep(.0,1.06,submerged)
-		var surface:=course.water.height(pos)
-		var angle:=atan2(-9.81*phase*exp(-5.2*submerged),maxf(4.78,speed+1.34))
-		angle*=1.-smoothstep(1.18,1.63,absf(phase))
-		var bank:=sign_x*(.145*sin(t*2.1)+.22*exit_t)
+		var path:=paths[i]
+		path.step(i,t,dt,span,target,pace,course)
+		var pos:=path.position
+		var phase:=path.phase
+		var lift:=path.lift
 		body.show()
-		body.position=course.point(pos,surface+lift)
-		body.rotation=Vector3(angle,-course.axis.angle()-PI*.5-sign_x*(.155*cos(2.47*t)+exit_t*.47),bank)
+		body.position=course.point(pos,path.y)
+		body.rotation=Vector3(path.pitch,-path.heading.angle()-PI*.5,path.roll)
 		var effort:=(.74+.24*cos(t*2.35+i))*(1.-.87*smoothstep(-.28,.46,lift))
-		motion[i]+=dt*(5.76+minf(5.,speed*.73))*(.61+.49*effort)
-		body.stroke(motion[i],effort,bank,angle)
+		motion[i]+=dt*(5.76+minf(5.,path.velocity.length()*.73))*(.61+.49*effort)
+		body.stroke(motion[i],effort,path.roll,path.pitch)
 		# Follow the actual vent at takeoff and the beak at re-entry.
 		var contact:=body.to_global(Form.VENT if phase<0. else Form.NOSE)
 		var point:=Vector2(contact.x,contact.z)
@@ -95,13 +91,13 @@ func update(dt:float,p:Vector2,speed:float,host:Node)->void:
 		var above:=contact.y-y
 		var foam:=course.water.foam
 		if previous[i]<.0 and above>=.0 and phase<.0:
-			foam.emit(point,course.axis,course.water.clock,.781*body.scale.x,.98,foam.BREACH)
-			course.spray.emit_at(course.water.clock,course.point(point,y),-course.axis,.75)
+			foam.emit(point,path.heading,course.water.clock,.781*body.scale.x,.98,foam.BREACH)
+			course.spray.emit_at(course.water.clock,course.point(point,y),-path.heading,.75)
 			course.spray.emit_at(course.water.clock,contact,Vector2.ZERO,.49)
 			host.sound("whistle"+str(i%2),-17.5,.937 if i!=2 else .787)
 		if previous[i]>.0 and above<=.0 and phase>=.0 and phase<1.:
-			foam.emit(point,course.axis,course.water.clock,1.154*body.scale.x,1.,foam.DIVE)
-			course.spray.emit_at(course.water.clock,course.point(point,y),course.axis,1.514)
+			foam.emit(point,path.heading,course.water.clock,1.154*body.scale.x,1.,foam.DIVE)
+			course.spray.emit_at(course.water.clock,course.point(point,y),path.heading,1.514)
 			host.sound("whitecap",-16.71 if i==2 else -19.,.92 if i==2 else 1.09)
 		previous[i]=above
 		var strength:=(1.-smoothstep(.08,.99,absf(lift)))*smoothstep(0.,.45,t)*(1.-smoothstep(span-.44,span,t))

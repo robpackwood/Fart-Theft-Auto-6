@@ -170,11 +170,11 @@ func field(p:Vector2,d:float,t:float)->Vector3:
 	else:y-=.09
 	return Vector3(orbit.x,y,orbit.y)
 
-func height(p:Vector2)->float:
+func height(p:Vector2,time:=clock)->float:
 	# Invert the horizontal motion of each crest before sampling height.
 	var d:=depth(p)
-	var v:=field(p,d,clock)
+	var v:=field(p,d,time)
 	var sample:=p-Vector2(v.x,v.z)
-	v=field(sample,d,clock)
+	v=field(sample,d,time)
 	sample=p-Vector2(v.x,v.z)
-	return field(sample,depth(sample) if d<45. else d,clock).y
+	return field(sample,depth(sample) if d<45. else d,time).y

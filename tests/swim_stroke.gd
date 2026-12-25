@@ -18,7 +18,54 @@ func trace_error(hz:int)->float:
 	if foam.cursor!=floori(2./foam.INTERVAL):return INF
 	return drift
 
+func jumps()->bool:
+	var sea:=preload("res://scripts/power_course.gd").new()
+	sea.add_child(sea.water)
+	sea.add_child(sea.spray)
+	sea.water.shore=preload("res://scripts/island.gd").new()
+	sea.axis=Vector2(.286173,-.958178)
+	sea.side=Vector2(-sea.axis.y,sea.axis.x)
+	var gravity:=.0
+	var speed_error:=.0
+	var largest:=.0
+	var samples:=0
+	var turns:=.0
+	for hz:int in [30,60,144]:
+		var dt:=1./hz
+		for i in 3:
+			var path:=preload("res://scripts/breach.gd").new()
+			var span:float=[9.353,3.79,7.94][i]
+			var pos:=Vector2(165.,-1.2)
+			var up:=.0
+			for tick in int(span*hz):
+				var t:=tick*dt
+				sea.water.clock=23.+t
+				var pace:=Vector2(5.3,.0)
+				if t>1.251 and t<1.63:pace=Vector2(9.71,7.83)
+				elif t>1.63 and t<2.:pace=Vector2(-.5,-6.)
+				pos+=pace*dt
+				var last:=path.position
+				var old:=path.y
+				var tangent:=path.heading
+				path.step(i,t,dt,span,pos,pace,sea)
+				var vy:=(path.y-old)/dt
+				if tick:
+					largest=maxf(largest,last.distance_to(path.position)/dt)
+					turns=maxf(turns,absf(tangent.angle_to(path.heading))/dt)
+				if absf(path.phase)<.385:
+					samples+=1
+					gravity=maxf(gravity,absf((vy-up)/dt+9.81))
+					var v:=(path.position-last)/dt
+					speed_error=maxf(speed_error,v.distance_to(path.heading*path.velocity.length()))
+				up=vy
+	sea.free()
+	print("Breach samples ",samples," gravity error ",gravity," horizontal error ",speed_error," top speed ",largest," turn ",turns)
+	return samples>960 and gravity<.0001 and speed_error<.039 and largest<13. and turns<4.3
+
 func _initialize()->void:
+	if not jumps():
+		quit(1)
+		return
 	for hz:int in [30,60,144]:
 		var drift:=trace_error(hz)
 		print("Foam path at ",hz," Hz error ",drift)
