@@ -18,6 +18,8 @@ func shot(id:int,eye:Vector3,target:Vector3,lens:float,roll:=.0)->void:
 	g.city.update_weather(camera,g.wind)
 	g.city.island.ocean.track(g)
 	g.stores.windows.update(eye,{})
+	# Use the driving camera's light projections on the wet street.
+	g.vehicle_effects.project_lamps(g)
 	for i in 8:
 		g.art.update_surface_weather(.06)
 		g.city.signals.update(g.city,.03)
@@ -135,6 +137,7 @@ func run()->void:
 	p=diner+Vector3(4.,0.,3.8)
 	place(coupe,p,1.25)
 	g.vehicle_effects.running_lamps(coupe,true,true)
+	g.vehicle_effects.brake_lamps(coupe,true)
 	await shot(5,p+Vector3(5.44,.92,3.63),p+Vector3(-2.17,1.22,.32),40.,-.012)
 	coupe.hide()
 	place(red,Vector3(143,0,-68),-1.518)
@@ -146,6 +149,7 @@ func run()->void:
 	g.sound.suspend()
 	g.queue_free()
 	await process_frame
+	await create_timer(.4).timeout
 	for plate in Menu.VIEWS:
 		if not FileAccess.file_exists("user://"+plate.get_file()):failed=true
 	if not failed:print("PASS title plates")

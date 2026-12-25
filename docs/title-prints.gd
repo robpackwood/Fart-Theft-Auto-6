@@ -9,7 +9,8 @@ func _initialize()->void:
 	var image:=Image.create_empty(SIZE.x*3,SIZE.y*3,false,Image.FORMAT_RGB8)
 	for i in Title.VIEWS.size():
 		var frame:=Image.load_from_file(ProjectSettings.globalize_path(Title.VIEWS[i]))
-		if not frame or frame.is_empty():
+		if not frame or frame.get_size()!=Vector2i(3840,2160):
+			push_error("Expected a 4K title capture for "+Title.VIEWS[i])
 			quit(1)
 			return
 		frame.convert(Image.FORMAT_RGB8)

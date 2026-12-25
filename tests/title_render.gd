@@ -31,6 +31,24 @@ func frame_has_art(picture:TextureRect)->bool:
 	print("Opening logo, skyline and brickwork ",[logo,skyline,brick])
 	return logo>110 and skyline>45 and brick>20
 
+# The Settings contact sheet is baked separately. Compare each cell with its
+# actual 4K source, allowing one code value of rounding across platforms.
+func previews_match(views:Array)->bool:
+	var sheet:Image=load("res://assets/type/title-prints.res").get_image()
+	if not sheet or sheet.get_size()!=Vector2i(2304,1296):return false
+	sheet.convert(Image.FORMAT_RGB8)
+	var size:=Vector2i(768,432)
+	for i in views.size():
+		var frame:=Image.load_from_file(ProjectSettings.globalize_path(views[i]))
+		if not frame or frame.get_size()!=size*5:return false
+		frame.convert(Image.FORMAT_RGB8)
+		frame.resize(size.x,size.y,Image.INTERPOLATE_LANCZOS)
+		var cell:=sheet.get_region(Rect2i(Vector2i(i%3,i/3)*size,size))
+		if frame.compute_image_metrics(cell,false).max>1.01/255.:
+			print("Stale Settings preview ",views[i])
+			return false
+	return true
+
 func press_b()->void:
 	for down in [true,false]:
 		var key:=InputEventKey.new()
@@ -70,6 +88,7 @@ func run()->void:
 	for i in 12:await RenderingServer.frame_post_draw
 	var menu:Control=game.game_interface.title_screen
 	check(has_meta("streets_ready") and not has_meta("opening_shot"),"Street warmup finished and released startup data")
+	check(previews_match(menu.VIEWS),"Every Settings preview matches the current 4K city view")
 	check(menu.visible and menu.play.has_focus() and not game.running,"Play Story receives focus")
 	menu.time=.03
 	menu.advance(.0)

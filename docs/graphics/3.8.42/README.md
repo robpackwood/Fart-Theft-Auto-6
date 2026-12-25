@@ -133,3 +133,9 @@ Two more cameras visit the first bend while the loading meter is visible. This l
 I compared the two versions of [street warmup](../../../scripts/street_warmup.gd) immediately before the Gust Avenue route at 2560 × 1440 with no image readback. The previous six views left a 395 ms frame on the first daylight pass at four samples and a 389 ms frame at two samples. Neither of the eight-view daylight passes exceeded 25 ms in the measured section. All four trials used temporary profiles on the same M5 Max. The change shifts work to loading. A later sunset pass still hit a 571 ms frame.
 
 The automatic `--benchmark` shortcut bypasses the normal startup cameras. To reproduce the player path, run the game from a fresh profile, wait for the title options and press **Shift+B** to start the benchmark.
+
+## City and car views
+
+The opening and Settings now use [eight new 4K views](../../Studio-art.md#startup-and-title) recorded on Metal. Midnight Pursuit catches the cruiser's lights across the crossing. The blue car is braking by Slider Palace. Golden Quay catches a crane behind the train at sunset. All of these use game assets and the in-game weather and lighting shaders.
+
+[title_render](../../../tests/title_render.gd) compares the eight cells of the baked Settings sheet with fresh reductions of the full-size views. It checks the opening and menu at four window shapes and verifies that the alternate cover still works.
