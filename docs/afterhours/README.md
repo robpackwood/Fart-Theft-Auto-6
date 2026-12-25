@@ -2,7 +2,7 @@
 
 [The Final Cut · two-minute trailer](../../dist/Gas%20City%20-%20The%20Final%20Cut.mp4) · [Watch On the Air](../../dist/Gas%20City%20-%20After%20Hours/On%20the%20Air.mp4) · [Open the local guide and films](../../dist/Gas%20City%20-%20After%20Hours/index.html) · [Mac app](../../dist/Gas%20City%20-%20Metal%20HD%208.2.app) · [Controls](../../README.md) · [Blender studio](../surfaces/README.md)
 
-Look for **After Hours 3.8.35** on the title screen. Choose **Play Story** or **Continue**. Open **Tab / Back → Jobs**, select a job and choose **Start now**. Both players can take all four jobs. Silent But Deli also offers the extermination, heist and power station jobs.
+Look for **After Hours 3.8.39** on the title screen. Choose **Play Story** or **Continue**. Open **Tab / Back → Jobs**, select a job and choose **Start now**. Both players can take all four jobs. Silent But Deli also offers the extermination, heist and power station jobs.
 
 ## Wind Advisory
 

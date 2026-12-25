@@ -10,7 +10,7 @@ APP = "Gas City - Metal HD 8.2.app"
 WIN = "GasCity-OpenCity-Windows"
 BINARY = "GasCity-OpenCity.exe"
 PACK = "GasCity-OpenCity.pck"
-BUILDS = {"3.8.33": "56", "3.8.34": "57", "3.8.35": "58", "3.8.36": "59", "3.8.37": "60", "3.8.38": "61"}
+BUILDS = {"3.8.33": "56", "3.8.34": "57", "3.8.35": "58", "3.8.36": "59", "3.8.37": "60", "3.8.38": "61", "3.8.39": "62"}
 EXPECTED = {
     "project.binary", "GODOT-NOTICES.txt", "assets/ART-CREDITS.txt",
     "assets/detail/registration.res", "assets/detail/vendor_aprons.res",
@@ -44,6 +44,21 @@ def inspect(path, version):
             directory[name] = base + offset, size, digest
         expected = EXPECTED.copy()
         build = int(BUILDS[version])
+        if build >= 62:
+            expected.update({
+                "scripts/window_spill.gdc", "scripts/counter_windows.gdc", "scripts/foot_plant.gdc",
+                "scripts/reflected_traffic.gdc", "scripts/road_deposits.gdc", "scripts/street_carry.gdc",
+                "scripts/runoff.gdc", "scripts/breach.gdc", "scripts/swim_foam.gdc",
+                "scripts/public_works.gdc", "scripts/on_the_air.gdc", "scripts/fondant.gdshader",
+                "assets/portraits/finger_groom.res", "assets/portraits/singer_groom.res",
+                "assets/missions/Queen.res", "assets/detail/NewsCamera.res", "assets/detail/BreezyPorch.res",
+                "assets/detail/FirstDance.res", "assets/detail/wind_sea.res", "assets/detail/pulse_volume.res",
+                "assets/detail/traffic_volume.res", "assets/detail/CoastLaunch.res", "assets/detail/sabal.res",
+            })
+            counters = [name for name in directory if name.startswith("assets/detail/counters/shop_")
+                        and name.endswith(".res")]
+            require(len(counters) == 42, f"Expected 42 furnished shops in {path}, got {len(counters)}")
+            require("scripts/harbor_hull.gdc" not in directory, f"Superseded hull code in {path}")
         if build >= 61:
             expected.update({"scripts/game_audio.gdc", "scripts/raspberries.gdc", "scripts/raspberry_bank.gdc",
                              "assets/raspberries.wav.import", "assets/studio/stereo-toot.wav.import"})
