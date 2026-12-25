@@ -376,6 +376,23 @@ void vertex() {
 				// Sweep the temple section behind the shoulder. The roots
 				// follow her head while the ends follow her upper back.
 				float contact=1.-smoothstep(-.091,.092,rest.y);
+				// The two falls emerge from under the swept cap, with a
+				// long transition into the shoulder-bound guide. Their
+				// exposed roots used to end squarely across the temple.
+				if(lead_id==2){
+					float rear=step(-1.5,CUSTOM0.w);
+					float spread=.041*sin(19.37*UV2.y);
+					float root=1.-smoothstep(.018,.285+spread+.073*rear,UV.y);
+					float fold=1.-smoothstep(.036,.089,rest.z);
+					float layer=mix(.87,1.,fold);
+					VERTEX.x+=(.021+.017*rear)*root*layer;
+					VERTEX.y-=.0098*root;
+					VERTEX.z-=.0074*root;
+					// Permanent rear strands slide behind the front wave.
+					// Keep loose tips clear of the temples and sunglass arm.
+					float tucked=rear*smoothstep(.071,.217,UV.y)*(1.-smoothstep(.221,.413,UV.y));
+					VERTEX.z-=.021*tucked;
+				}
 				vec3 relaxed=rest;
 				// Vary the sweep down the back across the lock. Keep
 				// a few shallow strands over the shoulder at the turn.

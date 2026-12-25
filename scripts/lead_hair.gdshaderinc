@@ -90,6 +90,20 @@ void fit_lead_hair(vec3 bind, int region, vec2 uv, inout vec3 v, inout vec3 n) {
 			v.y+=roots*(.0036*parting+bend);
 			v.z+=roots*(.00124*sin(136.*p.x+.97)-.0017*parting);
 			if(region==8){
+				// Lay the outer fan back onto the swept arc. The apex
+				// of the guide is above the hairline and forward of the
+				// crown. Work in bind coordinates so the cap still fits.
+				vec3 q=(p-vec3(.052,.216,.083))/vec3(.045,.043,.044);
+				float flyaway=exp(-dot(q,q))*(.91+.09*sin(139.*p.x));
+				v-=vec3(.0084,.022,.021)*flyaway;
+				// Follow the bend of the temple instead of crossing
+				// the brow and the top of the aviator in a straight line.
+				vec3 fringe_dist=(p-vec3(.051,.156,.104))/vec3(.036,.034,.023);
+				float comb=exp(-dot(fringe_dist,fringe_dist));
+				v+=comb*vec3(.010,.007,-.009);
+				float temple_tip=smoothstep(.048,.071,x)*smoothstep(.043,.091,p.z)
+					*(1.-smoothstep(.098,.141,p.y));
+				v.z-=temple_tip*.009;
 				float arc=sin(PI*uv.y);
 				v.z+=.0035*roots*arc;
 				v.x+=.0026*fringe*arc*sin(186.*p.y);

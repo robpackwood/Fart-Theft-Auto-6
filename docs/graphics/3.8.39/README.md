@@ -187,3 +187,15 @@ A 48-direction Blender bake measures how far light reaches each knot through the
 | Wet hair | [![Gloss at night](cast2-wet-before.jpg)](cast2-wet-before.jpg) | [![Directional sheen](cast2-wet.jpg)](cast2-wet.jpg) |
 
 Run [fibre_light.py](fibre_light.py) after the brow fit, then [pack_fibres.gd](pack_fibres.gd) with headless Godot. Inspect the [baked exposure in Blender](../sources/HairTransfer.blend) and [hair views](hair_views.gd) in the game. The importer checks both original meshes per lead and only populates the second custom channel on hair. The portraits test checks the directional bounds and distribution on all four layers.
+
+## Part and shoulder guides
+
+The short crest above Heartbreaker's part now follows the main wave. The larger locks disappear under the side of the cut at staggered heights. The rear section swings behind the forward one, and the tips beside the glasses bend around the frame.
+
+| View | 3.8.38 | 3.8.39 |
+| --- | --- | --- |
+| Temple | [![Exposed tufts](cast2-sweep-before.jpg)](cast2-sweep-before.jpg) | [![Tucked rear locks](cast2-sweep.jpg)](cast2-sweep.jpg) |
+| Hairline | [![Strands over brow](cast2-roots-before.jpg)](cast2-roots-before.jpg) | [![Fitted turn](cast2-roots.jpg)](cast2-roots.jpg) |
+| Side part | [![Old fall](cast2-locks-before.jpg)](cast2-locks-before.jpg) | [![Frame clearance](cast2-locks.jpg)](cast2-locks.jpg) |
+
+Run [strand views](strand_views.gd) with `--cast=2` on both graphics paths. In the fixed oblique shot, the test keys the swept cap blue, fine fibres gold, short roots white, rear locks green and the forward fall red. It checks two windows for exposed ends and verifies both layers still render. Use [hair views](hair_views.gd) to check the same shot under game lighting.
