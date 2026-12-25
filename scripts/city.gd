@@ -241,7 +241,8 @@ var lot_asphalt: ShaderMaterial
 var storm_grate := ShaderMaterial.new()
 var _foundry: Resource
 var utility_cover := ShaderMaterial.new()
-var rain_sheets: Node3D
+const Rainfall:=preload("res://scripts/rainfall.gd")
+var rain_sheets: Rainfall
 var rain_material := ShaderMaterial.new()
 var _asphalt := preload("res://scripts/asphalt.gdshader")
 var _masonry := preload("res://scripts/masonry.gdshader")
@@ -3326,7 +3327,7 @@ func pose_garden_flowers(wind: Vector3, seconds: float) -> void:
 func _exit_tree()->void:
 	shopfronts.collect(true)
 
-func update_weather(camera: Camera3D, wind := Vector3.ZERO) -> void:
+func update_weather(camera: Camera3D, wind := Vector3.ZERO, step := -1.0) -> void:
 	window_spill.update(self,camera.global_position)
 	counter_windows.update(self,camera.global_position)
 	var draft := Vector2(wind.x, wind.z)
@@ -3342,8 +3343,7 @@ func update_weather(camera: Camera3D, wind := Vector3.ZERO) -> void:
 			spray.gravity = spray_gravity
 			_fountain_water.set_shader_parameter("spray_drift", Vector2(wind.x, wind.z).limit_length(1.5) * 0.42)
 	if wet and rain_sheets != null:
-		rain_sheets.global_transform = camera.global_transform
-		rain_material.set_shader_parameter("wind_shear", Vector2(wind.x, wind.z) * 0.18)
+		rain_sheets.follow(camera.global_position,draft,weather.rain,step)
 
 func update_storm(delta: float) -> bool:
 	boulevard.advance_flight(delta)
@@ -3407,20 +3407,9 @@ func _rain_flag(camera:Camera3D,raining:bool)->void:
 	for paint: ShaderMaterial in paint_materials.values():
 		paint.set_shader_parameter("wetness", float(wet))
 	if rain_sheets == null:
-		rain_sheets = Node3D.new()
+		rain_sheets = Rainfall.new()
 		add_child(rain_sheets)
-		var quad := QuadMesh.new()
-		quad.size = Vector2(33.0, 25.0)
-		rain_material.shader = preload("res://scripts/rain.gdshader")
-		rain_material.set_shader_parameter("strength", 0.30)
-		for depth in [-4.2, -9.0, -17.0, -27.0]:
-			var sheet := MeshInstance3D.new()
-			sheet.mesh = quad
-			sheet.material_override = rain_material
-			sheet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			sheet.position.z = depth
-			sheet.position.y = -1.2
-			rain_sheets.add_child(sheet)
+		rain_sheets.build(rain_material)
 	rain_sheets.visible = wet
 	update_weather(camera)
 

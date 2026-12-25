@@ -1,47 +1,91 @@
 shader_type spatial;
-render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;
+render_mode cull_disabled, depth_draw_never, shadows_disabled, skip_vertex_transform, ambient_light_disabled;
 
-varying vec3 world;
-varying flat float plane_distance;
-varying flat vec2 right_axis;
 global uniform vec4 gas_front;
+global uniform vec4 gas_sun;
+global uniform vec4 gas_air;
 uniform float strength = 0.0;
-uniform vec2 wind_shear = vec2(0.0);
+uniform vec3 drift=vec3(.0);
+uniform vec3 flow=vec3(.0,1.,.0);
+uniform vec3 eye_velocity=vec3(.0);
+varying flat vec4 brightness;
+varying vec2 bead;
 
-float hash_id(vec2 p) {
-	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+vec4 drop_seed(uint id){
+	uvec4 q=id*uvec4(2654435761u,2246822519u,3266489917u,668265263u);
+	q=(q^(q>>16u))*2246822519u;
+	q=(q^(q>>13u))*3266489917u;
+	return vec4((q^(q>>16u))>>8u)*(1./16777216.);
 }
 
-void vertex() {
-	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	plane_distance = length(CAMERA_POSITION_WORLD-MODEL_MATRIX[3].xyz);
-	right_axis = normalize(MODEL_MATRIX[0].xz);
+void vertex(){
+	float span=MODEL_MATRIX[0].x;
+	vec4 r=drop_seed(uint(INSTANCE_ID)+uint(span)*65537u);
+	float mass=r.w*r.w;
+	// Integer terminal speeds make displacement continuous when the
+	// clock wraps. Wind moves drops already in flight by integration.
+	float fall=4.+floor(5.999*mass);
+	vec3 factor=vec3(1.,-fall,1.);
+	vec3 toward=span*(fract(r.xyz+(drift*factor-CAMERA_POSITION_WORLD)/span+.5)-.5);
+	vec3 point=mat3(VIEW_MATRIX)*toward;
+	float range_m=length(toward);
+	float start=span<13.?smoothstep(.66,1.76,range_m):smoothstep(.18,.25,range_m/span);
+	float keep=start*(1.-smoothstep(.36,.5,range_m/span));
+	brightness=vec4(.0);
+	bead=vec2(VERTEX.x*2.,VERTEX.y+.5);
+	if(keep<=.0 || point.z>-.20){
+		VERTEX=vec3(.0,.0,1.);
+	}else{
+		vec3 sight=toward/range_m;
+		vec3 velocity=flow*factor-eye_velocity;
+		float speed=length(velocity);
+		float exposure=mix(.018,.031,r.z);
+		vec3 trail=velocity*exposure;
+		// Screen motion comes from the drop relative to the moving eye.
+		// Looking down the fall line turns a streak back into a bead.
+		vec3 lateral=cross(sight,trail);
+		float across=length(lateral);
+		vec3 side=across>.0001?lateral/across:INV_VIEW_MATRIX[0].xyz;
+		vec3 along=cross(side,sight);
+		float pixel=-2.*point.z/(VIEWPORT_SIZE.y*abs(PROJECTION_MATRIX[1][1]));
+		float diameter=(.0011+.0043*mass)*(.78+.22*gas_front.y);
+		float width=max(1.8*pixel,diameter+pixel);
+		float focus=smoothstep(.8,2.45,range_m);
+		width+=.008*(1.-focus);
+		float streak=max(across,width);
+		VERTEX=point+mat3(VIEW_MATRIX)*(side*width*VERTEX.x+along*streak*VERTEX.y);
+		float catchlight=pow(max(.0,dot(sight,gas_sun.xyz)),17.)*gas_sun.w;
+		float visibility=min(1.,diameter*2.9/width);
+		visibility*=min(1.,13./max(1.,speed))*(.28+.72*focus);
+		float glint=.68+.65*mass+.74*catchlight+.55*gas_air.w;
+		brightness=vec4(mix(vec3(.59,.72,.88),vec3(.92,.94,1.),gas_sun.w),keep*visibility*glint);
+	}
 }
 
-void fragment() {
-	// Keep each drop in a continuous column, including when looking
-	// down a street at an oblique angle. Wind bends the whole column.
-	float close_sheet=1.0-smoothstep(5.0,9.0,plane_distance);
-	float far_sheet=smoothstep(10.0,27.0,plane_distance);
-	float lean=dot(right_axis,wind_shear)+.029;
-	float along=dot(world.xz,right_axis);
-	float drift=sin(TIME*.87+plane_distance*.33)*.043;
-	float u=(along+world.y*lean+drift)*mix(5.8,3.65,close_sheet)+plane_distance*3.74;
-	float random_speed=hash_id(vec2(floor(u),round(plane_distance)));
-	float fall=world.y+TIME*(9.8+random_speed*4.2);
-	float v=fall*mix(1.54,1.02,far_sheet)+random_speed*143.0;
-	vec2 cell=floor(vec2(u,v));
-	float seed=hash_id(cell);
-	float weight=mix(.907,.49,gas_front.y)+(.17*far_sheet+.31*close_sheet)*(.22+.78*gas_front.y);
-	float radius=.021+.035*random_speed;
-	float footprint=clamp(fwidth(u),.004,.41);
-	float core=1.0-smoothstep(.0,radius+footprint*.5,abs(fract(u)-(.09+.82*seed)));
-	float intensity=core*min(1.0,1.7*radius/footprint);
-	float phase=fract(v);
-	float length_drop=((.27+.36*seed)*(.51+.49*gas_front.y))*(1.0-.57*close_sheet);
-	float tail=smoothstep(.05,.15,phase)*(1.0-smoothstep(.139,.151+length_drop,phase));
-	// A short bright head and a softer tail, attenuated through haze.
-	float bead=1.-smoothstep(.0,.063,abs(phase-.136));
-	ALBEDO = mix(vec3(.62,.726,.864),vec3(.89,.936,1.),bead);
-	ALPHA = intensity*tail*step(weight,seed)*strength*(.91+.32*bead-.47*close_sheet)*(1.-.37*far_sheet*gas_front.z);
+void fragment(){
+	float line=1.-smoothstep(.0,1.,abs(bead.x));
+	float tip=smoothstep(.61,.93,bead.y);
+	float trace=smoothstep(.0,.67,bead.y)*(1.-smoothstep(.89,1.,bead.y));
+	NORMAL=vec3(.0,.0,1.);
+	ALBEDO=vec3(.0);
+	EMISSION=mix(brightness.rgb,vec3(.92,.963,1.),tip);
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	// GL clamps before transparency. Keep enough headroom to preserve
+	// the difference between dark sky and passing through a light cone.
+	EMISSION*=.77;
+	float intensity=strength*2.14;
+#else
+	float intensity=strength;
+#endif
+	ALPHA=min(.73,line*trace*(.78+.46*tip)*brightness.a*intensity);
+}
+
+void light(){
+	// Forward scatter from real headlights, signs and street lamps.
+	// A tightly collimated beam is strongest when looking into it.
+	if(!LIGHT_IS_DIRECTIONAL){
+		float alignment=max(.0,-dot(VIEW,LIGHT));
+		float lobe=alignment*alignment;
+		SPECULAR_LIGHT+=LIGHT_COLOR*ATTENUATION*(.123+.55*lobe*lobe);
+	}
 }

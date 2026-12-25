@@ -1241,7 +1241,7 @@ func _process(delta: float) -> void:
 		photo_mode.update(self, delta)
 		var eye:=camera.position
 		city.island.ocean.shipping.track(eye,city.island.inland(Vector2(eye.x,eye.z)),game_time)
-		city.update_weather(camera, wind)
+		city.update_weather(camera, wind, 0.0)
 		art.update_surface_weather(delta)
 	var indoors:bool=lunch.shift!=null and lunch.shift.visible
 	if indoors:lunch.shift.step(delta)

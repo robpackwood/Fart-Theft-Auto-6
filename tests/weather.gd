@@ -47,6 +47,21 @@ func run()->void:
 	var low:float=c.sun.light_energy
 	var strength:float=c.rain_material.get_shader_parameter("strength")
 	var rain_sheet_id:int=c.rain_sheets.get_instance_id()
+	var field=c.rain_sheets
+	var total:=0
+	for batch:MultiMesh in field.batches:
+		total+=batch.instance_count
+	check(total==46550,"Bounded rain budget across four concentric volumes")
+	field.drift=Vector3(95.995,95.995,95.995)
+	field.advance(Vector3.ZERO,Vector2(1.,-1.),1.,.015)
+	check(field.drift.distance_to(Vector3(.0505,.010,95.9395))<.00002,"Integrated wind and fall clock wrap without a discontinuity")
+	var held:Vector3=field.drift
+	field.advance(Vector3(5.,.0,.0),Vector2.LEFT,1.,.0)
+	check(field.drift==held and field.speed==Vector3.ZERO,"Camera adjustments in photo mode hold the rain in place")
+	field.advance(Vector3(51.,11.,-77.),Vector2.LEFT,1.,.016)
+	check(field.speed==Vector3.ZERO,"Camera cuts do not drag a trail")
+	field.advance(Vector3(51.2,11.,-77.),Vector2.LEFT,1.,.016)
+	check(field.speed.x>1. and field.speed.x<13.,"Vehicle movement enters the shutter speed smoothly")
 	check(not c.update_storm(16.04) and w.glow>.0 and w.discharge.visible and w.discharge.light_energy>low,"The flash precedes the sound when a large step crosses the strike")
 	var axis:=Vector3(w.bolt.x,w.bolt.w*.73,w.bolt.y).normalized()
 	check(w.discharge.global_basis.z.dot(axis)>.999 and not w.discharge.shadow_enabled
@@ -63,6 +78,8 @@ func run()->void:
 		seen[w.phase]=true
 		match w.phase:
 			w.DRIZZLE:
+				field.advance(g.camera.global_position,Vector2.ZERO,w.rain,.01)
+				check(field.batches[2].visible_instance_count<field.batches[2].instance_count/3,"Drizzle reduces submitted geometry")
 				check(c.wet and c.rain_material.get_shader_parameter("strength")<strength and c.road_grip()>.7 and c.road_grip()<1.,"Fine rain with intermediate grip")
 				g.sound.rain(true,false,false,w.rain)
 				var db:float=g.sound.rain_player.volume_db
@@ -123,7 +140,7 @@ func run()->void:
 		if c.wet!=(w.rain>.02) or w.film<.0 or w.film>1. or not w.air.is_finite():invalid+=1
 	print("50 simulated minutes  ",states.size()," climates  ",changes-first," precipitation switches  ",abrupt," jumps  ",invalid," inconsistent frames")
 	check(states.size()>=7 and changes-first>=6 and abrupt==0 and invalid==0,"Natural fronts and gradual grip without rain indoors")
-	check(c.rain_sheets.get_instance_id()==rain_sheet_id and c.rain_sheets.get_child_count()==4,"All conditions reuse the original particle sheets")
+	check(c.rain_sheets.get_instance_id()==rain_sheet_id and c.rain_sheets.get_child_count()==4,"All conditions reuse the original world rain volumes")
 	w.select(c,g.camera,w.BREEZE,false)
 	await preload("res://tests/audio_shutdown.gd").finish(self,g)
 	if not failures:print("PASS weather")

@@ -574,3 +574,18 @@ The existing 447 ms flash and delayed thunder now drive a separate street light 
 [The sky and its reflection](../../../scripts/storm.gdshaderinc) share the same channel. Wet pavement, windows, mirrors and the river broaden its image with roughness. Direct sky draws the four fine branches. Vehicle paint receives the broad sky and specular light only. Adding the fractal to its existing damage, clear coat, traffic and building calculations made the Metal compiler exit on the M5 Max. The isolated material checks and full scene both exercise this path.
 
 The graphics test scans a mirror before, during and after a flash. The mean red peak across the channel rose from 0.040 to 0.801 on Metal and 0.016 to 0.414 on Compatibility. Inserting a solid building between the mirror and sky left the sampled reflection unchanged with the flash on or off. The weather and lighting suites check the position, timing, return to normal exposure and manual interruption.
+
+## Wind, streaks and rain on the move
+
+| View | Earlier in this build | Rain moving through the world |
+| --- | --- | --- |
+| At the crossing | [![Curtains](rain-turn-before.jpg)](rain-turn-before.jpg) | [![Individual drops](rain-turn.jpg)](rain-turn.jpg) |
+| Crosswind | [![Wet daytime car](rain-crosswind-before.jpg)](rain-crosswind-before.jpg) | [![Wind-driven drops](rain-crosswind.jpg)](rain-crosswind.jpg) |
+
+[Light drizzle](rain-fine.jpg) · [Looking straight down](rain-vertical.jpg) · [Render the four views](rain_views.gd)
+
+[Rainfall](../../../scripts/rainfall.gd) submits four concentric volumes of 12, 24, 48 and 96 m across in four draws. A full storm uses up to 46,550 seeds before view and range clipping. Drizzle submits 31% of the seeds. Each drop has a stable position, width, exposure and terminal velocity. The travel integrals wrap at the common volume width, including at integer multiples for faster drops. A change of wind bends the trajectory. The short shutter trail follows relative camera velocity and collapses into a bead along the line of fall. The drops can pick up light from the real moving headlights, street lights, shop windows and the lightning channel.
+
+[The GPU check](../../../tests/rain_render.gd) measures a camera roll against the same frame rotated back, both wind directions, a frozen photo, cycle wrap, a moving camera and the view down the fall line. At 1024 × 640, residual roll error relative to total blue-channel intensity was 0.010% on Metal and 0.016% on Compatibility. An 8-energy local test lamp increased the summed blue channel from 2,984 to 4,615 and from 972 to 1,351 respectively. Compatibility reserves highlight range before the transparency blend.
+
+The [Metal High timing run](motion_views.gd) with `--standard --repeat` uses a moving camera, 120 settling frames and 300 measured frames at 2560 × 1440. Before the storm lighting and rain work the wet pass averaged 11.74 ms, p95 12.65 ms. With both changes it averaged 11.79 ms, p95 12.82 ms. Both had zero measured wet frames above 16.67 ms. These are individual development runs on the M5 Max. The weather, lighting, metro, street visibility and photo checks cover the rest of the integration.

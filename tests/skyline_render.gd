@@ -194,8 +194,10 @@ func run():
 	piece(scene,Vector3(4.,1.,16.),Vector3(1.,.4,.1),preload("res://scripts/coach_led.gdshader"))
 	piece(scene,Vector3(4.,1.,15.),Vector3(2.,1.,2.),preload("res://scripts/vehicle_paint.gdshader"))
 	piece(scene,Vector3(-3.,1.,15.),Vector3(.5,.5,.5),preload("res://scripts/impact_spark.gdshader"))
-	var rain:=piece(scene,Vector3(0,4,23),Vector3(28,17,.02),preload("res://scripts/rain.gdshader"))
-	rain.set_shader_parameter("strength",.3)
+	var rain:=preload("res://scripts/rainfall.gd").new()
+	scene.add_child(rain)
+	rain.build(ShaderMaterial.new())
+	rain.follow(cam.position,Vector2(.738,-.15),1.,.035)
 	for i in 5:await RenderingServer.frame_post_draw
 	# Finish the second view as well. On a cold Metal shader cache, asking
 	# Godot to quit from the draw callback can race the last pipeline jobs.
