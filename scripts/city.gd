@@ -242,6 +242,7 @@ var storm_grate := ShaderMaterial.new()
 var _foundry: Resource
 var utility_cover := ShaderMaterial.new()
 const Rainfall:=preload("res://scripts/rainfall.gd")
+var shelters:=preload("res://scripts/shelters.gd").new()
 var rain_sheets: Rainfall
 var rain_material := ShaderMaterial.new()
 var _asphalt := preload("res://scripts/asphalt.gdshader")
@@ -3410,6 +3411,7 @@ func _rain_flag(camera:Camera3D,raining:bool)->void:
 		rain_sheets = Rainfall.new()
 		add_child(rain_sheets)
 		rain_sheets.build(rain_material)
+		shelters.bind(rain_material)
 	rain_sheets.visible = wet
 	update_weather(camera)
 

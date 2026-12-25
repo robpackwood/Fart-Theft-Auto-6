@@ -266,7 +266,10 @@ func _bridge(z:float,city:Node3D,bank:Node3D)->void:
 		# A shear keeps adjacent end faces flush through the bend.
 		var frame:=Basis(Vector3(1.,0.,(b-a)/2.7),Vector3.UP,Vector3.BACK)
 		var center:=Vector3(x+1.35,0.,(a+b)*.5)
-		_slab(base+center-Vector3.UP*.34,Vector3(2.708,.59,span*2.-.12),frame)
+		var slab:=Vector3(2.708,.59,span*2.-.12)
+		var at:=base+center-Vector3.UP*.34
+		city.shelters.add(&"Bridge",AABB(at-slab*.5,slab),frame.x.z)
+		_slab(at,slab,frame)
 		for side:float in [-1.,1.]:
 			rails.append(Transform3D(frame,center+Vector3.BACK*(span-.18)*side))
 		if i%2==0:

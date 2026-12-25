@@ -589,3 +589,15 @@ The graphics test scans a mirror before, during and after a flash. The mean red 
 [The GPU check](../../../tests/rain_render.gd) measures a camera roll against the same frame rotated back, both wind directions, a frozen photo, cycle wrap, a moving camera and the view down the fall line. At 1024 × 640, residual roll error relative to total blue-channel intensity was 0.010% on Metal and 0.016% on Compatibility. An 8-energy local test lamp increased the summed blue channel from 2,984 to 4,615 and from 972 to 1,351 respectively. Compatibility reserves highlight range before the transparency blend.
 
 The [Metal High timing run](motion_views.gd) with `--standard --repeat` uses a moving camera, 120 settling frames and 300 measured frames at 2560 × 1440. Before the storm lighting and rain work the wet pass averaged 11.74 ms, p95 12.65 ms. With both changes it averaged 11.79 ms, p95 12.82 ms. Both had zero measured wet frames above 16.67 ms. These are individual development runs on the M5 Max. The weather, lighting, metro, street visibility and photo checks cover the rest of the integration.
+
+## Platform roofs and sheltered doorways
+
+| Buns Square | With shelter | Below City Hall |
+| --- | --- | --- |
+| [![Rain reaches the sign](platform-before.jpg)](platform-before.jpg) | [![Rain outside the boarding area](platform.jpg)](platform.jpg) | [![Street under the elevated station](below-platform.jpg)](below-platform.jpg) |
+
+[Cover views](cover_views.gd) · [Sparse index](../../../scripts/shelters.gd)
+
+The roof index covers 10 station roofs, their 10 platforms, 204 bridge slabs including the two curved crossings, 392 receiving bays, 774 canvas shades and 46 storefronts. A 204,288-byte texture stores the dimensions under the 1,064 affected city cells. Each drop tests only the roofs over its own lot and upwind margin. The last 2.5 m of lateral drift let rain blow beneath an open edge. This approximates shelter from these specific structures. It does not simulate wind turbulence around buildings or use the moving train as a roof.
+
+[The rain render test](../../../tests/rain_render.gd) adds a roof over the left half of a view, places another floor beneath it and checks from both sides of the upper deck. In still air under the roof, summed light on the covered half fell from 525.95 to 0.02 on Metal and 166.72 to zero on Compatibility. The open half changed by less than 0.01 in each run. A crosswind restored part of the rain only when it blew in from the open side.

@@ -79,7 +79,9 @@ func _receiving(land:RefCounted,tile:Vector2i,block:Vector2i,t:Vector3,rotation:
 		city.obstacle(city,at,size)
 		city.register_camera_prop(city,at+Vector3.UP*.51,Vector3(size.x,2.45*rise,size.y))
 	var shelf:=Vector3(5.08,.431,1.17) if orientation.x>.5 else Vector3(1.17,.431,5.08)
-	city.register_camera_prop(city,t+axes*Vector3(-.82,2.743*rise,.59),shelf)
+	var roof:=t+axes*Vector3(-.82,2.743*rise,.59)
+	city.register_camera_prop(city,roof,shelf)
+	city.shelters.add(&"Receiving",AABB(roof-shelf*.5,shelf))
 	var kind:=1
 	var draw:=posmod(col>>6,9)
 	if draw<6:

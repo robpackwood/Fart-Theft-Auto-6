@@ -47,6 +47,11 @@ func run()->void:
 	var low:float=c.sun.light_energy
 	var strength:float=c.rain_material.get_shader_parameter("strength")
 	var rain_sheet_id:int=c.rain_sheets.get_instance_id()
+	var cover=c.shelters
+	var counts:Dictionary=cover.counts
+	check(counts.get(&"Bridge")==204 and counts.get(&"Receiving")==392 and counts.get(&"Canvas",0)>700 and counts.get(&"Shop",0)>40
+		and counts.get(&"WeatherRoof")==10 and counts.get(&"Platform")==10,"Canopies, platforms, storefronts and all bridge segments intercept rain")
+	check(cover.data.get_data_size()<262144 and c.rain_material.get_shader_parameter("sheltered"),"Sparse roof map reaches the live material within 256 KiB")
 	var field=c.rain_sheets
 	var total:=0
 	for batch:MultiMesh in field.batches:

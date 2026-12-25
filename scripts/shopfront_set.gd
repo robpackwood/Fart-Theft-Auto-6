@@ -43,6 +43,10 @@ func put(city:Node3D,lot:Node3D,style:int,title:String)->void:
 	front_mesh.material_override=exterior
 	front_mesh.visibility_range_end=228.
 	lot.add_child(front_mesh)
+	var cover:=Storefront.roof(style)
+	if not cover.is_empty():
+		var shade:Mesh=Storefront.PARTS.get_meta(cover)
+		city.shelters.add(&"Shop",lot.global_transform*shade.get_aabb())
 	for side in [-1.,1.]:
 		var pane=city.block(lot,Vector3(side*2.6,1.32,4.514),Vector3(3.2,1.69,.045),city.GLASS,false)
 		var display:int=STOCK[style]

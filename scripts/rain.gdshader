@@ -4,6 +4,8 @@ render_mode cull_disabled, depth_draw_never, shadows_disabled, skip_vertex_trans
 global uniform vec4 gas_front;
 global uniform vec4 gas_sun;
 global uniform vec4 gas_air;
+uniform sampler2D roofs : filter_nearest,repeat_disable;
+uniform bool sheltered=false;
 uniform float strength = 0.0;
 uniform vec3 drift=vec3(.0);
 uniform vec3 flow=vec3(.0,1.,.0);
@@ -16,6 +18,30 @@ vec4 drop_seed(uint id){
 	q=(q^(q>>16u))*2246822519u;
 	q=(q^(q>>13u))*3266489917u;
 	return vec4((q^(q>>16u))>>8u)*(1./16777216.);
+}
+
+float open_air(vec3 p,vec3 velocity){
+	ivec2 cell=ivec2(floor(p.xz/23.))+ivec2(48);
+	if(any(lessThan(cell,ivec2(0)))||any(greaterThanEqual(cell,ivec2(96))))return 1.;
+	vec3 header=texelFetch(roofs,cell,0).rgb;
+	if(header.y<.5 || p.y>header.z)return 1.;
+	float result=1.;
+	for(int i=0;i<int(header.y);i++){
+		int k=int(header.x)+2*i;
+		ivec2 pos=ivec2(k%96,96+k/96);
+		vec4 roof=texelFetch(roofs,pos,0);
+		vec3 size_m=texelFetch(roofs,pos+ivec2(1,0),0).xyz;
+		float below=roof.y-p.y;
+		if(below< -size_m.z)continue;
+		// Let wind blow under an open edge. Cap the back projection so
+		// a passing gust can't sweep an entire platform clear in one frame.
+		vec2 wind=velocity.xz*max(.0,below)/max(.1,-velocity.y);
+		vec2 offset=p.xz-roof.xz-wind*min(1.,2.5/max(.001,length(wind)));
+		offset.y-=roof.w*offset.x;
+		vec2 edge=abs(offset)-size_m.xy;
+		result=min(result,smoothstep(-.063,.082,max(edge.x,edge.y)));
+	}
+	return result;
 }
 
 void vertex(){
@@ -31,6 +57,9 @@ void vertex(){
 	float range_m=length(toward);
 	float start=span<13.?smoothstep(.66,1.76,range_m):smoothstep(.18,.25,range_m/span);
 	float keep=start*(1.-smoothstep(.36,.5,range_m/span));
+	if(sheltered && keep>.0 && point.z<-.20){
+		keep*=open_air(toward+CAMERA_POSITION_WORLD,flow*factor);
+	}
 	brightness=vec4(.0);
 	bead=vec2(VERTEX.x*2.,VERTEX.y+.5);
 	if(keep<=.0 || point.z>-.20){

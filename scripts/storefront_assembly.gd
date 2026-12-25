@@ -34,14 +34,19 @@ static func attach(form:RefCounted, key:String, palette:Array) -> void:
 	for index: int in shape[Mesh.ARRAY_INDEX]:
 		form.triangles.append(offset+index)
 
+static func roof(style:int)->String:
+	if style in [16,18]:return ""
+	return "cloth" if style in [0,3,4,6] else "canopy"
+
 static func assemble(form:RefCounted, style:int) -> ArrayMesh:
 	var posts:bool = style in form.POLES
-	var awning := style in [0,3,4,6]
+	var cover:=roof(style)
+	var awning:=cover=="cloth"
 	var long_sign := style in [1,2,3,4,5,7,10,13,14]
 	var palette := [Color.WHITE,form.PAINT[style],form.TRIM[style]]
 	attach(form,"shop",palette)
 	attach(form,"crossbars4" if posts else "crossbars2",palette)
-	if style not in [16,18]:
+	if not cover.is_empty():
 		attach(form,"marquee" if long_sign else "signboard",palette)
 		if not awning:
 			attach(form,"canopy",palette)
@@ -53,7 +58,7 @@ static func assemble(form:RefCounted, style:int) -> ArrayMesh:
 	form.triangles = common
 	if posts:attach(form,"colonnade",palette)
 	if awning:attach(form,"cloth",palette)
-	if not awning and style not in [16,18]:attach(form,"canopy_lamps",palette)
+	if cover=="canopy":attach(form,"canopy_lamps",palette)
 	attach(form,"moulding",palette)
 	var data:=[]
 	data.resize(Mesh.ARRAY_MAX)

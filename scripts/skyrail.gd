@@ -257,6 +257,8 @@ func _station(route:Node3D,line:Line,index:int)->void:
 			letter.outline_size=5
 	var gap:float=spot.z*direction
 	Kit.platform(address,gap,paint)
+	for part in ["WeatherRoof","Platform"]:
+		city.shelters.add(part,address.global_transform*Kit.STATIONS.get_meta(part).get_aabb())
 	var out:=Node3D.new()
 	out.position=Vector3(4.209,2.572,gap)
 	out.rotation.y=-PI*.5

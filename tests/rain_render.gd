@@ -58,6 +58,33 @@ func difference(a:Image,b:Image)->float:
 			error+=absf(power-b.get_pixel(x,y).b)
 	return error/maxf(.001,total)
 
+func covered(shot:Image)->Vector2:
+	var rain_light:=Vector2.ZERO
+	for y in range(322,620):
+		for x in range(20,510):
+			rain_light.x+=shot.get_pixel(x,y).b
+			rain_light.y+=shot.get_pixel(VIEW.x-1-x,y).b
+	return rain_light
+
+func roof_test()->void:
+	camera.rotation=Vector3.ZERO
+	rain.drift=Vector3.ZERO
+	var open:=covered(await sample(Vector2.ZERO))
+	var covers:=preload("res://scripts/shelters.gd").new()
+	covers.add(&"Test",AABB(Vector3(camera.position.x-60.,7.,0.),Vector3(60.,.3,83.)))
+	# This second, lower plate must not stop the rain above it.
+	covers.add(&"Floor",AABB(Vector3(.0,-64.,.0),Vector3(94.,1.,83.)))
+	covers.bind(rain.material)
+	var still:=covered(await sample(Vector2.ZERO))
+	var east:=covered(await sample(Vector2.RIGHT))
+	var west:=covered(await sample(Vector2.LEFT))
+	print("Left / right rain, open ",open," roof ",still," east ",east," west ",west)
+	check(open.x>20. and open.y>20. and still.x<open.x*.025 and still.y>open.y*.95,"Roof shadows stop at the opening")
+	check(west.x>open.x*.025 and east.x<open.x*.01 and east.y<west.y*.93,"Only wind entering from the open edge wets the covered side")
+	camera.position.y=9.
+	var above:=covered(await sample(Vector2.ZERO))
+	check(above.x>open.x*.5,"Rain resumes above the roof")
+
 func run()->void:
 	if DisplayServer.get_name()=="headless":
 		camera.free()
@@ -125,6 +152,7 @@ func run()->void:
 	camera.rotation.x=-PI*.5
 	var overhead:=profile("down",await sample(Vector2.ZERO))
 	check(overhead.y>=10 and overhead.x<east.x,"Downward view resolves beads")
+	await roof_test()
 	view.queue_free()
 	await process_frame
 	if not failed:print("PASS rain_render")

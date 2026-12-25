@@ -163,6 +163,7 @@ func build(city: Node3D) -> Dictionary:
 				var pose: Transform3D = elements[i][0]
 				batch.set_instance_transform(i, pose)
 				bounds = bounds.merge(pose * shape)
+				if kind==CANVAS:city.shelters.add(&"Canvas",pose*shape)
 				if kind in [SHOP,JOINERY,CANVAS,STEP]:_directory.track(batch,i,pose)
 				batch.set_instance_color(i, Color.WHITE)
 				batch.set_instance_custom_data(i, elements[i][1])
