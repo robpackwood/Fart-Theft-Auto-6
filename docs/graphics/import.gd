@@ -8,7 +8,8 @@ const ROOFS:=["Summit","FoldedGlass","Belvedere","Stacks","Terrace","TheDraft","
 	"CopperLantern","SkyTable","RelayHouse","Orangery"]
 const DISTRICTS:=["FoundryFrame","FreightHoist","SwitchBoard","IronLanding","ReturnStair",
 	"BelvedereRail","RivieraShade","ExchangeFins","BrassRecess","ChromeRecess",
-	"MicroLink","TwinFlue","ExtractorFan"]
+	"MicroLink","TwinFlue","ExtractorFan",
+	"DockSeal","RefuseSkip","ShippingPallet"]
 const FRAMES:=["FlutedPier","SteelWing","Spandrel","Diagrid","LiftSpine"]
 # Only rigid models. Their silhouettes stay fixed as the camera crosses
 # the detailed mesh thresholds. Animated parts need their vertex shader.

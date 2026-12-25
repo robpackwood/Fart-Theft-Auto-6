@@ -68,6 +68,11 @@ func shop_lights(city: Node3D, forward: bool) -> void:
 	spill.update(city,corner)
 	check(spill.fixtures.all(func(lamp):return not lamp.visible),"Street circuit alone leaves store lighting off")
 	spill.supply=Vector4(0.,1.,1.,1.)
+	var bay:Vector2i=city.island.courts.deliveries.keys()[0]
+	var dock=spill.blocks[bay].back()
+	spill.update(city,dock.at)
+	var fixture:SpotLight3D=spill.fixtures[spill.nearby.find(dock)]
+	check(fixture.visible and fixture.rotation.x<-1. and fixture.light_energy>2.,"Loading bay light reaches the ground from under the canopy")
 	spill.update(city,Vector3(0,181,0))
 	check(spill.fixtures.all(func(lamp):return not lamp.visible),"Aerial views retire the local display lights")
 	spill.update(city,corner)

@@ -119,3 +119,15 @@ The pitched shoes of fourteen paired flues sit on the ridges of the sawtooth mil
 | Kitchen | [![Restaurant roof](stove-before.jpg)](stove-before.jpg) | [![Guarded fan](stove.jpg)](stove.jpg) |
 
 Rebuild `MicroLink TwinFlue ExtractorFan` with [plant.py](plant.py) and the standard importer. Run [plant views](plant_views.gd) with both renderers and the island, camera, photo and Critical Ass tests.
+
+## Receiving lanes
+
+The island has 392 loading canopies, 34 wheeled bins and 72 deliveries on exchange pallets. The new fittings sit over the existing shutters. Light from the canopy reaches people, cargo and pavement at night, using the same fixture pool as the downtown shops. The channels in front of the shutters and the 3.09 m setback on each side of a through lane keep traffic moving. The ground and collision tests reject steep or obstructed placements.
+
+| Service court | 3.8.38 | 3.8.39 |
+| --- | --- | --- |
+| Night delivery | [![Closed shutter](alley14-before.jpg)](alley14-before.jpg) | [![Lit receiving dock](alley14.jpg)](alley14.jpg) |
+| Sanitation | [![Side street](dock9-before.jpg)](dock9-before.jpg) | [![Hinged lids and fork channels](dock9.jpg)](dock9.jpg) |
+| Pallet | [![Old sill](dock13-before.jpg)](dock13-before.jpg) | [![Packing bands and freight](dock13.jpg)](dock13.jpg) |
+
+Use [receiving.py](receiving.py) for `DockSeal RefuseSkip ShippingPallet`. The four bits after the paving style, stored as multiples of 1/64 in the palm band, select the orientation and load type. The ground can now shade the footprint without another texture lookup. [Service views](service_views.gd) checks the actual instance transforms before capturing six addresses. The island, traffic, driving and lighting suites check placement, collision, clearance and power.

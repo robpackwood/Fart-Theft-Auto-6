@@ -56,12 +56,30 @@ static func districts(city:Node3D, check:Callable)->void:
 	check.call(meters>=5 and hoists>=2 and clear,"Mill frames, power cabinets and overhead pulleys preserve sidewalk clearance")
 	var levels:=true
 	var mounted:={}
+	var docks:=true
+	var site_counts:={}
+	var goods:Dictionary=city.island.courts.LOADS
 	for piece:MultiMeshInstance3D in city.find_children("*","MultiMeshInstance3D",true,false):
 		if piece.material_override!=kit.finish:continue
 		var model:=piece.multimesh
 		var shape:=model.mesh
-		mounted[shape]=int(mounted.get(shape,0))+model.instance_count
 		var sizes:PackedInt32Array=shape.get_meta("indices")
+		if goods.has(piece.name):
+			site_counts[piece.name]=int(site_counts.get(piece.name,0))+model.instance_count
+			docks=docks and shape==goods[piece.name] and sizes[0]>sizes[1] and sizes[1]>sizes[2] and sizes[2]<1540 and piece.visibility_range_end>=150.
+			if DisplayServer.get_name()=="headless":continue
+			for i in model.instance_count:
+				var pose:=model.get_instance_transform(i)
+				var place:=pose.origin
+				var t:=Vector2i(floori(place.x/23.),floori(place.z/23.))
+				var tag:int=city.island.courts.deliveries.get(t,0)
+				docks=docks and tag>=4 and pose.basis.z.is_equal_approx(Basis(Vector3.UP,(tag%4)*PI*.5).z)
+				if piece.name!=&"LoadingAprons":
+					docks=docks and absf(place.y-city.island.Relief.ground(place))<.02 and not city.clear_at(place,.15)
+				else:
+					docks=docks and absf(place.y-city.island.Relief.ground(place))<.12 and pose.basis.determinant()>.92
+			continue
+		mounted[shape]=int(mounted.get(shape,0))+model.instance_count
 		levels=levels and sizes[0]>sizes[1] and sizes[1]>sizes[2] and sizes[2]<1450
 		# Godot's dummy renderer discards MultiMesh transforms. The district
 		# capture reruns this check with the actual Metal and GL buffers.
@@ -81,6 +99,8 @@ static func districts(city:Node3D, check:Callable)->void:
 				levels=levels and matches==2
 	for mesh:ArrayMesh in [kit.LANDING,kit.FLIGHT,kit.SHADE,kit.FINS,kit.BALCONY]:
 		levels=levels and int(mounted.get(mesh,0))>0
+	print("DATA dock sets ",site_counts)
+	check.call(docks and site_counts.size()==goods.size() and site_counts.get(&"LoadingAprons",0)==city.island.courts.deliveries.size(),"Physical loading docks have three LODs and share ground and obstacle positions")
 	print("DATA upper floors ",kit.counts)
 	check.call(levels,"District fittings have five model families and consistent levels and landings")
 	var budget:=true

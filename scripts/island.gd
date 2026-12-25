@@ -196,7 +196,7 @@ func _instance(kind: StringName, at: Vector3, size: Vector3, data: Color, yaw :=
 		at.y+=Relief.ground(at)
 	# Smaller vegetation batches prevent an entire block of dense grass or
 	# palm fronds switching detail as one. Architecture keeps broad sectors.
-	var span:=57.5 if kind in [&"Grass",&"SeaOats",&"Fronds",&"Towels",&"GardenFern",&"GardenLaurel",&"HouseCoolers"] or kind in suburbs.FITTINGS else 115.
+	var span:=57.5 if kind in courts.LOADS or kind in [&"Grass",&"SeaOats",&"Fronds",&"Towels",&"GardenFern",&"GardenLaurel",&"HouseCoolers"] or kind in suburbs.FITTINGS else 115.
 	var sector:=Vector2i(floori(at.x/span),floori(at.z/span))
 	if kind in upper_floors.CROWNS or kind in crowns.TYPES or kind in frames.KINDS:
 		sector=Vector2i(floori(at.x/345.)+150,floori(at.z/345.))
@@ -609,6 +609,9 @@ func build(city: Node3D) -> void:
 		root.add_child(block)
 		var group: Dictionary = _groups[sector]
 		for key in group:
+			if key in courts.LOADS:
+				_batch(block,key,group[key],city.boulevard.districts.finish,courts.LOADS[key],150.)
+				continue
 			if key==&"Trunks":
 				_batch(block,key,group[key],city.bark,city.leaves.trunks[3],239.)
 				continue

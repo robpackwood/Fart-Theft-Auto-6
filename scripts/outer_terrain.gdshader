@@ -354,7 +354,7 @@ void fragment(){
 		bump=mix(bump,road_bump,paved);
 		float rain=wetness*paved;
 		if(court) {
-			court_surface(tree.w,p,drift,max(length(dx),length(dy)),dist,stone,grit,asphalt,road_bump,ground,bump,scan,gloss);
+			court_surface(floor(tree.w),p,drift,max(length(dx),length(dy)),dist,stone,grit,asphalt,road_bump,ground,bump,scan,gloss);
 			rain=.83*wetness;
 		}
 		if(rain>.003) {
@@ -378,6 +378,28 @@ void fragment(){
 			if(box.w>box.y){
 				float gap=length(max(abs(p-(box.xy+box.zw)*0.5)-(box.zw-box.xy)*0.5,vec2(0.0)));
 				ground*=0.49+0.51*smoothstep(0.0,1.2,gap);
+				if(court && fract(tree.w)>.02){
+					float tag=round(fract(tree.w)*64.);
+					float face=mod(tag,4.);
+					vec2 f=face<.5?vec2(0.,1.):(face<1.5?vec2(1.,0.):(face<2.5?vec2(0.,-1.):vec2(-1.,0.)));
+					vec2 d=p-.5*(box.xy+box.zw);
+					vec2 yard=vec2(dot(d,vec2(f.y,-f.x)),dot(d,f)-dot(abs(f),box.zw-box.xy)*.5-.062);
+					// Weep line under the roof edge. Reduce the sheen where
+					// the threshold and rubber bumpers intercept the rain.
+					float porch=1.-smoothstep(2.41,2.73,abs(yard.x+.82));
+					float line=porch*(1.-smoothstep(.021,.122,abs(yard.y-1.12-.06*(stone-.5))));
+					float covered=porch*(1.-smoothstep(.16,1.36,yard.y));
+					ground*=1.-.36*covered-.23*line*(.33+rain);
+					gloss=mix(gloss,.78,covered*.55);
+					if(tag>=8.){
+						bool refuse=tag<12.;
+						vec2 key=refuse?vec2(-4.485,.883):vec2(-1.78,.964);
+						vec2 hw=refuse?vec2(.835,.451):vec2(.65,.465);
+						float sd=length(max(vec2(0.),abs(yard-key)-hw));
+						ground*=.32+.68*smoothstep(.0,.317,sd);
+						light*=.19+.81*smoothstep(.0,.163,sd);
+					}
+				}
 			}
 			if(tree.z>0.0){
 				vec2 rel=(p-tree.xy)/tree.z;

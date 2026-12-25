@@ -10,6 +10,7 @@ class Display:
 	var bounce: Color
 	var power_rank: float
 	var intensity: float
+	var pitch:float=-.39
 
 const PITCH := 23.
 const GRID_CENTRE := Vector2(103.5,126.5)
@@ -40,6 +41,20 @@ func register(base: Vector3, wall: Color, trim: Color, late: bool, restaurant: b
 		if restaurant and i<2:source.intensity *= .74
 		sources.append(source)
 	blocks[block] = sources
+
+func register_loading_bay(tile:Vector2i,at:Vector3,normal:Vector3)->void:
+	var source:=Display.new()
+	source.at=at
+	source.normal=normal
+	source.tint=Color("fff1dc")
+	source.bounce=Color("a5afb9")
+	source.intensity=3.12
+	source.pitch=-1.21
+	source.power_rank=clampf(.029+(Vector2(at.x,at.z)-GRID_CENTRE).length()*.00154,.048,.938)
+	if not blocks.has(tile):
+		var row:Array[Display]=[]
+		blocks[tile]=row
+	blocks[tile].append(source)
 
 func build(city: Node3D) -> void:
 	var high: bool = city.forward_lighting.active
@@ -83,7 +98,7 @@ func _focus(eye: Vector3) -> void:
 			continue
 		var source := nearby[i]
 		light.position = source.at
-		light.rotation = Vector3(-.39,atan2(-source.normal.x,-source.normal.z),.0)
+		light.rotation = Vector3(source.pitch,atan2(-source.normal.x,-source.normal.z),.0)
 
 func update(city: Node3D, eye: Vector3) -> void:
 	if last.distance_squared_to(eye)>.64:_focus(eye)

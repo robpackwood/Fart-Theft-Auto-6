@@ -83,6 +83,26 @@ void fragment() {
 	} else if(slot==7){
 		EMISSION=base*city_supply(p)*(.11+2.92*(1.-smoothstep(.01,.43,gas_sun.w)));
 		rough=.29;
+	} else if(slot==12){
+		metal=.41;
+		rough=.535;
+		sheen=.089;
+		// Island bins are painted in small batches. Oxidation appears
+		// near chipped corners and below the fork pockets.
+		base=mix(base,base*vec3(1.07,.756,1.31),step(.52,lot));
+		base*=.81+.16*grain.b+.19*scale.r;
+		base=mix(base,art_color(vec3(.45,.227,.137)),stain*.69);
+	} else if(slot==13){
+		rough=.68+.14*grain.b;
+		metal=.044;
+		base*=.73+.36*scale.g;
+	} else if(slot==14 || slot==15){
+		rough=slot==14?.86:.73;
+		metal=.01;
+		vec3 fibre=texture(oxide,pos*vec2(.643,3.82)).rgb;
+		base*=.71+.27*grain.r+.22*fibre.g+.16*scale.b;
+		if(slot==15)base*=.84+.26*fibre.r;
+		base*=1.-(slot==14?.435:.29)*damp;
 	} else if(slot==10) {
 		metal=.0;
 		rough=.89;

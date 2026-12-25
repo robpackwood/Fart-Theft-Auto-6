@@ -196,6 +196,8 @@ func back_streets(city:Node3D)->void:
 	var kinds:=PackedInt32Array([0,0,0])
 	var good:=true
 	var safe:=true
+	var loads:=Vector3i.ZERO
+	var packed:=true
 	for block:Vector2i in land.courts.blocks:
 		var style:int=land.courts.blocks[block]
 		kinds[style]+=1
@@ -204,14 +206,28 @@ func back_streets(city:Node3D)->void:
 		for corner in [Vector2i.ZERO,Vector2i.LEFT,Vector2i.UP,-Vector2i.ONE]:
 			var cell:Vector2i=block*2+corner
 			var tree:Color=land.grid.get_pixel(cell.x+48,cell.y+240)
-			if tree.a!=float(2+style) or not land.lots.has(cell) or land.suburbs.houses.has(cell):good=false
+			var tag:=roundi((tree.a-floorf(tree.a))*64.)
+			if tag!=land.courts.deliveries.get(cell,0):packed=false
+			if tag>=4:
+				loads.x+=1
+				if tag>=8 and tag<12:loads.y+=1
+				if tag>=12:loads.z+=1
+				if tag>=8:
+					var basis:=Basis(Vector3.UP,PI*.5*(tag%4))
+					var bounds:Rect2=land.lots[cell]
+					var depth:=bounds.size[1-tag%2]*.5+.062
+					var base:=Vector3(bounds.get_center().x,0.,bounds.get_center().y)+basis.z*depth
+					var at:=base+basis*(Vector3(-4.485,0,.883) if tag<12 else Vector3(-1.78,0,.964))
+					if city.clear_at(at,.14):packed=false
+			if floori(tree.a)!=2+style or not land.lots.has(cell) or land.suburbs.houses.has(cell):good=false
 			if tree.b>.0 and (not land.palms.has(cell) or not Vector2(tree.r,tree.g).is_equal_approx(land.palms[cell])):good=false
 		var p:=Vector3(block.x,0,block.y)*46.
 		if city.foot_surface(p)!=(2 if city.wet else 0):good=false
 		for arm:Vector3 in [Vector3.RIGHT,Vector3.LEFT,Vector3.BACK,Vector3.FORWARD]:
 			for k in 6:
-				if not land.open_at(Vector2(p.x+arm.x*k*3.,p.z+arm.z*k*3.),1.24,Vector2i(floori((p.x+arm.x*k*3.)/23.),floori((p.z+arm.z*k*3.)/23.))):safe=false
-	print("Courts ",kinds)
+				if not city.clear_at(p+arm*float(k*3),1.24):safe=false
+	print("Courts ",kinds," receiving ",loads)
+	check(packed and loads.x>60 and loads.y>12 and loads.z>14,"Dock contacts, bins and freight use matching placements in the map and collision grid")
 	check(good and kinds[0]>40 and kinds[1]>40 and kinds[2]>40,"Service lanes, brick courts and galleries match commercial blocks")
 	check(safe,"Open cross streets through all four arms")
 
