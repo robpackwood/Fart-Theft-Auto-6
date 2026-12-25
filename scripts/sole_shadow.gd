@@ -28,8 +28,13 @@ func bind_model(model:Node3D) -> void:
 	rig.skeleton_updated.connect(capture)
 
 func capture() -> void:
+	# A pending skeleton update can arrive between detaching the old
+	# viewport and freeing its actors during a checkpoint reload.
+	if not is_inside_tree() or not is_instance_valid(rig) or not rig.is_inside_tree():return
 	if not is_visible_in_tree() or (material_override!=shared and material_override!=close):return
-	var camera:=get_viewport().get_camera_3d()
+	var view:=get_viewport()
+	if not view:return
+	var camera:=view.get_camera_3d()
 	if not camera:return
 	var distance:=global_position.distance_squared_to(camera.global_position)
 	if distance>24.*24.:

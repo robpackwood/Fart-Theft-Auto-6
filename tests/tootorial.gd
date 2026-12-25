@@ -4,6 +4,7 @@ const Lesson:=preload("res://scripts/tootorial.gd")
 var game:Node3D
 var lesson:Control
 var failed:=0
+var detached:=false
 
 func _initialize()->void:call_deferred("run")
 
@@ -143,6 +144,10 @@ func run()->void:
 	check(not before.is_empty() and before==saves() and book.active=="buns" and book.step_for("buns")==3,"Existing story, wallet, side progress and records untouched")
 	# Exercise the same scene reload as the release. The driver was created
 	# without a PackedScene, so give it the normal play scene for the reload.
+	var shadow:=game.people[0].get_meta("actor_shadow") as MeshInstance3D
+	shadow.tree_exited.connect(func():
+		shadow.capture()
+		detached=true,CONNECT_ONE_SHOT)
 	game.scene_file_path="res://main.tscn"
 	current_scene=game
 	lesson._set_step(Lesson.DONE)
@@ -153,6 +158,7 @@ func run()->void:
 	game=current_scene
 	await process_frame
 	lesson=game.tootorial
+	check(detached,"The last skeleton update is safe after the old street detaches")
 	check(lesson==null and game.campaign.live and not game.wallet.read_only and game.wedding.tour_active and game.mission==3,"Continue restores the real checkpoint and normal wallet")
 	game.sound.suspend()
 	game.queue_free()
