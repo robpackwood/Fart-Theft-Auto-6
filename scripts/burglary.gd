@@ -286,7 +286,7 @@ func _pressure_clock(dt:float)->void:
 func _walk(dt:float)->void:
 	var was:=pos
 	var direction:Vector2=host.direction()
-	running=stealing<0 and direction.length_squared()>.01 and g.pressed(KEY_SHIFT,JOY_BUTTON_LEFT_STICK)
+	running=g.prepare_sprint(direction if stealing<0 else Vector2.ZERO,dt)
 	if stealing>=0:
 		_snatch(dt)
 	else:
@@ -297,6 +297,7 @@ func _walk(dt:float)->void:
 			moved=true
 		pos=map.slide(pos,speed*dt)
 	var displacement:=House.floor_at(pos-was,.0)
+	if running:host.sprint(displacement.length(),dt)
 	g.runner.resolve(House.floor_at(speed*dt,.0),displacement,.0,dt)
 	if g.runner.contact:
 		var hard:=pos.x<-2.6

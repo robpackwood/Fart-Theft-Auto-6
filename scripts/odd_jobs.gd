@@ -36,6 +36,18 @@ var step_count:=0
 var playing_voice:=""
 var voice_gain:=.0
 var stopped:=false
+const Jet:=preload("res://scripts/cabin_fog.gd")
+var jet:Jet
+
+func sprint(distance:float,dt:float)->void:
+	if not g.spend_sprint(distance,dt):return
+	if not jet:
+		jet=Jet.new()
+		add_child(jet)
+		jet.fill(true)
+	for puff in jet.puffs:puff.layers=g.camera.cull_mask
+	jet.global_position=g.player.global_position+Vector3.UP*.88
+	jet.burst()
 
 func setup(game:Node3D,layer:CanvasLayer)->void:
 	g=game
@@ -177,6 +189,7 @@ func step_frame(delta:float)->void:
 	else:
 		passed+=maxf(.0,delta)
 		job.step(dt)
+	if jet and (jet.accent>.0 or jet.visible):jet.drift(dt*2.6,g.camera,.0)
 	if voice.playing:
 		var gain:float=g.sound.voices.gain
 		if gain<=.0:voice.stop()
@@ -208,6 +221,7 @@ func _exit()->void:
 func retire()->void:
 	if not active:return
 	active=false
+	if jet:jet.clear()
 	job.leave()
 	job.hide()
 	job.process_mode=Node.PROCESS_MODE_DISABLED

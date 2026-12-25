@@ -21,7 +21,18 @@ var speed := 0.0
 var ground := 0.0
 var footfalls := 0
 
+# Each puff buys a short surge. Keep it separate from launches and the
+# fixed-speed Gas Dash course. Stopping burns the remainder, never a refill.
+const BURST_SECONDS := 0.85
+const BURST_COST := 5.0
+var burst := 0.0
+var rest := 0.0
+var winded := false
+
 func reset() -> void:
+	burst = 0.0
+	rest = 0.0
+	winded = false
 	velocity = Vector3.ZERO
 	load = Vector3.ZERO
 	speed = 0.0
@@ -54,6 +65,8 @@ func travel(move: Vector2, sprint: bool, race: bool, grip: float, dt: float, lau
 	if launch_time > 0.0 and not flight:
 		launch(axis,launch_time,race)
 	var goal := axis * (RUN if sprint else JOG)
+	if sprint and not race and burst > 0.0:
+		goal *= 1.0 + 0.19 * smoothstep(0.3, BURST_SECONDS, burst)
 	var distance := Vector3.ZERO
 	var start := velocity
 	var count := maxi(1,ceili(dt * 120.0))

@@ -1474,9 +1474,50 @@ func _passenger_frame(delta:float)->void:
 	wrecks.advance(delta)
 	city.island.ocean.track(self)
 
+func sprint_cost() -> float:
+	return runner.BURST_COST
+
+func prepare_sprint(move:Vector2, dt:float) -> bool:
+	runner.burst = maxf(0.0, runner.burst - dt)
+	if not pressed(KEY_SHIFT,JOY_BUTTON_LEFT_STICK) or move.length_squared() <= 0.04:
+		runner.winded = false
+		runner.rest = runner.rest + dt if fart_cooldown <= 0.0 and not runner.flight else 0.0
+		if runner.rest > 2.0 and gas < 16.0:
+			gas = minf(16.0, gas + dt * 3.2)
+		return false
+	runner.rest = 0.0
+	if runner.burst > 0.0 or gas >= sprint_cost():return true
+	if not runner.winded:
+		runner.winded = true
+		var hint := "Out of gas   •   Release sprint to recover"
+		if campaign.odd_jobs.active:campaign.odd_jobs.deck.notice(hint,Color("ffc871"),1.5)
+		elif metro.ride.active:metro.ride.hud.alert(hint)
+		else:message(hint+" or use bean paste",2.0)
+	return false
+
+# Charge only after collision resolution, once per burst. Sprinting must
+# never trigger mission actions, collect points or spend the F cooldown.
+func spend_sprint(walked:float, dt:float) -> bool:
+	if runner.burst > 0.0 or walked <= dt * 0.1 or gas < sprint_cost():return false
+	runner.burst = runner.BURST_SECONDS
+	gas -= sprint_cost()
+	sound.sprint_puff()
+	return true
+
+func _sprint_puff(moved: Vector3) -> void:
+	var rear := -moved.normalized()
+	var puff := acquire_cloud()
+	puff.visual_only = true
+	puff.strength = 0.55
+	puff.release_velocity = rear * 1.9
+	puff.position = player.position - moved
+	puff.drift(0.0, Vector3.ZERO, city, camera)
+	if quiet_test_remaining > 0.0:
+		_fail_quiet_park_test("The warden heard your sprint. Jog through the park.")
+
 func _move_on_foot(move: Vector2, delta: float) -> void:
 	stores.walking=move
-	var sprinting := dash.active or pressed(KEY_SHIFT, JOY_BUTTON_LEFT_STICK)
+	var sprinting := dash.active or prepare_sprint(move,delta)
 	var player_before := player.position
 	var previous := jump_time
 	var surface: int = city.foot_surface(player_before)
@@ -1497,6 +1538,8 @@ func _move_on_foot(move: Vector2, delta: float) -> void:
 	if previous > 0.67 and jump_time <= 0.67:
 		wedding.props.gas_burst(player.position, Vector3.UP * 0.32)
 	var walked := player.position.distance_to(player_before)
+	if not dash.active and sprinting and previous <= 0.0 and spend_sprint(walked,delta):
+		_sprint_puff(player.position-player_before)
 	city.breeze_market.update_satchel_motion(walked, delta)
 	_update_appeal_copy_motion(walked, delta)
 	if runner.contact:

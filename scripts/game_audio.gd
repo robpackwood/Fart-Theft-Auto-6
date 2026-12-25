@@ -189,6 +189,11 @@ func _riff(id: StringName, fixed := false) -> void:
 	wind_player.volume_db = -6.0
 	wind_player.play()
 
+func sprint_puff() -> void:
+	_riff(raspberries.ordinary())
+	wind_player.volume_db = -12.0
+	wind_player.pitch_scale *= 1.14
+
 func let_rip(game: Node3D, jumping: bool) -> void:
 	var id: StringName = raspberries.choose(game, jumping)
 	_riff(id, id == raspberries.signature or id in raspberries.REPLY or id in [&"tape", &"low_c", &"march"])

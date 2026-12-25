@@ -717,7 +717,9 @@ func update_stats(score: int, best: int, combo: int, gas: float, heat: float, ca
 		score_label.create_tween().tween_property(score_label,"scale",Vector2.ONE,0.21)
 	combo_label.get_parent().visible = combo > 1
 	combo_label.text = "COMBO ×%d" % combo
-	meter_labels[0].text = "GAS  %d%%" % int(gas)
+	var boosting:bool=story_owner.runner.burst>.0 and not story_owner.current_car
+	meter_labels[0].text = ("JET  %d%%" if boosting else "GAS  %d%%") % int(gas)
+	meter_labels[0].modulate = Color("ff817c") if gas < 16.0 else Color.WHITE
 	var smell:int=story_owner.pursuit.rating(heat)
 	meter_labels[1].text = "FART  %d/5" % smell if smell>0 else "RUMOUR"
 	burritos.set_level(smell,story_owner.pursuit.outside)

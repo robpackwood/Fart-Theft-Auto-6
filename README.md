@@ -397,7 +397,7 @@ Use the mouse wheel to adjust camera distance and V to toggle the wide view. The
 | Look around on foot or in a car | Move mouse | Right stick |
 | Center the camera | Middle click | Tap R3 |
 | Look behind the car | Hold T | Hold R3 |
-| Sprint | Shift | L3 |
+| Gas sprint | Hold Shift while moving | Hold L3 while moving |
 | Fart jump on foot (16% gas) / handbrake in a car | Space | Cross |
 | Horn / hold in Free Roam to start a chase | H | L3 |
 | Toggle car radio | J | Cycle to Off |
@@ -529,6 +529,10 @@ The record collection spans 242 tracks and over 12½ hours of music, with 20 mus
 Walk off the asphalt onto a sidewalk and cross the grass in a garden. Press **R** and try the pavement again. Every footfall follows distance travelled, including the left and right foot animation. Five surfaces each have six scuffs and two landing sounds. Press **Space** to hear the difference between a stride and a landing.
 
 ### Try the handling
+
+Hold **Shift / L3** while moving on foot to sprint. Each fart buys 0.85 seconds of extra speed and costs 5 gas. The HUD reads **JET** during a burst. You can still use **F** or jump. Sprinting breaks the Quiet Park test. Gas Dash keeps its own race pace.
+
+When the tank runs low you can still jog. Release sprint and after two seconds you’ll start recovering up to 16 gas, enough for a jump. Use a paste packet for a quicker refill.
 
 Sprint with **Shift**, let go of the keys and watch your stopping distance. A fart jump carries your momentum into the air. Try stopping or steering on a rainy street. Cars lose grip earlier in the wet. On a dry corner, tap **Space** as you steer and release it to recover from a slide. Watch for suspension travel, rubber marks, tire spray, and Len’s cup leaving the roof on the first boost.
 

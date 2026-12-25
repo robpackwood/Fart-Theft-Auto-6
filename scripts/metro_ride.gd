@@ -283,7 +283,7 @@ func _walk(move:Vector2,dt:float)->void:
 	# Camera-relative motion, including a small centering assist at the
 	# narrower gangway between cars. Never carry street momentum on board.
 	var intent:=move.rotated(-yaw)
-	var sprint:bool=g.pressed(KEY_SHIFT,JOY_BUTTON_LEFT_STICK)
+	var sprint:bool=g.prepare_sprint(move,dt)
 	var motion:Vector3=g.runner.travel(intent*(.94 if sprint else .64),false,false,1.,dt,.0)
 	var before:=local
 	local+=motion
@@ -305,6 +305,7 @@ func _walk(move:Vector2,dt:float)->void:
 		var near_door:=absf(local.z-(coach()-1)*Line.LENGTH)<.484
 		if line.docked(stop.index) and near_door and local.x*stop.side<1.891 and motion.x*stop.side<-.002:_door()
 	var moved:=local-before
+	if sprint and g.spend_sprint(moved.length(),dt):job.puff(true)
 	g.runner.resolve(motion,moved,.0,dt)
 	_turn(moved,dt)
 

@@ -133,12 +133,14 @@ func action(k:int,b:int)->void:
 
 func _walk(dt:float)->void:
 	var old:=pos
-	var running:bool=g.pressed(KEY_SHIFT,JOY_BUTTON_LEFT_STICK)
-	var wish:Vector2=host.direction()*(4.38 if running else 2.89)
+	var direction:Vector2=host.direction()
+	var running:bool=g.prepare_sprint(direction,dt)
+	var wish:Vector2=direction*(4.38 if running else 2.89)
 	speed=speed.move_toward(wish,(22. if wish.length_squared()>.01 else 30.)*dt)
 	if speed.length_squared()>.03:
 		heading=rotate_toward(heading,atan2(-speed.x,-speed.y),dt*12.)
 	pos=swarm.map.slide(pos,speed*dt)
+	if running:host.sprint(pos.distance_to(old),dt)
 	g.runner.resolve(House.floor_at(speed*dt,.0),House.floor_at(pos-old,.0),.0,dt)
 	if g.runner.contact:
 		var step:int=(24 if pos.x<-2.6 else 0)+posmod(g.runner.footfalls*5,6)
