@@ -199,6 +199,11 @@ void vertex() {
 		VERTEX+=waist*w+2.*cross(q.xyz,cross(q.xyz,VERTEX)+q.w*VERTEX);
 		NORMAL+=2.*cross(q.xyz,cross(q.xyz,NORMAL)+q.w*NORMAL);
 	}
+	if(hinge>.0 && lead_id>0 && (UV.x==17. || UV.x==18. || UV.x==22.) && VERTEX.y<-.41){
+		vec4 roll=belt_rotation;
+		VERTEX+=2.*cross(roll.xyz,cross(roll.xyz,VERTEX)+roll.w*VERTEX);
+		NORMAL+=2.*cross(roll.xyz,cross(roll.xyz,NORMAL)+roll.w*NORMAL);
+	}
 	if (hinge > 0.0) {
 		// Smooth the transition over the elbow and knee. Rotating each
 		// section independently maintains volume on the outer bend.
@@ -889,12 +894,40 @@ void fragment() {
 		ALBEDO=art_color(vec3(.102,.107,.144))*(.79+.42*fibre.x);
 		EMISSION=ALBEDO*.05;
 	}
+	if(part==22){
+		// Rolled leather grain with a contrasting waxed thread on both edges.
+		float angle=atan(local.x,local.z+.00001);
+		float run=angle*.032;
+		float tooth=dress_surface(local*2.1,VERTEX,NORMAL,true,false);
+		float row=abs(local.y+.49)-.0091;
+		float thread=stitch_line(row,run*1.69);
+		float watch=1.-step(.0001,abs(UV.y-.0238));
+		float line=thread*watch;
+		float twist=sin(angle*48.+local.y*1030.)*(1.-smoothstep(.0003,.0017,pitch));
+		vec3 dye=COLOR.rgb*(.99+tooth+.091*twist);
+		dye+=line*vec3(.38,.29,.2);
+		ALBEDO=art_color(dye);
+		ROUGHNESS=.497+.13*tooth-wetness*.16;
+		EMISSION=ALBEDO*.061;
+	}
 	if(part==17){
 		vec3 spec=mat3(INV_VIEW_MATRIX)*reflect(-VIEW,NORMAL);
-		ALBEDO=art_color(watch_dial(vec2(-local.y-.224,local.z)/.0167,spec));
+		vec2 dial=local.y<-.41?UV2:vec2(-local.y-.224,local.z)/.0167;
+		ALBEDO=art_color(watch_dial(dial,spec));
 		EMISSION=ALBEDO*.39;
 	}
-	if (part==4 || part==18) {
+	if(part==18 && local.y<-.41 && lead_id>0){
+		vec3 ray=mat3(INV_VIEW_MATRIX)*reflect(-VIEW,NORMAL);
+		float sky=smoothstep(-.084,.057,ray.y);
+		float highlight=pow(max(.0,1.-abs(ray.y-.29-.145*ray.x)),19.);
+		float strip=pow(max(.0,1.-abs(dot(ray,normalize(vec3(.57,.79,-.21))))),18.);
+		vec3 polish=art_color(COLOR.rgb);
+		ALBEDO=polish*.39;
+		METALLIC=.81;
+		ROUGHNESS=.242+.094*wetness;
+		EMISSION=polish*(mix(vec3(.133,.108,.093),vec3(.422,.477,.542),sky)
+			+vec3(1.,.875,.69)*highlight+.68*strip);
+	}else if (part==4 || part==18) {
 		vec3 reflected = mat3(INV_VIEW_MATRIX)*reflect(-VIEW,NORMAL);
 		float azimuth = atan(reflected.z,reflected.x+.00001);
 		float edge = smoothstep(-.03,.16,reflected.y);

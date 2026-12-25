@@ -1,6 +1,8 @@
-// Dial scale is one radius. The watch follows the game clock so the
-// second hand holds still in a frozen photograph.
+// Wall time advances much faster than the actor's clock. Keep the
+// hour and minute hands in sync with the HUD and the second hand
+// moving at the actor's pace. Both clocks stop in a photograph.
 global uniform float gas_portrait_time;
+global uniform float gas_clock_minutes;
 
 float watch_pointer(vec2 p, float phase, float reach, float base, float width, float aa) {
 	vec2 d=vec2(sin(phase),cos(phase));
@@ -11,7 +13,7 @@ float watch_pointer(vec2 p, float phase, float reach, float base, float width, f
 }
 
 vec3 watch_dial(vec2 p, vec3 ray) {
-	float t=max(0.,gas_portrait_time)+36517.; // 10:08:37
+	float t=gas_clock_minutes*60.;
 	float r=length(p);
 	float aa=clamp(.57*length(fwidth(p)),.004,.26);
 	float theta=atan(p.x,p.y+.00001);
@@ -40,7 +42,7 @@ vec3 watch_dial(vec2 p, vec3 ray) {
 #endif
 	float hr=t*.0001454441;
 	float mn=t*.00174532925;
-	float sec=t*.104719755;
+	float sec=max(.0,gas_portrait_time)*.104719755;
 	float pointer=max(watch_pointer(p,hr,.504,.118,.063,aa),watch_pointer(p,mn,.829,.121,.04,aa));
 	dial=mix(dial,gilded,pointer);
 	float fill=max(watch_pointer(p,hr,.478,-.19,.035,aa),watch_pointer(p,mn,.77,-.19,.022,aa));

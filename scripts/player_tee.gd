@@ -291,24 +291,73 @@ func sleeve_and_trim(woman:bool,left:bool)->ArrayMesh:
 		normals[k]=n.lerp(smooth_n,.65 if woman else 1.).normalized()
 	return accessories(woman,left)
 
+# Y is measured along the outstretched arm. The bands sit just above
+# the joint, where the skinned forearm still rotates as one piece.
+const FACE:=17
+const POLISHED:=18
+const HIDE:=22
+const WATCH_Y:=-.490
+
+func _band(y:float,width:float,rx:float,rz:float,thickness:float,tint:Color,kind:int)->void:
+	var lo:=y-width*.5
+	var hi:=y+width*.5
+	var b:=minf(.00112,minf(thickness*.41,width*.25))
+	shape([[lo,rx-thickness,rz-thickness,.0],
+		[lo,rx-b,rz-b,.0],[lo+b,rx,rz,.0],
+		[hi-b,rx,rz,.0],[hi,rx-b,rz-b,.0],
+		[hi,rx-thickness,rz-thickness,.0],
+		[lo,rx-thickness,rz-thickness,.0]],tint,kind,width,48)
+
+func _leather_watch()->void:
+	var gold:=Color("d7ad6d")
+	var steel:=Color("bfc3cb")
+	var black:=Color("352820")
+	_band(WATCH_Y,.0238,.0291,.0362,.0043,black,HIDE)
+	# Case, inner lip, crystal and winding crown.
+	var mount:=Transform3D(Basis(Vector3.BACK,PI*.5),Vector3(.0,WATCH_Y,.0))
+	shape([[.023,.012,.012,.0],[.024,.018,.018,.0],[.026,.0202,.0202,.0],
+		[.031,.0202,.0202,.0],[.0319,.0196,.0196,.0],[.032,.018,.018,.0]],
+		steel,POLISHED,1.,52,mount)
+	shape([[.0315,.0186,.0186,.0],[.0326,.0198,.0198,.0],[.0335,.0193,.0193,.0],
+		[.0341,.0174,.0174,.0],[.0337,.0165,.0165,.0],[.033,.0164,.0164,.0]],
+		gold,POLISHED,1.,52,mount)
+	var begin:=positions.size()
+	shape([[.033,.0168,.0168,.0],[.0335,.0168,.0168,.0],
+		[.0336,.00001,.00001,.0]],Color.WHITE,FACE,1.,52,mount)
+	for i in range(begin,positions.size()):
+		radial[i]=Vector2(WATCH_Y-positions[i].y,positions[i].z)/.0167
+	var crown:=Transform3D(Basis(Vector3.RIGHT,PI),Vector3(-.028,WATCH_Y,.0))
+	shape([[.019,.002,.002,.0],[.0204,.003,.003,.0],[.022,.003,.003,.0],
+		[.0226,.0026,.0026,.0],[.0227,.00001,.00001,.0]],gold,POLISHED,1.,20,crown)
+	for side:float in [-1.,1.]:
+		for edge:float in [-1.,1.]:
+			var y:=WATCH_Y+edge*.0121
+			curve([Vector3(-.0271,y,side*.012),Vector3(-.0254,y,side*.0169),
+				Vector3(-.0213,y,side*.022)],[.0021,.0023,.00186],steel,1.,POLISHED,8)
+	# Brass buckle, pin and the overlapping leather keeper behind it.
+	var clasp:=Vector3(.0284,WATCH_Y,.0)
+	curve([clasp+Vector3(.0,-.013,-.006),clasp+Vector3(.0,-.013,.006),
+		clasp+Vector3(.0,.013,.006),clasp+Vector3(.0,.013,-.006),
+		clasp+Vector3(.0,-.013,-.006)],[.0014,.0014,.0014,.0014,.0014],gold,1.,POLISHED)
+	curve([clasp+Vector3(.0,.0,-.007),clasp+Vector3(.002,.0,.006)],
+		[.0009,.0008],steel,1.,POLISHED)
+	oval(clasp+Vector3(-.0024,.0,.014),Vector3(.0034,.014,.003),black,1.,.0,HIDE,14)
+
 func accessories(woman:bool,left:bool)->ArrayMesh:
 	if woman:
 		for j in (1 if left else 3):
-			var y:=-.524+.012*j
-			# Taper the bracelets with the arm and roll both edges in to
-			# meet the skin. Keep a small gap between the metal bands.
-			var r:=.026+.001*j
-			var z:=.028+.0015*j
-			shape([[y,.021,.022,.0],[y,r,z,.0],[y+.0014,r+.0008,z+.0008,.0],
-				[y+.0075,r+.0008,z+.0008,.0],[y+.009,r,z,.0],[y+.009,.021,.022,.0]],
-				Color("e8b361") if j==1 or left else Color("c78b40"),METAL,.8,36)
+			var y:=-.506+.011*j
+			var rx:=.02594+.00086*j
+			var rz:=.0328+.00105*j
+			var shade:=Color("ebbc72") if j==1 or left else Color("c78b4f")
+			_band(y,.0074,rx,rz,.0031,shade,POLISHED)
+			if j==1 or left:
+				_band(y,.0023,rx+.00048,rz+.00048,.0012,Color("fad794"),POLISHED)
+	elif left:
+		_leather_watch()
 	else:
-		if not left:
-			for k in 3:
-				var y:=-.514+.009*k
-				shape([[y,.034,.035,.0],[y+.002,.035,.036,.0],[y+.008,.035,.036,.0],[y+.009,.034,.035,.0]],Color("c18a3c") if k==1 else JERSEY,LEATHER,.6,36)
-		if left:
-			shape([[-.51,.036,.04,.0],[-.507,.04,.042,.0],[-.478,.04,.042,.0],[-.475,.036,.04,.0]],JERSEY,LEATHER,.64,32)
-			oval(Vector3(-.039,-.492,.0),Vector3(.007,.023,.023),Color("b7b8bf"),.5,.0,METAL,24)
-			oval(Vector3(-.045,-.492,.0),Vector3(.004,.019,.019),Color("12181c"),.5,.0,LENS,24)
+		for k in 3:
+			var leather:=Color("6b4224") if k==1 else Color("291e1b")
+			_band(-.506+.0091*k,.008,.028+.00072*k,.035+.00094*k,.0037,leather,HIDE)
+		oval(Vector3(.028,-.497,.0),Vector3(.0021,.011,.005),Color("cba477"),1.,.0,POLISHED,14)
 	return bake()

@@ -39,6 +39,37 @@ func measure(image:Image,tag:String)->void:
 	print(tag," edge step mm, half width mm, light step ",Vector3(worst,min_span,seam))
 	check(worst<1.9 && min_span>15. && seam<.029,"Skin joins the gripping hand without a shelf or a dark ring")
 
+func changed(a:Image,b:Image)->int:
+	var count:=0
+	for x in range(260,388):
+		for y in range(139,267):
+			var diff:=a.get_pixel(x,y)-b.get_pixel(x,y)
+			if maxf(absf(diff.r),maxf(absf(diff.g),absf(diff.b)))>.09:count+=1
+	return count
+
+func dial()->void:
+	# Look down onto the real watch, thumb side towards the crown.
+	var elbow:=hero.elbows[0]
+	var fore:=elbow.global_basis
+	var centre:=elbow.to_global(Vector3(-.034,-.201,.0))
+	camera.size=.095
+	camera.position=centre-fore.x*.5
+	camera.look_at(centre,fore.z)
+	RenderingServer.global_shader_parameter_set("gas_clock_minutes",840.)
+	RenderingServer.global_shader_parameter_set("gas_portrait_time",31.)
+	var afternoon:=await picture("two")
+	var held:=await picture("two-held")
+	RenderingServer.global_shader_parameter_set("gas_clock_minutes",1065.)
+	var later:=await picture("five-forty-five")
+	RenderingServer.global_shader_parameter_set("gas_portrait_time",47.)
+	var seconds:=await picture("tick")
+	var hold:=changed(afternoon,held)
+	var turn:=changed(afternoon,later)
+	var tick:=changed(later,seconds)
+	print("Watch dial changed pixels ",[hold,turn,tick])
+	check(hold<10 && turn>300 && tick>25 && tick<turn,"Hour and minute hands follow city time, seconds follow animation, both hold in a still")
+	camera.size=.192
+
 func run()->void:
 	if DisplayServer.get_name()=="headless":
 		quit(2)
@@ -86,6 +117,7 @@ func run()->void:
 				var tag:="wrist%d-%d-%d"%[id,hand,int(grip)]
 				measure(await picture(tag),tag)
 			hero.sleeves[hand].show()
+		if id==1:await dial()
 	street.queue_free()
 	await process_frame
 	await process_frame

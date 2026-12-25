@@ -82,6 +82,11 @@ gas_air={
 "value": Vector4(0, 0, 0.35, 0)
 }
 
+gas_clock_minutes={
+"type": "float",
+"value": 608.0
+}
+
 gas_portrait_time={
 "type": "float",
 "value": -1.0

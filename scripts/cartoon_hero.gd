@@ -843,6 +843,9 @@ func drape(dt:float)->void:
 	# follows a smaller arc and carries less loose cloth around the cuff.
 	var reach:=.124 if lead_id==2 else .184
 	for i in 2:
+		# Watch and bracelets use the same forearm roll as the body.
+		var roll:=Quaternion(Vector3.UP,wrists[i].rotation.y*.44)
+		ObjectValues.write(sleeves[i],"belt_rotation",Vector4(roll.x,roll.y,roll.z,roll.w))
 		var cuff:Transform3D=arms[i].global_transform.translated_local(Vector3.DOWN*reach)
 		var offset:Vector4=sleeve_motion[i].step(cuff,dt,float(game.city.wet))
 		ObjectValues.write(sleeves[i], "hem_drag",offset*(.74 if lead_id==2 else 1.))

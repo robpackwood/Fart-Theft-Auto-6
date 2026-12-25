@@ -221,3 +221,11 @@ Both bodies now converge on the same elliptical wrist section as the separate ha
 [Front before](wrist1-1-front-before.jpg) · [Front after](wrist1-1-front.jpg) · [Profile before](wrist1-0-side-before.jpg) · [Profile after](wrist1-0-side.jpg)
 
 [The fixture](wrist_views.gd) uses game meshes with the elbow and palm visible against blue. The new wrist_render graphics test removes all bands and samples both sides of the silhouette with fists open and closed. Across the eight combinations, the biggest edge step on each renderer was one pixel at about 0.47 mm per pixel. It also measures light discontinuities down the middle of the joint. For motion and attachments run performers, cast, footwork, boxing, swim_stroke and principals.
+
+## Street watch and bangles
+
+The on-foot watch now has the blue enamel face that was previously visible in the driving model, plus a crown, lugs, buckle and leather strap. The three stacked bands on the other wrist and the gold bangles taper to the new forearm shapes. All four accessories use the same forearm roll as the body, remain part of the sleeve draws and follow the elbow.
+
+[Blank dial](timepiece-before.jpg) · [Working dial](timepiece.jpg) · [Bangles before](bangles-before.jpg) · [Bangles after](bangles.jpg)
+
+The hour and minute hands on foot and in the cabin now follow the city clock. The sweep hand uses actor time, avoiding two full rotations per second during normal play. Both pause for a photo. The wrist_render fixture compares [2 PM](two.jpg), [5.45 PM](five-forty-five.jpg) and a separate seconds advance. Repeating the same time produced zero changed pixels on both renderers. Also run city_clock, driving_pose_render, photo, cast, performers, footwork and boxing.
