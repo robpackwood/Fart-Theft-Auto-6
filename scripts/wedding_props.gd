@@ -30,6 +30,17 @@ var mic_light: Label3D
 const PUNCH := Vector3(-3.39, 1.01, -0.42)
 const WIG_START := Vector3(-1.1, 1.71, -1.7)
 
+static func dress_cake(board:Node3D)->void:
+	var icing:=ShaderMaterial.new()
+	icing.shader=preload("res://scripts/fondant.gdshader")
+	icing.set_shader_parameter("sugar",preload("res://assets/missions/Scuffs.res"))
+	var stack:=[preload("res://assets/detail/FondantBase.res"),
+			preload("res://assets/detail/FondantMiddle.res"),preload("res://assets/detail/FondantTop.res")]
+	for i in stack.size():
+		var tier:=preload("res://scripts/mission_prop.gd").mount(board,stack[i],icing,Vector3.UP*.32*i)
+		if i==2:
+			preload("res://scripts/mission_prop.gd").mount(tier,preload("res://assets/detail/FirstDance.res"),icing,Vector3.UP*.32)
+
 func _piece(parent: Node3D, mesh: Mesh, at: Vector3, color: Color, lit := false) -> MeshInstance3D:
 	var piece := MeshInstance3D.new()
 	piece.mesh = mesh
@@ -135,19 +146,7 @@ func build(host: Node3D, course: Array) -> void:
 		_hoop(lens, Vector3.UP * 0.08, 2.45, 0.09, SUN)
 	game.cars[0].add_child(cake)
 	cake.position = Vector3(0, 1.35, 0)
-	for level in 3:
-		var tier := Node3D.new()
-		cake.add_child(tier)
-		tier.position.y = 0.32 * level
-		if level == 0:
-			_disc(tier,Vector3.DOWN*0.036,0.745,0.102,INK)
-		var radius := 0.69 - 0.15 * level
-		_disc(tier, Vector3.UP * 0.16, radius, 0.32, CREAM)
-		_disc(tier, Vector3.UP * 0.054, radius + 0.01, 0.073, PINK)
-		for j in 14:
-			var a := TAU * j / 14
-			_ball(tier, Vector3(sin(a) * radius, 0.27, cos(a) * radius), Vector3(0.20, 0.12, 0.20), PEACH)
-	_roses(cake.get_child(2), Vector3.UP * 0.45, 0.14)
+	dress_cake(cake)
 	add_child(bouquet)
 	_roses(bouquet, Vector3.ZERO, 0.31)
 	_bar(bouquet, Vector3.DOWN * 0.72, Vector3.ZERO, 0.14, LEAF)

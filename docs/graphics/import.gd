@@ -6,7 +6,7 @@ const DEST:="res://assets/missions/"
 const FIELDS:=20
 const ROOFS:=["Summit","FoldedGlass","Belvedere","Stacks","Terrace","TheDraft","SilverCrest",
 	"CopperLantern","SkyTable","RelayHouse","Orangery"]
-const DISTRICTS:=["BreezyPorch","NewsCamera","Parasol","BeachTowel","PierOffice","WeatherPier","FieldMic","SeaBreeze","Anemometer","WaterMain","PavementBreaker","FoundryFrame","FreightHoist","SwitchBoard","IronLanding","ReturnStair",
+const DISTRICTS:=["FondantBase","FondantMiddle","FondantTop","FirstDance","BreezyPorch","NewsCamera","Parasol","BeachTowel","PierOffice","WeatherPier","FieldMic","SeaBreeze","Anemometer","WaterMain","PavementBreaker","FoundryFrame","FreightHoist","SwitchBoard","IronLanding","ReturnStair",
 	"BelvedereRail","RivieraShade","ExchangeFins","BrassRecess","ChromeRecess",
 	"MicroLink","TwinFlue","ExtractorFan","BeaconRoom","CascadeVent","RadioShaft",
 	"DockSeal","RefuseSkip","ShippingPallet","ColdChain","RushParcels","StoreRun","CivicClock","MapLamp","TouringWheel",

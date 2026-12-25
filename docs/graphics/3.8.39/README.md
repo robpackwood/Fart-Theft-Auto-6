@@ -1029,3 +1029,16 @@ Build BreezyPorch with [porch.py](porch.py) and [import.gd](../import.gd). The a
 [Before](regalia-before.jpg) and [after](regalia.jpg) at the same frame on the landing. The spun brass profile is hollow, with rolled edges, individual prongs, pearls and inset tourmalines and garnets. Flat gemstone facets and curved brass reflect two broad highlights in the porch camera. Only the queen uses those highlights. The 63 workers keep their existing geometry.
 
 Run `insect(lod, True)` in [pests.py](../pests.py) at levels 0, 1 and 2 and import Queen. This produces 1,940 / 6,298 / 11,038 triangles in one mesh. [pest_control.gd](../../../tests/pest_control.gd) checks the metal and stone codes and single draw surface. Reproduce with [extermination_views.gd](extermination_views.gd) at run-39.
+
+## Till Death Do Us Fart
+
+[pastry.py](pastry.py) builds FondantBase, FondantMiddle, FondantTop and FirstDance. Each tier fits the old 32 cm pitch. The removable top carries a glazed miniature of Jules and Dev. Separate piped petals, leaf tips, draped icing, pearls and satin selvages use baked contact shading. Four meshes replace the individual primitive decorations on the wedding car.
+
+[pastry_views.gd](pastry_views.gd) uses the wedding checkpoint intersection and real debris integration. [street.gd](../../../tests/street.gd) covers lean, recovery, the attached figures and retry cleanup.
+
+| Scene | 3.8.38 | 3.8.39 |
+| --- | --- | --- |
+| Wedding car | [before](wedding-car-before.jpg) | [after](wedding-car.jpg) |
+| Icing | [before](frosting-before.jpg) | [after](frosting.jpg) |
+| Figures | [before](newlyweds-before.jpg) | [after](newlyweds.jpg) |
+| Loose top at 0.3 s | [before](loose-tier-before.jpg) | [after](loose-tier.jpg) |

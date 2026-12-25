@@ -174,6 +174,8 @@ func clouds_and_cargo() -> void:
 		game.debris.advance(1.0,game.city,Vector3.ZERO)
 		check(game.debris.active.is_empty(), "Spent debris expires")
 	var rig = w.props
+	check(rig.cake.get_child_count()==3 and rig.cake.has_node("FondantTop/FirstDance")
+			and rig.cake.get_child(1).mesh.resource_name=="FondantMiddle","Three Blender tiers with the dancing couple fixed to the removable top")
 	rig.cake.show()
 	rig.ribbons.show()
 	ride.set_meta("yaw_rate",0.8)
@@ -192,6 +194,7 @@ func clouds_and_cargo() -> void:
 	w.tiers = 3
 	w._lose_tier()
 	check(w.tiers == 2 and not rig.cake.get_child(2).visible and game.debris.active.size() == 1, "A falling cake tier detaches into the world")
+	check(game.debris.active[0].model.has_node("FirstDance"),"The music-box couple leaves with the top tier")
 	w.restore()
 	check(game.debris.active.is_empty(), "Checkpoint retry removes loose props")
 
