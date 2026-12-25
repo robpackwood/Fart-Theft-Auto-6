@@ -96,6 +96,16 @@ func run()->void:
 		root.push_input(event)
 	pad(JOY_BUTTON_Y)
 	check(not g.running and ui.visible,"The old mode shortcuts cannot split the story")
+	var picker=g.game_interface.settings_panel
+	picker.choose_player(false)
+	var photos:=[]
+	for item in picker.panel.get_children():
+		if item is TextureRect and item.texture:
+			photos.append(item.texture.resource_path)
+			check(item.texture.get_size()==item.size*3.,"Full resolution player card matches the picker aspect ratio")
+	check(photos==picker.PLAYER_PORTRAITS,"The Finger and Heartbreaker appear in selection order")
+	picker.close()
+	await process_frame
 	var book=g.campaign.logbook
 	book.start()
 	book.begin("buns")

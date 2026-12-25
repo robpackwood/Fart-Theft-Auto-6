@@ -64,5 +64,6 @@ func run()->void:
 	g.sound.suspend()
 	g.queue_free()
 	await process_frame
+	await create_timer(.4).timeout
 	print("PASS cards")
 	quit()

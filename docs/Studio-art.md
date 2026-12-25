@@ -73,6 +73,8 @@ The built-in OpenAI ImageGen tool made [this neutral reference](portraits/player
 
 ## Player cards
 
+For the story picker, [cards.gd](overnight/cards.gd) renders both leads in the live photo pose against the same rainy intersection. Run `--script res://docs/overnight/cards.gd -- --skip-warmup` with the isolated profile used for the title views. The beta uses `card2-1.png` and `card2-2.png` at 1140 × 1362 for the two 380 × 454 slots. This updates The Finger’s expression while keeping both players at the same scale.
+
 The player cards for radio calls and sprint results are rendered from the playable characters. The matching outfits, expressions and colour backgrounds come from the [caller portrait bake](portraits/README.md#clothing-and-radio-portraits). Older careers that use the original driver retain that character’s original comic panels.
 
 ## Len, Flo and the driver
