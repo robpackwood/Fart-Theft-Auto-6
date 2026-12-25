@@ -743,3 +743,14 @@ At 30, 60 and 144 Hz the largest position difference from the reference path was
 Previously the swimmer's instantaneous position and the height of the wave below the animal were added to every airborne frame. In the same turn at 193 m, each member of the pod now steers and banks while submerged, commits to a direction 325 ms before takeoff and aims the jump between two predicted surface heights. The flukes, splash direction and pose use the animal's own velocity. Swimming controls, mission dialogue and encounter times are unchanged.
 
 The [stroke test](../../../tests/swim_stroke.gd) exercises the three bodies at 30, 60 and 144 Hz with a sudden acceleration and reversal. In 1,128 airborne samples, the largest departure from 9.81 m/s² was below 0.000001 m/s². The largest difference between measured and commanded horizontal velocity was 0.015 m/s in world coordinates.
+
+## The pod through the waves
+
+| Moment | Opaque water | Through the surface |
+| --- | --- | --- |
+| Below the swimmer's right shoulder | [![Before](swim160-before.jpg)](swim160-before.jpg) | [![Refraction](swim160.jpg)](swim160.jpg) |
+| In flight | [![Before](cross193-before.jpg)](cross193-before.jpg) | [![Reflection](cross193.jpg)](cross193.jpg) |
+
+Run [dolphin_glass.py](dolphin_glass.py) after [Bottlenose](../bottlenose.py), then [pack_traffic.gd](pack_traffic.gd) with `-- --pod`. The export reads the Blender skin and samples nearest surface distance and countershading every 25 mm. Its long axis occupies the texture row. A 64-slice depth gave an exact round trip through the compatibility driver, which had repeated a slice in a 56-slice test.
+
+When the pod is present the sea traces both the reflected ray and the ray bent into the water. Light attenuates by channel. Each animal has its own scale, attitude, three control points from the animated spine and flukes, and a soft cast shadow in the water. This approximates fin motion and fine skin detail at the resolution of the field. The harbor test hides the skin itself, moves the flukes below and above the water, and measures their effect on the waves. The empty image returns after the pod leaves on both renderers.

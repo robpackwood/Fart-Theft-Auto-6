@@ -446,6 +446,54 @@ func foam_sheet(sea:RefCounted)->void:
 	cam.fov=fov
 	sea.shipping.track(cam.position,-90.,5.)
 
+func porpoising(sea:RefCounted)->void:
+	var start:=cam.transform
+	var fov:=cam.fov
+	var skin:=preload("res://assets/detail/pod_volume.res")
+	check(skin.get_width()==128 and skin.get_depth()==64,"Dolphin optical field spans the Blender body")
+	sea.material.set_shader_parameter("pod_skin",skin)
+	var pod:=preload("res://scripts/dolphins.gd")
+	var body:=preload("res://scripts/bottlenose.gd").new()
+	var paint:=ShaderMaterial.new()
+	paint.shader=preload("res://scripts/bottlenose.gdshader")
+	cam.get_parent().add_child(body)
+	body.fit(paint,1)
+	# The actual skin stays hidden. Isolate only its effect on the waves.
+	body.hide()
+	RenderingServer.global_shader_parameter_set("gas_tide_time",5.)
+	var center:=Island.shore(.97,-48.)
+	var p:=Vector3(center.x,.0,center.y)
+	cam.position=p+Vector3(.0,3.76,1.68)
+	cam.look_at(p)
+	cam.fov=43.
+	sea.shipping.track(cam.position,-90.,5.)
+	var clear:=await photo("empty_pod")
+	var frames:=PackedVector4Array()
+	frames.resize(15)
+	body.rotation.y=PI*.5
+	for i in 2:
+		body.position=p+Vector3.UP*(1.18 if i==1 else -1.12)
+		body.stroke(3.,1.,.0,.0)
+		pod.record(frames,2,body,1.)
+		sea.material.set_shader_parameter("pod_pose",frames)
+		sea.material.set_shader_parameter("pod_present",true)
+		var on:=await photo("dolphin%d"%i)
+		var response:=change(on,clear)
+		body.stroke(5.96,1.,.0,.0)
+		pod.record(frames,2,body,1.)
+		sea.material.set_shader_parameter("pod_pose",frames)
+		var motion:=change(on,await photo("tail%d"%i))
+		print("Pod above sea ",i," response ",response," fluke ",motion)
+		check(response>.0001 and motion>.00001,"Water follows the body and the animated flukes")
+	sea.material.set_shader_parameter("pod_present",false)
+	sea.material.set_shader_parameter("pod_skin",null)
+	check(change(clear,await photo("gone"))<.00001,"Pod leaves the horizon clear after departure")
+	body.free()
+	RenderingServer.global_shader_parameter_set("gas_tide_time",-1.)
+	cam.transform=start
+	cam.fov=fov
+	sea.shipping.track(cam.position,-90.,5.)
+
 func run()->void:
 	if DisplayServer.get_name()=="headless":
 		quit(2)
@@ -513,6 +561,7 @@ func run()->void:
 	await headland(sea)
 	await cutwater(sea)
 	await foam_sheet(sea)
+	await porpoising(sea)
 	await bridge_windows(fleet,t,false)
 	cam.transform=side
 	cam.fov=42.

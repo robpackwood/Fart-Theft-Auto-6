@@ -3,10 +3,15 @@ extends SceneTree
 func _initialize()->void:
 	var fleet:="hulls" if "--hulls" in OS.get_cmdline_user_args() else "traffic"
 	var size:=Vector3i(384,88,60) if fleet=="hulls" else Vector3i(144,180,96)
+	if "--pod" in OS.get_cmdline_user_args():
+		fleet="pod"
+		size=Vector3i(128,48,64)
 	var destination:="res://assets/detail/"+fleet+"_volume.res"
 	var field:=FileAccess.get_file_as_bytes("res://.build-tools/graphics/models/"+fleet+".volume")
 	var stride:=size.x*size.y*4
-	assert(field.size()==stride*size.z)
+	if field.size()!=stride*size.z:
+		quit(1)
+		return
 	var planes:Array[Image]=[]
 	for i in size.z:
 		planes.append(Image.create_from_data(size.x,size.y,false,Image.FORMAT_RGBA8,field.slice(i*stride,(i+1)*stride)))
@@ -19,7 +24,19 @@ func _initialize()->void:
 		quit(1)
 		return
 	var copy:=baked.get_data()
-	assert(copy.size()==planes.size())
-	for i in copy.size():assert(copy[i].get_data()==planes[i].get_data())
-	print("PASS field import ",copy.size()," vehicle slices on ",RenderingServer.get_current_rendering_method())
+	if copy.size()!=planes.size():
+		quit(1)
+		return
+	for i in copy.size():
+		var result:=copy[i].get_data()
+		var original:=planes[i].get_data()
+		if result!=original:
+			print("Slice ",i," failed texture readback. Bytes ",result.size()," expected ",original.size())
+			for j in mini(result.size(),original.size()):
+				if result[j]!=original[j]:
+					print("Offset ",j," expected ",original[j]," got ",result[j])
+					break
+			quit(1)
+			return
+	print("PASS field import ",copy.size()," ",fleet," slices on ",RenderingServer.get_current_rendering_method())
 	quit()

@@ -10,6 +10,7 @@ render_mode unshaded, cull_disabled;
 #include "res://scripts/wind_sea.gdshaderinc"
 #include "res://scripts/shoaling.gdshaderinc"
 #include "res://scripts/harbor_wake.gdshaderinc"
+#include "res://scripts/pod_glass.gdshaderinc"
 uniform bool storm=false;
 // The moving wake is local to the job, with no cost in a street view.
 #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
@@ -262,6 +263,9 @@ void fragment(){
 	water=mix(water,art_color(vec3(.018,.073,.145))+water*.14,night);
 	water+=art_color(vec3(.261,.568,.608))*(microbubbles+.84*cloud)*(.07+.71*hours);
 	water*=1.-.64*clamp(shade,.0,1.);
+	if(pod_present && dist<42. && !underwater){
+		pod_water(world,ray,refract(-view,n,.75),hours,gas_sun.y,sky,surface,water);
+	}
 	solar*=1.-surface;
 	silver*=1.-surface;
 	vec3 result=mix(water,sky,clamp(fresnel+.09+.13*stormy+.22*surface,0.,.96));

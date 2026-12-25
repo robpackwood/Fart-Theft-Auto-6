@@ -94,6 +94,7 @@ func begin(game:Node3D)->void:
 	if registered:return
 	registered=true
 	foam.begin(self,sea.material)
+	sea.material.set_shader_parameter("pod_skin",preload("res://assets/detail/pod_volume.res"))
 	saved_visible.clear()
 	for panel in original:
 		saved_visible.append(panel.visible)
@@ -110,6 +111,8 @@ func end(game:Node3D)->void:
 	if not registered:return
 	registered=false
 	foam.end(sea.material)
+	sea.material.set_shader_parameter("pod_present",false)
+	sea.material.set_shader_parameter("pod_skin",null)
 	for i in original.size():original[i].visible=saved_visible[i]
 	for key in saved_rip:sea.material.set_shader_parameter(key,saved_rip[key])
 	saved_rip.clear()

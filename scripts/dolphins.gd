@@ -5,6 +5,7 @@ var pod:Array[Form]=[]
 var wakes:=PackedVector4Array([Vector4.ZERO,Vector4.ZERO,Vector4.ZERO])
 var course:Course
 var age:=-1.
+var optics:=PackedVector4Array()
 var previous:=PackedFloat32Array()
 var motion:=PackedFloat32Array()
 const Breach:=preload("res://scripts/breach.gd")
@@ -15,6 +16,7 @@ var answered:=false
 
 func build(track:Course)->void:
 	course=track
+	optics.resize(15)
 	var skin:=ShaderMaterial.new()
 	skin.shader=preload("res://scripts/bottlenose.gdshader")
 	skin.set_shader_parameter("surface",preload("res://assets/missions/Dermis.res"))
@@ -33,6 +35,7 @@ func build(track:Course)->void:
 
 func clear()->void:
 	hide()
+	course.water.sea.material.set_shader_parameter("pod_present",false)
 	age=-1.
 	answered=false
 	wakes.fill(Vector4.ZERO)
@@ -58,6 +61,7 @@ func update(dt:float,p:Vector2,speed:float,host:Node)->void:
 	age+=dt
 	if age>15.72 or s>course.distance-21.:
 		hide()
+		course.water.sea.material.set_shader_parameter("pod_present",false)
 		wakes.fill(Vector4.ZERO)
 		course.water.sea.material.set_shader_parameter("pod_trails",wakes)
 		return
@@ -71,6 +75,7 @@ func update(dt:float,p:Vector2,speed:float,host:Node)->void:
 		var body:=pod[i]
 		if t<.0 or t>span:
 			body.hide()
+			optics[i*5]=Vector4.ZERO
 			wakes[i]=Vector4.ZERO
 			continue
 		var path:=paths[i]
@@ -84,6 +89,7 @@ func update(dt:float,p:Vector2,speed:float,host:Node)->void:
 		var effort:=(.74+.24*cos(t*2.35+i))*(1.-.87*smoothstep(-.28,.46,lift))
 		motion[i]+=dt*(5.76+minf(5.,path.velocity.length()*.73))*(.61+.49*effort)
 		body.stroke(motion[i],effort,path.roll,path.pitch)
+		record(optics,i,body,smoothstep(.0,.32,t)*(1.-smoothstep(span-.52,span,t)))
 		# Follow the actual vent at takeoff and the beak at re-entry.
 		var contact:=body.to_global(Form.VENT if phase<0. else Form.NOSE)
 		var point:=Vector2(contact.x,contact.z)
@@ -103,4 +109,20 @@ func update(dt:float,p:Vector2,speed:float,host:Node)->void:
 		var strength:=(1.-smoothstep(.08,.99,absf(lift)))*smoothstep(0.,.45,t)*(1.-smoothstep(span-.44,span,t))
 		foam.track(i+1,pos,course.water.clock,strength)
 		wakes[i]=Vector4(pos.x,pos.y,strength,body.scale.x)
+	course.water.sea.material.set_shader_parameter("pod_present",true)
+	course.water.sea.material.set_shader_parameter("pod_pose",optics)
 	course.water.sea.material.set_shader_parameter("pod_trails",wakes)
+
+static func record(buffer:PackedVector4Array,index:int,body:Form,fade:float)->void:
+	var offset:=index*5
+	var location:=body.global_position
+	var frame:=body.global_basis.inverse().transposed()
+	var joint:=body.get_bone_global_pose(3).origin-Vector3(.0,.015,.735)
+	var fin:=body.get_bone_global_pose(4)
+	var stock:=fin.origin-Vector3(.0,.04,1.092)
+	var tip:=fin*(Vector3.BACK*.358)-Vector3(.0,.04,1.45)
+	buffer[offset]=Vector4(location.x,location.y,location.z,fade)
+	buffer[offset+1]=Vector4(frame.x.x,frame.x.y,frame.x.z,joint.y)
+	buffer[offset+2]=Vector4(frame.y.x,frame.y.y,frame.y.z,stock.y)
+	buffer[offset+3]=Vector4(frame.z.x,frame.z.y,frame.z.z,tip.y)
+	buffer[offset+4]=Vector4(joint.z,stock.z,tip.z,.0)
