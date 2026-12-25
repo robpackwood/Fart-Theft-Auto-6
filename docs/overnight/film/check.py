@@ -1,6 +1,6 @@
 """Check the delivered movie and timestamps against every spoken take."""
 from edit import out, WORK, NAME, FF, end
-from booth import lines
+from booth import lines,radio_cues
 from pathlib import Path
 import re, subprocess
 import numpy as np
@@ -44,7 +44,7 @@ for index,block in enumerate(out.with_suffix('.srt').read_text().strip().split('
     if tag:
         source=WORK/'voice'/(tag+'.wav')
     else:
-        tag=next(name for name,key in [('bottle','two dolphins'),('bottle2','mother')] if key in caption)
+        tag=next(name for name,line in radio_cues().items() if words(line)==words(caption))
         source=Path('assets/odd_jobs')/(tag+'.ogg')
     dry=mono(source)
     expected=round(t*12000)

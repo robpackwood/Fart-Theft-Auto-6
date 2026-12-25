@@ -4,7 +4,7 @@
 set -eu
 cd "$(dirname "$0")/../../.."
 root="$PWD"
-version=${1:?usage: bash docs/overnight/film/rebuild.sh 3.8.23 capture|edit|phone|menu|verify}
+version=${1:?usage: bash docs/overnight/film/rebuild.sh 3.8.23 capture|edit|opening|phone|menu|verify}
 action=${2:?specify a step}
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 2
 snapshot="$root/.build-tools/graphics/baseline${version//./}"
@@ -34,6 +34,7 @@ if [[ "$action" == capture && ! -d "$lot" ]];then
             fi
         done
     fi
+    if [[ -d "$snapshot/shader_cache" ]];then cp -cR "$snapshot/shader_cache" "$lot/$work/";fi
     if [[ -d "$work/voice" ]];then cp -cR "$work/voice" "$lot/$work/";fi
 fi
 cd "$lot"
@@ -80,6 +81,13 @@ edit)
     "$voice" -B "$prod/mix.py"
     python3 -B "$prod/edit.py" deliver
     "$voice" -B "$prod/check.py"
+    ;;
+opening)
+    python3 -B "$prod/check_takes.py" aerial02 sal02 leads02
+    "$voice" -B "$prod/booth.py"
+    python3 -B "$prod/edit.py" preview
+    "$voice" -B "$prod/mix.py" preview
+    python3 -B "$prod/edit.py" preview deliver
     ;;
 menu)
     python3 -B "$prod/menu_movie.py"

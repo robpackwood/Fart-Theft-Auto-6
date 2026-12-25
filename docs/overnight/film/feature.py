@@ -109,10 +109,12 @@ def sound(m):
         (94.44,'tank'),(95.63,'color'),(97.16,'losing'),(99.41,'gas'),
         (104.98,'taste'),(109.51,'feeling'),(114.95,'six'),(117.30,'cut')]:
         speak(at,key)
-    speak(73.31,'bottle','Dot • You’ve got two dolphins behind you.\nThey think you’re proposing.',-18.1)
-    speak(77.08,'bottle2','Dot • One’s gone to get her mother.',-18.1)
+    from booth import radio_cues
+    radio=radio_cues()
+    speak(73.6,'bottle',radio['bottle'],-18.1)
+    speak(76.52,'bottle2',radio['bottle2'],-18.1)
     scene(21.5,'leads02',13.38,1.5,-26)
-    scene(23.,'race02',.054,3.11,-28)
+    scene(23.,'race02',.054,3.11,-33)
     scene(26.14,'race02',3.384,.88,-26)
     scene(27.,'run02',3.23,1.76,-26)
     scene(28.76,'run02',6.56,1.54,-26)

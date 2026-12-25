@@ -31,7 +31,7 @@ Welcome to Gas City.
 Pick your hero.
 
 9
-00:00:23,240 --> 00:00:24,628
+00:00:23,240 --> 00:00:24,470
 Steal a ride.
 
 10
@@ -119,13 +119,13 @@ One man answers the call.
 [Bubbling underwater]
 
 30
-00:01:13,310 --> 00:01:16,417
-Dot • You’ve got two dolphins behind you.
-They think you’re proposing.
+00:01:13,600 --> 00:01:15,758
+Dot • Those dolphins think you’re
+talking to them.
 
 31
-00:01:17,080 --> 00:01:18,674
-Dot • One’s gone to get her mother.
+00:01:16,520 --> 00:01:17,929
+Dot • Ask them for a tow.
 
 32
 00:01:20,290 --> 00:01:21,620

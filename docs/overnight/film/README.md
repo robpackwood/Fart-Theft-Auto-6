@@ -4,7 +4,7 @@
 
 Select **Watch Trailer** on the title screen in build 63 or later. The film plays locally. Use Space to pause, C to toggle captions or Escape to return. The controller equivalents are A, Y and B. Mouse users can click the film, Captions or Back.
 
-The new cut uses 93 shots from 20 new recordings of Gas City 3.8.39 on Metal. The city, both leads, missions, vehicles, trains and dolphins use the gameplay models and effects. It retains the previous edit's dialogue and timing. The game runs its own simulation with directed input and camera positions. A fixed step records every frame. Rendering time depends on machine load.
+The new cut uses 93 shots from 20 new recordings of Gas City 3.8.41 on Metal. The city, both leads, missions, vehicles, trains and dolphins use the gameplay models and effects. The narrator records “Steal a ride” in context so the final consonant stays clear. The car audio sits lower under the line. Dot’s dolphin exchange uses the mission recordings and pulls its captions straight from the job script. The game runs its own simulation with directed input and camera positions. A fixed step records every frame. Rendering time depends on machine load.
 
 | Timeline | Edit |
 | --- | --- |
@@ -19,18 +19,19 @@ The score and effects follow the [edit](edit.py). The soundtrack combines gamepl
 
 ## Rebuild locally on the production Mac
 
-Use the project root and frozen export source at `.build-tools/graphics/baseline3839`. The scripts use the matching local Godot app, FFmpeg, Swift, Barlow Condensed, the Apple Silicon voice environment and the local Kokoro model. Give advance notice before starting a new recording session so the VM can be paused.
+Use the project root and frozen export source at `.build-tools/graphics/baseline3841`. The scripts use the matching local Godot app, FFmpeg, Swift, Barlow Condensed, the Apple Silicon voice environment and the local Kokoro model. Give advance notice before starting a new recording session so the VM can be paused.
 
-The capture stages the source and production scripts in a separate folder and records missing takes with isolated profiles. Keep the render window uncovered. The [frame check](check_takes.py) compares Godot’s rendered frame count against the number of frames in each AVI. If it reports a mismatch, move the affected AVI and its pass marker out of the working directory and repeat the capture. Later steps use the scripts in the staged folder. To revise an existing edit, copy the changed production scripts into that folder before running the edit step. Use a new take name to replace a completed recording.
+The capture stages the source and production scripts in a separate folder and records missing takes with isolated profiles. Keep the render window uncovered. A shader_cache folder in the frozen source can seed each isolated recording profile. The [frame check](check_takes.py) compares Godot’s rendered frame count against the number of frames in each AVI. If it reports a mismatch, move the affected AVI and its pass marker out of the working directory and repeat the capture. Later steps use the scripts in the staged folder. To revise an existing edit, copy the changed production scripts into that folder before running the edit step. Use a new take name to replace a completed recording.
 
 ```sh
 production=docs/overnight/film
-lot=.build-tools/overnight/cut-3.8.39-action
-bash "$production/rebuild.sh" 3.8.39 capture
-bash "$production/rebuild.sh" 3.8.39 edit
-bash "$production/rebuild.sh" 3.8.39 phone
-bash "$production/rebuild.sh" 3.8.39 menu
-bash "$production/rebuild.sh" 3.8.39 verify
+lot=.build-tools/overnight/cut-3.8.41-action
+bash "$production/rebuild.sh" 3.8.41 capture
+bash "$production/rebuild.sh" 3.8.41 opening
+bash "$production/rebuild.sh" 3.8.41 edit
+bash "$production/rebuild.sh" 3.8.41 phone
+bash "$production/rebuild.sh" 3.8.41 menu
+bash "$production/rebuild.sh" 3.8.41 verify
 .build-tools/native/voice-arm/bin/python -B "$lot/$production/review.py"
 swiftc -parse-as-library -module-cache-path .build-tools/overnight/SwiftModules "$production/playthrough.swift" -o .build-tools/graphics/playthrough
 .build-tools/graphics/playthrough "$lot/dist/Gas City - The Final Cut.mp4" "$lot/dist/Gas City - The Final Cut - iPhone.mp4"

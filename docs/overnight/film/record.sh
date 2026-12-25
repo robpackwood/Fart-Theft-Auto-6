@@ -28,7 +28,10 @@ cp docs/overnight/film/*.gd "$base/production/"
 # A retake must not inherit a mission checkpoint from the earlier pass.
 mkdir -p "$base/.build-tools/test-runs"
 profile=$(mktemp -d "$base/.build-tools/test-runs/$tag.XXXXXX")
-mkdir -p "$profile/Library/Application Support"
+# Reuse compiled shaders only. No saves or preferences are inherited.
+data="$profile/Library/Application Support/Godot/app_userdata/Gas City"
+mkdir -p "$data"
+if [[ -d "$work/shader_cache" ]];then cp -cR "$work/shader_cache" "$data/";fi
 export HOME="$profile" CFFIXED_USER_HOME="$profile"
 engine=".build-tools/native/Godot.app/Contents/MacOS/Godot"
 log="$work/$tag.log"
