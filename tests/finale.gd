@@ -126,12 +126,72 @@ func run()->void:
 	g._process(.4)
 	input(KEY_ENTER)
 	check(f.phase==f.CODA and b.done.get("signal",0)==1 and b.choices.get("signal",0)==1 and "end1" in b.messages and not c.available(),"The free release changes the ending")
-	for i in 200:g._process(.12)
+	check(f.voice=="LEN" and f.angle==2 and f.prev_intro==0,"Publish starts with Len even after the studio take has reached beat 128")
+	var marks:=[0,0]
+	var previous:Vector3
+	var opening:Vector3
+	var continuous:=true
+	var placed:=true
+	var lifted:=false
+	var plume:=false
+	for i in 200:
+		g._process(.12)
+		if f.phase!=f.CODA or f.angle<6:continue
+		var index:int=f.angle-6
+		var eye:Vector3=g.camera.position
+		if marks[index]==0:opening=eye
+		else:
+			continuous=continuous and eye.distance_to(previous)<.29 and eye.distance_to(opening)>previous.distance_to(opening)
+		marks[index]+=1
+		previous=eye
+		var at:Vector3
+		if index==0:
+			placed=placed and f.inserts.stage.visible and not f.inserts.party.visible
+			at=f.inserts.stage.global_position+Vector3.UP*1.56
+		else:
+			placed=placed and not f.inserts.stage.visible and f.inserts.party.visible
+			at=f.inserts.couple.global_position+Vector3.UP*.22
+			lifted=lifted or f.inserts.couple.position.y>1.1
+			plume=plume or (f.inserts.puff.visible and f.inserts.puff.position.y>1.25)
+		var frame:Vector2=g.camera.unproject_position(at)/Vector2(root.get_visible_rect().size)
+		placed=placed and not g.camera.is_position_behind(at) and Rect2(.12,.08,.76,.73).has_point(frame)
+	check(continuous and marks==[44,48],"Complete 11 and 12 beat dolly shots never snap back to the start")
+	check(placed and lifted and plume,"Rooftop and waltz stay inside the letterbox through the lift")
 	check(f.cameos[1][0]=="BARRY" and f.cameos[2][0]=="JULES","Prime time gets the rooftop and wedding shout-outs")
 	check(f.rating==87 and f.feature[0]=="Rush Hour" and b.edition=={"rated":19,"clean":13},"The live finish prints the listeners’ front page with its actual score")
 	check(f.phase==f.END and not f.mix.playing and g.city.night,"Radio premiere reaches the credits")
+	input(KEY_R)
+	check(f.phase==f.CODA and f.voice=="LEN" and f.mix.clock==Mix.CUT and not g.city.night,"Encore restarts on the first line at sunset")
+	for i in 48:g._process(.12)
+	var at_cut:Transform3D=g.camera.global_transform
+	input(KEY_ESCAPE)
+	g._process(.5)
+	check(g.paused and g.camera.global_transform==at_cut and f.inserts.stage.visible and not f.inserts.barry.can_process(),"Pause holds Barry's shot and skeleton")
+	input(KEY_ESCAPE)
+	check(f.inserts.barry.can_process(),"Resume the ring cast with the recording")
+	input(KEY_ENTER)
+	check(f.phase==f.END and not f.inserts.visible and g.city.night,"Skipping restores night without a second payment")
+	var track:RefCounted=g.metro.tracks[1]
+	var rail:Transform3D=track.car.transform
+	var entry:Transform3D=track.doors[0].transform
+	var stop:float=track.at
+	var blimp:Node3D=g.city.get_node("DraftAirship")
+	var flight:Transform3D=blimp.transform
+	f.cameos[1]=["FLO","A record for Gas City."]
+	f.cameos[2]=["DOT","What a hit."]
+	g._process(.4)
+	input(KEY_R)
+	for i in 64:g._process(.12)
+	check(f.inserts.skyline and not f.inserts.stage.visible and not f.inserts.party.visible and track.at==stop
+			and not rail.is_equal_approx(track.car.transform) and not flight.is_equal_approx(blimp.transform),"Flo follows the train and blimp without advancing the timetable")
+	for i in 36:g._process(.12)
+	check(f.voice=="DOT" and c.bonus.power>.0 and track.at==stop and rail.is_equal_approx(track.car.transform)
+			and entry.is_equal_approx(track.doors[0].transform) and flight.is_equal_approx(blimp.transform),"Restore the train, doors and blimp on the cut to the record installation")
+	input(KEY_ENTER)
+	g._process(.4)
 	input(KEY_ENTER)
 	g._process(.01)
+	check(f.inserts.lens.is_empty() and not f.inserts.visible,"Release the editorial lens and both sets on return")
 	check(not f.active and not f.visible and g.game_interface.visible and not f.hud.visible and g.mission==10 and g.player.visible,"Free roam after credits")
 	check(g.city.wet==rain and g.city.golden_hour==gold and g.city.night==night and g.city.clear_at(g.player.position,.42),"Weather and street pose restored")
 	check(g.wallet.balance==money+1200,"First session pays once")

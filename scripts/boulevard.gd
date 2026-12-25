@@ -117,10 +117,13 @@ func advance_flight(delta: float) -> void:
 	_drum_angle = fposmod(_drum_angle + delta * TAU / 2.24, TAU)
 	_neon_finish.set_shader_parameter("drum", _drum_angle)
 	_flight_time = fposmod(_flight_time + delta, 214.0)
-	var t := _flight_time * TAU / 214.0 - 0.097
+	frame_flight(_flight_time)
+
+func frame_flight(at := _flight_time) -> void:
+	var t := at * TAU / 214.0 - 0.097
 	# Keep the skids clear of the high Crosstown train and Junction canopy.
 	_airship.position = Vector3(71.0 * sin(t), 26.1 + 0.52 * sin(9.0 * t), -71.0 * cos(t))
-	_flight_finish.set_shader_parameter("flight", _flight_time)
+	_flight_finish.set_shader_parameter("flight", at)
 	_airship.rotation = Vector3(0, -t, -0.045 + 0.026 * cos(t * 13.0))
 
 func turn_fans(delta: float) -> void:

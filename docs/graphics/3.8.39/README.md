@@ -1042,3 +1042,19 @@ Run `insect(lod, True)` in [pests.py](../pests.py) at levels 0, 1 and 2 and impo
 | Icing | [before](frosting-before.jpg) | [after](frosting.jpg) |
 | Figures | [before](newlyweds-before.jpg) | [after](newlyweds.jpg) |
 | Loose top at 0.3 s | [before](loose-tier-before.jpg) | [after](loose-tier.jpg) |
+
+## Dead Air · the premiere
+
+The dialogue now selects its own live city shots. A muted mix plays the same gestures, lip shapes, lens moves and reveals. The two inserts last 11 and 12 beats. Previously their cameras wrapped every eight beats. The new camera uses the elapsed fraction of each line and resets interpolation on the cut. Both publish and encore cue the mix before choosing the first speaker. This prevents a stale clock from playing the final line ahead of Len.
+
+| Cue | 3.8.38 | 3.8.39 |
+| --- | --- | --- |
+| Barry upstairs at the Dutch Oven | [before](ringside-before.jpg) | [after](ringside.jpg) |
+| Jules and Dev | [before](couple-before.jpg) | [waltz](couple.jpg) and [lift](lift-off.jpg) |
+| Flo over Junction | [before](broadcast-before.jpg) | [after](broadcast.jpg) |
+| Dot at the restaurant | [before](amplifier-before.jpg) | [speakers](amplifier.jpg) or [extractors](windfall.jpg) |
+| The free release | [before](front-page-before.jpg) | [after](front-page.jpg) |
+
+The rooftop uses the club rig and gloves. The second set reuses the four Blender meshes on the wedding car. On the aerial, only the displayed train, doors and airship move. The service timetable keeps its place. The shot restores those transforms on a cut, skip or exit. The published mix, listener score, ending thresholds, controls and payout are unchanged.
+
+[finale_views.gd](finale_views.gd) runs the studio and catches the Prime Time edition, then stages the other two exchanges using an isolated save. [finale.gd](../../../tests/finale.gd) runs both contracts, tests all 92 quarter-beat camera samples, checks framing and transport restoration and exercises pause, skip, encore and the return to free roam.

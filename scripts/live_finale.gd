@@ -9,6 +9,9 @@ const KEYBOARD:=[KEY_F,KEY_H,KEY_J]
 const PAD:=[JOY_BUTTON_X,JOY_BUTTON_A,JOY_BUTTON_B]
 enum {OFF, BOOTH, CHECK, LIVE, REVIEW, RIGHTS, PRESS, CODA, END}
 var g:Node3D
+const OnAir:=preload("res://scripts/on_the_air.gd")
+const CUES:=[.0,10.5,21.5,33.5,38.,43.,48.]
+var inserts:OnAir
 var room:=Room.new()
 var mix:=Mix.new()
 var hud:=preload("res://scripts/studio_display.gd").new()
@@ -76,6 +79,10 @@ func enter()->void:
 	prev_cam=Vector2(g.camera.h_offset,g.camera.v_offset)
 	outlook=g.city.weather.save_front()
 	_sunset(true,false)
+	if not inserts:
+		inserts=OnAir.new()
+		add_child(inserts)
+		inserts.prepare(g)
 	room.build()
 	room.reset()
 	show()
@@ -176,11 +183,12 @@ func _publish()->void:
 		["FLO","I thought you did that in the booth."],
 		["YOU","I did it again."]
 	]
-	_change(CODA)
 	mix.release(volume(),pressing)
+	_change(CODA)
 
 func _lens(dt:float)->void:
 	var shot:=0
+	var progress:=.0
 	match phase:
 		BOOTH:shot=3
 		CHECK:shot=0
@@ -190,8 +198,9 @@ func _lens(dt:float)->void:
 		RIGHTS,PRESS:shot=4
 		CODA:
 			var n:=0
-			for cue in [10.5,21.5,33.5,38.,43.]:
-				if mix.clock-Mix.CUT>=cue:n+=1
+			var beat:=mix.clock-Mix.CUT
+			while n+2<CUES.size() and beat>=CUES[n+1]:n+=1
+			progress=clampf(inverse_lerp(CUES[n],CUES[n+1],beat),.0,1.)
 			shot=[2,6,7,1,4,3][n]
 			if n!=prev_intro:
 				prev_intro=n
@@ -200,19 +209,18 @@ func _lens(dt:float)->void:
 				g.sound.voices.say(reply,false,g.campaign.logbook.avatar if voice=="YOU" else -1)
 				if n==4:_sunset(false,true)
 		END:shot=6 if side==1 else 7
-	var smooth:=1. if angle!=shot or dt==.0 else 1.-exp(-dt*18.)
+	var cut:=angle!=shot or dt==.0
 	angle=shot
 	room.visible=shot<6
-	if shot<6:room.frame(g.camera,shot,smooth)
+	if shot<6:
+		if inserts.visible or not inserts.lens.is_empty():inserts.leave(g)
+		room.frame(g.camera,shot,1. if cut else 1.-exp(-dt*18.))
+	elif phase==END:
+		if inserts.visible:inserts.leave(g)
+		inserts.paper(g,side,timer)
 	else:
-		var t:=.5-.4*cos(timer*.22) if phase==END else fposmod((mix.clock-Mix.CUT)*.125,1.)
-		var center:=Vector3(.0,7.,-74.) if shot==6 else Vector3(34.5,3.7,-28.55)
-		var eye:=Vector3(1.+t*3.,17.-t*4.,-104.+t*12.) if shot==6 else Vector3(29.+t*7.,3.4+t*1.8,-16.-t*2.)
-		g.camera.global_transform=Transform3D(Basis.IDENTITY,eye).looking_at(center)
-		g.camera.fov=47.
-		if phase==END:
-			# Keep the street on the open side of the front page.
-			g.camera.rotate_y(.34)
+		inserts.insert(g,voice,reply,side,progress)
+	if cut:g.camera.reset_physics_interpolation()
 	g.city.update_weather(g.camera,g.wind)
 
 func step(dt:float)->void:
@@ -233,6 +241,7 @@ func step(dt:float)->void:
 func pause(yes:bool)->void:
 	if not active:return
 	mix.freeze(yes)
+	if inserts.visible:inserts.process_mode=Node.PROCESS_MODE_DISABLED if yes else Node.PROCESS_MODE_INHERIT
 	g.game_interface.visible=yes
 	hud.visible=not yes
 	if not yes:mix.level(volume())
@@ -271,8 +280,8 @@ func _other()->void:
 		PRESS:_change(RIGHTS)
 		END:
 			_sunset(true,false)
-			_change(CODA)
 			mix.release(volume(),pressing)
+			_change(CODA)
 	hud.queue_redraw()
 
 func handle(event:InputEvent)->void:
@@ -320,6 +329,7 @@ func retire()->void:
 	g.sound.voices.cut()
 	mix.stop()
 	hud.hide()
+	inserts.leave(g)
 	room.hide()
 	hide()
 	g.camera.h_offset=prev_cam.x

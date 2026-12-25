@@ -93,12 +93,17 @@ func docked(stop:int)->bool:
 	return not running and last==stop and opening>.91
 
 func _pose()->void:
+	frame_train(at,opening)
+
+# The radio premiere stages the train on its real line without consuming
+# service time or changing arrival boards, door state or ticket progress.
+func frame_train(distance:float,doors_open:float)->void:
 	if not car:return
-	car.transform=base.translated_local(Vector3.BACK*at)
+	car.transform=base.translated_local(Vector3.BACK*distance)
 	var edge:float=stations[last].side if stations.size()>last else .0
 	for i in doors.size():
 		var door:=doors[i]
-		var slide:=opening if door.position.x*edge>.0 else .0
+		var slide:=doors_open if door.position.x*edge>.0 else .0
 		# Plug doors lift clear of the stainless trim before travelling
 		# along the body. Keep both phases within the existing dwell time.
 		door.position.x=signf(door.position.x)*(LEAF_X+.074*smoothstep(.0,.139,slide))
