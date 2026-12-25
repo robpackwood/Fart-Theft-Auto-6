@@ -27,3 +27,9 @@ Run [street_visibility](../../../tests/street_visibility.gd), fleet, rush and re
 Run [continuity.py](continuity.py) with the original and new negatives directories in the [film environment](../../overnight/film/README.md). The script measures local luminance changes outside the preceding and following frames’ neighbourhoods on four 640 × 360 camera paths. Check those frames by eye. A passing column or the end of a train crossing bright sky also produces a large change.
 
 The red bridge approach showed a visible improvement. The lamp's metal cage is present as it enters view, where the old light started as a blank bright block. The largest local change on this move fell from 24.03 to 12.79 grey levels. The two train paths were nearly unchanged and the aerial maximum increased from 3.55 to 4.41. These are specific shot checks. Mesh changes, moving occluders and fine detail can still be visible.
+
+## Build 64 checks
+
+The two desktop packs contain the same 8,565 game files. The Mac bundle passed signature verification and the Windows ZIP matched the extracted files. The Windows pack ran on this Mac through Godot's Compatibility renderer. Native Windows and physical iPhone playback remain untested.
+
+The two-minute trailer uses 93 shots from 20 recordings of this build. The in-game Metal player matched the frames at 17, 57, 77 and 117 seconds and restored the menu, music and story state at 120.01 seconds. Both 1080p MP4s contain 3,600 frames and 5,760,000 audio samples per channel. During a cold Metal compile the real-time playback monitor missed frames. Repeating after compilation captured every frame in both MP4s at normal speed.

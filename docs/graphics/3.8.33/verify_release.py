@@ -10,7 +10,7 @@ APP = "Gas City - Metal HD 8.2.app"
 WIN = "GasCity-OpenCity-Windows"
 BINARY = "GasCity-OpenCity.exe"
 PACK = "GasCity-OpenCity.pck"
-BUILDS = {"3.8.33": "56", "3.8.34": "57", "3.8.35": "58", "3.8.36": "59", "3.8.37": "60", "3.8.38": "61", "3.8.39": "62", "3.8.40": "63"}
+BUILDS = {"3.8.33": "56", "3.8.34": "57", "3.8.35": "58", "3.8.36": "59", "3.8.37": "60", "3.8.38": "61", "3.8.39": "62", "3.8.40": "63", "3.8.41": "64"}
 EXPECTED = {
     "project.binary", "GODOT-NOTICES.txt", "assets/ART-CREDITS.txt",
     "assets/detail/registration.res", "assets/detail/vendor_aprons.res",
