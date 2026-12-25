@@ -120,6 +120,21 @@ func run() -> void:
 			check(duo.actors.size()==2 and duo.shades.visible and duo.steam[0].visible and duo.steam[5].visible,"Both rigs and title effects are present")
 			for actor in duo.actors:
 				check(g.camera.is_position_in_frustum(actor.face.to_global(Vector3(0,.12,.099))),"Both faces fit the photo")
+			var held:Array[Transform3D]=[]
+			var ages:=PackedFloat32Array()
+			for mist in duo.steam:
+				held.append(mist.global_transform)
+				var state:Vector4=mist.material_override.get_shader_parameter("state")
+				ages.append(state.x)
+			var prior_eye:=g.camera.position
+			duo.update(g,Vector2.ZERO,.85,.0,.0,.24)
+			var fixed:=g.camera.position.distance_to(prior_eye)>.12
+			for i in duo.steam.size():
+				var mist:MeshInstance3D=duo.steam[i]
+				var state:Vector4=mist.material_override.get_shader_parameter("state")
+				fixed=fixed and mist.mesh is BoxMesh and held[i].is_equal_approx(mist.global_transform)
+				fixed=fixed and is_equal_approx(state.x,ages[i]) and state.y>.0
+			check(fixed and ages[0]<ages[1] and ages[1]<ages[2],"Orbit keeps six frozen smoke volumes attached to the two marks")
 			press(KEY_E)
 			check(duo.look==1 and duo.shades.visible and duo.steam[0].visible and not duo.steam[5].visible,"First accusation changes the plume and keeps her aviators")
 			button(JOY_BUTTON_DPAD_RIGHT)

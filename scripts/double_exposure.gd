@@ -2,6 +2,7 @@ extends RefCounted
 
 # The two performers live on temporary marks, independent of the campaign
 # player. Switching poses never touches inventory, animation or the tour.
+const Plume:=preload("res://scripts/gas_plume.gd")
 const Hero:=preload("res://scripts/cartoon_hero.gd")
 const Wardrobe:=preload("res://scripts/wardrobe.gd")
 const Glass:=preload("res://scripts/block_light.gd")
@@ -94,22 +95,19 @@ func open(g:Node3D)->bool:
 	return true
 
 func _puff(g:Node3D,origin:Vector3,heading:float,side:float,i:int)->void:
+	# Freeze three different stages of the jet at the two marks.
+	# The air stays on set when the photographer walks around the pair.
 	var mist:=MeshInstance3D.new()
-	var mat:=ShaderMaterial.new()
-	mat.shader=preload("res://scripts/gas_plume.gdshader")
-	preload("res://scripts/gas_plume.gd").bind_cloud(mat)
-	mat.set_shader_parameter("phase",.822+side*1.54+float(i)*3.13)
-	mat.set_shader_parameter("face_viewer",true)
-	mat.set_shader_parameter("strength",1.16-float(i)*.131)
-	mat.set_shader_parameter("age",.156+.111*i)
-	mat.set_shader_parameter("airflow",Vector2(-side*.59,-.31))
-	mist.mesh=QuadMesh.new()
-	mist.material_override=mat
-	mist.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var mat:=Plume.fit(mist)
+	var age:=.123+.151*i
+	mat.set_shader_parameter("state",Vector4(age,.844-.158*i,.82+side*1.54+float(i)*3.13,.0))
+	mat.set_shader_parameter("shear",Vector3(.084*side,-.067,.171))
 	g.add_child(mist)
-	mist.scale=Vector3.ONE*(.377+.109*i)
-	var offset:=Vector3(-side*(.28+.166*i),.876+.087*i+.042*sin(5.12*i+side),-.197-.081*i)
-	mist.position=origin+offset.rotated(Vector3.UP,heading)
+	mist.layers|=LIGHTING
+	var offset:=Vector3(-side*(.314+.182*i),.859+.075*i+.026*sin(5.12*i+side),-.24-.093*i)
+	var frame:=Basis(Vector3.UP,heading-side*1.94)
+	var size:=Vector3(.456,.49,.626)*(1.+i*.37)
+	mist.transform=Transform3D(frame.scaled_local(size),origin+offset.rotated(Vector3.UP,heading))
 	steam.append(mist)
 
 func toggle_cloud(g:Node3D)->void:
@@ -193,7 +191,6 @@ func update(g:Node3D,pan:Vector2,turn:float,tilt:float,zoom:float,dt:float)->voi
 		last_night=g.city.night
 		for i in lamps.size():
 			lamps[i].light_energy=([6.14,2.25,.77] if last_night else [1.67,1.03,.44])[i]
-		for mist in steam:mist.material_override.set_shader_parameter("daylight",.47 if last_night else 1.)
 	if moisture!=level:
 		moisture=level
 		for actor in actors:

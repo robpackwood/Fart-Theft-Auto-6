@@ -14,7 +14,7 @@ var current := Vector3.ZERO
 var eddy := Vector3.ZERO
 var strength := 1.0
 var chamber:=MeshInstance3D.new()
-var material:=ShaderMaterial.new()
+var material:ShaderMaterial
 var oriented:=false
 var phase:=.0
 var frame:=Basis.IDENTITY
@@ -24,14 +24,19 @@ static func bind_cloud(surface:ShaderMaterial)->void:
 	if RenderingServer.get_current_rendering_method()=="forward_plus":
 		surface.set_shader_parameter("particle_volume",load("res://assets/detail/billow.res"))
 
+static func fit(shape:MeshInstance3D)->ShaderMaterial:
+	shape.mesh=box
+	shape.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var paint:=ShaderMaterial.new()
+	paint.shader=SHADER
+	paint.set_shader_parameter("pulse",preload("res://assets/detail/pulse_volume.res"))
+	paint.set_shader_parameter("eddies",preload("res://assets/detail/eddies_volume.res"))
+	shape.material_override=paint
+	return paint
+
 func _ready() -> void:
 	chamber.name="Pulse"
-	chamber.mesh=box
-	chamber.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	material.shader=SHADER
-	material.set_shader_parameter("pulse",preload("res://assets/detail/pulse_volume.res"))
-	material.set_shader_parameter("eddies",preload("res://assets/detail/eddies_volume.res"))
-	chamber.material_override=material
+	material=fit(chamber)
 	add_child(chamber)
 
 func restart()->void:

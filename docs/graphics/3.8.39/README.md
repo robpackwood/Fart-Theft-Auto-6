@@ -778,3 +778,12 @@ The single-release differences were negative in all three runs, within the varia
 | Street | [![Day](pulse-day-before.jpg)](pulse-day-before.jpg) | [![Day](pulse-day.jpg)](pulse-day.jpg) |
 | Following the player | [![Rear](pulse-aft-before.jpg)](pulse-aft-before.jpg) | [![Rear](pulse-aft.jpg)](pulse-aft.jpg) |
 | After dark | [![Night](pulse-night-before.jpg)](pulse-night-before.jpg) | [![Night](pulse-night.jpg)](pulse-night.jpg) |
+
+## Double exposure
+
+| [Photo mode](duo_views.gd) | Camera-facing layers | Volumes fixed to the marks |
+| --- | --- | --- |
+| Orbit | [![Old orbit](studio-turn-before.jpg)](studio-turn-before.jpg) | [![New orbit](studio-turn.jpg)](studio-turn.jpg) |
+| Portrait lamps | [![Old light](studio-night-before.jpg)](studio-night-before.jpg) | [![New light](studio-night.jpg)](studio-night.jpg) |
+
+Each actor has three stationary parcels at different stages of the Blender simulation. The portrait lights also illuminate the smoke. The photo test checks that a live orbit leaves all six transforms and ages fixed, that the accusation poses select the correct side, and that the gas toggle leaves the player's cooldown untouched.
