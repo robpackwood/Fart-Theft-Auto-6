@@ -103,7 +103,8 @@ func test() -> void:
 	toggle.keycode = KEY_Q
 	toggle.pressed = true
 	if forward:
-		check(game.get_meta("quality_name","") == "High" and root.msaa_3d == Viewport.MSAA_2X, "A new Forward+ profile starts with the High preset")
+		check(game.get_meta("quality_name","") == "High" and root.msaa_3d == Viewport.MSAA_4X,
+			"A new Forward+ profile starts with four samples on High")
 		check(root.screen_space_aa==Viewport.SCREEN_SPACE_AA_FXAA and not root.use_taa,"Filter thin specular edges without temporal history")
 		check(root.anisotropic_filtering_level == Viewport.ANISOTROPY_16X and root.texture_mipmap_bias < 0.,
 			"Native High retains finer mip levels and filters oblique street surfaces")
@@ -130,7 +131,8 @@ func test() -> void:
 			"Balanced restores the lighter filter and leaves mip selection to FSR")
 		check(prefs.load("user://graphics.cfg") == OK and prefs.get_value("graphics","balanced",false), "Quality is persisted outside campaign files")
 		game._unhandled_input(toggle)
-		check(not game.city.forward_lighting.balanced and is_equal_approx(root.scaling_3d_scale,1.0), "A second Q restores native 3D resolution")
+		check(not game.city.forward_lighting.balanced and is_equal_approx(root.scaling_3d_scale,1.0)
+			and root.msaa_3d == Viewport.MSAA_4X, "A second Q restores native 3D resolution and four samples")
 	else:
 		game._unhandled_input(toggle)
 		check(not FileAccess.file_exists("user://graphics.cfg"), "GL keeps its existing quality settings")

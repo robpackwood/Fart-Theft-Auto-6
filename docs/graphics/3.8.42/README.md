@@ -97,3 +97,17 @@ Each pull bridges a dark backing, with a narrow highlight along the crown. The g
 BEAN-01 now takes more of its reflection direction from the modelled panels. The base colour comes through the clear layer at direct viewing angles. The coat lets more neutral light through at the edges, in rain and under city lights. The strength of the pearl highlight now follows sunlight on all cars with this material.
 
 [patrol_render](../../../tests/patrol_render.gd) reads back the blue body at five sun strengths, holding the room and clock state fixed. The blue response increased at every step on both renderers. Use `--drive --views=day,night,rain --cameras=wheel,hood,near,hatch` to check reflected detail in play.
+
+## Moving edges
+
+High in Forward+ now uses 4× MSAA with FXAA. Compatibility already uses four samples. Balanced still uses its lighter filter and no multisampling. The [lighting test](../../../tests/lighting.gd) switches presets twice to check that High restores four samples.
+
+For a repeatable comparison, put [resolve.gd](resolve.gd) in an isolated development copy under `tests/` and run on Metal at 1600 × 900 with `--script res://tests/resolve.gd -- --skip-warmup`. Run `python resolve.py DIRECTORY` with NumPy installed, passing the profile's Gas City directory. The script moves the camera about 0.38 pixels per frame and saves 26 uncompressed luminance frames per scene and setting. [The analysis](resolve.py) measures how sharply pixel brightness changes between successive steps. The figures include real edge motion and are only comparable within the same shot.
+
+| Shot | 99th percentile change with two samples | With four samples |
+| --- | ---: | ---: |
+| Gust Avenue | 63 | 55 |
+| Elevated railway | 49 | 44 |
+| Neon at night | 56 | 52 |
+
+On the train alone, excluding moving water, the mean absolute second difference fell from 7.68 to 6.70 on an 8-bit scale. The mean spatial edge response fell from 21.15 to 20.62. Temporal AA softened the lettering more, to 13.92. The extra samples have a cost. In two 1440p night rain passes on the M5 Max, the 95th percentile frame time went from 14.55 to 15.58 ms. Both settings showed longer isolated stalls while compiling pipelines.

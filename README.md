@@ -381,7 +381,7 @@ Press **I** anywhere or **F3** during play to see the renderer, driver, GPU and 
 
 | Setting | High | Balanced |
 |---|---|---|
-| 3D ceiling | Native resolution, 2× MSAA | 78% per axis with FSR upscaling and FXAA |
+| 3D ceiling | Native resolution, 4× MSAA and FXAA | 78% per axis with FSR upscaling and FXAA |
 | Anisotropic filtering | 16× | 4× |
 | Sun shadows | 8192² atlas, four cascades to 157 yd | 2048² atlas, two cascades to 50 yd |
 | Ambient occlusion | High at full resolution, with screen-space indirect light | Low at half resolution |

@@ -630,7 +630,7 @@ func _select_quality(balanced: bool) -> void:
 	city.island.set_tracing(not balanced)
 	var viewport := get_viewport()
 	# Reduce 3D cost independently of the dashboard on high-density Mac displays.
-	viewport.msaa_3d = Viewport.MSAA_DISABLED if balanced else Viewport.MSAA_2X
+	viewport.msaa_3d = Viewport.MSAA_DISABLED if balanced else Viewport.MSAA_4X
 	viewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
 	# Keep silhouette changes close to a pixel, including on an approach
 	# with a narrow lens. Balanced still retires fine geometry earlier.
