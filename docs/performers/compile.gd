@@ -64,6 +64,12 @@ func compile(label:String):
 		for j in 3:normals[f[i+j]]+=n
 	for i in normals.size():
 		normals[i]=normals[i].normalized()
+		if player and v[4*i+3]>.499:
+			# Do not let the hidden, inward return cast a ring around
+			# the wrist. Share the palm tangent at the attachment.
+			var k:=smoothstep(.499,.52,v[4*i+3])
+			var radial:=Vector3(0.,(points[i].y-1.318)*1.676,points[i].z).normalized()
+			normals[i]=normals[i].lerp(radial,k).normalized()
 	var arrays:=[]
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX]=points

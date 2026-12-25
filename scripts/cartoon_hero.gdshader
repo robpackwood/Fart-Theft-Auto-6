@@ -627,8 +627,11 @@ void fragment() {
 			float fibre_x=at.x-.38*(noise-.5)+at.y*(noise-.42)+.26*at.y*at.y;
 			float strand=(1.-smoothstep(.009,.038+pitch*148.,abs(fibre_x)))
 				*(1.-smoothstep(.04,.46,abs(at.y)))*smoothstep(.36,.76,noise);
+			strand*=1.-smoothstep(.471,.516,-local.y);
 			color*=1.-.24*strand*(1.-smoothstep(.00033,.0015,pitch));
 		}
+		// Feather to the same colour and roughness as the scanned palm.
+		color=mix(color,vec3(.943,.951,.96)+.108*pore,smoothstep(.493,.523,-local.y));
 		if(part==19 && lead_id==2){
 			float theta=atan(local.z,-local.x);
 			vec2 uv=vec2(.5+(theta+.26)*.282,(-local.y-.114)*6.52);

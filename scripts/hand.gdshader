@@ -11,6 +11,7 @@ uniform bool bare_arm=false;
 uniform float wetness;
 #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
 global uniform vec4 gas_sun;
+#include "res://scripts/street_reflection.gdshaderinc"
 #endif
 OBJECT_VALUE float grip = 0.;
 OBJECT_VALUE float high_five = 0.;
@@ -56,12 +57,18 @@ void vertex() {
 	shade=p.w;
 	NORMAL=normalize(mix(mix(NORMAL,slope(CUSTOM2.xy),curl),slope(CUSTOM2.zw),tuck));
 	if(bare_arm){
-		// The scanned hand includes a section of forearm above the pivot.
-		// Finish that open edge inside the joint even when the wrist turns.
-		float cuff=smoothstep(.004,.036,bind_point.y);
-		VERTEX.xz*=1.-.72*cuff;
-		VERTEX.y-=.75*max(.0,bind_point.y-.003);
-		NORMAL=normalize(mix(NORMAL,vec3(.0,1.,.0),.78*cuff));
+		// The hand and the terminal forearm share the same ellipse in
+		// wrist space. Curl the open rim back inside the skinned socket.
+		float y=bind_point.y;
+		float blend=smoothstep(-.041,-.004,y);
+		vec2 section=vec2(.0224,.029);
+		vec2 unit=(bind_point.xz-vec2(.003,-.001))/section;
+		unit/=max(.00001,length(unit));
+		float rim=1.006-.62*smoothstep(.0,.019,y);
+		VERTEX.xz=mix(VERTEX.xz,unit*section*rim,blend);
+		VERTEX.y=mix(VERTEX.y,y,blend)-.67*max(.0,y-.006);
+		vec3 radial=normalize(vec3(unit.x*section.y,.0,unit.y*section.x));
+		NORMAL=normalize(mix(NORMAL,radial,blend));
 	}
 }
 
@@ -76,7 +83,13 @@ void fragment() {
 	skin*=1.+.18*crease;
 	float near_cuff=smoothstep(-.022,.01,bind_point.y);
 	skin*=shade*(1.-(bare_arm?.08:.41)*near_cuff);
-	if(bare_arm)skin*=complexion.rgb*vec3(1.001,1.04,1.114)/art_color(vec3(.85,.624,.517));
+	if(bare_arm){
+		// Match the arm under the wrist. Keep the original nail, knuckle
+		// and palm colour changes beyond the heel of the hand.
+		skin*=complexion.rgb*vec3(.99,1.089,1.195)/art_color(vec3(.85,.624,.517));
+		float join=smoothstep(-.068,-.005,bind_point.y);
+		skin=mix(skin,complexion.rgb*art_color(vec3(.943,.951,.96)+.108*crease)*.949,join);
+	}
 	vec3 field=skin_field(bind_point,.37);
 	skin*=skin_tint(field,.84);
 	NORMAL=apply_skin_relief(VERTEX,NORMAL,field.b);
@@ -95,7 +108,10 @@ void fragment() {
 #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
 	if(bare_arm){
 		float response;
-		EMISSION+=skin_light(skin,NORMAL,VIEW,mat3(VIEW_MATRIX),clamp(gas_sun.w,.0,1.),response);
+		float sun=clamp(gas_sun.w,.0,1.);
+		EMISSION=skin*vec3(.085,.077,.072);
+		EMISSION+=skin_light(skin,NORMAL,VIEW,mat3(VIEW_MATRIX),sun,response);
+		EMISSION+=street_reflection(NORMAL,VIEW,mat3(VIEW_MATRIX),sun,wetness)*.61;
 		ALBEDO*=response;
 	}else{
 		float sky=max(.0,dot(NORMAL,mat3(VIEW_MATRIX)*normalize(vec3(-.66,.71,.34))));
@@ -108,7 +124,7 @@ void light() {
 	vec3 n=normalize(NORMAL);
 	float cosine=dot(n,LIGHT);
 	vec3 scatter=bare_arm?vec3(.345,.226,.185):vec3(.41,.245,.23);
-	vec3 diffuse=max(vec3(0.),(vec3(cosine)+scatter)/(1.+scatter))*.73;
+	vec3 diffuse=max(vec3(0.),(vec3(cosine)+scatter)/(1.+scatter))*(bare_arm?.75:.73);
 	vec3 incident=LIGHT_COLOR*ATTENUATION/PI;
 #if CURRENT_RENDERER == RENDERER_COMPATIBILITY
 	DIFFUSE_LIGHT+=ALBEDO*incident*diffuse;

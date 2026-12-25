@@ -213,3 +213,11 @@ The topstitching follows the panel coordinates. A strip from the same denim phot
 | Coated denim | [Before](cast2-pocket-before.jpg) | [Tonal stitching](cast2-pocket.jpg) |
 
 Rebuild using the [performer instructions](../../performers/README.md). The performers suite now runs in the standard test list and checks the panels, both thigh influences, the waist, all weight sums and the single-surface skin. Run principals, wardrobe and locomotion too. Use [dress_views.gd](dress_views.gd) with `--cast=leads` to inspect standing, walking, sprinting and night views on Forward+ and Compatibility.
+
+## Wrist and palm fit
+
+Both bodies now converge on the same elliptical wrist section as the separate hand scan. The Blender rig transfers the last section to the hand bone before the open edge. The terminal rings roll inside each other, with matching tangents, skin tint and environmental light across the bend. The grip shapes, finger joints and palm atlas stay intact. Use the [body build](../../performers/README.md) to recreate the resources.
+
+[Front before](wrist1-1-front-before.jpg) · [Front after](wrist1-1-front.jpg) · [Profile before](wrist1-0-side-before.jpg) · [Profile after](wrist1-0-side.jpg)
+
+[The fixture](wrist_views.gd) uses game meshes with the elbow and palm visible against blue. The new wrist_render graphics test removes all bands and samples both sides of the silhouette with fists open and closed. Across the eight combinations, the biggest edge step on each renderer was one pixel at about 0.47 mm per pixel. It also measures light discontinuities down the middle of the joint. For motion and attachments run performers, cast, footwork, boxing, swim_stroke and principals.

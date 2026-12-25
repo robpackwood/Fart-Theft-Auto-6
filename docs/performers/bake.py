@@ -210,7 +210,7 @@ def bind(p, arm, along, female, hero):
         shoulder = (153 if female else 178) if hero else 194
         elbow = 289 if hero else 274
         fore = smooth(elbow-65,elbow+65,along+.27*z)
-        hand = smooth(484 if hero else 515,542 if hero else 575,along)
+        hand = smooth(482 if hero else 515,520 if hero else 575,along)
         upper = smooth(shoulder-48,shoulder+96,span+np.clip((1318-y)*.26,-19,40))
         upper = np.maximum(upper,fore)
         set_weight('Shoulder',influence*(1.-upper))
@@ -331,12 +331,39 @@ def tailor(p, triangles, arm, along, female, hero):
     p[:,1:] = relaxed[:,1:]
 
 
+def fit_wrists(p, along, arm, female):
+    # Estimate the changing centre of each forearm without assuming that
+    # equally spaced samples of the scan occupy equal angular intervals.
+    # The last section shares the section and pivot of hand.gdshader.
+    scale = .993 if female else 1.058
+    for side in (-1,1):
+        mask = (p[:,0]*side>0)&(along>410)&(arm>.5)
+        q = p[mask,1:] - [1318.,0.]
+        t = along[mask]
+        stations = np.arange(410.,537.,5.)
+        centers = []
+        for k in stations:
+            a,b = q[np.abs(t-k)<9.].T
+            design = np.stack([2.*a,2.*b,np.ones(len(a))],axis=1)
+            centers.append(np.linalg.lstsq(design,a*a+b*b*.61,rcond=None)[0][:2]/[1.,.61])
+        center = np.stack([np.interp(t,stations,c) for c in np.array(centers).T],axis=1)
+        unit = (q-center)/[22.,29.]
+        unit /= np.maximum(np.linalg.norm(unit,axis=1,keepdims=True),.001)
+        # Distal radius narrows into the joint. The last 9 mm of the
+        # socket turn inside the palm even when the wrist bends.
+        base = unit*[22.4,29.]*scale
+        radius = (1.+.103*smooth(512,452,t)-.48*smooth(526,535,t))
+        amount = smooth(410,485,t)[:,None]
+        p[mask,1:] += amount*(base*radius[:,None]-q)
+
+
 def build(female, hero, base):
     label=('player_' if hero else 'resident_')+('woman' if female else 'man')
     p,triangles,arm,along=dress(*base,female,hero)
     joints,weights=bind(p,arm,along,female,hero)
     tailor(p,triangles,arm,along,female,hero)
     if hero:
+        fit_wrists(p,along,arm,female)
         # Rebuild the denim profile below the high waistband. The pockets
         # follow the two main volumes as they roll into the upper thigh.
         # Keep the perineal seam on the pelvis and the front fly in place.
