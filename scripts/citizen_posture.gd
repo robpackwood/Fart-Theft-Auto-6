@@ -14,21 +14,22 @@ var libraries: Dictionary = {}
 var riding:Dictionary={}
 var strides:Dictionary={}
 
-func sit(person:Node3D,variant:int)->void:
+func sit(person:Node3D,variant:int,seat_height:=.0)->void:
 	var model:Node3D=person.get_meta("actor_model")
 	var player:AnimationPlayer=person.get_meta("animation")
 	# Train rider IDs advance in fives. A simple rotation hits every seat pose.
 	var stance:=posmod(variant,4)
-	if not riding.has(stance):
+	var key:=Vector2i(stance,roundi(seat_height*1000.))
+	if not riding.has(key):
 		var rig:Skeleton3D=model.find_children("*","Skeleton3D",true,false)[0]
 		var mesh:MeshInstance3D=model.find_children("*","MeshInstance3D",true,false)[0]
-		var clip:=_motion(player.get_animation(IDLE),rig,mesh.skin,stance,IDLE,true)
+		var clip:=_motion(player.get_animation(IDLE),rig,mesh.skin,stance,IDLE,true,seat_height)
 		var library:=AnimationLibrary.new()
 		library.add_animation(IDLE,clip)
-		riding[stance]=library
+		riding[key]=library
 	player.stop()
 	player.remove_animation_library(&"")
-	player.add_animation_library(&"",riding[stance])
+	player.add_animation_library(&"",riding[key])
 	player.play(IDLE)
 	player.seek(person.get_meta("rest_phase")*player.current_animation_length,true)
 
@@ -58,7 +59,7 @@ func install(model: Node3D, rig: Skeleton3D, skin: Skin, variant: int) -> void:
 	player.remove_animation_library(&"")
 	player.add_animation_library(&"",libraries[stance])
 
-func _motion(original: Animation, rig: Skeleton3D, skin: Skin, stance: int, action:StringName,seated:=false) -> Animation:
+func _motion(original: Animation, rig: Skeleton3D, skin: Skin, stance: int, action:StringName,seated:=false,seat_height:=.0) -> Animation:
 	var motion := Animation.new()
 	motion.length = 9.13 + stance*.317
 	motion.loop_mode = Animation.LOOP_LINEAR
@@ -78,6 +79,7 @@ func _motion(original: Animation, rig: Skeleton3D, skin: Skin, stance: int, acti
 		for sample in 48:frames.append(gait.sample(TAU*sample/48.))
 	else:
 		var idle:=Rest.new(skin,unit,stance)
+		idle.seat_height=seat_height
 		for sample in 64:frames.append(idle.rest(TAU*sample/64.,seated))
 	frames.append(frames[0])
 	for i in original.get_track_count():

@@ -51,10 +51,13 @@ func _stand(pose:Dictionary,phase:float,shift:float,breath:float)->Vector3:
 		_leg(pose,SIDE_NAMES[i],hips+offsets[i],targets[i],.0,SIDES[i])
 	return hips
 
+var seat_height:=.0
+
 func _sit(pose:Dictionary)->Vector3:
-	# The train has a high upholstered bench. Feet tuck back and point
-	# down from the knees until the front of each sole touches the floor.
+	# Default to the train bench. Use the chair fit for outdoor diners.
 	var hips:=Vector3(SEAT_DEPTH[stance],.649,.0)
+	if seat_height>0.:
+		hips=Vector3(.055 if stance==0 else .028+.23*SEAT_DEPTH[stance],seat_height+.163,.0)
 	pose["Hips"]=turn
 	for i in 2:
 		var side:float=SIDES[i]
@@ -64,6 +67,14 @@ func _sit(pose:Dictionary)->Vector3:
 		var foot:Vector3=joints[prefix+"Foot"]
 		var thigh:=Basis(FORWARD,-side*(.024+.032*stance))*Basis(Vector3.BACK,THIGH_TILT[stance][i])
 		var shin:=Basis(FORWARD,-side*.028)*Basis(Vector3.BACK,SHIN_TILT[stance][i])
+		if seat_height>0.:
+			# On a rigid chair the knee must clear the forward edge.
+			# Aim for the same ankle height across different builds.
+			shin=Basis(FORWARD,-side*.028)*Basis(Vector3.BACK,-.175+.16*SHIN_TILT[stance][i])
+			var rise:float=hips.y+upper.y-joints["Hips"].y+(shin*(foot-knee)).y-.154
+			var leg:=knee-upper
+			var flex:=acos(clampf(rise/Vector2(leg.x,leg.y).length(),-.99,.99))-atan2(leg.x,-leg.y)
+			thigh=Basis(FORWARD,-side*.045)*Basis(Vector3.BACK,flex)
 		var ankle:Vector3=hips+(upper-joints["Hips"])+thigh*(knee-upper)+shin*(foot-knee)
 		var pitch:=-PI*.5
 		for point:Vector2 in SOLE:
@@ -167,6 +178,7 @@ func _arm_at_rest(pose:Dictionary,prefix:String,side:float,trunk:Vector3,yaw:Bas
 		if gesture==LAP:
 			# Rest palms at different heights on the sloping thighs.
 			var palm:float=LAP_HEIGHT[stance][int(side>0.)]
+			if seat_height>0.:palm+=.052
 			target=Vector3(.184+.032*weight-.011*hold,palm,.122*side)-trunk
 			fingers=Vector3(.84,-.309,-.151*side)
 			pole=Vector3(-.765,-.84,.311*side)

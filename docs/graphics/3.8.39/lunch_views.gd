@@ -21,6 +21,7 @@ func shot(tag:String,eye:Vector3,aim:Vector3,fov:float,bank:=.0)->void:
 	g.view_lens.set_shader_parameter("aperture",.0)
 	g.camera.reset_physics_interpolation()
 	g.city.update_weather(g.camera,g.wind)
+	if g.city.pavement_service.has_method("attend"):g.city.pavement_service.attend(g.city,g.camera,g.game_time)
 	for i in 6:
 		await process_frame
 		RenderingServer.force_draw(false,1./30.)
@@ -87,6 +88,16 @@ func run()->void:
 	for j in list.size():
 		var p:Vector3=list[j]
 		g.player.position=p+Vector3(.2,0.,7.3)
+		if g.city.pavement_service.has_method("attend"):
+			var service=g.city.pavement_service
+			g.camera.position=p+Vector3(-1.73,1.53,9.1)
+			var at:int=service.LOTS.find(Vector2i(floori(p.x/23.),floori(p.z/23.)))
+			for k in 34:
+				g.game_time=15.314-fposmod(.23*at+.17,1.)*13.-(33-k)*.044
+				g.Attention.now=g.game_time
+				service.attend(g.city,g.camera,g.game_time)
+			var group=service.groups[service.CREW[at]]
+			print("GUESTS ",j," ",group.address," ",group.served," ",group.drink.lift)
 		await shot("table%d"%j,p+Vector3(-2.6,1.54,11.74),p+Vector3(-.27,1.45,5.1),49.)
 		await shot("lunch%d"%j,p+Vector3(-1.41,1.31,7.75),p+Vector3(-1.98,1.14,5.02),35.)
 	await finish()

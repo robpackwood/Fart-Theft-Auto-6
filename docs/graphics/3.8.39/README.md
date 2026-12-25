@@ -856,3 +856,13 @@ After `docs/performers/bake.py`, pass `-- --residents` to `docs/performers/compi
 | ![Empty window bay](bistro-before.jpg) | ![Two bentwood chairs and a cast pedestal](bistro.jpg) |
 
 Thirteen restaurants across five brands have a fixed table for two in the left window bay. The benches and their reading prompts stay on the other side. Restaurants with a news rack or an advertising pole in the walking lane keep their old layout. `bistro.py PavementBistro` builds [the editable chairs and table](../sources/PavementBistro.blend), including the brass ferrules, curved back rails and napkin tray. Import `PavementBistro` through `docs/graphics/import.gd` for the three mesh levels. `lunch_views.gd` records the street and window views. The `island` suite checks sidewalk height, camera clearance, the walking lane and the door path at each address.
+
+## Coffee and conversation
+
+| Furniture only | During lunch |
+| --- | --- |
+| ![Fartisan Coffee setting](breakfast-before.jpg) | ![Two customers talking over coffee in the window bay](breakfast.jpg) |
+
+Five pairs of skinned residents share 13 sites with disjoint 70 m ranges for each pair. The far pose stays seated. Limbs, cups, mouth poses and eye contact animate near the camera. A solo guest can have company at lunch, and some addresses still serve a late shift. Rain and a power failure suspend new seating. A party in shot finishes the current visit until the camera turns away. These are silent background conversations. They don't take street pedestrians away from missions.
+
+The four train poses remain unchanged. The new dining clips accommodate each chair height and each diner's build, with the knees forward and the feet drawn back from the cast pedestal. Run `seat_fit.gd` with a disposable profile and an empty `.build-tools/graphics/models` work directory, then `seat_contact.py` in Blender Python. Columns report overlaps with the table, lower legs of the furniture, seat and back. Over 8 phases on all 10 diners the only contacts are at the seats. This measures the skinned clothes and bodies. Portraits and hand props are separate. `counters` exercises every location, paired gaze and drinking, weather changes in frame, shift changes and stopping the rigs when empty. `lunch_views.gd` shows all five brands.

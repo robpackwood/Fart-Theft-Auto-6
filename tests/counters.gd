@@ -18,6 +18,55 @@ func pad(button:JoyButton)->void:
 	event.pressed=true
 	g._input(event)
 
+func sidewalk_service()->void:
+	var s=g.city.pavement_service
+	var apart:=true
+	for i in s.tables.size():
+		for j in i:
+			if s.CREW[i]==s.CREW[j]:
+				apart=apart and s.tables[i].global_position.distance_to(s.tables[j].global_position)>2.*s.RANGE
+	expect(apart and s.groups.size()==5,"Five pairs can cover thirteen tables without double booking")
+	expect(s.covers(0,390,false)==2 and s.covers(1,390,false)==0 and s.covers(3,760,false)==2
+		and s.covers(0,1220,false)==0 and s.covers(9,45,false)==1 and s.covers(1,760,true)==0,
+		"Breakfast, lunch, late service and rain use different seating")
+	var camera:=Camera3D.new()
+	g.add_child(camera)
+	var time:float=g.Attention.now
+	var phase:float=g.city.clock_minutes
+	var wet:bool=g.city.wet
+	g.city.clock_minutes=760
+	g.city.wet=false
+	var seated:=true
+	var looking:=true
+	var paused:=true
+	for i in s.tables.size():
+		var table:MeshInstance3D=s.tables[i]
+		var party=s.groups[s.CREW[i]]
+		var front:=table.global_position+Vector3.UP
+		camera.position=front+Vector3.BACK*5.5
+		camera.look_at(front)
+		for k in 29:
+			g.Attention.now=15.36-fposmod(.23*i+.17,1.)*13.-(28-k)*.056
+			s.attend(g.city,camera,g.Attention.now)
+		seated=seated and party.served==2 and party.visible and party.global_position.is_equal_approx(table.global_position)
+		seated=seated and party.players[0].active and party.players[1].active and party.drink.item.is_visible_in_tree()
+		looking=looking and party.drink.lift>.99 and party.faces[1].listener.partner==party.faces[0]
+		g.city.wet=true
+		s.attend(g.city,camera,g.Attention.now)
+		seated=seated and party.served==2
+		camera.look_at(camera.position+Vector3.BACK)
+		s.attend(g.city,camera,g.Attention.now)
+		paused=paused and not party.visible and not party.players[0].active and not party.players[1].active and not party.drink.active
+		g.city.wet=false
+	expect(seated,"Table positions and active guests survive a weather change in shot")
+	expect(looking,"One diner sips coffee while the other looks across the table")
+	expect(paused,"Empty tables stop both poses and the hand modifier")
+	camera.queue_free()
+	g.city.wet=wet
+	g.city.clock_minutes=phase
+	g.Attention.now=time
+	for group in s.groups:group.clear()
+
 func run()->void:
 	if not Driver.isolated_profile():
 		quit(2)
@@ -26,6 +75,7 @@ func run()->void:
 	root.add_child(g)
 	g.set_process(false)
 	g._start_run(true)
+	sidewalk_service()
 	var story:=g.campaign
 	story.live=true
 	story.logbook.start()
