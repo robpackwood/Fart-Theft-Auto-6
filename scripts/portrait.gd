@@ -118,7 +118,7 @@ func attach(anchor: Node3D, clothing: ShaderMaterial, variant: int, kind: int) -
 		finish.set_shader_parameter("iris_tone",Color(IRIS[label]))
 	else:
 		var beard := .74 if label=="bartender" else (.41 if label in ["sailor","porter","driver"] else 0.)
-		complexion=Features.fit(finish,variant,atlas,complexion,Color(IRIS[label]),beard,specks)
+		complexion=Features.fit(finish,variant,label,atlas,complexion,Color(IRIS[label]),beard,specks)
 		if kind==6 and hair=="short01":
 			# The short cut raises the scalp as well as the strands. Keep
 			# both under the hard hat, even on the fullest forelocks.

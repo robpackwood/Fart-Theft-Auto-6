@@ -102,6 +102,39 @@ varying float oil;
 
 #include "res://scripts/portrait_pose.gdshaderinc"
 #include "res://scripts/portrait_beard.gdshaderinc"
+#include "res://scripts/years_fit.gdshaderinc"
+
+uniform float years_fit=.0;
+
+// A smooth blend field in bind space. The lower face, the beard
+// follicles, and the mouth lining must follow the same deformation.
+void mature_face(vec3 p, inout vec3 at, inout vec3 n){
+	float weight=years_fit*smoothstep(.016,.048,p.z)*smoothstep(-.026,.005,p.y);
+	weight*=1.-smoothstep(.085,.104,p.y);
+	if(weight<=0.)return;
+	vec3 side=vec3(sign(p.x)*smoothstep(.0,.008,abs(p.x)),1.,1.);
+	vec3 point=vec3(abs(p.x),p.yz)*1000.;
+	vec3 displacement=vec3(0.);
+	vec3 grad_sum=vec3(0.),tilt=vec3(0.);
+	float total=0.;
+	for(int i=0;i<11;i++){
+		vec4 h=AGE_ANCHOR[i];
+		vec3 d=point-h.xyz;
+		float inv=1./(dot(d,d)+h.w*h.w);
+		float radius=inv*h.w*h.w;
+		float influence=radius*radius;
+		vec3 delta=(mouth_height>.045?AGE_FEMALE[i]:AGE_MALE[i])*side;
+		vec3 grad=-4.*d*side*influence*inv;
+		grad_sum+=grad;
+		tilt+=grad*dot(n,delta);
+		displacement+=delta*influence;
+		total+=influence;
+	}
+	displacement/=total;
+	at+=displacement*(.001*weight);
+	// First order inverse transpose of the normalized deformation.
+	n=normalize(n-(tilt-grad_sum*dot(n,displacement))*(weight/total));
+}
 
 #include "res://scripts/portrait_cut.gdshaderinc"
 #include "res://scripts/lead_hair.gdshaderinc"
@@ -496,6 +529,7 @@ void vertex() {
 		float bridge=smoothstep(.061,.076,rest.y)*(1.-smoothstep(.079,.113,rest.y))*(1.-smoothstep(.008,.025,abs(rest.x)))*face;
 		float chin=(1.-smoothstep(.008,.05,rest.y))*lower*face;
 		float resident=lead_id==0 && resident_tone.a>.5?1.:0.;
+		if(resident>.5 && years_fit>.001)mature_face(rest,VERTEX,NORMAL);
 		// The fitted cheek is already full. Avoid adding the generic
 		// jaw width twice where the two falloffs meet under a smile.
 		float young=resident*(long_style && !tied?1.:0.);
@@ -808,7 +842,14 @@ vec3 hair_tone(float strand){
 		float low=clamp((.51+root*.44)*(.41+.54*skin_depth),.0,1.);
 		brown=mix(brown,art_color(vec3(.088,.068,.059)),low*.75);
 	}
-	return mix(brown,art_color(vec3(.628,.61,.578)),silver*(.13+.69*temple)*(.32+.26*fleck));
+	float fade=clamp(silver*(.76+.37*temple),.0,1.);
+	// The scalp is filtered at distance. The finer shafts pick up
+	// silver individually and keep a dark underside at the roots.
+	float streak=part==3 || part==0?fade*(.66+.38*fleck):
+		mix(fade,smoothstep(1.-fade-.14,1.-fade+.14,fleck),.43)*smoothstep(.0,.11,silver);
+	if(part==2 || part==4)streak*=part==4?.05:.35;
+	vec3 pearl=art_color(mix(vec3(.372,.362,.357),vec3(.706,.69,.668),.36*fleck+.64*fade));
+	return mix(brown,pearl,clamp(streak,.0,.96));
 }
 
 // Keep pigmentation and the small relief cues from the fitted studio
@@ -1306,6 +1347,12 @@ void fragment() {
 		float brow_y=(lead_id==1?.125:.1245)+(lead_id==1?.0025:.0026)*exp(-pow(abs(f.x-.039)*69.0,2.0));
 		float brow_root=oval(f,vec2(.031,brow_y),vec2(.022,.0047))*face;
 		color*=1.0-(lead_id==1?.64:(lead_id==0?.63:.761))*((lead_id>0?.39:.23)+.274*smoothstep(.0006,.0017,footprint))*brow_root;
+		if(lead_id==0 && resident_tone.a>.5){
+			float lift=.0012*nuance.y*smoothstep(.025,.048,f.x);
+			float line=.128+lift+.0026*exp(-pow(abs(f.x-.039)*88.,2.));
+			float bed=oval(f,vec2(.032,line),vec2(.021,.0031))*face;
+			color*=1.-(.25+.32*brow_density-.11*silver)*bed;
+		}
 		float upper_lid=oval(f,vec2(.032,.117-12.*pow(abs(f.x-.032),2.)),vec2(.014,.0014))*face;
 		if(lead_id==2) {
 			// Feather the lash line into a very short wing at the outer corner.
@@ -1869,7 +1916,8 @@ void fragment() {
 					if(fract(UV2.y*37.51+.421)>brow_density){discard;}
 					vec3 root=art_color(mix(vec3(.617,.424,.328),vec3(.284,.184,.129),skin_depth));
 					color=mix(color,root,(.44+.46*UV2.y)*soft_brow);
-					color=mix(color,hair*.78,.38*skin_depth);
+					vec3 ink=mix(hair*.51,art_color(vec3(.167,.127,.103)),.53);
+					color=mix(color,ink,.52+.13*skin_depth);
 				}
 				if(lead_id==1){
 					vec3 fibre=mix(vec3(.189,.119,.083),vec3(.41,.285,.211),UV2.y);

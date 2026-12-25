@@ -16,6 +16,10 @@ func measurements(anchor: Node3D) -> void:
 	var matching := true
 	var meshes := {}
 	var beards:={}
+	var mature:={}
+	var grey:=0
+	var young:=0
+	var bounded:=true
 	for id in range(120):
 		var jacket := ShaderMaterial.new()
 		jacket.shader=preload("res://scripts/clothing.gdshader")
@@ -33,7 +37,13 @@ func measurements(anchor: Node3D) -> void:
 		meshes[walker.mesh.resource_path]=true
 		if walker.finish.get_shader_parameter("beard_shape")!=null:
 			beards[walker.finish.get_shader_parameter("beard_shape")]=true
-		for key in ["structure","features","nuance","skin_gain","resident_tone","mouth_height","socket_offset","brow_density","beard_shape","beard_length","recession","cut_lift","age","stubble","freckles","silver","dye","iris_tone","coiled"]:
+		var fit_years:float=walker.finish.get_shader_parameter("years_fit")
+		var age:float=walker.finish.get_shader_parameter("age")
+		if fit_years>.28:mature[label]=true
+		if walker.finish.get_shader_parameter("silver")>.5:grey+=1
+		if age<.35 and fit_years==.0:young+=1
+		if fit_years<.0 or fit_years>1.-Portrait.Features.BASE[label]:bounded=false
+		for key in ["years_fit","structure","features","nuance","skin_gain","resident_tone","mouth_height","socket_offset","brow_density","beard_shape","beard_length","recession","cut_lift","age","stubble","freckles","silver","dye","iris_tone","coiled"]:
 			if passenger.finish.get_shader_parameter(key)!=walker.finish.get_shader_parameter(key):
 				repeatable=false
 		if walker.mesh!=passenger.mesh or walker.complexion!=passenger.complexion or (
@@ -42,6 +52,9 @@ func measurements(anchor: Node3D) -> void:
 		# Keep one reference to each base and atlas until the sample ends.
 		if id>=24:walker.free()
 		passenger.free()
+	print("Later life changes ",mature.keys()," silver ",grey," younger ",young)
+	check(mature.size()>=7 and bounded,"Old and young adult fits respect the original mesh proportions")
+	check(grey>=10 and grey<44 and young>40,"Hair silvering and unchanged younger cuts both occur across the city")
 	check(beards.size()==5,"All beard styles occur within the first 120 residents")
 	check(shapes.size()==120 and tones.size()>40 and meshes.size()==11,"Individual faces reuse the eleven pedestrian base meshes")
 	check(repeatable and matching,"A given person keeps the same complexion and proportions on foot or in a cabin")

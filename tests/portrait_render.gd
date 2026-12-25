@@ -148,6 +148,28 @@ func players(face:Portrait)->void:
 		print("Player ",id," eyelid, speech, forehead ",[eyelid,speaking,skull])
 		check(eyelid>.056 and speaking>.065 and skull<.006,"Player %d has moving eyelids and lips with a stable forehead"%id)
 
+# Hold lighting, pigment, expression and camera fixed while removing
+# just one contribution. Catch a dropped shader binding on either backend.
+func residents(stage:Node3D)->void:
+	for id in [9,59,111]:
+		var face:=Portrait.new()
+		face.attach(stage,null,id,-1)
+		face.set_process(false)
+		var finish:=face.finish
+		finish.set_shader_parameter("pose_time",1.975)
+		var aged:=await picture("citizen-%d"%id)
+		finish.set_shader_parameter("years_fit",.0)
+		var base:=await picture("base-%d"%id)
+		finish.set_shader_parameter("silver",.0)
+		var dye:=await picture("dye-%d"%id)
+		var cheek:=difference(aged,base,Vector2(.032,.045),Vector2i(25,25))
+		var eye:=difference(aged,base,Vector2(.031,.113),Vector2i(9,3))
+		var hair:=difference(base,dye,Vector2(.006,.194),Vector2i(24,14))
+		print("Resident ",id," cheek, eye, dye ",[cheek,eye,hair])
+		check(cheek>.009 and eye<.006,"Age shapes move the lower face and spare the eye socket for %d"%id)
+		check(hair>.04,"Silvered roots and strands render on %d"%id)
+		face.free()
+
 func run() -> void:
 	if DisplayServer.get_name()=="headless":
 		quit(2)
@@ -210,6 +232,7 @@ func run() -> void:
 	check(parted>.10,"A wet and startled face differs from a laugh")
 	await players(face)
 	face.visible = false
+	await residents(stage)
 	var hand := MeshInstance3D.new()
 	hand.mesh = preload("res://assets/portraits/palm.res")
 	hand.material_override = preload("res://scripts/cartoon_hero.gd").palm_material()

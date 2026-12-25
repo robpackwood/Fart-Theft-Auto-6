@@ -269,3 +269,17 @@ Place the original two BVHs as described in the [motion guide](../../motion/READ
 Street rigs within 26 m use the same six motion captures as the leads, weighted for the residents' shorter steps. The captured head turn leads the rib cage and the arms follow as the walker slows down. `citizen_transfer.gd` measures each completed step before the AI chooses the next one. Only the spine, head and arms receive additive rotations. Losing the camera, reusing a rig, taking damage, sparring, panic and directed performances suspend this layer.
 
 `locomotion` checks for a real forearm shift and gaze change in the imported skeleton while the ankle stays still. It also exercises stopping, disabling and reusing a rig. Rechecked `step_transition`, `panic`, `locals`, `street`, `foot_patrol`, `island` and `boxing`.
+
+## Faces around the island
+
+A returning resident keeps their bone structure, haircut, hair colour and degree of greying between walks and taxi rides. The first eight IDs retain their original age draws. In the first 120 residents, 16 have substantial silver through the hair. The others include dark, warm, lightly greying and blonde cuts. Silver comes in sooner at the temples. Wrinkles under the lower lids and around the smile move with the face.
+
+| Resident | 3.8.38 | 3.8.39 |
+| --- | --- | --- |
+| Curls | [![Previous](years-curly-before.jpg)](years-curly-before.jpg) | [![Today](years-curly.jpg)](years-curly.jpg) |
+| Beard | [![Previous](years-beard-before.jpg)](years-beard-before.jpg) | [![Today](years-beard.jpg)](years-beard.jpg) |
+| Long hair | [![Previous](years-long-before.jpg)](years-long-before.jpg) | [![Today](years-long.jpg)](years-long.jpg) |
+
+[years.py](years.py) samples six adult MakeHuman shape pairs with Blender's BVH. The fit uses visible polygon area, registers the lid margins in depth and approximates displacements with eleven radial basis functions. Run with the Blender environment used for the other bakes to regenerate `years_fit.gdshaderinc`. The vertex shader deforms skin, beard and mouth together and tilts the normal with the gradient of the field. All ages share eleven street meshes. The two leads keep their separate faces.
+
+[locals_views.gd](locals_views.gd) captures the same nine IDs and poses at two angles. `portraits` checks the age range and that individual faces match between walker and passenger. `portrait_render` switches off the shape correction and silver in separate passes and measures a change at the cheek and crown with an unchanged eye socket on both renderers.

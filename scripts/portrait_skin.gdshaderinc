@@ -121,6 +121,18 @@ void skin_folds(vec2 f,float face,float fine,float pore,float grain,vec3 dx,vec3
 	pigment*=1.+face*(vec3(.108,-.071,-.084)*blood*(.79+.48*grain)
 		-vec3(.105,.16,.19)*socket-.23*under-.33*alar-.21*corner);
 	float indent=raised*.19*fold+.16*wear*trough+.28*crease+.22*fan+.101*furrow;
+	if(lead_id==0 && age>.52){
+		float years=smoothstep(.52,.99,age);
+		float fold_y=y-.00064*side;
+		float down=upper-fold_y;
+		float crease_x=.024+.26*down-12.*down*down;
+		float corner_fold=oval(vec2(x,fold_y),vec2(crease_x,upper-.006),vec2(.0013,.009));
+		float suborbital=oval(vec2(x,y),vec2(iris_center+.004,tear_trough-.0045),vec2(.014,.0017));
+		float ridge=oval(f,vec2(.038,.093),vec2(.015,.003));
+		indent+=years*(.184*raised*fold+.134*trough+.119*fan+.098*furrow+.099*corner_fold+.117*suborbital);
+		roll+=years*(.71*ridge+.63*roll);
+		pigment*=1.-face*years*(.031*socket+.061*corner);
+	}
 	if(lead_id==1){
 		float tail=oval(f,vec2(.054,.108),vec2(.012,.008));
 		float roll_y=.100+.16*spread+20.*spread*spread;

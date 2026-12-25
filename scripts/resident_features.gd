@@ -13,7 +13,13 @@ const TINT := [
 	Color(.969,.925,.94), Color(.914,.914,.883)
 ]
 
-static func fit(mat: ShaderMaterial, id: int, atlas: String, base: Color, eyes: Color, beard: float, specks: float) -> Color:
+# Adult morph weights already in the shared meshes from cast.cjs.
+const BASE := {
+	"porter":.04,"driver":.13,"clerk":.07,"bartender":.74,"sailor":.36,
+	"mayor":.64,"dancer":.04,"baker":.11,"singer":.12,"reporter":.33,"coach":.29
+}
+
+static func fit(mat: ShaderMaterial, id: int, label: String, atlas: String, base: Color, eyes: Color, beard: float, specks: float) -> Color:
 	var dice := RandomNumberGenerator.new()
 	dice.seed = 9601297 + id * 14407
 	var dark := atlas.contains("african")
@@ -22,10 +28,19 @@ static func fit(mat: ShaderMaterial, id: int, atlas: String, base: Color, eyes: 
 		dice.randf_range(-1.,1.),dice.randf_range(-1.,1.))
 	mat.set_shader_parameter("structure",shape)
 	var age := dice.randf_range(.67,.98) if mature else dice.randf_range(.04,.57)
+	# Spread generations across successive outfit and head cycles. Keep
+	# the introductory cast and the common palette RNG sequence intact.
+	var cohort:=float(posmod(id*9907+1195,22453))/22453.
+	if id>=8 and cohort<.174:
+		age=maxf(age,.96-1.79*cohort)
+	var years:=smoothstep(.45,.94,age)
 	mat.set_shader_parameter("age",age)
+	mat.set_shader_parameter("years_fit",maxf(.0,age-float(BASE[label]))*years)
 	mat.set_shader_parameter("freckles",specks*dice.randf_range(.35,1.54))
 	mat.set_shader_parameter("stubble",beard*dice.randf_range(.35,1.27))
 	var grey := smoothstep(.43,.92,age)*dice.randf_range(.12,.62)
+	if id>=8:
+		grey=lerpf(grey,.61+.24*shape.w,years)
 	mat.set_shader_parameter("silver",grey)
 	var hair := Color(HAIR[dice.randi_range(0,HAIR.size()-1)])
 	# Tints affect shafts as well as roots. Most dyes keep a darker base.
