@@ -17,6 +17,8 @@ The game runs with the included models and textures. Blender is optional for edi
 
 **Build 62** brings moving building shadows, furnished storefronts, new character animation and more detailed vehicles to both desktop builds. Drive the blue coupe past the shops after dark, ride the elevated train or swim with the dolphins in **Critical Ass**. [Drag between 21 pairs of game captures](docs/graphics/index.html#62-arcade) in a local browser or [see how the Blender assets were made](docs/graphics/3.8.39/README.md). The mission pages include ending spoilers.
 
+[Check Mac frame times and desktop test results](docs/graphics/3.8.39/desktop.md) before choosing a graphics preset.
+
 [![The downtown lights returning in Critical Ass](docs/graphics/3.8.39/circuit-on.jpg)](docs/graphics/3.8.39/README.md)
 
 The previous build replaced 38 fart effects and the prank blaster sound. Try **F** on foot, hold **Shift** to sprint, or preview the new takes in [Toot Booth](#toot-booth). Open **M → Gear** for [upgrades](#permanent-gear) and check AirMail for [gas bonuses on nine jobs](#fuel-up-for-a-job). The streets light up at **7 PM** and daylight returns at **6 AM**. Choose any of 28 jobs, switch at a checkpoint or walk away and explore. Complete every job to open **Dead Air**. Your performance and your record deal lead to [six possible endings](#how-the-ending-works).

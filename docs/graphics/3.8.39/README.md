@@ -2,7 +2,7 @@
 
 [Open the interactive gallery](../index.html#62-arcade) from a local copy of the game. Drag the divider or use the **Earlier** and **Updated** buttons. Use the arrow keys to move between captures. The 21 pairs show individual changes during development. The mission sections below include spoilers.
 
-[Lighting](#moving-sunlight) · [Architecture](#upper-floors) · [Faces](#eye-depth) · [Animation](#starts-bends-and-brakes) · [Cars](#passing-traffic-in-clearcoat-glass-and-the-inside-mirror) · [Image stability](#what-happens-during-a-camera-pan) · [Storms](#lightning-from-the-storm-front) · [Dolphins](#dolphin-jumps) · [Gas](#gas-in-three-dimensions) · [Street life](#pedestrian-wardrobes) · [Missions](#live-from-the-pier)
+[Desktop results](desktop.md) · [Lighting](#moving-sunlight) · [Architecture](#upper-floors) · [Faces](#eye-depth) · [Animation](#starts-bends-and-brakes) · [Cars](#passing-traffic-in-clearcoat-glass-and-the-inside-mirror) · [Image stability](#what-happens-during-a-camera-pan) · [Storms](#lightning-from-the-storm-front) · [Dolphins](#dolphin-jumps) · [Gas](#gas-in-three-dimensions) · [Street life](#pedestrian-wardrobes) · [Missions](#live-from-the-pier)
 
 ## Moving sunlight
 
