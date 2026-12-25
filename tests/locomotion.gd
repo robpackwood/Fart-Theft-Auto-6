@@ -153,6 +153,48 @@ func check_contacts() -> void:
 	actor.free()
 	camera.free()
 
+func transfer_test()->void:
+	var actor:=person(7)
+	var anim:AnimationPlayer=actor.get_meta("animation")
+	var transfer:=preload("res://scripts/citizen_transfer.gd").new()
+	transfer.attach(actor)
+	var rig:=transfer.get_skeleton()
+	var head:=rig.find_bone("Head")
+	var arm:=rig.find_bone("RightForeArm")
+	var ankle:=rig.find_bone("RightFoot")
+	art.animate(actor,.42,1.33)
+	anim.advance(.28)
+	var initial:=rig.get_bone_global_pose(head)
+	var arm_start:=rig.get_bone_global_pose(arm)
+	var support:=rig.get_bone_global_pose(ankle)
+	var dt:=1./60.
+	transfer.follow(actor,anim,dt,true)
+	var driving:=false
+	for tick in 60:
+		actor.rotation.y+=dt*2.44
+		actor.position-=actor.basis.z*1.33*dt
+		transfer.follow(actor,anim,dt,true)
+		if tick==6:driving=transfer.state.launch<.5
+	transfer._process_modification_with_delta(dt)
+	var facing:=(rig.get_bone_global_pose(head).basis*initial.basis.inverse()).get_euler()
+	var reach:=arm_start.origin.distance_to(rig.get_bone_global_pose(arm).origin)
+	print("Pedestrian draw, glance and arm shift ",driving," ",facing," ",reach)
+	check(driving && transfer.active && facing.y>.031 && reach>.00007,"A corner changes the chest, shoulders and sightline")
+	check(rig.get_bone_global_pose(ankle).is_equal_approx(support),"The upper-body layer leaves the tread pinned")
+	transfer.follow(actor,anim,dt,true)
+	check(transfer.state.release<.1,"Stopping at a signal triggers the brake take")
+	for i in 60:transfer.follow(actor,anim,dt,true)
+	check(not transfer.active,"A stationary pedestrian stops evaluating the extra layer")
+	actor.position.x+=317.
+	transfer.follow(actor,anim,dt,true)
+	check(not transfer.active && transfer.state.last_speed==.0,"Recycled actors do not lean into a teleport")
+	actor.position.z-=.024
+	transfer.follow(actor,anim,dt,true)
+	check(transfer.active,"The new route starts a new stride")
+	transfer.follow(actor,anim,dt,false)
+	check(not transfer.active && not transfer.previous.is_finite(),"Distant and scripted actors release all steering history")
+	actor.free()
+
 func run() -> void:
 	if not OS.get_user_data_dir().replace("\\","/").contains("/.build-tools/test-runs/"):
 		quit(2)
@@ -160,6 +202,7 @@ func run() -> void:
 	root.add_child(stage)
 	art=Art.new(stage)
 	check_contacts()
+	transfer_test()
 	var standing:={}
 	var moving:={}
 	var riding:={}

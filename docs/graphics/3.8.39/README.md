@@ -263,3 +263,9 @@ Place the original two BVHs as described in the [motion guide](../../motion/READ
 | [Start before](launch-before.jpg) | [Curve before](corner-before.jpg) | [Brake before](deceleration-before.jpg) |
 | --- | --- | --- |
 | [Start after](launch.jpg) | [Curve after](corner.jpg) | [Brake after](deceleration.jpg) |
+
+## Shoulder movement in the crowd
+
+Street rigs within 26 m use the same six motion captures as the leads, weighted for the residents' shorter steps. The captured head turn leads the rib cage and the arms follow as the walker slows down. `citizen_transfer.gd` measures each completed step before the AI chooses the next one. Only the spine, head and arms receive additive rotations. Losing the camera, reusing a rig, taking damage, sparring, panic and directed performances suspend this layer.
+
+`locomotion` checks for a real forearm shift and gaze change in the imported skeleton while the ankle stays still. It also exercises stopping, disabling and reusing a rig. Rechecked `step_transition`, `panic`, `locals`, `street`, `foot_patrol`, `island` and `boxing`.

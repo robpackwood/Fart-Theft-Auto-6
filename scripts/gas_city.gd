@@ -699,6 +699,8 @@ func build_city() -> void:
 	backlot.build(self)
 	_build_patrol_grid()
 
+const CitizenTransfer:=preload("res://scripts/citizen_transfer.gd")
+
 func make_person(pos: Vector3, color: Color, index: int) -> Node3D:
 	var p := Node3D.new()
 	p.position = pos
@@ -706,6 +708,7 @@ func make_person(pos: Vector3, color: Color, index: int) -> Node3D:
 	p.set_meta("flee", 0.0)
 	add_child(p)
 	art.person(p, color, index, city.district_name(pos))
+	CitizenTransfer.new().attach(p)
 	art.contact_shadow(p, Vector2(0.46, 0.43))
 	people.append(p)
 	return p
@@ -2711,7 +2714,9 @@ func update_people(frame_time: float) -> void:
 	walking_pass = true
 	for index in people.size():
 		var person := people[index]
+		var transfer:CitizenTransfer=person.get_meta("shoulder_transfer")
 		if person==boxing.rival or person==boxing.challenger or injuries.is_active(person) or panic.is_active(person):
+			transfer.clear()
 			continue
 		var gap := person.position.distance_squared_to(player.position)
 		var delta: float = frame_time + person.get_meta("deferred_move", 0.0)
@@ -2722,7 +2727,9 @@ func update_people(frame_time: float) -> void:
 		person.set_meta("deferred_move", 0.0)
 		var animation: AnimationPlayer = person.get_meta("animation")
 		animation.active = person.position.distance_squared_to(camera.position)<54.*54.
-		if wedding.active and mission == 0 and int(person.get_meta("index")) < 4:
+		var on_stage:=wedding.active and mission == 0 and int(person.get_meta("index")) < 4
+		transfer.follow(person,animation,delta,near and not on_stage and not person.has_meta("reaction") and person.get_meta("flee",.0)<=.0)
+		if on_stage:
 			if wedding.tour_active:
 				var mic: Vector3 = wedding.tour.MIC
 				var audience_focus := mic + (player.position - mic).limit_length(1.2)

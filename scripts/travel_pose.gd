@@ -34,11 +34,11 @@ func reset(meters:=.0)->void:
 	catching=false
 	braking=false
 
-func advance(dt:float,meters:float,delta_yaw:float,phase:float)->void:
+func advance(dt:float,meters:float,delta_yaw:float,phase:float,accel_scale:=1.)->void:
 	# Start or brake on a change of load, with separate thresholds to
 	# ignore the small speed corrections on a slope. Retain the last
 	# running style while the trailing arm settles into its idle pose.
-	var accel:=(meters-last_speed)/dt
+	var accel:=(meters-last_speed)/(dt*accel_scale)
 	if accel>7. && not catching && launch>.68 && meters>.18:
 		launch=.0
 		launch_side=1. if cos(phase)>=.0 else -1.
