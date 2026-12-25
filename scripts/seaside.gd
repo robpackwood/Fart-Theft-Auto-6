@@ -276,8 +276,7 @@ func architecture(lot: Node3D, height: float, wall: Color, business: bool, style
 		plants.name = "WindowBoxes" + plan.mesh.resource_name
 		plants.multimesh = plan
 		plants.material_override = _garden
-		plants.visibility_range_end = 77.
-		plants.visibility_range_end_margin = 3.
+		# Retain the distant flower clusters with their supporting ledge.
 		plants.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		lot.add_child(plants)
 	return pavilion

@@ -447,3 +447,18 @@ The 36 timber sleepers, heel plates and clamps in each 23 m bay still come from 
 | Foreground | 4.20 | 4.25 | 9.47% → 9.92% |
 
 These are small regions of the track defined in [motion.py](motion.py). Across the entire central crop mean variation went from 3.33 to 3.19. The foreground still uses the original detail. [railbed_render](../../../tests/railbed_render.gd) checks both orientations at 18, 113 and 152 m with a fixed orthographic scale. It confirms readable timber and stone at the correct phase, plus identical frames with and without distant geometry. The instance tag uses opaque mesh paint with white RGB to preserve the vertex colours in Compatibility.
+
+## Window ironwork seen from the train
+
+[Two camera sweeps](ride_views.gd) follow 831 m of Windward in daylight and 348 m of Crosstown after dark. They place the eye at 1.626 m above the train datum, looking forward without the car obstructing the view. [The closer survey](sash_views.gd) looks back at the same central district from the air and from street level.
+
+| View | Former distance cuts | Graded meshes |
+| --- | --- | --- |
+| Noon | [![Bare building at noon](casements-12-before.jpg)](casements-12-before.jpg) | [![Trim and plantings at noon](casements-12.jpg)](casements-12.jpg) |
+| Night | [![Bare building at night](casements-22-before.jpg)](casements-22-before.jpg) | [![Trim and plantings at night](casements-22.jpg)](casements-22.jpg) |
+
+The original ranges removed a whole lot's upper railings, stone surrounds, flowers and casements at 46, 51, 77 and 103 m respectively. Across the historic centre 259 guards and 556 surrounds now have four levels each, ending at 24 and 8 triangles. Both retain the original close meshes and material bindings. The existing three levels carry the 1,597 upper frames and 94 flower boxes. Their last level remains visible with the architecture. The startup pass for small street props now preserves these choices even with deferred mesh bounds.
+
+In the 14 High survey frames, keeping the trim cost 3 to 71 additional draws. The change in triangles ranged from a saving of 32,688 to an increase of 7,096. The additional draws are the cost of keeping each building's own culling bounds. The gallery uses native crops of the 18° long lens view. Separately captured [daylight](windward.jpg) and [night](crosstown.jpg) contact sheets show both lines.
+
+Recreate the levels in [WindowIrons.blend](../sources/WindowIrons.blend) with [window_irons.py](window_irons.py) under Blender Python, then run [pack_irons.gd](pack_irons.gd) headless as in the [detail kit](../../detail/README.md). The detail suite verifies the saved index buffers and every mounted group after the street pass runs.

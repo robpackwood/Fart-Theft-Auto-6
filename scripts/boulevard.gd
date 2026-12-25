@@ -203,7 +203,6 @@ func display_windows(lot: Node3D, walls: Array[Node3D], style: int, taco: bool, 
 	frames.name="WindowSurrounds"
 	frames.multimesh=trim
 	frames.material_override=_stone_finish
-	frames.visibility_range_end=51.
 	frames.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	lot.add_child(frames)
 	if guards.is_empty(): return
@@ -221,11 +220,9 @@ func display_windows(lot: Node3D, walls: Array[Node3D], style: int, taco: bool, 
 	rails.name = "UpperWindowGuards"
 	rails.multimesh = iron
 	rails.material_override = _wrought
-	# The existing masonry reveal and AO ground the rail. Exclude
-	# subpixel pickets from the four full directional shadow maps.
+	# Four levels end with a 24-triangle guard. Keep the ironwork
+	# on the wall even when the thin pickets are below pixel size.
 	rails.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	rails.visibility_range_end = 46.
-	rails.visibility_range_end_margin = 3.
 	lot.add_child(rails)
 
 # Keep the street-level footprint, then change the silhouette above the awning.

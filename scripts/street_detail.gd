@@ -15,6 +15,9 @@ static func prepare(city:Node3D)->void:
 		if not (part is MeshInstance3D or part is MultiMeshInstance3D):continue
 		var mat:=part.material_override
 		if city.tower_trim.has(mat):continue
+		# The iron guards use a standard material, so identify their
+		# graded mesh before applying the generic street furniture rule.
+		if part is MultiMeshInstance3D and part.multimesh and part.multimesh.mesh==preload("res://assets/detail/railing.res"):continue
 		var type:=""
 		if mat is ShaderMaterial and mat.shader:type=mat.shader.resource_path.get_file()
 		var limit:=0.
@@ -22,6 +25,8 @@ static func prepare(city:Node3D)->void:
 			# Sector meshes have author-defined reaches. A 0 end distance
 			# keeps the skyline visible even on a device with deferred bounds.
 			"high_street.gdshader","distant_buildings.gdshader","sky_crown.gdshader","tower_frame.gdshader","civic_clock.gdshader":continue
+			# Window frames and flowers have their own coarsest geometry.
+			"window_surround.gdshader","windowbox.gdshader","casement.gdshader":continue
 			# These pavement batches span downtown, even if their bounds
 			# have not been uploaded when this pass runs.
 			"road_paint.gdshader","tactile_paving.gdshader","storm_grate.gdshader","foundry.gdshader":continue

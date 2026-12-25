@@ -40,7 +40,6 @@ func mount(lot:Node3D,frames:MultiMesh)->void:
 	mounted.name="UpperCasements"
 	mounted.multimesh=frames
 	mounted.material_override=material
-	mounted.visibility_range_end=103.
-	mounted.visibility_range_end_margin=3.
+	# The coarsest casting remains part of the facade on the skyline.
 	mounted.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	lot.add_child(mounted)

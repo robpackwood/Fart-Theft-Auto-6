@@ -77,6 +77,26 @@ func gather_fit(a:Array)->void:
 	check(correct && peak>.004 && peak<.006 && largest_normal<.64 && opposite>420,
 		"Both shoulder reaches preserve collar, binding, lining and the fold envelope")
 
+func graded_frames(key:String,near_count:int,limit:int)->void:
+	var mesh:ArrayMesh=load(ART+key+".res")
+	var counts:PackedInt32Array=mesh.get_meta("indices",PackedInt32Array())
+	var levels:Array=mesh.get("_surfaces")[0].get("lods",[])
+	var valid:=counts.size()==4 and levels.size()==6
+	if valid:
+		valid=counts[0]==near_count and counts[0]==mesh.surface_get_array_index_len(0)
+		valid=valid and counts[3]>0 and counts[3]<=limit
+		var vertices:int=mesh.surface_get_array_len(0)
+		var prior:=.0
+		for i in 3:
+			var packed:PackedByteArray=levels[2*i+1]
+			var distance:float=levels[2*i]
+			valid=valid and distance>prior and counts[i+1]<counts[i] and counts[i+1]%3==0
+			valid=valid and packed.size()==2*counts[i+1]
+			for j in range(0,packed.size(),2):
+				if packed.decode_u16(j)>=vertices:valid=false
+			prior=distance
+	check(valid,key+" has its original close mesh and three progressively lighter sets of valid indices")
+
 func run() -> void:
 	if not Driver.isolated_profile():
 		quit(2)
@@ -150,16 +170,18 @@ func run() -> void:
 	var padding:ArrayMesh=g.art.cabin_parts["dash"]
 	check(padding.get_aabb().end.y<1.,"No loose piping over the headrests")
 	check(clearance,"The dashboard stays out of both seat backs, head restraints and shoulder space")
+	graded_frames("railing",5256,72)
+	graded_frames("surround",1704,24)
 	var rails := g.find_children("UpperWindowGuards","MultiMeshInstance3D",true,false)
 	check(not rails.is_empty(),"Upper windows have guard rails")
 	for guards in rails:
-		check(guards.multimesh.mesh==load(ART+"railing.res") and guards.visibility_range_end==46.,
-			"Ironwork mesh and near distance")
+		check(guards.multimesh.mesh==load(ART+"railing.res") and guards.visibility_range_end==0.,
+			"Ironwork stays mounted across the skyline")
 		check(guards.multimesh.custom_aabb.position.y>=2.1,"Guards clear street and entrance signs")
 	var lots := g.find_children("WindowSurrounds","MultiMeshInstance3D",true,false)
 	check(lots.size()>0,"Street windows are dressed")
 	for frames in lots:
-		check(frames.multimesh.instance_count>0 and frames.multimesh.use_colors and frames.visibility_range_end==51.,"Window instances and range")
+		check(frames.multimesh.instance_count>0 and frames.multimesh.use_colors and frames.visibility_range_end==0.,"Window surrounds stay with the wall")
 		binding(frames.material_override,"limestone","limestone")
 	var deposits:=preload("res://assets/detail/sill_erosion.res")
 	var surfaces:=0
@@ -196,7 +218,7 @@ func run() -> void:
 		var part:ArrayMesh=batch.mesh
 		var family:Resource=load(ART+("windowboxes.res" if plants else "casements.res"))
 		check(family.get_meta(part.resource_name)==part,"Shared "+part.resource_name)
-		check(batch.instance_count>0 and group.visibility_range_end==(77. if plants else 103.),"Window detail range")
+		check(batch.instance_count>0 and group.visibility_range_end==0.,"Casements and flower boxes retain their far meshes")
 		check(group.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_OFF,"Window detail shadow cost")
 		if not plants:check((batch.instance_count+1)%12==0,"Reserved space for the street sign")
 		var levels:PackedInt32Array=part.get_meta("indices")

@@ -74,7 +74,9 @@ mkdir -p assets/detail
 "$godot" --headless --path . --script res://docs/detail/knit.gd
 "$blender_python" -B docs/detail/parts.py
 "$blender_python" -B docs/detail/blocks.py
-"$godot" --headless --path . --script res://docs/detail/parts.gd -- console surround clover railing
+"$godot" --headless --path . --script res://docs/detail/parts.gd -- console clover
+"$blender_python" -B docs/graphics/3.8.39/window_irons.py
+"$godot" --headless --path . --script res://docs/graphics/3.8.39/pack_irons.gd
 "$blender_python" -B docs/detail/surfaces.py
 "$blender_python" -B docs/graphics/paving.py
 "$godot" --windowed --resolution 432x270 --path . --script res://docs/surfaces/compile.gd -- --detail follicle twill touring limestone pinnae tar
