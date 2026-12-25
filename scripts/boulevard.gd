@@ -125,6 +125,7 @@ func advance_flight(delta: float) -> void:
 func turn_fans(delta: float) -> void:
 	motor_angle = fposmod(motor_angle + delta * TAU * 1.88, TAU)
 	cooling.set_shader_parameter("motor", motor_angle)
+	districts.finish.set_shader_parameter("motor",motor_angle)
 
 # The street plan puts each central shop's usable entry on local +Z.
 # Finish the other elevations as display windows before the lot is batched.

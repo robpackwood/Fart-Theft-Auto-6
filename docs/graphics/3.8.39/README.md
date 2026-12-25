@@ -107,3 +107,15 @@ Window ends and roof drains leave separate streaks. The drops follow variations 
 | Mill | [![Old wall](ware-shower-before.jpg)](ware-shower-before.jpg) | [![Leaching under the mill beam](ware-shower.jpg)](ware-shower.jpg) |
 
 [erosion.py](erosion.py) uses NumPy and SciPy to move moisture down eight 512 × 512 sheets. Run the script from the project directory, then use a Godot graphics device with `--script res://docs/graphics/3.8.39/pack_fields.gd -- sill_erosion`. The packer checks every mip on readback. Both renderers reuse one texture array across all masonry materials. [Masonry views](masonry_views.gd) tests five architectural styles from the same camera positions.
+
+## Rooftop equipment
+
+The pitched shoes of fourteen paired flues sit on the ridges of the sawtooth mill roofs. Six downtown offices now have ballasted microwave dishes with separate dishes, feed horns, conduit and obstruction lights. Thirty-two restaurants have kitchen roof exhausts with a service switch, grille, wiring and sealed junction box. The blade assembly spins separately inside the stationary housing on the same simulation clock as the wall fans. Both stop when the generator goes offline and in photo mode.
+
+| View | 3.8.38 | 3.8.39 |
+| --- | --- | --- |
+| Mill | [![Old skylight](flues-before.jpg)](flues-before.jpg) | [![Paired flues](flues.jpg)](flues.jpg) |
+| Office | [![Old mast](radio-before.jpg)](radio-before.jpg) | [![Microwave dish](radio.jpg)](radio.jpg) |
+| Kitchen | [![Restaurant roof](stove-before.jpg)](stove-before.jpg) | [![Guarded fan](stove.jpg)](stove.jpg) |
+
+Rebuild `MicroLink TwinFlue ExtractorFan` with [plant.py](plant.py) and the standard importer. Run [plant views](plant_views.gd) with both renderers and the island, camera, photo and Critical Ass tests.

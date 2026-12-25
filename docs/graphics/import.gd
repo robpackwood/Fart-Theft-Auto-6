@@ -7,7 +7,8 @@ const FIELDS:=20
 const ROOFS:=["Summit","FoldedGlass","Belvedere","Stacks","Terrace","TheDraft","SilverCrest",
 	"CopperLantern","SkyTable","RelayHouse","Orangery"]
 const DISTRICTS:=["FoundryFrame","FreightHoist","SwitchBoard","IronLanding","ReturnStair",
-	"BelvedereRail","RivieraShade","ExchangeFins","BrassRecess","ChromeRecess"]
+	"BelvedereRail","RivieraShade","ExchangeFins","BrassRecess","ChromeRecess",
+	"MicroLink","TwinFlue","ExtractorFan"]
 const FRAMES:=["FlutedPier","SteelWing","Spandrel","Diagrid","LiftSpine"]
 # Only rigid models. Their silhouettes stay fixed as the camera crosses
 # the detailed mesh thresholds. Animated parts need their vertex shader.

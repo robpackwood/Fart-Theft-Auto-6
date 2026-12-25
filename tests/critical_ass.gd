@@ -169,6 +169,9 @@ func run()->void:
 	tick(126)
 	check(j.stage==3 and g.city.night and j.grid.active and not j.ascending,"The player made it up to the generator")
 	check(g.city.window_spill.supply==j.grid.energy and g.city.window_spill.supply.w==0.,"The same outage cuts power to shop windows and their pools of light")
+	var motor:float=g.city.boulevard.motor_angle
+	g.city.update_storm(.031)
+	check(is_equal_approx(g.city.boulevard.motor_angle,motor) and is_equal_approx(g.city.boulevard.districts.finish.get_shader_parameter("motor"),motor),"Both wall fans and rooftop impellers stop on loss of power")
 	check(posters(true),"Printed type goes dark with the lamps")
 	wait_for_note(false)
 	press(KEY_F)

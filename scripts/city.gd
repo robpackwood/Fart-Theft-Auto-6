@@ -3340,7 +3340,7 @@ func update_weather(camera: Camera3D, wind := Vector3.ZERO) -> void:
 func update_storm(delta: float) -> bool:
 	boulevard.advance_flight(delta)
 	island.river.walk.advance(delta)
-	boulevard.turn_fans(delta)
+	boulevard.turn_fans(delta * window_spill.supply.y)
 	return weather.lightning(self,delta)
 
 func toggle_rain(camera: Camera3D) -> void:
@@ -3536,18 +3536,16 @@ func _roof(lot: Node3D, height: float, trim: Color, downtown: bool, restaurant: 
 	# installed on the uppermost deck by office_shell.
 	if stepped:return
 	var deck := Vector3.UP * (height + 0.355)
+	var tile := Vector2i(floori(lot.position.x / BLOCK), floori(lot.position.z / BLOCK))
+	boulevard.districts.rooftop(self,lot,tile,deck,industrial,downtown,restaurant)
 	if industrial:
 		office_shell.equipment(lot, "NorthLights", deck)
 		return
 	office_shell.equipment(lot, "Chillers", deck)
-	var tile := Vector2i(floori(lot.position.x / BLOCK), floori(lot.position.z / BLOCK))
 	if not restaurant and not downtown and posmod(tile.x * 3 + tile.y, 4) == 0:
 		_roof_water_tank(lot, Vector3(2.75, height + 0.355, 2.16), tile)
 	if downtown:
 		_roof_exhaust(lot, Vector3(2.55, height + 0.35, 2.58))
-		block(lot, Vector3(-2.55, height + 1.38, -2.55), Vector3(0.12, 2.05, 0.12), Color("60646a"))
-		block(lot, Vector3(-2.55, height + 2.21, -2.55), Vector3(1.52, 0.083, 0.083), Color("60646a"))
-		block(lot, Vector3(-2.55, height + 2.47, -2.55), Vector3(0.14, 0.12, 0.14), Color("c97363"), false, true)
 
 func _roof_water_tank(lot: Node3D, at: Vector3, tile: Vector2i) -> void:
 	var tank := Node3D.new()

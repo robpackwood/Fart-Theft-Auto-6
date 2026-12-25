@@ -20,12 +20,22 @@ static func districts(city:Node3D, check:Callable)->void:
 			var p:=fit*v
 			if absf(p.x)<.81 and p.y>.163:hinges=false
 	check.call(sills>=30 and hinges,"Splayed jambs leave full clearance for the animated door")
+	var machinery:=Vector3i.ZERO
+	var inside:=true
 	var meters:=0
 	var hoists:=0
 	var clear:=true
 	for part:MeshInstance3D in city.find_children("*","MeshInstance3D",true,false):
 		if part.material_override!=kit.finish:continue
 		var shape:=part.mesh
+		if shape in [kit.FLUE,kit.DISH,kit.FAN]:
+			var footprint:=part.transform*shape.get_aabb()
+			inside=inside and footprint.position.y>2.9 and footprint.position.x>-4.4 and footprint.end.x<4.4 and footprint.position.z>-4.4 and footprint.end.z<4.4
+			if shape==kit.FLUE:
+				machinery.x+=1
+				inside=inside and is_equal_approx(roundf(part.position.x/2.55)*2.55,part.position.x) and part.get_parent().has_node("NorthLights")
+			if shape==kit.DISH:machinery.y+=1
+			if shape==kit.FAN:machinery.z+=1
 		if shape==kit.SWITCH:
 			meters+=1
 			var point:=part.to_global(shape.get_aabb().get_center())
@@ -37,6 +47,12 @@ static func districts(city:Node3D, check:Callable)->void:
 		if shape==kit.HOIST:
 			hoists+=1
 			clear=clear and shape.get_aabb().position.y>2.53 and absf(part.position.z)<4.51
+	check.call(machinery.x>=4 and machinery.y>=2 and machinery.z>=8 and inside,"Rooftop units fit the correct roof decks, flues, links and fans %s"%machinery)
+	var fan:=0
+	var rotor:PackedVector2Array=kit.FAN.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]
+	for mark in rotor:
+		if is_equal_approx(mark.x,11.):fan+=1
+	check.call(fan>=24 and fan<rotor.size()/2,"Only the blades of the exhaust unit spin")
 	check.call(meters>=5 and hoists>=2 and clear,"Mill frames, power cabinets and overhead pulleys preserve sidewalk clearance")
 	var levels:=true
 	var mounted:={}

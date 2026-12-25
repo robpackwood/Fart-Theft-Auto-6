@@ -11,11 +11,20 @@ global uniform vec4 gas_front;
 global uniform vec4 gas_air;
 global uniform vec3 gas_sky;
 global uniform vec3 gas_horizon;
+uniform float motor=.0;
 varying vec3 p;
 varying vec3 facing;
 varying flat float lot;
 
 void vertex() {
+	// The belt-driven impeller stays underneath the stationary guard.
+	// Use the same simulation clock as the wall fans, including pauses.
+	if(abs(UV2.x-11.)<.1){
+		float t=motor+MODEL_MATRIX[3].x;
+		mat2 turn=mat2(vec2(cos(t),sin(t)),vec2(-sin(t),cos(t)));
+		VERTEX.xz=turn*VERTEX.xz;
+		NORMAL.xz=turn*NORMAL.xz;
+	}
 	// The rolled edge catches a breeze while the housing stays attached.
 	if(abs(UV2.x-8.)<.1 && VERTEX.z>.33 && VERTEX.y<.65) {
 		float ripple=sin(7.*gas_air.x+5.*VERTEX.x+3.*VERTEX.z);
@@ -30,6 +39,7 @@ void vertex() {
 
 void fragment() {
 	int slot=int(UV2.x+.5);
+	if(slot==11)slot=3;
 	vec3 n=normalize(facing);
 	vec2 pos=abs(n.y)>.7?p.xz:vec2(abs(n.x)>.7?p.z:p.x,-p.y);
 	vec3 scale=texture(oxide,pos*vec2(.91,.488)+lot).rgb;

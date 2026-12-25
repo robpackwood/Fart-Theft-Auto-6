@@ -34,6 +34,33 @@ func recess(lot:Node3D,style:int)->void:
 	if style in [0,8,16]:return
 	put(lot,CHROME if style in [1,2,14,15] else BRASS,0)
 
+const DISH:=preload("res://assets/detail/MicroLink.res")
+const FLUE:=preload("res://assets/detail/TwinFlue.res")
+const FAN:=preload("res://assets/detail/ExtractorFan.res")
+
+func rooftop(city:Node3D,lot:Node3D,tile:Vector2i,deck:Vector3,industrial:bool,downtown:bool,restaurant:bool)->void:
+	var offset:=Vector3.ZERO
+	var yaw:=.0
+	var plant:ArrayMesh
+	if industrial:
+		# Pair the inclined shoe with one of the three north-light ridges.
+		var ridge:=posmod(tile.x+tile.y,3)-1
+		offset=Vector3(2.55*ridge,0,-1.38 if tile.x%2 else 1.71)
+		plant=FLUE
+	elif downtown:
+		offset=Vector3(-2.55,0,-2.55)
+		yaw=posmod(7*tile.x+tile.y,5)*.485-.72
+		plant=DISH
+	elif restaurant:
+		offset=Vector3(2.53,0,2.41)
+		plant=FAN
+	else:return
+	var unit:=put(lot,plant,0)
+	unit.position=deck+offset
+	unit.rotation.y=yaw
+	var bounds:=plant.get_aabb()
+	city.register_camera_prop(unit,bounds.get_center(),bounds.size)
+
 func foundry(city:Node3D, lot:Node3D, tile:Vector2i)->void:
 	for side in 4:put(lot,FRAME,side)
 	var left:=posmod(tile.x+2*tile.y,3)
