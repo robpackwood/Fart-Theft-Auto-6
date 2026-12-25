@@ -96,3 +96,14 @@ Angled jambs bring the opening forward under the awning and set the door back in
 | [![Original café](coffee-entry-before.jpg)](coffee-entry-before.jpg) | [![Brass doorway](coffee-entry.jpg)](coffee-entry.jpg) |
 
 Bake `BrassRecess ChromeRecess` with [streets.py](streets.py) and the same importer used for the upper floors. The three meshes use 1,936, 360 and 144 triangles. The island suite checks every vertex against the 1.62 m opening. The walk-in and threshold suites exercise the door animation.
+
+## Rain on masonry
+
+Window ends and roof drains leave separate streaks. The drops follow variations in the surface, pick up rust at damaged flashing and deposit carbonate along their edges. Deeply eroded patches expose rough grain. The result changes relief, colour and reflectivity as the wall gets wet. The upper-floor sign bay has no sill or drip paths.
+
+| Drizzle | 3.8.38 | 3.8.39 |
+| --- | --- | --- |
+| Brownstone | [![Old brick](ochre-shower-before.jpg)](ochre-shower-before.jpg) | [![Chipped brick under the cornice](ochre-shower.jpg)](ochre-shower.jpg) |
+| Mill | [![Old wall](ware-shower-before.jpg)](ware-shower-before.jpg) | [![Leaching under the mill beam](ware-shower.jpg)](ware-shower.jpg) |
+
+[erosion.py](erosion.py) uses NumPy and SciPy to move moisture down eight 512 × 512 sheets. Run the script from the project directory, then use a Godot graphics device with `--script res://docs/graphics/3.8.39/pack_fields.gd -- sill_erosion`. The packer checks every mip on readback. Both renderers reuse one texture array across all masonry materials. [Masonry views](masonry_views.gd) tests five architectural styles from the same camera positions.

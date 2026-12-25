@@ -1374,6 +1374,7 @@ func _wall_finish(wall: Color, finish: String, grid:=Vector4.ZERO) -> ShaderMate
 		masonry.shader = _masonry
 		preload("res://scripts/surface_library.gd").stone(masonry)
 		masonry.set_shader_parameter("bay_plan",grid)
+		masonry.set_shader_parameter("spalling",preload("res://assets/detail/sill_erosion.res"))
 		if RELIEF.has(finish):
 			var maps: Array = RELIEF[finish]
 			masonry.set_shader_parameter("wall_arm", maps[0])

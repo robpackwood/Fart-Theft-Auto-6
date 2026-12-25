@@ -89,6 +89,12 @@ func run() -> void:
 	for frames in lots:
 		check(frames.multimesh.instance_count>0 and frames.multimesh.use_colors and frames.visibility_range_end==51.,"Window instances and range")
 		binding(frames.material_override,"limestone","limestone")
+	var deposits:=preload("res://assets/detail/sill_erosion.res")
+	var surfaces:=0
+	for material:ShaderMaterial in g.city._facade_materials.values():
+		if material.shader!=preload("res://scripts/masonry.gdshader"):continue
+		if material.get_shader_parameter("spalling")==deposits:surfaces+=1
+	check(surfaces>=4 and deposits is Texture2DArray,"Masonry shares layered erosion data across districts")
 	var glaze:={}
 	for mat:ShaderMaterial in g.city._facade_materials.values():
 		if mat.shader!=preload("res://scripts/stoneware.gdshader"):continue

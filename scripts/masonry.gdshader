@@ -10,6 +10,7 @@ float room_lottery(vec2 id){return mineral_hash(id);}
 // x = wide downtown bays, y = windows per upper shaft, z = crown style,
 // w = frontage number + 1. Zero is shared by other stonework on the island.
 uniform vec4 bay_plan = vec4(0.);
+uniform sampler2DArray spalling : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D wall_height : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D wall_arm : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform vec3 scan_mean;
@@ -221,9 +222,6 @@ void fragment() {
 		float recess = (1.0 - smoothstep(0.04, 0.23, sill)) * (1.0 - smoothstep(0.89, 1.07, bay));
 		float top = max(1.0 - smoothstep(0.035, 0.51, eaves), canopy);
 		float falloff = smoothstep(0.26, 1.1, floor_y);
-		float runoff = smoothstep(0.50,0.91,weather*0.51+cracks*0.59) * (1.0-smoothstep(0.02,1.03,eaves));
-		float streaks = smoothstep(0.37,0.71,cracks)*(1.0-smoothstep(0.01,0.14,abs(bay-0.857)));
-		ALBEDO *= 1.0 - 0.29 * runoff - streaks * (1.0-smoothstep(0.0,0.44,sill)) * 0.24;
 		float shaded = 1.0 - (1.0 - 0.39 * top) * (1.0 - 0.37 * recess) * (0.67 + 0.33 * falloff);
 		ALBEDO *= mix(vec3(1.0), vec3(0.13, 0.19, 0.42), shaded);
 		ALBEDO *= mix(vec3(0.82, 0.80, 0.92), vec3(1.04, 1.03, 1.0), smoothstep(0.4, height * 0.74, floor_y));
@@ -245,22 +243,54 @@ void fragment() {
 		float occlusion=(present?1.:.0)*(1.-smoothstep(.001,.13,abs(min(margin.x,margin.y)+.1)));
 		ALBEDO*=1.-.27*occlusion;
 		ALBEDO=mix(ALBEDO,art_color(vec3(.13,.24,.36))*frame,pane);
-		// Water darkens the outlets at the ends of the sill. Humidity
-		// and the aggregate grain set the edge of the mineral deposit.
-		float below=1.-smoothstep(.04,.47+.22*weather,sill);
-		float path=1.-smoothstep(.022,.142,abs(bay-.876+grain*.087));
-		float stain_mask=below*path*medium*smoothstep(.38,.74,weather+.27*grain);
-		ALBEDO*=1.-vec3(.27,.32,.34)*stain_mask;
-		roughness_shift-=stain_mask*(wet?.18:.04);
-		// Moisture leaves longer chalk deposits below the parapet and
-		// darker splash marks at street level. Keep the grain in metres.
-		float vertical_run=smoothstep(.31,.77,weather+.37*grain);
-		float chalk_run=vertical_run*(1.-smoothstep(.02,.17+.68*vertical_run,eaves));
+		// Follow the cast sill above the fragment. Omit the front sign
+		// bay and the unglazed ground-floor openings. Never restart a
+		// streak across the top of the next window.
+		float row_above=floor((floor_y+.96)/1.55);
+		float line=.59+1.55*row_above;
+		float down=line-floor_y;
+		bool outlet=line<base_y+height-1.02 && row_above>=.0 &&
+			!(front && (row_above<.5 || (row_above<1.5 && abs(center_x)<1.))) &&
+			!(row_above<.5 && abs(center_x)<1.);
+		vec4 erosion=vec4(.0);
+		if(medium>.0){
+			float seed=mineral_hash(lot+normal_world.xz*11.87+center_x);
+			float edge=1.-smoothstep(1.19,1.473,bay);
+			// Explicit derivatives keep the source stable across mirrored
+			// outlets, the roofline and the sides of neighbouring panels.
+			vec2 unit=vec2(normal_world.z-normal_world.x,1.);
+			vec2 scale=unit*vec2(.836,.631);
+			// Stone dentils and rolled steel project below the roof deck.
+			// Start at their underside so the strong deposits stay visible.
+			float ledge=bay_plan.w<2.5?.486:(bay_plan.w<3.5?.359:(bay_plan.w<4.5?.54:.108));
+			float trail=eaves-ledge;
+			if(trail>-.07 && trail<1.58){
+				vec3 loc=vec3(.836*delta.x+seed,clamp(.631*trail,.025,.994),floor(seed*7.99));
+				erosion=textureGrad(spalling,loc,dpdx*scale,dpdy*scale)*edge*smoothstep(-.07,.018,trail);
+			}
+			if(outlet && down<1.12){
+				float sample_id=mineral_hash(vec2(seed*91.37,line+sign(delta.x)*2.83));
+				float end=bay-.917;
+				float mask=1.-smoothstep(.046,.36+grain*.1,abs(end));
+				vec3 loc=vec3(.51+end*1.147,clamp(.873*down,.018,.99),floor(sample_id*7.99));
+				scale=unit*vec2(1.147*sign(delta.x),.873);
+				erosion=max(erosion,textureGrad(spalling,loc,dpdx*scale,dpdy*scale)*mask);
+			}
+			erosion*=medium*age*(.81+.68*weather);
+		}
 		float damp_base=1.-smoothstep(.18,.46+.37*weather,floor_y);
-		float grime=medium*(.35+.65*vertical_run)*damp_base;
-		ALBEDO*=vec3(1.)-vec3(.36,.32,.27)*grime;
-		ALBEDO=mix(ALBEDO,vec3(.37,.32,.256),.09*chalk_run*medium);
-		roughness_shift+=medium*chalk_run*.076-grime*(wet?.21:.058);
+		float grime=medium*(.35+.65*weather)*damp_base;
+		float chalk=erosion.g*(.47+.48*absorb);
+		float chip=erosion.b;
+		float ferric=erosion.a*(precast?.81:.54);
+		float saturation=erosion.r*(wet?.72:.44);
+		ALBEDO*=max(vec3(.22),1.-vec3(.36,.32,.27)*grime-vec3(.91,1.,.95)*saturation);
+		ALBEDO=mix(ALBEDO,art_color(vec3(.56,.266,.106))*(1.+grain),ferric);
+		ALBEDO=mix(ALBEDO,art_color(vec3(.67,.631,.55))*(1.+grain),chalk*(wet?.24:.43));
+		ALBEDO*=1.-chip*.29;
+		lift+=.0012*chalk-.0048*chip;
+		cavity+=chip*.27;
+		roughness_shift+=chalk*.12+chip*.11-grime*(wet?.21:.058)-saturation*(wet?.39:.07);
 		if(gas_sun.w<.03) {
 			vec2 bump=(relief.xy-.5)*vec2(normal_world.z-normal_world.x,1.)*1.83;
 			float normal_incidence=clamp(1.+bump.y*1.31,.26,1.77);
