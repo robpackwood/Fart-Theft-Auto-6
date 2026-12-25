@@ -18,7 +18,6 @@ func shot(tag:String,eye:Vector3,aim:Vector3,fov:float,bank:=.0)->void:
 	g.camera.look_at(aim)
 	g.camera.fov=fov
 	g.camera.rotate_object_local(Vector3.BACK,bank)
-	g.view_lens.set_shader_parameter("aperture",.0)
 	g.camera.reset_physics_interpolation()
 	g.city.update_weather(g.camera,g.wind)
 	for i in 6:
@@ -77,15 +76,17 @@ func setup()->bool:
 
 func run()->void:
 	if not setup():return
-	g.campaign.start_as(2)
+	var evening:=OS.get_cmdline_user_args().has("--cast=evening")
+	g.campaign.start_as(1 if evening else 2)
 	g.campaign.join("forecast")
 	var task:Node=g.campaign.odd_jobs
 	var job:Node3D=task.job
-	g.city.set_clock(16.*60.+36.)
+	g.city.set_clock(1235. if evening else 16.*60.+36.)
+	job.key_light.light_energy=3.1 if g.city.night else .48
 	g.city.weather.select(g.city,g.camera,g.city.weather.CLEAR)
 	g.sound.voices.adjust(.0)
 	var camera:Camera3D=g.camera
-	for tag in ["arrival","desk","mast","advisory","cue","gust","reaction","finish"]:
+	for tag in ["arrival","desk","mast","advisory","cue","gust","reaction","glance","finish"]:
 		match tag:
 			"arrival":task.step_frame(.0)
 			"desk":
@@ -104,8 +105,10 @@ func run()->void:
 				for k in 17:task.step_frame(1./30.)
 			"reaction":
 				for k in 54:task.step_frame(1./30.)
+			"glance":
+				for k in 17:task.step_frame(1./30.)
 			"finish":
-				for k in 84:task.step_frame(1./30.)
+				for k in 67:task.step_frame(1./30.)
 		print("BEAT ",tag," ",job.phase," ",job.elapsed)
 		await shot("pier-"+tag,camera.position,camera.position-camera.basis.z,camera.fov)
 	task.retire()

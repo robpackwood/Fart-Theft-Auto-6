@@ -981,3 +981,15 @@ The graphics fixture now builds the actual shelter index alongside each bridge. 
 ## Estate mirror and wiper inspection
 
 The `windscreen` test now distinguishes the three body panels cut at the door from the two mirror components bolted to it. With rain active, it verifies the opposite mirror stays put, both moving pieces return, the blade stays on the cowl and the split windscreen tracks the linkage through the opening.
+
+## Live from the pier
+
+| First pier pass | Edited broadcast |
+| --- | --- |
+| ![News intro](news-crew-before.jpg) | ![Behind the crew](news-crew.jpg) |
+| ![Master shot](news-return-before.jpg) | ![The gust](news-return.jpg) |
+| ![Glance](news-glance.jpg) | ![Back to the lens](news-tag.jpg) |
+
+The camera slides with the walk up the pier. Cut behind the crew and then to the wind meter, return to the player and lock the view before the timed voice cue. During the reaction the character turns at the hips, follows the sleeve with their eyes and neck, and turns back with a slight grin. The portrait focus follows the actual face. Both optional edits can be skipped using Space, Enter or A. The omitted time still counts toward the finish time. Neither input fires a gust.
+
+Build `field_camera.py` and import `NewsCamera`. The three-level tripod, focus rings, tally light and waveform monitor are a single 13,722 / 6,028 / 1,164 triangle mesh. Run `forecast_views.gd` for the day sequence or pass `--cast=evening` for the other lead after dark. The `forecast` test covers both skips, muted retries, cue framing, eyelines, pause, lens restoration, payouts and record time. `locals` and `portraits` check street faces after sharing the look target code.

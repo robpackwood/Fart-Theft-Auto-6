@@ -52,6 +52,7 @@ var jacket := MeshInstance3D.new()
 var sleeves: Array[MeshInstance3D] = []
 var trousers: Array[MeshInstance3D] = []
 var guided:=false
+var stage_target:=Vector3.INF
 var hauling:=false
 var wrists: Array[Node3D] = []
 var palms:Array[MeshInstance3D]=[]
@@ -436,6 +437,7 @@ func speak(pose:Vector4,delta:float)->void:
 	face.finish.set_shader_parameter("speech",speech_pose)
 
 func _unfocus()->void:
+	stage_target=Vector3.INF
 	face.partner_eye=Vector3.INF
 	listening=.0
 	focus_turn=Vector2.ZERO
@@ -444,10 +446,17 @@ func _unfocus()->void:
 # then the neck follows. Distances and angles are relative to the player's
 # own facing, so orbiting the camera can't change the pose.
 func listen_to(talker:MeshInstance3D,dt:float)->void:
+	var active:=is_instance_valid(talker) and talker!=face and talker.is_visible_in_tree()
+	_follow_mark(talker.to_global(Vector3(.0,.1127,.103)) if active else Vector3.INF,dt,true)
+
+func watch_mark(point:Vector3,dt:float)->void:
+	stage_target=point
+	_follow_mark(point,dt,false)
+
+func _follow_mark(eyes:Vector3,dt:float,greet:bool)->void:
 	var interest:=.0
 	face.partner_eye=Vector3.INF
-	if is_instance_valid(talker) and talker!=face and talker.is_visible_in_tree():
-		var eyes:=talker.to_global(Vector3(.0,.1127,.103))
+	if eyes.is_finite():
 		var delta:=to_local(eyes)-Vector3(.0,body.position.y+head.position.y+.1127,-.091)
 		var reach:=delta.length()
 		var offset:=atan2(-delta.x,-delta.z)
@@ -457,7 +466,7 @@ func listen_to(talker:MeshInstance3D,dt:float)->void:
 			var look:=Vector2(clampf(offset,-.854,.854),clampf(atan2(delta.y,Vector2(delta.x,delta.z).length()),-.244,.219))
 			focus_turn=focus_turn.lerp(look,1.-exp(-dt*8.64))
 			face.partner_eye=eyes
-	if interest>.34 and listening<.015 and greeting>=2.:
+	if greet and interest>.34 and listening<.015 and greeting>=2.:
 		greeting=.0
 		passing_by=speed>.083
 	listening=lerpf(listening,interest,1.-exp(-dt*(11.32 if interest>listening else 5.12)))
@@ -475,7 +484,7 @@ func _process(delta: float) -> void:
 	perform(delta,kick)
 	if guided:
 		planting.reset()
-		_unfocus()
+		if not stage_target.is_finite():_unfocus()
 		return
 	if not visible or not get_parent().visible:
 		planting.reset()

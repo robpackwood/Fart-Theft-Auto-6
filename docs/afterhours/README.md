@@ -10,7 +10,9 @@ Look for **After Hours 3.8.35** on the title screen. Choose **Play Story** or **
 2. The anchor hands over to the forecaster. Wait for “wind advisory” and press **F**, **RB** or **R1** while the yellow **FART NOW** cue is on screen. You have 2.6 seconds. The captions and timer work with voices muted.
 3. Early or late? The studio cuts straight to a new forecast. A successful take pays **$600** and unlocks **I BROKE THE WIND**. Check your Inbox for a message from Gas City 6. Replays pay **$85**.
 
-![Gas City 6 weather cam and the timing prompt](../campaign/forecast.jpg)
+Use **Space**, **Enter** or the **A** button to skip the studio introduction or the reaction after the blast. Both count in the mission time either way. The camera stays still through the advisory, even with dialogue muted.
+
+![Gas City 6 weather cam and the timing prompt](../graphics/3.8.39/news-live.jpg)
 
 This job counts toward the 28 needed for **Dead Air**. Retakes have no effect on your ending score. Older careers keep their progress and studio recording.
 

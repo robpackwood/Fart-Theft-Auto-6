@@ -31,9 +31,9 @@ The game runs with the included models and textures. Blender is optional for edi
 | --- | --- |
 | ![Golden hour on the street](docs/campaign/golden.jpg) | ![Street lights and headlights at 7 PM](docs/campaign/night.jpg) |
 
-**Crash the Gas City 6 weather report.** Select **Wind Advisory** in Jobs, walk right to the yellow X and wait for the forecaster to say “wind advisory.” Press **F / RB / R1** when the yellow cue appears. If you miss, the studio cuts back for another take.
+**Crash the Gas City 6 weather report.** Select **Wind Advisory** in Jobs, walk right to the yellow X and wait for the forecaster to say “wind advisory.” Press **F / RB / R1** when the yellow cue appears. If you miss, the studio cuts back for another take. **Space / Enter / A** skips the studio intro or the reaction after the gust. The timed line always plays.
 
-[![Wind Advisory live from North Pier](docs/campaign/forecast.jpg)](docs/afterhours/README.md#wind-advisory)
+[![Wind Advisory live from North Pier](docs/graphics/3.8.39/news-live.jpg)](docs/afterhours/README.md#wind-advisory)
 
 The [driving camera](docs/graphics/3.8.33/chase.md) moves closer at speed and looks into turns. Try a night drive in rain to see [working wipers](docs/graphics/3.8.32/wipers.md), [spray](docs/graphics/3.8.32/sidespray.md), [individual light reflections](docs/graphics/3.8.32/returns.md) and [lit license plates](docs/graphics/3.8.33/registration.md). On foot, follow a [crossing signal](docs/graphics/3.8.33/crossings.md) to a [sidewalk kitchen](docs/graphics/3.8.33/kitchens.md).
 
