@@ -37,7 +37,7 @@ The [Blender source directory](../../dist/Gas%20City%20-%20Blender%20Details/Sou
 | --- | --- |
 | Leads.blend | Two fitted heads, expression keys, projection UVs and 4,865 styled hair guides. The existing body skeletons still drive the heads. |
 | Cotton.blend | Two 22-frame cloth simulations, their collision forms and separate settled game fits. The finish wraps around horizontal slices of each dressed body. The inside turn sits against the waistband. The visible binding has about 5–9 mm median clearance before animation. |
-| Garage.blend | Split-spoke sedan wheel and a center console with a static display, footwell and instruments. The near interior cuts out at 11 metres. Godot supplies the moving wheels, controls, lamps and upholstery. The touring and patrol seat assemblies own the front headrest posts. Keep those posts and all seat pockets out of the dashboard mesh. |
+| Garage.blend | Split-spoke sedan wheel and a center console with an ignition-controlled display, footwell and moving gauges. Keep the speed hand red `ff0000` and the tachometer hand green `00ff00` for the animation masks. The chart is baked by [navigator_bake.gd](../graphics/3.8.39/navigator_bake.gd). The near interior cuts out at 11 metres. Godot supplies the moving wheels, controls, lamps and upholstery. The touring and patrol seat assemblies own the front headrest posts. Keep those posts and all seat pockets out of the dashboard mesh. |
 | Boulevard.blend | Stone window trim for 88 core lots, palm crown and ground cover. The trim is batched per lot and cuts out at 51 metres. |
 | Materials.blend | Six Cycles node graphs and their packed RGB images. Inspect individual channels as non-color data. They carry pores and lines, cotton weave, rubber, stone, palm and road detail. |
 

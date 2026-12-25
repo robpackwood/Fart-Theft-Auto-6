@@ -388,3 +388,15 @@ Each car carries its own dirt and moisture through the current run. The finish s
 Brake lamps and flashing turn signals now throw red and amber onto nearby surfaces above the road at night and in wet weather. A horizontal halo gathers around each bright lens in fog. The dipped headlamp patterns and asphalt reflections keep their separate optical passes. The spill uses one additional instanced draw, with a maximum of two volumes per vehicle. It fades from 16 to 24 metres. Short clearance checks per illuminated side limit the reach at walls and traffic. Surface orientation and depth come from the camera, so a fully transparent surface won't catch this pass.
 
 [queue_views.gd](queue_views.gd) records the pedestrian and the following grille. The power suite checks both turn signals and circuit outages on all 15 bodies. The lamp return suite checks light colour, idle versus braking, mist and an opaque blocker. Mean red on the test wall rose from 0.087 to 0.304 on Metal. The blocked patches were black on both renderers. The existing low beam and lens checks passed as well.
+
+## Live instruments in the coupe and patrol cars
+
+[Dash before](city-dash-before.jpg) · [After](city-dash.jpg) · [Parked](parked-dash.jpg) · [Original screen](city-lcd-before.jpg) · [Heading north](city-lcd.jpg) · [After turning](turn-lcd.jpg)
+
+![Actual phone guidance on the centre screen](city-lcd.jpg)
+
+The two Blender needles read speed in mph and engine speed in thousands of rpm. Their scales, printed marks and centre pins belong to the dashboard in [Garage.blend](../sources/Garage.blend). [parts.py](../../detail/parts.py) creates the model. The traffic and touring dashboard shaders share digit shapes. Each car has its own readings. The display and lamps go dark with the ignition.
+
+The phone supplies up to eight upcoming route segments. Position, yaw and route update even at a constant speed. An orange marker appears only at a confirmed end. A partial route stays open. A patrol car driven by an officer has its own heading and speed with no player route. There is no second navigation calculation or live map camera. [navigator_bake.gd](navigator_bake.gd) draws the base map once from the atlas and the occupied lots at one pixel per metre. Copy its checked `user://navigator.res` to `assets/detail/` after road changes.
+
+The detail test checks independent cars, turns, partial and cleared pins. The cluster render test samples the needle at two speeds and engine loads and checks the route before and after a right turn on Metal and Compatibility. [panel_views.gd](panel_views.gd) places an inspection camera inside the cabin.

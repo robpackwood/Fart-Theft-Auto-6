@@ -15,6 +15,43 @@ func check(ok: bool, message: String) -> void:
 func binding(mat: ShaderMaterial, key: String, tile: String) -> void:
 	check(mat.get_shader_parameter(key)==load(ART+tile+".res"), key+" uses "+tile)
 
+func guidance(g:Node3D)->void:
+	const Values:=preload("res://scripts/object_values.gd")
+	var car:Node3D=g.player_car
+	var nav:PanelContainer=g.destination_map
+	var deck:Node3D=car.get_node("Cockpit")
+	var unit:MeshInstance3D=deck.cluster
+	var keep:Node3D=g.current_car
+	var look:Vector3=car.rotation
+	binding(unit.material_override,"chart","navigator")
+	g.current_car=car
+	nav._set_pin("Custom",Vector3(38.,.0,-23.))
+	nav.route=PackedVector2Array([Vector2(car.position.x,car.position.z),Vector2(.0,-23.),Vector2(38.,-23.)])
+	deck._gauges(13.4112,3500.,3,true)
+	var packet:Vector4=Values.read(unit,&"readings")
+	var start:Vector4=Values.read(unit,&"navigator")
+	check(packet.is_equal_approx(Vector4(30.,.5,3.,1.)),"Touring speed in mph and engine revs")
+	check(start.w==2. and Values.read(unit,&"turns_ab")==Vector4(.0,-23.,38.,-23.),"Dashboard follows the active pin")
+	car.rotation.y+=.54
+	nav.route[2]=Vector2(25.,-23.)
+	deck._gauges(13.4112,3500.,3,true)
+	var moved:Vector4=Values.read(unit,&"navigator")
+	check(moved.w==-2. and is_equal_approx(moved.z,nav.map_yaw()) and Values.read(unit,&"turns_ab").z==25.,"Turn and partial route update while speed stays fixed")
+	for i in 13:nav.route.append(Vector2(27.+i,-23.))
+	deck._gauges(13.4112,3500.,3,true)
+	check(Values.read(unit,&"navigator").w==-8. and Values.read(unit,&"turns_gh").w==-23.,"Long route keeps first eight turns")
+	var patrol:Node3D=g.pursuit.team[0].car.get_node("Cockpit")
+	patrol._gauges(12.,2100.,2,true)
+	check(Values.read(patrol.cluster,&"navigator").w==.0 and Values.read(unit,&"readings")==packet,"Patrol and player share materials but keep independent directions")
+	nav._set_pin("",Vector3.INF)
+	deck._gauges(.0,860.,0,true)
+	check(Values.read(unit,&"navigator").w==.0,"Clearing the route clears the screen")
+	deck._gauges(.0,.0,0,false)
+	patrol._gauges(.0,.0,0,false)
+	check(Values.read(unit,&"readings")==Vector4.ZERO,"Parked instruments switch off")
+	g.current_car=keep
+	car.rotation=look
+
 func gather_fit(a:Array)->void:
 	var shell:=85*80
 	var points:PackedVector3Array=a[Mesh.ARRAY_VERTEX]
@@ -101,6 +138,7 @@ func run() -> void:
 			rise = minf(rise,sewn[Mesh.ARRAY_VERTEX][k].y-sewn[Mesh.ARRAY_VERTEX][k-80].y)
 		check(rise>0.,who+" hem stays below the next row")
 		check(peak>.001 and peak<.06,who+" drape in metres "+str(peak))
+	guidance(g)
 	var console: MeshInstance3D = g.cars[0].get_node("Cockpit/CenterStack")
 	check(console.mesh==load(ART+"console.res") and console.visibility_range_end==11.,"Dashboard range")
 	check(console.material_override.shader==preload("res://scripts/instruments.gdshader"),"Dashboard material")

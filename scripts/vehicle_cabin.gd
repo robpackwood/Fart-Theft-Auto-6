@@ -13,7 +13,9 @@ const GLASS_RANGE := 22.0
 const TRIMS := preload("res://assets/detail/traffic_cabins.res")
 const Units := preload("res://scripts/units.gd")
 var cluster: MeshInstance3D
-var live_panel := false
+var satnav := false
+var fix:=Vector4.INF
+var points:=PackedVector4Array([Vector4.ZERO,Vector4.ZERO,Vector4.ZERO,Vector4.ZERO])
 var last_reading := Vector4.ZERO
 var driver: MeshInstance3D
 var head: MeshInstance3D
@@ -75,6 +77,7 @@ func mount(parent: Node3D, upholstery: ShaderMaterial, parts: Dictionary) -> voi
 	var interior := "Touring" if car.has_meta("bean_01") else "Cabin"
 	var leather := upholstery
 	if special:
+		satnav=true
 		_add(parts["dash"],finish,Vector3.ZERO)
 		cluster = _add(preload("res://assets/detail/console.res"),parts["instruments"],Vector3.ZERO)
 	else:
@@ -89,7 +92,6 @@ func mount(parent: Node3D, upholstery: ShaderMaterial, parts: Dictionary) -> voi
 			parts[design] = [seat,panel]
 		leather = parts[design][0]
 		cluster = _add(workshop.get_meta("Instruments"),parts[design][1],Vector3.ZERO)
-		live_panel = true
 	cluster.name = "CenterStack"
 	cluster.visibility_range_end = 11.
 	_add(workshop.get_meta(interior),leather,Vector3.ZERO).name = interior
@@ -114,8 +116,8 @@ func mount(parent: Node3D, upholstery: ShaderMaterial, parts: Dictionary) -> voi
 	passenger.visible = car.get_meta("occupied", false)
 	# The traffic shells have their own mount. The touring and police
 	# interiors use the full assembly, with the same card and optics.
-	var mount_at:=Vector3(0.,1.209,-.719) if live_panel else Vector3(0.,1.233,-.759)
-	var key:="standard" if live_panel else "touring"
+	var mount_at:=Vector3(0.,1.209,-.719) if not satnav else Vector3(0.,1.233,-.759)
+	var key:="standard" if not satnav else "touring"
 	freshener=_add(MIRRORS.get_meta(key),game.art.rearview,mount_at)
 	freshener.name="Rearview"
 	freshener.extra_cull_margin=.072
@@ -260,11 +262,33 @@ func assign_patrol(parts:Dictionary,officer:Node3D)->void:
 	set_process(false)
 
 func _gauges(speed: float, rpm: float, gear: int, on: bool) -> void:
-	if not live_panel:return
+	if satnav and on:_route()
 	var reading := Vector4(Units.mph(speed),clampf(rpm/7000.,0.,1.),float(gear),1.) if on else Vector4.ZERO
 	if last_reading.is_equal_approx(reading):return
 	last_reading = reading
 	ObjectValues.write(cluster, "readings",reading)
+
+# Read the displayed route only. The phone owns pathfinding and any
+# mission updates that change the pin. A negative count hides the end
+# marker on partial routes that continue past this display.
+const ROUTE_PAIRS:=[&"turns_ab",&"turns_cd",&"turns_ef",&"turns_gh"]
+func _route()->void:
+	var map:PanelContainer=game.destination_map
+	var guided:bool=game.current_car==car and map.destination.is_finite()
+	var count:=clampi(map.route.size()-1,0,8) if guided else 0
+	var end:bool=count>0 and count==map.route.size()-1 and not map.route_is_partial()
+	var at:=Vector4(car.position.x,car.position.z,car.rotation.y,count if end else -count)
+	if at!=fix:
+		fix=at
+		ObjectValues.write(cluster,&"navigator",at)
+	for i in range(0,count,2):
+		var a:Vector2=map.route[i+1]
+		var b:Vector2=map.route[i+2] if i+2<=count else a
+		var pair:=Vector4(a.x,a.y,b.x,b.y)
+		var j:=i>>1
+		if pair!=points[j]:
+			points[j]=pair
+			ObjectValues.write(cluster,ROUTE_PAIRS[j],pair)
 
 func _pendulum(speed:float,dt:float)->void:
 	if game.paused and published.is_finite():return
@@ -318,6 +342,8 @@ func race_pose(turn:float,brake:float,hit:float,dt:float)->void:
 
 func patrol_pose(turn:float,cough:float,dt:float)->void:
 	# Driven by the pursuit step, so animation freezes with the chase.
+	var speed:float=car.get_meta("road_speed",.0)
+	_gauges(speed,960.+absf(speed)*174.,-1 if speed<-.2 else 1,not car.has_meta("on_foot"))
 	var aim:=clampf(turn,-1.,1.)
 	steering=lerpf(steering,aim,1.-exp(-dt*8.))
 	var exertion:=(.38+.62*pow(maxf(.0,sin((2.27-cough)*13.)),2.))*smoothstep(.0,.3,cough)
@@ -448,6 +474,7 @@ func _build(parts: Dictionary) -> void:
 	parts["finish"] = finish
 	var instruments := ShaderMaterial.new()
 	instruments.shader = preload("res://scripts/instruments.gdshader")
+	instruments.set_shader_parameter("chart",preload("res://assets/detail/navigator.res"))
 	parts["instruments"] = instruments
 	var panel := Parts.new()
 	var black := Color("191e27")

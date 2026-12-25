@@ -33,13 +33,39 @@ func sample(frame: Image, x: float, y: float, radius := 1) -> Color:
 			hue += frame.get_pixel(p.x+i,p.y+j)
 	return hue/float((2*radius+1)**2)
 
-func indicator(frame: Image, x: float, t: float) -> float:
+func indicator(frame: Image, x: float, t: float, y:=.939) -> float:
 	var sum := 0.
 	for i in 7:
 		var offset := Vector2.from_angle(PI*(1.25-1.5*t))*(.017+.004*i)
-		var c := sample(frame,x+offset.x,.939+offset.y)
+		var c := sample(frame,x+offset.x,y+offset.y)
 		sum += c.r-c.b
 	return sum/7.
+
+func touring()->void:
+	var panel:=ShaderMaterial.new()
+	panel.shader=preload("res://scripts/instruments.gdshader")
+	panel.set_shader_parameter("chart",preload("res://assets/detail/navigator.res"))
+	screen.mesh=preload("res://assets/detail/console.res")
+	Values.override_material(screen,panel)
+	Values.write(screen,"navigator",Vector4(.0,.0,.0,2.))
+	Values.write(screen,"turns_ab",Vector4(.0,-23.,46.,-23.))
+	var idle:=await capture(.0,.0,0,false)
+	var rolling:=await capture(40.,.5,2)
+	var fast:=await capture(120.,.8,5)
+	var street:=sample(rolling,.036,.831+8./583.)
+	Values.write(screen,"navigator",Vector4(.0,.0,-PI*.5,2.))
+	var east:=await capture(40.,.5,2)
+	var rotated:=sample(east,-23./583.,.831+8./583.)
+	var old:=sample(east,.036,.831+8./583.)
+	var parked:=sample(idle,.036,.831+8./583.)
+	print("Route ",street," turns ",rotated," old ",old," off ",parked)
+	check(minf(street.g,rotated.g)>.51 and street.g>old.g+.2 and parked.g<.05,"Map turns with the car and sleeps with the engine")
+	for x:float in [-.512,-.346]:
+		var a:=.25 if x<-.42 else .5
+		var b:=.75 if x<-.42 else .8
+		var response:=Vector4(indicator(rolling,x,a,.849),indicator(rolling,x,b,.849),indicator(fast,x,a,.849),indicator(fast,x,b,.849))
+		print("Touring hand ",x," ",response)
+		check(response.x>.29 and response.y<.13 and response.z<.13 and response.w>.29,"Blender hands pivot around their respective dials")
 
 func run()->void:
 	view=SubViewport.new()
@@ -81,6 +107,7 @@ func run()->void:
 			delta+=absf(shown-sample(next,px,py).get_luminance())
 	print("Display power ",power," changed ",delta)
 	check(power>49. and delta>26.,"A bright display with changing speed and gear")
+	await touring()
 	view.queue_free()
 	await process_frame
 	if not errors:print("PASS cluster_render")
