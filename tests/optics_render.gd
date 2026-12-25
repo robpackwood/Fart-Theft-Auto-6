@@ -40,9 +40,13 @@ func delta(on:Image, off:Image, box:Rect2i)->Vector3:
 			gain+=Vector3(d.r,d.g,d.b).max(Vector3.ZERO)
 	return gain
 
-func check_model(model:int)->void:
-	var mesh:ArrayMesh=Fleet.Sculpted.get_meta("series_%d"%model)
-	var label:="Model %02d "%model
+func check_model(model:int,street:=false)->void:
+	var personal:=model==Fleet.BEAN
+	var mesh:ArrayMesh
+	if personal:
+		mesh=Fleet.workshop(model).get_meta("street" if street else "coach")
+	else:mesh=Fleet.Sculpted.get_meta("series_%d"%model)
+	var label:="Model %02d "%model+("street " if street else "")
 	check(mesh.get_surface_count()==5 and mesh.get_faces().size()<=54000*3,label+"surface and geometry budget")
 	shell.mesh=mesh
 	var head:=ShaderMaterial.new()
@@ -56,7 +60,7 @@ func check_model(model:int)->void:
 	for i in [0,1,2]:shell.set_surface_override_material(i,dark)
 	shell.set_surface_override_material(3,head)
 	shell.set_surface_override_material(4,tail)
-	Values.write(shell,"chassis_ratio",Fleet.length_ratio(model))
+	Values.write(shell,"chassis_ratio",Fleet.length_ratio(0 if personal else model))
 	var left:=Rect2i(0,75,408,611)
 	var right:=Rect2i(552,75,408,611)
 	var center:=Rect2i(408,0,144,490)
@@ -126,6 +130,7 @@ func run()->void:
 	car.add_child(shell)
 	fx=Effects.new()
 	for model:int in MODELS:await check_model(model)
+	for street in [false,true]:await check_model(Fleet.BEAN,street)
 	fx.free()
 	view.queue_free()
 	await process_frame

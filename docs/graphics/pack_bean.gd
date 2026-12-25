@@ -9,7 +9,8 @@ func _initialize()->void:
 		var body:=ArrayMesh.new()
 		body.resource_name="BEAN-01" if lod==0 else "BEAN-01 Street"
 		body.set_meta("roll_envelope",Vector4(.958,1.437,.332,.59))
-		for layer in LAYERS:append(body,layer+str(lod),true)
+		for layer in LAYERS:
+			append(body,layer+str(lod),true,false,"",layer in ["Projectors","Stop"])
 		print(body.resource_name," ",body.get_aabb())
 		library.set_meta("coach" if lod==0 else "street",body)
 	for part in ["Touring","Steering","left","right"]:

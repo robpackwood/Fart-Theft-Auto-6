@@ -51,3 +51,13 @@ The old material reflected the sun twice, through the city reflection and a stro
 Reproduce with [street_views](street_views.gd) and `--drive --views=mid,day,later,night,rain --cameras=drive,near,hood,rear`. At 13:12, 5,284 pixels in the centre of the rear window were nearly white before the change and 329 afterwards. The measurement uses the 250 × 120 region starting at (1155,758) in the 2560 × 1440 Metal near view, counting pixels with all three channels above 246. The image above shows a wider crop for context.
 
 [laminate_render](../../../tests/laminate_render.gd) sweeps four lighting angles across the actual body without the rest of the scene. It checks both clipped pixels and visible reflections. [wipers_render](../../../tests/wipers_render.gd) checks 620 blade contacts and [driving_pose_render](../../../tests/driving_pose_render.gd) checks both grips through a steering sweep.
+
+## BEAN-01 lamps
+
+![Projectors in daylight and at night with right signal, running lights and combined braking, reversing and right turn](optics.jpg)
+
+BEAN-01 has three glass projectors per side, a running light that clears their rims, separate amber inserts at both ends and four red brake chambers underneath each rear light pipe. The middle stop lamp now uses the entire lens, including the tips that used to glow with the running lights. Turn signals leave the headlights and brake lights on.
+
+Regenerate [Bean01.blend](../sources/Bean01.blend) and the geometry and lens coordinates with [bean.py](../bean.py), then run Godot headless with `--script res://docs/graphics/pack_bean.gd`. Both levels retain five body surfaces. [pack_bean.gd](../pack_bean.gd) includes both hinged variants so opening the door preserves the optics. For the above captures use `--drive --views=day,night --cameras=nose,turn,cluster,stop`.
+
+[optics_render](../../../tests/optics_render.gd) now measures turn, brake, high stop and reversing light output on both BEAN-01 meshes alongside the eight other models. [lamps_render](../../../tests/lamps_render.gd) tests one-sided damage and repair across the fleet. Both tests passed on both renderers.

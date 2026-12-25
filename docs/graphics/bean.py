@@ -4,12 +4,14 @@ Run with the bpy Python environment from the project root.
 """
 import sys
 from pathlib import Path
+from contextlib import contextmanager
 from math import cos, sin, pi, tau, exp, sqrt, copysign
 import numpy as np
 
 root = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(root / 'docs/overnight'))
 import coach
+import optics
 from coach import kit, bpy, bmesh, Vector, loft, beam, mix, ease
 from parts import box, lathe, tint, v3, rgb
 
@@ -17,7 +19,9 @@ out = root / '.build-tools/graphics/bean'
 out.mkdir(exist_ok=True, parents=True)
 paint, glass, trim, lamps, tails = range(5)
 blue, black, grille, rubber, nickel, smoke = '1166ea', '121822', '090d12', '222733', 'b7c6d7', '404a59'
-drl, bulb, reverse = 'ff0000', '00ff00', '0000ff'
+drl, bulb, reverse, signal = 'ff0000', '00ff00', '0000ff', 'cd7622'
+# These three lenses have the touring car's stepped cut-off and red light pipes.
+PROJECTOR, PIPE, TILE = 11, 12, 13
 coach.BASE = blue
 sides = (-1, 1)
 # Upright at the middle of the front seat tracks. The shirt rests against
@@ -77,6 +81,8 @@ def finish(name, hide=False):
     data.calc_loop_triangles()
     colours = list(kit.colors)
     raw = []
+    uv = []
+    layer = data.uv_layers.active
     for tri in data.loop_triangles:
         if tri.area <= 5e-11:
             continue
@@ -86,9 +92,16 @@ def finish(name, hide=False):
             normal = data.corner_normals[i].vector
             a, b, c = normal if normal.length_squared > .98 else tri.normal
             raw.append((x, z, -y, a, c, -b, *colour))
+            if layer:
+                uv.append(layer.data[i].uv[:])
     array = np.array(raw, dtype='<f4')
     assert len(raw) and np.isfinite(array).all()
     array.tofile(out / (name + '.tri'))
+    if layer:
+        coords = np.asarray(uv, dtype='<f4')
+        assert len(coords) == len(raw) and np.isfinite(coords).all()
+        assert (coords[:, 0] >= 3.).all(), name + ' has an unmapped lamp'
+        coords.tofile(out / (name + '.tri.uv'))
     if name.endswith(('Rim0','Rim1')):
         from wheel_finish import bake
         bake(out / (name + '.tri'))
@@ -293,6 +306,35 @@ def strip(d, row, colour, depth, lip=.006):
     loft(rings,colour)
 
 
+@contextmanager
+def lens(kind, mapping):
+    # Each insert has a separate island in the same UV layout as the
+    # fleet. Use signed local coordinates on both sides of the car.
+    mesh = kit.mesh
+    layer = mesh.loops.layers.uv.verify()
+    first = len(mesh.faces)
+    yield
+    mesh.faces.ensure_lookup_table()
+    for face in mesh.faces[first:]:
+        for loop in face.loops:
+            co = loop.vert.co
+            u, v = mapping(abs(co.x), co.z)
+            loop[layer].uv = (kind * 4. + u, v)
+
+
+def light_strip(kind, d, row, colour, depth, lip):
+    # Normalise across the taper, including the lip around each insert.
+    x0, y0, h0 = row[0]
+    x1, y1, h1 = row[-1]
+
+    def local(x, y):
+        t = (x - abs(x0)) / (abs(x1) - abs(x0))
+        return 2*t-1, (y-mix(y0, y1, t))*2/mix(h0, h1, t)
+
+    with lens(kind, local):
+        strip(d, row, colour, depth, lip)
+
+
 def badge(d, y, lift):
     # The enamel roundel has a low-relief six on the face.
     p=end(d,0,y,lift)
@@ -335,9 +377,10 @@ def nose(lod,role):
                     strip(-1,sweep(.625,.834,y,.014,.013,.017),smoke,.051,.025)
                 strip(-1,sweep(.63,.84,.223,.026,.015,.011),nickel,.04,.015)
         if role==lamps:
-            strip(-1,sweep(.407,.869,.638,.043,.012,.017),drl,.036,.014)
-            strip(-1,sweep(.414,.449,.634,-.066,.014,.012,3),drl,.036,.018)
-            strip(-1,sweep(.449,.545,.568,-.001,.012,.009),drl,.036,.015)
+            light_strip(optics.GUIDE,-1,sweep(.407,.869,.638,.043,.012,.017),drl,.036,.014)
+            light_strip(optics.GUIDE,-1,sweep(.414,.449,.634,-.066,.014,.012,3),drl,.036,.018)
+            light_strip(optics.GUIDE,-1,sweep(.449,.469,.568,.001,.012,.009,2),drl,.036,.015)
+            light_strip(optics.INDICATOR,-1,sweep(.813,.866,.615,.005,.045,.057,4),signal,.042,.019)
         for k,x in enumerate((.527,.646,.759)):
             y=.592+.008*k
             if role==trim and not lod:
@@ -347,8 +390,9 @@ def nose(lod,role):
                 loft(rings,smoke,False)
                 run(rings[2]+[rings[2][0]],.0017,nickel)
             if role==lamps:
-                loft([[end(-1,s*x+r*cos(a),y+r*sin(a),depth) for a in steps(0,tau,10 if lod else 20)[:-1]]
-                      for r,depth in [(.034,.015),(.031,.027),(.026,.036),(.015,.039)]],bulb)
+                with lens(PROJECTOR, lambda X, Y: ((X-x)/.034,(Y-y)/.034)):
+                    loft([[end(-1,s*x+r*cos(a),y+r*sin(a),depth) for a in steps(0,tau,12 if lod else 28)[:-1]]
+                          for r,depth in [(.034,.015),(.031,.027),(.028,.034),(.021,.038),(.012,.040)]],bulb)
 
 
 def tail(lod, role):
@@ -375,14 +419,17 @@ def tail(lod, role):
             if not lod:
                 strip(1,[(s*x,.523+.051*x,.012) for x in steps(.36,.822,15)],rubber,.013)
         if role==tails:
-            strip(1,[(s*x,.84+.052*x*x,.018+.008*x) for x in steps(.056,.857,17)],drl,.036,.012)
+            with lens(PIPE, lambda x,y: ((x-.4565)/.4005,(y-.84-.052*x*x)/(.009+.004*x))):
+                strip(1,[(s*x,.84+.052*x*x,.018+.008*x) for x in steps(.056,.857,23)],drl,.036,.012)
             for i in range(4):
                 x=.436+.097*i
-                strip(1,[(s*x,.78+.011*i,.021),(s*(x+.076),.788+.011*i,.032)],drl,.038,.017)
+                light_strip(TILE,1,[(s*x,.78+.011*i,.021),(s*(x+.076),.788+.011*i,.032)],drl,.038,.017)
             # Third brake light in the lower backlight.
-            run([roof(s*t,1.449)+Vector((0,.005,.008)) for t in steps(0,.222,5)],.009,drl)
+            with lens(optics.BAR, lambda x,y: (x/.222,0.)):
+                run([roof(s*t,1.449)+Vector((0,.005,.008)) for t in steps(0,.222,5)],.009,drl)
         if role==lamps:
-            strip(1,[(s*x,.772,.017) for x in steps(.224,.393,4)],reverse,.031,.014)
+            light_strip(optics.BACKUP,1,[(s*x,.772,.017) for x in steps(.224,.393,4)],reverse,.031,.014)
+            light_strip(optics.INDICATOR,1,[(s*.814,.824,.031),(s*.858,.831,.034)],signal,.038,.017)
 
 def rim(lod):
     begin()

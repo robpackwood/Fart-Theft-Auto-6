@@ -7,7 +7,7 @@ const Coach := preload("res://scripts/coachwork.gd")
 const Door := preload("res://scripts/coach_door.gd")
 const LAYERS := ["Enamel","Glazing","Fittings","Projectors","Stop"]
 
-func append(mesh:ArrayMesh,part:String,chassis:=false,flip:=false,middle:="")->void:
+func append(mesh:ArrayMesh,part:String,chassis:=false,flip:=false,middle:="",optical:=false)->void:
 	var tool:=SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var split:=0
@@ -15,6 +15,10 @@ func append(mesh:ArrayMesh,part:String,chassis:=false,flip:=false,middle:="")->v
 		if key.is_empty():break
 		var data:=FileAccess.get_file_as_bytes(source+key+".tri").to_float32_array()
 		assert(not data.is_empty() and data.size()%27==0)
+		var uv:=PackedFloat32Array()
+		if optical:
+			uv=FileAccess.get_file_as_bytes(source+key+".tri.uv").to_float32_array()
+			assert(uv.size()*9==data.size()*2,"Missing lens coordinates for "+key)
 		var ao:=PackedByteArray()
 		if key.ends_with("Rim0") or key.ends_with("Rim1"):
 			ao=FileAccess.get_file_as_bytes(source+key+".tri.ao")
@@ -32,6 +36,10 @@ func append(mesh:ArrayMesh,part:String,chassis:=false,flip:=false,middle:="")->v
 				normal.x=-normal.x
 			@warning_ignore("integer_division")
 			var exposure:=ao[j/9]/255. if not ao.is_empty() else 1.
+			if optical:
+				@warning_ignore("integer_division")
+				var offset:=(j/9)*2
+				tool.set_uv(Vector2(uv[offset],uv[offset+1]))
 			tool.set_color(Color(data[j+6],data[j+7],data[j+8],exposure))
 			tool.set_normal(normal.normalized())
 			tool.add_vertex(point)

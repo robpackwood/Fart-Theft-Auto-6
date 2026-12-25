@@ -56,7 +56,7 @@ void fragment(){
 	vec3 light;
 	float gloss=.185;
 	bool flash=signal_side*chassis.x>0.;
-	if(part==2){
+	if(part==2||part==11){
 		// Convex dipped-beam lens with concave internal reflector,
 		// lower light shield and a directional caustic behind the glass.
 		vec2 inner=uv-view*.29*(1.-min(1.,radial)*.63);
@@ -74,7 +74,20 @@ void fragment(){
 		float edge=1.-smoothstep(.73,1.02,radial);
 		float direct=smoothstep(.60,.995,-direction.z);
 		float flux=mix(.082,.076+1.18*focus+.224*metal+.42*cutoff,edge);
-		if(lit)light+=white*(1.68+5.05*direct)*mix(.74,flux,close);
+		if(part==11){
+			// The three touring projectors have a cold outer ring, a dark
+			// shield in the lower bowl and an intense, directional core.
+			float iris=1.-smoothstep(.56,.79,radial);
+			float shield=.032+.968*smoothstep(-.11,.045,inner.y+.102*inner.x);
+			float edge_light=ring*(.37+.63*facets)*close;
+			float lens=iris*(.046+.51*shield+.78*focus);
+			light+=vec3(.235,.417,.644)*(.068*lens+.184*edge_light)*sky;
+			if(lit){
+				float beam=mix(.86,lens+.096*edge_light,close);
+				light+=white*(1.26+1.37*direct)*beam+vec3(.05,.127,.225)*edge_light;
+				light+=vec3(.075,.159,.27)*iris*(1.-shield)*close;
+			}
+		}else if(lit)light+=white*(1.68+5.05*direct)*mix(.74,flux,close);
 		coat*=1.62;
 		gloss=.126;
 	}else if(part==3||part==6){
@@ -88,6 +101,21 @@ void fragment(){
 		light=sky*vec3(.13,.147,.17)*facets*edge;
 		if(live)light+=(turn?amber:white)*guide*edge*(turn?4.65:3.08);
 		coat+=sky*.086*sky_tint*near_detail*(flute*.66+.19*prism);
+	}else if(part==12||part==13){
+		// The red guide and four inset stop chambers have separate
+		// reflectors. Keep a ruby border even when the centre clips.
+		bool pipe=part==12;
+		float border=1.-smoothstep(.46,.97,max(abs(uv.x),abs(uv.y)));
+		float guide_core=1.-smoothstep(.05,.84,abs(uv.y));
+		float tile_core=1.-smoothstep(.04,.36,abs(abs(uv.y)-.39));
+		float facets=mix(.78,.5+.26*flute+.27*prism,near_detail);
+		float lens=pipe ? .13+.18*border+.79*guide_core : .148+border*(.51+.56*tile_core);
+		float diffuser=mix(pipe?.65:.46,lens,close);
+		float power=braking ? (pipe?1.8:3.93) : (lit?(pipe?1.02:.66):.0);
+		base=vec3(.326,.007,.018)*facets*(.47+.44*diffuser);
+		light=vec3(.172,.005,.013)*facets*diffuser*sky;
+		light+=vec3(1.,.016,.023)*power*diffuser*facets;
+		coat*=.43;
 	}else if(part==4||part==5||part==8||part==10){
 		float edge=part==8?abs((radial-.818)*5.6):max(abs(uv.x),abs(uv.y));
 		float depth=1.-.72*smoothstep(.59,1.04,edge);
@@ -116,7 +144,7 @@ void fragment(){
 		base=vec3(.31,.372,.458)*guide*diffuser;
 		light=white*guide*mix(.79,diffuser,close)*(lit?1.64:.61);
 	}else{
-		// Original two-distance colour tags on the player's car, patrol,
+		// Original two-distance colour tags on patrols,
 		// unwrapped high stop lights and the simplified street bodies.
 		bool reverse_light=COLOR.b>.5;
 		bool lamp=COLOR.g>.5;
