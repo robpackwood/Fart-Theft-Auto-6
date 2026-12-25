@@ -508,6 +508,8 @@ var island_traffic:=preload("res://scripts/island_traffic.gd").new()
 var wind := PREVAILING_WIND
 
 func _ready() -> void:
+	if art.reflected.field:
+		RenderingServer.frame_pre_draw.connect(_reflection_frame)
 	get_window().title = "Fart Theft Auto 6  •  Gas City"
 	if OS.has_feature("editor") or OS.has_feature("gas_metal"):
 		var notes := load("res://scripts/dev_notes.gd") as GDScript
@@ -1186,6 +1188,9 @@ func _sync_mouse_mode() -> void:
 	var mode := Input.MOUSE_MODE_CAPTURED if capture else Input.MOUSE_MODE_VISIBLE
 	if Input.mouse_mode != mode:
 		Input.mouse_mode = mode
+
+func _reflection_frame()->void:
+	if is_inside_tree():art.reflected.refresh(self)
 
 func _process(delta: float) -> void:
 	if boarding.active and not boarding.valid():boarding.finish()

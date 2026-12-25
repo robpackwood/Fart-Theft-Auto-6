@@ -50,7 +50,7 @@ try {
     if ($DriveLaps -gt 0 -or $SimulateLaps -gt 0) { $suites = @('endurance') }
     if ($CheckJunctions) { $suites = @('junctions') }
     if ($CheckGraphics) {
-        $suites = @('surfaces','title_render','street_render','skyline_render','motor_render','portrait_render','wardrobe','restaurant_render','patrol_render','harbor_render')
+        $suites = @('surfaces','title_render','street_render','skyline_render','motor_render','traffic_render','portrait_render','wardrobe','restaurant_render','patrol_render','harbor_render')
         $suites += @('cluster_render', 'crumple_render', 'driving_pose_render', 'eye_render', 'smile_render', 'wrist_render', 'cotton_render', 'headlamp_render',
             'lamp_return_render', 'lamps_render', 'manifold_render', 'object_values', 'optics_render',
             'pavement_render', 'reflected_floors', 'shutter_render', 'sidespray_render', 'tire_render', 'wipers_render')

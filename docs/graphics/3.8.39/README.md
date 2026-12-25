@@ -320,3 +320,15 @@ The earlier image here is the intermediate 3.8.39 build with the new jacket alre
 The bake measures geometric coverage by tracing 2,400 rays over the temple strip against the main shell and scalp separately. The number that reached the outer hair first rose from 667 to 2,378. Maximum separation was 9.01 mm. This is a local check of mesh coverage before the shader feathers the ends. `portraits` verifies the tangents, comb directions and coverage of all 162 angular bins in the packed game assets.
 
 Run [fibre_light.py](fibre_light.py) as before. It now calls [sidecomb.py](sidecomb.py) before tracing both heads and both grooms. The packers validate the shared head and animation data and recognize the marked part at the end of the two Finger meshes. Finish with [pack_fibres.gd](pack_fibres.gd) even after a brow-only rebuild.
+
+## Passing traffic in clearcoat, glass and the inside mirror
+
+[Matched 3.8.38 view](gloss-12-before.jpg) · [3.8.39](gloss-12.jpg) · [Night before](pass-22-before.jpg) · [Night after](pass-22.jpg)
+
+![Passing a red SUV at the crossing](gloss-12.jpg)
+
+The blue coupe picks up the wheels and doors of a vehicle beside it. Its rear-view glass can pick up a following car outside the camera's view. On High with rays enabled, the game uploads at most 640 bytes per changed frame across all panes and painted panels. Eight nearby vehicles share one distance atlas. A slab test rejects the host and empty paths before tracing. The shader chooses the nearest surface, including the vehicle's orientation, colour, brake state and power at each of the four lamp circuits. The door crown is shallower below the shoulder line so the reflection has room to travel. Balanced skips this pass.
+
+These are approximations at 6 cm resolution. Fine trim, occupants, decals and dents do not resolve in a reflected car. The reflection fades between 11 and 19 m from the panel and 17 and 28 m from the camera. No extra scene camera or per-car render target.
+
+To rebuild, run [traffic_moulds.gd](traffic_moulds.gd) with an isolated profile, run [traffic_volume.py](traffic_volume.py) in Blender Python with the directory of 15 binary meshes, copy the resulting `traffic.volume` to `.build-tools/graphics/models/`, then run [pack_traffic.gd](pack_traffic.gd) with a graphics device. It checks all 96 planes after reload. [traffic_views.gd](traffic_views.gd) takes the street shots. `traffic_render` checks all 15 shapes, orientation, hidden vehicles, paint occlusion, RT off and self rejection. Breaking one rear circuit removed 656 of 1,312 lit pixels on Metal and 649 of 1,298 on Compatibility.

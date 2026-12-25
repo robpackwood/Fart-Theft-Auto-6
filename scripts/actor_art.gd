@@ -18,6 +18,7 @@ var sedan_trim := preload("res://scripts/vehicle_trim.gd").new()
 var leather := ShaderMaterial.new()
 var cabin_parts := {}
 var wagon_body := preload("res://scripts/vehicle_wagon.gd").new()
+var reflected:=preload("res://scripts/reflected_traffic.gd").new()
 var car_glass := ShaderMaterial.new()
 var washers:=preload("res://scripts/windscreen.gd").new()
 var rearview := ShaderMaterial.new()
@@ -66,6 +67,8 @@ func _init(world: Node3D) -> void:
 	washers.setup(car_glass)
 	rearview.shader = preload("res://scripts/rearview.gdshader")
 	preload("res://scripts/block_light.gd").apply(rearview)
+	reflected.bind(rearview)
+	reflected.bind(car_glass)
 	if RenderingServer.get_current_rendering_method()=="forward_plus":
 		car_glass.set_shader_parameter("wiper_film",load("res://assets/detail/wipers.res"))
 	preload("res://scripts/block_light.gd").apply(car_glass)
@@ -536,6 +539,7 @@ func vehicle_paint(color: Color, finish: int = 0, touring := false) -> ShaderMat
 			if finish>=5:
 				surface.set_shader_parameter("metal_scale",load("res://assets/detail/scale_rust.res"))
 		preload("res://scripts/block_light.gd").apply(surface)
+		reflected.bind(surface)
 		surface.set_shader_parameter("paint_color", color)
 		surface.set_shader_parameter("department",preload("res://assets/department.res"))
 		surface.set_shader_parameter("finish", finish)

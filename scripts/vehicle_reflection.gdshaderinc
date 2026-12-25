@@ -3,6 +3,7 @@
 #include "res://scripts/palette.gdshaderinc"
 #include "res://scripts/island_rays.gdshaderinc"
 #include "res://scripts/block_light.gdshaderinc"
+#include "res://scripts/traffic_reflection.gdshaderinc"
 uniform vec4 sky_color : source_color = vec4(0.20, 0.51, 0.81, 1.0);
 uniform vec4 horizon_color : source_color = vec4(0.71, 0.86, 0.96, 1.0);
 uniform bool night = false;
@@ -71,5 +72,6 @@ vec3 avenue(vec3 ray, vec3 world, float blur) {
 		street=mix(street,block*(gas_rt?.774:.42),fade*(gas_rt?.386:.584));
 	}
 #endif
+	if(gas_rt && traffic_ready && blur<.113)return reflected_vehicles(street,normalize(ray),world,blur);
 	return street;
 }

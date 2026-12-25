@@ -276,14 +276,14 @@ void fragment() {
 	ALBEDO = base * (0.96 + angle * 0.07 + (flake - 0.5) * detail * 0.025 - bead * 0.08) + glint * vec3(0.21, 0.25, 0.29);
 	// Gently crown the long panels so highlights move across even a flat deck.
 	vec3 normal_ws = normalize(mat3(INV_VIEW_MATRIX) * NORMAL);
-	vec3 crown = mat3(MODEL_MATRIX) * vec3(panel.x * (wagon_body ? 0.24 : 0.077), (panel.y - 0.65) * 0.72, panel.z * (wagon_body ? 0.077 : 0.24));
+	vec3 crown = mat3(MODEL_MATRIX) * vec3(panel.x * (wagon_body ? 0.24 : 0.077), (panel.y - 0.647) * mix(.72,.19,flank*smoothstep(.74,.88,rail)), panel.z * (wagon_body ? 0.077 : 0.24));
 #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
 	vec3 drop_slope=mat3(MODEL_MATRIX)*vec3(dew.x,flank*(dew.x*.73-dew.y),-dew.y);
 	crown+=.169*(drop_slope-normal_ws*dot(drop_slope,normal_ws));
 #endif
 	// A rolled shoulder and recessed rocker catch a narrow moving highlight.
 	float belt = panel.y-0.805-lengthwise*0.016;
-	float fold = 0.102*exp(-abs(belt)*41.0)-0.075*exp(-abs(belt+0.043)*49.0);
+	float fold = 0.048*exp(-abs(belt)*41.0)-0.029*exp(-abs(belt+0.043)*49.0);
 	fold += 0.081*exp(-abs(panel.y-0.368)*47.0);
 	crown += mat3(MODEL_MATRIX)[1]*fold*flank*smoothstep(0.71,0.84,rail);
 	float scrape = 0.0;
