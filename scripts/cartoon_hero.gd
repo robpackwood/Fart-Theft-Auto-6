@@ -31,6 +31,7 @@ const LEG_PROFILE:=[
 const Capture:=preload("res://scripts/captured_pose.gd")
 const Stride := preload("res://scripts/stride.gd")
 const ANKLE := Stride.ANKLE
+var planting:=preload("res://scripts/foot_plant.gd").new()
 var shoe_targets := PackedVector3Array([Vector3.ZERO,Vector3.ZERO])
 const SHOULDER := 0.444
 const UPPER_ARM := 0.289
@@ -127,6 +128,7 @@ func _ready() -> void:
 func choose_lead(id:int)->void:
 	if id==0 or lead_id==id:return
 	lead_id=id
+	planting.reset()
 	speech_pose=Vector4.ZERO
 	_unfocus()
 	face.finish.set_shader_parameter("speech",speech_pose)
@@ -471,9 +473,11 @@ func _process(delta: float) -> void:
 	var kick := smoothstep(0.0, 0.16, beat) * (1.0 - smoothstep(0.25, 1.0, beat))
 	perform(delta,kick)
 	if guided:
+		planting.reset()
 		_unfocus()
 		return
 	if not visible or not get_parent().visible:
+		planting.reset()
 		_unfocus()
 		speed = 0.0
 		turn = 0.0
@@ -492,7 +496,7 @@ func _process(delta: float) -> void:
 	if spatial.duration>.0 or listening>.0:
 		var talking:bool=not game.pranks.enabled and not game.backlot.carrying and game.boxing.ready<.1 and game.jump_height<.05
 		listen_to(spatial.speaker_face() if talking else null,delta)
-	_pose(kick)
+	street_pose(delta,kick)
 	if game.campaign.shifts.playing and game.campaign.shifts.carrying:
 		game.campaign.shifts.art.serve(self)
 		_update_shadow()
@@ -500,27 +504,46 @@ func _process(delta: float) -> void:
 		carry(game.pranks.prop.transform,1.,game.pranks.recoil)
 		_update_shadow()
 
+func street_pose(dt:float,kick:float)->void:
+	# Only live foot travel owns a world-space contact history. Staged
+	# poses, vehicles, flight and deliberate kicking keep authored targets.
+	var meters:float=game.runner.speed
+	if kick>.001 or game.runner.flight or game.jump_height>.01 or game.boxing.ready>.01 \
+			or absf(effort-minf(1.,meters/Stride.SPRINT))>.032:
+		planting.reset()
+	else:
+		planting.begin(get_parent().global_transform,dt,meters)
+	_pose(kick)
+	planting.active=false
+
 # Place both shoes first. This gives the pelvis a reachable height at
 # touchdown, even with one foot on the curb and the other on the street.
 func _support(at: float, shift: float, walk: float, spread: float, airborne: float) -> float:
 	var actor := get_parent() as Node3D
 	var height := at
+	var meters:=planting.speed if planting.active else speed*Stride.SPRINT
+	if planting.active:walk=smoothstep(.0,.73,meters)
 	for i in 2:
 		var side := -1.0 if i == 0 else 1.0
 		var step := Vector3(-side*.11,ANKLE,0.)
 		if walk > 0.:
-			step = step.lerp(Stride.sample(stride+i*PI,speed*Stride.SPRINT),walk)
+			step = step.lerp(Stride.sample(stride+i*PI,meters),walk)
+		var x:=side*(.092+spread)
+		if planting.active:
+			var yaw:=-side*(.26-.18*walk-.028*smoothstep(.0,.62,speed))
+			step=planting.place(i,step,side*spread,yaw,stride+i*PI)
+			x=planting.feet[i].at.x
 		if airborne < .04:
-			var probe := actor.global_transform * Vector3(side*(.092+spread),0.,-step.x)
+			var probe := actor.global_transform * Vector3(x,0.,-step.x)
 			var curb := maxf(0.,game.city.wet_footstep_height(probe)-.023)
 			var grade:float = game.Relief.ground(probe)-game.Relief.ground(actor.global_position)
 			step.y += clampf(curb-game.runner.ground+grade,-.115,.15)
 			var u := fposmod(stride+i*PI,TAU)/PI
-			var support := Stride.contact_span(Stride.length_at(speed*Stride.SPRINT))
+			var support := Stride.contact_span(Stride.length_at(meters))
 			var flight := maxf(0.,minf(u-support,2.-u))
-			var grounded := 1.-walk*smoothstep(.0,.13,flight)
+			var grounded := planting.feet[i].support if planting.active else 1.-walk*smoothstep(.0,.13,flight)
 			if grounded>0.:
-				var lateral := side*spread-shift
+				var lateral := x-side*.092-shift
 				var reach := sqrt(maxf(.01,(LEG_LENGTH*1.994)**2-lateral*lateral-step.x*step.x))
 				var limit := maxf(at-.087,step.y+reach)
 				# Ease the transition into a bent knee before it locks.
@@ -730,15 +753,16 @@ func _pose(kick: float) -> void:
 		var step := shoe_targets[i]
 		# Only influence the lifted shoe. The grounded part of each stride
 		# is solved against the road, including steps and sloping ground.
-		var contact:=Stride.contact_span(Stride.length_at(speed*Stride.SPRINT))
+		var contact:=Stride.contact_span(Stride.length_at(planting.speed if planting.active else speed*Stride.SPRINT))
 		var flight:=inverse_lerp(contact,2.,fposmod(phase,TAU)/PI)
 		var swing_foot:=smoothstep(.0,.25,minf(flight,1.-flight))*walking*capture_weight
+		if planting.active and planting.stopping:swing_foot=.0
 		step.y+=take[Capture.ANKLE+i*Capture.SIDE].y*.245*swing_foot
 		step.z+=side*.163*fighting*still
 		step.x+=side*.057*fighting*still
 		step += Vector3(-kick * 0.16 * i, kick * 0.19 * i, -kick * 0.58 * i)
 		step = step.lerp(Vector3(0.32 * side, 0.33 + 0.18 * i, -0.76 + 0.48 * i), airborne)
-		var spread := side * track
+		var spread := planting.feet[i].at.x-side*.092 if planting.active else side*track
 		var lateral := spread - shift
 		var drop := hip_height - step.y
 		var roll := atan2(lateral, drop)
@@ -750,7 +774,8 @@ func _pose(kick: float) -> void:
 		knees[i].rotation.x = -2.0 * bend
 		_bend(trousers[i],knees[i])
 		_fit_waist(i)
-		var shoe_angle := Basis(Vector3.UP, -side * (0.26 - 0.18 * walking - 0.028 * move)) * Basis(Vector3.RIGHT, step.z)
+		var yaw:=planting.feet[i].yaw if planting.active else -side*(.26-.18*walking-.028*move)
+		var shoe_angle := Basis(Vector3.UP,yaw) * Basis(Vector3.RIGHT, step.z)
 		feet[i].basis = (legs[i].basis * knees[i].basis).transposed() * shoe_angle
 		_fit_boot(i)
 		if not (i==1 and game.backlot.carrying):_clear_thigh(i,side,(1.-fighting)*(1.-airborne))
