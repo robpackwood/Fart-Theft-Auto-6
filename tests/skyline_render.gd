@@ -298,6 +298,17 @@ void fragment(){
 	await process_frame
 	return ok
 
+func power_levels()->Array:
+	var levels:=[]
+	for supply:Vector4 in [Vector4(1.,0.,0.,-1.),Vector4(0.,1.,1.,1.)]:
+		RenderingServer.global_shader_parameter_set("gas_city_power",supply)
+		for i in 5:await RenderingServer.frame_post_draw
+		var shot:=root.get_texture().get_image()
+		var centre:=shot.get_region(Rect2i(shot.get_size()*3/8,shot.get_size()/4))
+		centre.resize(1,1,Image.INTERPOLATE_LANCZOS)
+		levels.append(centre.get_pixel(0,0).get_luminance())
+	return levels
+
 # Compare the station rooms, rooftop glass and relay service lights
 # on both drivers, away from the station ident.
 func landmark_lights()->bool:
@@ -327,16 +338,20 @@ func landmark_lights()->bool:
 		data.set_instance_color(0,Color(1.,1.,1.,1.-(address+1)/16.))
 		data.set_instance_custom_data(0,kit.light_color(tile,.58))
 		view.position=Vector3(0.,scenario[2],12.)
-		var levels:=[]
-		for supply:Vector4 in [Vector4(1.,0.,0.,-1.),Vector4(0.,1.,1.,1.)]:
-			RenderingServer.global_shader_parameter_set("gas_city_power",supply)
-			for i in 5:await RenderingServer.frame_post_draw
-			var shot:=root.get_texture().get_image()
-			var centre:=shot.get_region(Rect2i(shot.get_size()*3/8,shot.get_size()/4))
-			centre.resize(1,1,Image.INTERPOLATE_LANCZOS)
-			levels.append(centre.get_pixel(0,0).get_luminance())
+		var levels:=await power_levels()
 		print(kind," windows offline and live ",levels)
 		visible=visible and levels[1]>levels[0]+.08
+	# Look at the cabin, clear of the moving cable and flashing beacons.
+	draw.material_override=ShaderMaterial.new()
+	draw.material_override.shader=preload("res://scripts/tower_crane.gdshader")
+	view.position=Vector3(1.,30.36,6.27)
+	data.set_instance_color(0,Color.WHITE)
+	data.set_instance_custom_data(0,Color(1.,.9,.8,.54))
+	for mesh in [preload("res://assets/detail/TowerCrane.res"),preload("res://assets/detail/LuffingCrane.res")]:
+		data.mesh=mesh
+		var cabin:=await power_levels()
+		print(mesh.resource_name," cabin offline and live ",cabin)
+		visible=visible and cabin[1]>cabin[0]+.1
 	draw.queue_free()
 	view.queue_free()
 	await process_frame

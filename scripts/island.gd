@@ -5,6 +5,18 @@ const Avenues:=preload("res://scripts/avenues.gd")
 # The historic core uses 23 m blocks. The rest of the island has four
 # parcels per block and 46 m between intersections, with two through roads.
 const HANDLER:=preload("res://assets/detail/airhandler.res")
+# Roof extensions sit above existing parcels. Yaw points each jib out
+# over a lower neighbour, clear of the occupied towers and their crowns.
+const LIFTS:={
+	&"TowerCrane":preload("res://assets/detail/TowerCrane.res"),
+	&"LuffingCrane":preload("res://assets/detail/LuffingCrane.res")
+}
+const WORKS:={
+	Vector2i(-5,-7):[&"TowerCrane",PI,Color(1.,.97,.88,.32)],
+	Vector2i(3,-6):[&"LuffingCrane",PI,Color(1.,.42,.38,.67)],
+	Vector2i(-5,8):[&"TowerCrane",-PI*.5,Color(1.,.78,.57,.89)]
+}
+var lift_finish:=ShaderMaterial.new()
 const SOLAR:=preload("res://assets/detail/Solar.res")
 const Finishes:=preload("res://scripts/tower_finishes.gd")
 const Relief := preload("res://scripts/relief.gd")
@@ -428,7 +440,11 @@ func _parcel(tile: Vector2i, center: Vector2, zone: int, beach: float) -> void:
 			_instance(&"Trim",core,Vector3(2.23,height-2.88,2.06),frame)
 			_instance(&"Trim",core+Vector3(-flip*0.94,0,1.07),Vector3(0.19,height-2.9,0.18),pale)
 	_instance(&"Trim",roof,upper+Vector3(0.58,0.36,0.58),frame if form in [2,4,6] else pale)
-	if tall:ornamental=crowns.mount(self,tile,style,roof,upper,height,tint)
+	if WORKS.has(tile):
+		var site:Array=WORKS[tile]
+		_instance(site[0],roof+Vector3.UP*deck,Vector3.ONE,site[2],site[1])
+		ornamental=true
+	elif tall:ornamental=crowns.mount(self,tile,style,roof,upper,height,tint)
 	if tall and not ornamental:
 		if crown==0:
 			# A broad projecting roof over a dark, recessed mechanical floor.
@@ -519,6 +535,7 @@ func _parcel(tile: Vector2i, center: Vector2, zone: int, beach: float) -> void:
 func build(city: Node3D) -> void:
 	_city=city
 	_rng.seed=660801
+	lift_finish.shader=preload("res://scripts/tower_crane.gdshader")
 	suburbs.prepare()
 	_city.skyline_buildings.shader = preload("res://scripts/distant_buildings.gdshader")
 	_city._frontage.skin_skyline(_city.skyline_buildings)
@@ -635,6 +652,9 @@ func build(city: Node3D) -> void:
 				continue
 			if suburbs.models.has(key):
 				_batch(block,key,group[key],suburbs.paint,suburbs.models[key],.0 if key in suburbs.BASES else 177.)
+				continue
+			if LIFTS.has(key):
+				_batch(block,key,group[key],lift_finish,LIFTS[key],.0)
 				continue
 			if frames.shapes.has(key):
 				_batch(block,key,group[key],frames.finish,frames.shapes[key],0.)

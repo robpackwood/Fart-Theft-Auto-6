@@ -91,6 +91,16 @@ func run()->void:
 		await shot("elevated",Vector3(12.,19.,27.),Vector3(-6.,4.,-6.),57.)
 		await shot("towers",Vector3(2.,8.41,36.),Vector3(-7.,25.,-28.),54.)
 		await shot("coast",Vector3(84.,37.,143.),Vector3(1.,13.,16.),53.)
+		for cell in g.city.island.WORKS:
+			var slab:Dictionary=g.city.island.plates[cell]
+			var base:Vector3=slab.base+slab.setback+Vector3.UP*(slab.floors*3.08+.18)
+			var spin:=Basis(Vector3.UP,g.city.island.WORKS[cell][1])
+			var id:="port" if cell.x<0 and cell.y<0 else "wharf" if cell.y>0 else "luff"
+			var aim:=base+spin*Vector3(6.,24.,.0)
+			await shot(id,base+spin*Vector3(-12.,26.,68.),aim,42.)
+			await shot(id+"-deck",base+spin*Vector3(11.,8.,16.),base+Vector3.UP*5.,36.)
+			await shot(id+"-cab",base+spin*Vector3(9.3,29.,13.),base+Vector3.UP*29.8,31.)
+			await shot(id+"-street",base+spin*Vector3(-4.,-base.y+1.77,12.),aim,53.)
 	g.sound.suspend()
 	g.queue_free()
 	await process_frame

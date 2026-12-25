@@ -139,6 +139,29 @@ func penthouses(city:Node3D)->void:
 	check(matched and calls<30 and counts=={&"BeaconRoom":66,&"CascadeVent":25,&"RadioShaft":44},
 		"Screened mechanical rooms fit their original equipment and aerial heights")
 
+func construction(city:Node3D)->void:
+	var island=city.island
+	var expected:={}
+	var counts:={}
+	var fits:=true
+	for tile:Vector2i in island.WORKS:
+		var key:StringName=island.WORKS[tile][0]
+		expected[key]=expected.get(key,0)+1
+		var slab:Dictionary=island.plates[tile]
+		fits=fits and slab.tower and minf(slab.upper.x,slab.upper.z)>=9.32
+		fits=fits and island.crowns.family(tile,slab.style,slab.floors*3.08)<0
+	for batch:MultiMeshInstance3D in city.get_node("GulfOfGas").find_children("*","MultiMeshInstance3D",true,false):
+		if not island.LIFTS.has(batch.name):continue
+		var data:=batch.multimesh
+		counts[batch.name]=counts.get(batch.name,0)+data.instance_count
+		fits=fits and data.mesh==island.LIFTS[batch.name] and batch.material_override==island.lift_finish
+		fits=fits and data.use_custom_data and batch.visibility_range_end==.0
+		var sizes:PackedInt32Array=data.mesh.get_meta("indices")
+		fits=fits and sizes.size()==3 and sizes[0]>sizes[1] and sizes[1]>sizes[2] and sizes[2]<9000
+		var box:=data.mesh.get_aabb()
+		fits=fits and box.size.x>37. and box.size.y>37. and box.size.z<9.32
+	check(fits and expected==counts and expected.size()==2,"Cranes fit three roof plates and keep the mast and jib at distance")
+
 func tower_members(city:Node3D)->void:
 	var kit=city.island.frames
 	var test_kit:=preload("res://scripts/tower_frames.gd").new()
@@ -390,6 +413,7 @@ func test() -> void:
 	apartments(world,g.stores.registry)
 	upper_facades(city)
 	roof_lights(city)
+	construction(city)
 	tower_members(city)
 	penthouses(city)
 	check(preload("res://tests/house_fronts.gd").verify(city,g.stores.registry),"House batches have matching shadow meshes, fans and directory numbers")

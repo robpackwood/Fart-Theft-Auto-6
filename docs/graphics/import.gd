@@ -4,6 +4,7 @@ extends SceneTree
 const DIR:="res://.build-tools/graphics/models/"
 const DEST:="res://assets/missions/"
 const FIELDS:=20
+const CRANES:=["TowerCrane","LuffingCrane"]
 const ROOFS:=["Summit","FoldedGlass","Belvedere","Stacks","Terrace","TheDraft","SilverCrest",
 	"CopperLantern","SkyTable","RelayHouse","Orangery"]
 const DISTRICTS:=["FondantBase","FondantMiddle","FondantTop","FirstDance","BreezyPorch","NewsCamera","Parasol","BeachTowel","PierOffice","WeatherPier","FieldMic","SeaBreeze","Anemometer","WaterMain","PavementBreaker","FoundryFrame","FreightHoist","SwitchBoard","IronLanding","ReturnStair",
@@ -30,6 +31,7 @@ func pack_mesh(key:String)->bool:
 	var tool:=SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var sizes:=PackedInt32Array()
+	var limit:=56. if key in CRANES else 12.
 	var vessel:=key in ["IslandFerry","CoastLaunch"]
 	var glazing:=SurfaceTool.new()
 	if vessel:glazing.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -40,7 +42,7 @@ func pack_mesh(key:String)->bool:
 		for k in range(0,data.size(),FIELDS):
 			var p:=Vector3(data[k],data[k+1],data[k+2])
 			var n:=Vector3(data[k+3],data[k+4],data[k+5])
-			if not n.is_finite() or absf(n.length()-1.)>.004 or not p.is_finite() or p.length()>12.:
+			if not n.is_finite() or absf(n.length()-1.)>.004 or not p.is_finite() or p.length()>limit:
 				push_error("Bad coordinates in %s level %d offset %d"%[key,level,k])
 				return false
 			# Transparent bridge and saloon windows move with the ship,
@@ -77,6 +79,7 @@ func pack_mesh(key:String)->bool:
 	elif key=="Beans":thresholds=Vector2(.009,.031)
 	elif key=="Solar":thresholds=Vector2(.009,.024)
 	elif key in ["ControlGate","GeneratingHall","AirCooler"]:thresholds=Vector2(.018,.062)
+	elif key in CRANES:thresholds=Vector2(.092,.198)
 	elif key in ROOFS:thresholds=Vector2(.024,.062)
 	elif key in ["Parasol","BeachTowel"]:thresholds=Vector2(.006,.027)
 	elif key in ["PierOffice","BreezyPorch"]:thresholds=Vector2(.013,.054)
@@ -132,7 +135,7 @@ func pack_mesh(key:String)->bool:
 		mesh.set_meta("panes",panes)
 	mesh.set_meta("indices",sizes)
 	print("DATA ",key," ",sizes," ",mesh.get_aabb()," bones ",bones.size())
-	var folder:="res://assets/detail/" if key=="Solar" or key in ROOFS or key in FRAMES or key in DISTRICTS else DEST
+	var folder:="res://assets/detail/" if key=="Solar" or key in CRANES or key in ROOFS or key in FRAMES or key in DISTRICTS else DEST
 	# Apple and Windows development filesystems can resolve a mesh name
 	# to an existing texture even when the spelling differs by case.
 	var file:=key+".res"

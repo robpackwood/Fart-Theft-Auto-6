@@ -27,3 +27,17 @@ For the city views, copy [street_views.gd](street_views.gd) into the tests direc
 [island](../../../tests/island.gd) now checks the rendering distance from the nearest parcels in a batch. The old assertion expected the configured distance to the centre even after build 64 started allowing for the size of the sector. The test requires a bounded allowance, the Forward+ fade or Compatibility margin, and unlimited reach on the clock towers. This correction leaves the actual game distances alone.
 
 The street capture script checks the real GPU bounds too. Both renderers measured 249.2 to 297.1 metres for the arcades and 442.4 to 492 metres for the sunshades on upper floors. The island and street_visibility suites passed.
+
+## Construction above the avenues
+
+![The north approach at sunset without and with the cranes](works.jpg)
+
+Three roof extensions sit on the original occupied floors. Two carry a horizontal jib and one uses a luffing jib. The openings in the concrete decks surround the mast. The ropes and hook swing below the trolley and the cab, deck lamps and tip lights follow city power.
+
+![The south crane in the evening](wharf.jpg)
+
+Use [cranes.py](../cranes.py) in the project's Blender 4.5 Python environment. This writes the editable [tower](../sources/TowerCrane.blend) and [luffing](../sources/LuffingCrane.blend) sources, bakes contact shading and exports three meshes per crane. Run Godot headless with `--script res://docs/graphics/import.gd -- TowerCrane LuffingCrane` to pack them into the two runtime resources.
+
+* [island](../../../tests/island.gd) checks parcel size, the draw range, counts and committed meshes. [skyline_render](../../../tests/skyline_render.gd) measures the change in the cab when the grid goes down.
+* [crane_pass](crane_pass.gd) measures an isolated silhouette at 1280 × 720 every four metres from 410 m to 70 m. Both renderers used the intermediate mesh by 190 m and the close mesh by 90 m. The maximum loss at the right or upper extremity measured 0.61 pixels. This broadside test does not measure shimmer along the cables.
+* For in-game views use `--cameras=port,luff,wharf,port-cab,luff-deck` with the street capture script.
