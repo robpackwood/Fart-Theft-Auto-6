@@ -104,6 +104,14 @@ func run() -> void:
 	var console: MeshInstance3D = g.cars[0].get_node("Cockpit/CenterStack")
 	check(console.mesh==load(ART+"console.res") and console.visibility_range_end==11.,"Dashboard range")
 	check(console.material_override.shader==preload("res://scripts/instruments.gdshader"),"Dashboard material")
+	var clearance:=true
+	for vertex:Vector3 in console.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+		if absf(vertex.x)>.19 and vertex.y>.646 and vertex.z>-.56:
+			clearance=false
+			break
+	var padding:ArrayMesh=g.art.cabin_parts["dash"]
+	check(padding.get_aabb().end.y<1.,"No loose piping over the headrests")
+	check(clearance,"The dashboard stays out of both seat backs, head restraints and shoulder space")
 	var rails := g.find_children("UpperWindowGuards","MultiMeshInstance3D",true,false)
 	check(not rails.is_empty(),"Upper windows have guard rails")
 	for guards in rails:

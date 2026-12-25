@@ -457,10 +457,6 @@ func _build(parts: Dictionary) -> void:
 		# The front beltline moves with the door. Only the rear padding
 		# is fixed, behind the seat and B-pillar.
 		panel.sweep([Vector3(.794*side,.909,.511),Vector3(.794*side,.921,1.123)],[.044,.052],black)
-		for z: float in [-.126,.827]:
-			var center := Vector3(0.434*side,1.11,z)
-			panel.curve([center+Vector3(-0.129,0,0),center+Vector3(-0.086,0.069,0),
-				center+Vector3(0.086,0.069,0),center+Vector3(0.129,0,0)],[0.004,0.004,0.004,0.004],Color("edb579"),0,0,5)
 	parts["dash"] = panel.bake()
 	# Cache the seated cut in both poses. Reclaiming a traffic car
 	# changes the grip and belt side, while preserving the original outfit.

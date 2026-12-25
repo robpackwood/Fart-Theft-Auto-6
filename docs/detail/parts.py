@@ -189,24 +189,14 @@ def interior():
         lathe([(-.883,0,''),(-.883,.028,ink),(-.858,.028,steel),(-.851,.024,'bdc3c6'),
                (-.851,0,ink)],16,(side*.096,.644,0),'z')
         box((side*.096,.659,-.849),(.004,.01,.004),'db9a59')
-        # Front seat backs, seam piping and the headrest supports.
-        for j in [-1,1]:
-            box((side*.434+j*.075,1.035,-.278),(.015,.116,.015),steel,.003)
-        box((side*.434,.781,-.167),(.247,.17,.027),'302224',.013,segments=2)
-        box((side*.434,.86,-.148),(.235,.012,.008),'825e43',.003)
+    # The touring and patrol seats carry their own posts and upholstery.
+    # Keep the centre-stack shell clear of the front seating positions.
     box((0,.713,-.861),(.024,.016,.016),'aa321d',.003)
     # Hooded vents and a continuous return across the passenger side.
     for s in (-1,1):
         box((s*.684,.914,-.947),(.16,.013,.11),ink,.005)
         box((s*.475,.779,-.902),(.543,.012,.017),'98704f',.003)
         box((s*.434,.659,-.895),(.47,.013,.032),'101017')
-        # Wrap the front seatback pocket with a bound edge and stitching.
-        box((s*.434,.776,-.141),(.247,.159,.023),'362521',.011,segments=2)
-        for i in range(22):
-            box((s*.434-.106+i*.0101,.844,-.129),(.0054,.0016,.0015),'bd9164')
-        box((s*.434,.858,-.137),(.237,.011,.017),'513932',.003)
-        for j in (-1,1):
-            box((s*.434+j*.075,1.052,-.279),(.042,.017,.039),'181821',.006)
     box((.453,.699,-.903),(.097,.041,.025),ink,.009)
     box((.453,.705,-.885),(.084,.009,.013),steel,.003)
     # Recess the LCD between two banks of switches. The palette carries
