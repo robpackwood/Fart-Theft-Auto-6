@@ -1464,7 +1464,7 @@ void fragment() {
 	} else if (part==1) {
 		// Measure the viewer relative to the cornea, including head turns.
 		vec3 eye_view=normalize(VIEW*mat3(VIEW_MATRIX*MODEL_MATRIX));
-		shade_eye(rest,closure,shadow,VIEW,n,eye_view,color,bounce);
+		shade_eye(rest,closure,shadow,eye_view,mat3(MODEL_MATRIX),effort.z,color,bounce);
 		rough=.216;
 		shine=.414;
 	} else if (part==5 && UV2.y>.5) {

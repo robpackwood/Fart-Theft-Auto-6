@@ -23,6 +23,10 @@ func instrument()->Shader:
 	var study:=Shader.new()
 	var code:=preload("res://scripts/portrait.gdshader").code
 	var eye:=FileAccess.get_file_as_string("res://scripts/portrait_eyes.gdshaderinc")
+	# Change only the incident ray. Holding the socket fixed isolates
+	# corneal refraction from perspective, eye aim and the blink pose.
+	eye="uniform float ray_x;\n"+eye.replace("refract(-eye_view,",
+		"refract(-normalize(eye_view+vec3(ray_x,0.,0.)),")
 	eye=eye.insert(eye.rfind("}"),"pigment=vec3(1.,1.-iris_mask,.0);\n")
 	code=code.replace('#include "res://scripts/portrait_eyes.gdshaderinc"',eye)
 	code=code.replace("render_mode cull_disabled","render_mode unshaded, cull_disabled")
@@ -71,6 +75,28 @@ func opening(pic:Image,side:int,id:int,shut:bool)->void:
 	check(height>4.7 and height<9.5,"Lid aperture on %d side %d"%[id,side])
 	check(absf(offset.y)<1.65 and offset.x> -2.2 and offset.x<.86,
 		"Resting pupil in socket on %d side %d"%[id,side])
+
+func refraction(material:ShaderMaterial,id:int)->void:
+	var centroids:Array[Vector2]=[]
+	for slope in [-.46,.46]:
+		material.set_shader_parameter("ray_x",slope)
+		var pic:=await capture()
+		var pair:=Vector2.ZERO
+		for side in 2:
+			var count:=0
+			for x in range(side*360+26,side*360+334):
+				for y in range(32,DIMENSIONS.y-32):
+					if pic.get_pixel(x,y).g<.65:continue
+					count+=1
+					pair[side]+=x
+			check(count>130,"Off-axis pupil visible on %d side %d"%[id,side])
+			pair[side]/=maxi(count,1)
+		centroids.append(pair)
+	material.set_shader_parameter("ray_x",.0)
+	var shift:=(centroids[1]-centroids[0])/PIXELS_MM
+	print("Optical shift ",id," mm ",shift)
+	check(shift.x>1.1 and shift.y>1.1 and shift.x<2.65 and shift.y<2.65 and absf(shift.x-shift.y)<.25,
+		"Both irises exhibit comparable depth behind the cornea on %d"%id)
 
 func inside_jaw(id:int)->void:
 	# Read just the chin. The rear lining may be visible between the
@@ -122,6 +148,7 @@ func run()->void:
 			var pic:=await capture()
 			for side in [-1,1]:opening(pic,side,id,shut)
 		test.set_shader_parameter("effort",Vector4.ZERO)
+		if id<3:await refraction(test,id)
 		await inside_jaw(id)
 		face.queue_free()
 		await process_frame

@@ -1,11 +1,13 @@
 // Both islands of the eye atlas are used. Iris detail follows the gaze.
 // The whites, their vessels and the soft contact shadow stay at the lids.
 global uniform vec4 gas_sun;
+global uniform vec3 gas_sky;
+global uniform vec3 gas_horizon;
 uniform vec4 iris_tone : source_color = vec4(.38,.25,.12,1.);
 uniform float convergence;
 uniform vec2 socket_offset = vec2(.0);
 
-void shade_eye(vec3 p, float blink, float shade, vec3 view, vec3 surface, vec3 eye_view,
+void shade_eye(vec3 p, float blink, float shade, vec3 eye_view, mat3 head, float laugh,
 		out vec3 pigment, out vec3 light) {
 	float side=sign(p.x);
 	float t=(face_clock(TIME)+phase*12.8)*.73;
@@ -30,11 +32,18 @@ void shade_eye(vec3 p, float blink, float shade, vec3 view, vec3 surface, vec3 e
 	vec2 center=vec2(side*(iris_center+socket_offset.x),.1127+socket_offset.y);
 	vec2 local=(p.xy-center)/.00586;
 	vec2 iris=(p.xy-center-aim-vec2(0.,.00027))/(lead_id==1?.00592:(lead_id==0?.00606+.00022*nuance.z:.00615));
-	// Slight foreshortening when the disc turns toward a target.
-	if(lead_id>0){
-		vec2 turn=aim*74.;
-		iris+=turn*dot(turn,iris)*.48;
-	}
+	// Trace the viewing ray through the cornea to pigment behind it.
+	// Work in apparent iris radii. The limbus meets the sclera about
+	// 3 mm behind the pole of a 7.8 mm spherical cap.
+	vec2 turn=aim*72.;
+	iris+=turn*dot(turn,iris)*.48;
+	vec2 pole=.737*iris;
+	float sag=sqrt(max(.38,1.-dot(pole,pole)));
+	vec3 cap_normal=normalize(vec3(pole+turn,sag-dot(pole,turn)));
+	vec3 fluid=refract(-eye_view,cap_normal,.745);
+	float path=max(.0,.539-1.36*(1.-sag))/max(.49,-fluid.z);
+	vec2 plane=iris+path*fluid.xy;
+	iris=mix(iris,plane,1.-smoothstep(.81,1.08,length(iris)));
 	float r=length(iris);
 	float pixel=max(length(dFdx(iris)),length(dFdy(iris)));
 	float fuzz=clamp(pixel*.56,.016,.29);
@@ -104,11 +113,22 @@ void shade_eye(vec3 p, float blink, float shade, vec3 view, vec3 surface, vec3 e
 	float across=side*local.x;
 	float corner=smoothstep(1.19,2.49,abs(across));
 	float inner=smoothstep(1.51,2.36,-across);
-	float arch=(lead_id==1?.376:.54)-.116*across*across+.052*across;
-	float rim=-.818+.042*(across-.25)*(across-.25);
+	float x2=across*across;
+	float arch=.51-.119*x2+.041*across;
+	float rim=-.872+.061*x2;
+	// Quadratic fits to the visible cornea in the resting and smiling
+	// sculpts (lid_fit.gd). Both margins move when the cheeks rise.
+	if(lead_id==1){
+		float nasal=1.-smoothstep(-1.84,-1.19,across);
+		arch=.342-.14*x2-.064*across-.39*nasal-laugh*(.255-.041*x2);
+		rim=-1.036+.079*x2-.026*across+.146*laugh+.145*nasal;
+	}else if(lead_id==2){
+		arch=.899-.173*x2+.041*across-.035*laugh;
+		rim=-.637+.067*x2+.016*across+.066*laugh;
+	}
 	arch=mix(arch+.265*reaction.x,rim,blink);
 	float upper=smoothstep(-.86,.12,local.y-arch);
-	float lower_lid=1.-smoothstep(-.08,.28+fuzz,local.y-rim);
+	float lower_lid=1.-smoothstep(-.064,.38+fuzz,local.y-rim);
 	float contact=shade*(.948-.429*upper-.171*lower_lid)*(1.-.27*corner-.129*inner);
 	if(lead_id==2)contact*=1.18;
 	if(lead_id>0){
@@ -121,6 +141,21 @@ void shade_eye(vec3 p, float blink, float shade, vec3 view, vec3 surface, vec3 e
 	if(lead_id==1)white*=art_color(vec3(.877,.854,.849));
 	white=mix(white,art_color(vec3(.729,.552,.481)),.29*corner+.42*inner);
 	white*=1.-.064*skin_depth;
+	// The lacrimal fold is tucked into the nasal corner. The lower
+	// meniscus follows the moving line where the lid meets the globe.
+	float corner_fold=1.-smoothstep(.076,.21+fuzz,abs(across+1.684+.51*(local.y+.408)));
+	float film=local.y-rim;
+	float margin=1.-smoothstep(.005,.097+fuzz,abs(film-.031));
+	white=mix(white,art_color(vec3(.55,.296,.265)),.53*inner+.25*corner_fold);
+	float edge=smoothstep(.55,1.86,abs(across));
+	white*=1.-.187*edge-.096*lower_lid;
+	// A trace of the actor's vascular pattern at the canthi, stretched
+	// along the curve of the globe. Mipmaps merge the fine branches.
+	vec2 vessels_uv=vec2(across*.083,local.y*.223+.018*x2)+vec2(phase,side*.178);
+	float vessels=texture(complexion_field,vessels_uv).r-.5;
+	white*=1.+vec3(.123,-.32,-.436)*edge*vessels;
+	float radial_falloff=smoothstep(.65,1.25,r);
+	contact*=1.-.14*radial_falloff-.23*smoothstep(-.32,.015,local.y-arch);
 	pigment=mix(white,disk,inside)*contact;
 #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
 	// In linear light flat white eye corners read as luminous, especially
@@ -135,78 +170,46 @@ void shade_eye(vec3 p, float blink, float shade, vec3 view, vec3 surface, vec3 e
 	}
 	pigment=mix(white,disk,inside)*contact*(1.-.356*penumbra-.205*lower_lid);
 #endif
-	// Sky reflected on the convex cornea. The broad, dim window and a
-	// tiny bright point move together as the view slides across the eye.
-	vec2 glint=iris+view.xy*.29-vec2(.236,.194);
-	if(lead_id==0){
-		glint=iris-eye_view.xy*.55+aim*31.-vec2(.219,.153);
-		glint.y+=.18*glint.x*glint.x;
-	}else{
-		// Approximate the convex cap with its centre behind the iris.
-		// A highlight travels across the pigment as the observer moves.
-		vec2 reflected=eye_view.xy*.63-aim*37.;
-		glint=iris-reflected-vec2(.295,.197);
-		glint.y+=.21*glint.x*glint.x;
-	}
-	float bead=1.-smoothstep(.023,.113+fuzz*.47,length(glint*vec2(.94,1.15)));
-	float sparkle=1.-smoothstep(.079,.324,pixel);
-	vec2 pane_area=abs((glint-vec2(.064,.037))*vec2(1.,1.79));
-	float window=1.-smoothstep(.134,.322+fuzz,max(pane_area.x,pane_area.y));
-	float sky_band=1.-smoothstep(.12,.268,abs(glint.y+.071+.17*glint.x*glint.x));
-	sky_band*=1.-smoothstep(.15,.872,abs(glint.x+.13));
-	float curve=1.-clamp(dot(surface,view),0.,1.);
-	vec3 sky=art_color(vec3(.87,.935,1.));
-	// The tear meniscus glints in short arcs. It stays attached to the lid
-	// when the iris turns, and vanishes as the eyelids close.
-	float tear=1.-smoothstep(.008,.059+fuzz,abs(local.y-rim-.048));
-	tear*=1.-smoothstep(.19,1.48,abs(across-.24));
-	if(lead_id>0){
-		// Break the bright line across the pupil. A wet glimmer hugs
-		// the lower lid on either side of the limbus.
-		float drops=exp(-pow(abs(across-1.16)*6.,2.))+.7*exp(-pow(abs(across+1.25)*5.,2.));
-		tear*=drops*(1.-inside)*.61;
-		window*=.47+.39*smoothstep(.01,.054,abs(glint.x-.09));
-		sky_band*=.54;
-	}
-	float visible=1.-smoothstep(-.16,.115,local.y-arch);
-	float flash=bead*sparkle*(lead_id==1?.481:(lead_id==2?.67:.48));
-	vec3 reflections=sky*((flash+.072*window+.024*sky_band)*visible
-		+.116*tear*sparkle+.036*curve*curve);
-	light=reflections*(1.-blink)*(.75+.25*clamp(gas_sun.w,.0,1.));
-	light+=pigment*art_color(mix(vec3(.315,.335,.346),vec3(.365,.368,.382),inside));
+	// The wet cornea reflects the street above the iris. Sample sky in
+	// world space with a smooth transition to the wider scleral curve.
+	vec3 globe_normal=normalize(vec3(.46*local,1.));
+	vec3 wet_normal=normalize(mix(cap_normal,globe_normal,smoothstep(.76,1.24,r)));
+	vec3 ray=normalize(head*reflect(-eye_view,wet_normal));
+	float sun=clamp(gas_sun.w,.0,1.);
+	float visible=(1.-blink)*(1.-smoothstep(-.17,.062,local.y-arch));
+	float sparkle=1.-smoothstep(.078,.29,pixel);
+	float footprint=clamp(pixel,.012,.46);
+	vec3 blue=art_color(vec3(.861,.925,1.));
+	vec3 vault=art_color(mix(gas_horizon,gas_sky,smoothstep(.01,.63,ray.y)));
+	float ceiling=smoothstep(.018,.234+footprint,ray.y);
+	float sky_falloff=1.-smoothstep(.34,.93,ray.y);
+	vec3 sky=vault*ceiling*(.028+.034*sky_falloff);
+	float spot_area=.006+.52*footprint*footprint;
+	float key=exp(-max(.0,1.-dot(ray,gas_sun.xyz))/spot_area)*.006/spot_area;
+	// Broad window interrupted by the mullion. The key and small
+	// triangular reflection are area-filtered at street scale.
+	vec2 pane=cap_normal.xy-eye_view.xy*.548-vec2(.166,.045);
+	pane.y+=.43*pane.x*pane.x;
+	float lens=.0035+.24*footprint*footprint;
+	float point=exp(-dot(pane,pane)/lens)*.0035/lens;
+	vec2 rect=abs((pane+vec2(.048,.012))*vec2(.52,1.46));
+	float pane_light=1.-smoothstep(.061,.142+fuzz,max(rect.x,rect.y));
+	pane_light*=.34+.66*smoothstep(.0,.034+fuzz,abs(pane.x+.108));
+	float beads=exp(-pow(abs(across-.895)*4.,2.))+.8*exp(-pow(abs(across+1.32)*4.6,2.));
+	float line=(1.-smoothstep(.009,.049+.43*fuzz,abs(film-.063)))*beads;
+	vec3 gleam=blue*(.874*point+.079*pane_light*sparkle)*inside;
+	gleam+=sky+art_color(vec3(1.,.91,.74))*key*sun*.84;
+	float ridge=margin*.39*sparkle*(1.-blink);
+	pigment=mix(pigment,art_color(vec3(.452,.259,.22))*shade,ridge);
+	light=pigment*art_color(mix(vec3(.315,.335,.346),vec3(.365,.368,.382),inside));
 #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
-	// Preserve a small wet catchlight even when the upper lid is lowered.
-	vec2 pin=iris+view.xy*.23-vec2(-.32,.04);
-	if(lead_id>0)pin=glint+vec2(.229,.081);
-	float highlight=1.-smoothstep(.022,(lead_id>0?.082:.123)+fuzz*.75,length(pin));
 	if(lead_id>0){
 		light*=vec3(.846,.782,.687);
 		light+=white*(1.-inside)*contact*vec3(.034,.024,.018);
 		light+=pigment*(lead_id==1?vec3(.069,.082,.111):vec3(.283,.217,.123))*inside;
-		// A broken reflection of the horizon over the upper pupil, below
-		// the lid. The pupil and dark limbal ring remain distinct.
-		float film=exp(-pow(abs(glint.y+.092)*7.,2.));
-		float water=film*inside*(.47+.53*smoothstep(-.57,.76,iris.x));
-		// Filter a single corneal highlight by its projected area. The
-		// horizon stays below the upper lid when seen from street level.
-		float footprint=clamp(pixel,.016,.54);
-		vec2 reflection=glint+vec2(.018,.081);
-		float spot=exp(-dot(reflection,reflection)/(.0072+.42*footprint*footprint));
-		float coverage=.0072/(.0072+.42*footprint*footprint);
-		float aperture=1.-smoothstep(-.019,.135,local.y-arch);
-		light+=sky*((lead_id==2?.26:.192)*bead+.016*water)*visible*sparkle*(1.-blink);
-		light+=sky*spot*coverage*inside*aperture*(1.-blink)*(.36+.59*clamp(gas_sun.w,0.,1.));
 	}else{
-		// Filter the corneal point across a street view. The iris stays
-		// readable when a glint spans less than one screen pixel.
-		float area=.008+.43*pixel*pixel;
-		vec2 reflection=glint+vec2(.037,.084);
-		float spot=exp(-dot(reflection,reflection)/area)*.008/area;
 		light*=.78;
-		light+=sky*spot*inside*visible*(1.-blink)*(.27+.6*clamp(gas_sun.w,.0,1.));
 	}
-	// Dampen the second point near the edge of a foreshortened iris.
-	if(lead_id>0)highlight*=visible*inside;
-	light+=sky*(1.-blink)*sparkle*((lead_id==2?.158:.094)*highlight+.038*window+.031*tear);
 #endif
+	light+=(gleam*visible+blue*line*.23*sparkle*(1.-blink))*(.65+.35*sun);
 }

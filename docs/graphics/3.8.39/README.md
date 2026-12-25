@@ -142,3 +142,13 @@ Four copper lanterns now tell the same time as the phone and HUD. The four faces
 | 8:22 PM | [![Previous dial](clock-0-1222-dial-before.jpg)](clock-0-1222-dial-before.jpg) | [![Night dial](clock-0-1222-dial.jpg)](clock-0-1222-dial.jpg) |
 
 Rebuild `CivicClock` with [civic.py](civic.py) and the district importer. The [view script](civic_views.gd) records the front and side hands at both times. Check the city_clock, island, street_visibility, lighting, metro and critical_ass suites.
+
+## Eye depth
+
+The irises now sit behind a curved, refractive surface. When the camera moves, pigment shifts under the reflection while the corners and blood vessels remain seated in the lids. Each lead has a separate fit for the eyelid shadows and wet lower margin. All residents use the same optical path and sky response. This is an analytical approximation with a filtered catchlight. It does not trace another scene view per eye.
+
+| 3.8.38 | 3.8.39 |
+| --- | --- |
+| [![Before](cornea-before.jpg)](cornea-before.jpg) | [![Refracted iris and lid contact](cornea.jpg)](cornea.jpg) |
+
+[Capture the cast](cast_views.gd) with `--cast=1`, `2`, `leads`, `locals` or `everybody`. The [lid study](lid_fit.gd) measures eyelid margins in the rendered rest and smile poses. Use it in place of a graphical test script for a new fit. The [eye test](../../../tests/eye_render.gd) also varies the incident ray while holding the lids and aim still. The shift measured about 1.92 to 2.21 mm across two players and three residents on Metal and Compatibility. Both renderers test visibility and closure for 52 eyes, temporarily hiding glasses to see behind them. Player eyewear stays on in the game.
