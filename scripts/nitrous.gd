@@ -29,7 +29,7 @@ func arm(g:Node3D)->void:
 	if g.wedding.active and g.mission==4:return
 	if g.wedding.active and not g.wedding.tour_active and g.mission==6 and g.wedding.tiers<3:return
 	car=g.current_car
-	tap=TAP
+	tap=TAP+(.25 if g.wallet.has_kit("tickets") else .0)
 	coasting=0.
 	holding=true
 	if float(car.get_meta("speed",0.))>1.:

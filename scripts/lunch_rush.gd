@@ -307,6 +307,9 @@ func _ready_to_serve() -> bool:
 		DELI:return racket<=.01
 		_:return called and g.pursuit.escapes>escapes and not g.pursuit.active and g.heat<1.
 
+func aim_rate() -> float:
+	return .75 if g.wallet.has_kit("deli") else 1.
+
 func aim() -> float:
 	return absf(fposmod(aim_time*1.19,2.)-1.)
 
@@ -360,7 +363,7 @@ func tick(dt:float) -> void:
 		else:racket = maxf(0.,racket-dt*27.)
 	if _ready_to_serve():
 		if aim_time==0.:g.sound.token(2)
-		aim_time += dt
+		aim_time += dt * aim_rate()
 	else:aim_time = 0.
 	var pressure := maxf(lid,.08+warmth*.006 if order==CHEESE else .07+racket*.006)
 	art.drive(dt,pressure,meters,here and not chasing())

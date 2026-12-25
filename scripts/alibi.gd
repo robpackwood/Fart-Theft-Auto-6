@@ -139,7 +139,7 @@ func recover(sank:bool,reason:String)->void:
 	g.campaign.logbook.loss("alibi")
 	_reset(stage)
 	if reason!="":g.message(reason,2.32)
-	else:g.message("SUNK    /    So much for a dry fart." if sank else "BUSTED    /    Cash confiscated. Barry saved your seat.",2.33)
+	else:g.message("SUNK    /    So much for a dry fart." if sank else "BUSTED    /    Offshore stash saved 75%." if g.wallet.has_kit("tower") else "BUSTED    /    Cash confiscated. Barry saved your seat.",2.33)
 
 func _fail(title:String,line:String)->void:
 	if g.wrecks.dead:return

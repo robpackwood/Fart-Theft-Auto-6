@@ -6,8 +6,10 @@ const Snap:=preload("res://scripts/sea_chart.gd")
 const Book:=preload("res://scripts/episodes.gd")
 const ZOOM_MIN:=.427
 const ZOOM_MAX:=7.6
-const TAGS:=["Jobs","Stores","City"]
-const COLORS:=[GOLD,MINT,Color("c9b5ff")]
+const TAGS:=["Jobs","Stores","City","Gear"]
+const GEAR:=3
+const TAB_WIDTH:=93.
+const COLORS:=[GOLD,MINT,Color("c9b5ff"),Color("ffa77f")]
 const PANEL:=Rect2(856,0,424,720)
 const LIST:=Rect2(878,148,372,384)
 const TABS:=Rect2(880,83,372,48)
@@ -24,7 +26,7 @@ const SHOP_KIND:={"coffee":"Coffee bar","laundry":"Laundromat","tower":"Office t
 var menu:Control
 var story:Node
 var logbook:RefCounted
-var pages:=[[],[],[]]
+var pages:=[[],[],[],[]]
 var tab:=0
 var index:=0
 var top:=0
@@ -105,8 +107,23 @@ func _collect()->void:
 		_offer(0,menu.ACTIVE_MISSION,menu.mission_stop(),"CURRENT OBJECTIVE")
 		pages[0].push_front(pages[0].pop_back())
 	var c:Node3D=g.city
+	var nearest:Dictionary={}
 	for shop:Dictionary in c.shops_open:
-		_offer(1,shop.title,shop.step,SHOP_KIND.get(shop.kind,"Open").to_upper())
+		var kind:String=shop.kind
+		var trade:String=SHOP_KIND.get(kind,"Open").to_upper()
+		if g.wallet.SPECIALS.has(kind):
+			trade+="   /   GEAR"
+			if not nearest.has(kind) or here.distance_squared_to(shop.step)<here.distance_squared_to(nearest[kind].step):
+				nearest[kind]=shop
+		_offer(1,shop.title,shop.step,trade)
+	for kind:String in nearest:
+		var shop:Dictionary=nearest[kind]
+		var kit:Dictionary=g.wallet.SPECIALS[kind]
+		var price:String="OWNED" if g.wallet.has_kit(kind) else g.wallet.dollars(kit.cost)
+		_offer(GEAR,kit.title,shop.step,shop.title+"   /   "+price)
+		pages[GEAR].back().gear=kind
+	pages[GEAR].sort_custom(func(a:Dictionary,b:Dictionary):
+		return g.wallet.SPECIALS[a.gear].cost<g.wallet.SPECIALS[b.gear].cost)
 	for f:Dictionary in g.stores.registry.nearest(here):
 		_offer(1,f.title,f.step,f.trade.to_upper())
 	for f:Dictionary in g.stores.registry.highlights:
@@ -159,7 +176,7 @@ func _select(page:int,n:int,frame:=true)->void:
 func _fit()->void:
 	var aim:=_flat(waypoint if waypoint.is_finite() else here)
 	var span:=(_flat(here)-aim).abs()
-	zoom=clampf(minf(608./maxf(1.,span.x),432./maxf(1.,span.y)),ZOOM_MIN,3.35)
+	zoom=clampf(minf(608./maxf(1.,span.x),(365. if tab==GEAR else 432.)/maxf(1.,span.y)),ZOOM_MIN,3.35)
 	focus=_flat(here).lerp(aim,.5)
 	queue_redraw()
 
@@ -282,7 +299,7 @@ func _click(p:Vector2,double:bool)->void:
 	elif SET.has_point(p):_accept()
 	elif CLEAR.has_point(p):_clear()
 	elif MORE.has_point(p):_more()
-	elif TABS.has_point(p):_select(floori((p.x-TABS.position.x)/124.),0)
+	elif TABS.has_point(p):_select(floori((p.x-TABS.position.x)/TAB_WIDTH),0)
 	elif LIST.has_point(p):
 		var item:=top+floori((p.y-LIST.position.y)/64.)
 		if item<pages[tab].size():
@@ -406,7 +423,7 @@ func _badges()->void:
 			var ring:=ceili(float(k)/8.)
 			var delta:=Vector2.UP.rotated(PI*.25*k)*47.*ring
 			place=door+delta
-			if not FIELD.grow(-21.).has_point(place) or place.y>623. or (place.x<93. and place.y>408.):continue
+			if not FIELD.grow(-21.).has_point(place) or place.y>(545. if tab==GEAR else 623.) or (place.x<93. and place.y>408.):continue
 			if (place.x<298. and place.y<111.) or (place.x>690. and place.y<86.):continue
 			ok=true
 			for prior:Vector2 in taken:
@@ -498,6 +515,14 @@ func _compass()->void:
 	for side in [0.,length]:
 		draw_line(Vector2(700+side,39),Vector2(700+side,45),PAPER,2.,true)
 	_word(708+length,48,120.-length,"%d yd"%int(yards),16,PAPER,T.BOLD)
+	if tab==GEAR and index>=0 and index<pages[tab].size():
+		var kind:String=pages[tab][index].gear
+		var kit:Dictionary=g.wallet.SPECIALS[kind]
+		var owned:bool=g.wallet.has_kit(kind)
+		_box(Rect2(82,568,751,71),Color("0c1426f5"),14,1,COLORS[tab])
+		_word(102,595,456,"INSTALLED" if owned else "PERMANENT UPGRADE   /   "+g.wallet.dollars(kit.cost),17,COLORS[tab],T.BOLD)
+		_word(560,595,254,"CASH   "+g.wallet.dollars(g.wallet.balance),17,MINT,T.BOLD,HORIZONTAL_ALIGNMENT_RIGHT)
+		_word(102,622,710,kit.effect,19,PAPER,T.BOLD)
 	_box(Rect2(23,647,810,55),Color("0c1426f5"),14,1,Color("556c82"))
 	draw_circle(Vector2(52,675),7.,COLORS[tab])
 	var label:=nameplate
@@ -520,10 +545,10 @@ func _side()->void:
 		var axis:=Vector2(side,1)*8.
 		draw_line(CLOSE.get_center()-axis,CLOSE.get_center()+axis,PAPER,2.25,true)
 	_box(TABS,Color("17253d"),13)
-	for i in 3:
-		var x:=TABS.position.x+124.*i
-		if i==tab:_box(Rect2(x+3,86,118,42),COLORS[tab],11)
-		_center(Vector2(x+62.,114.),108.,TAGS[i]+"  "+str(pages[i].size()),18,INK if i==tab else SOFT)
+	for i in TAGS.size():
+		var x:=TABS.position.x+TAB_WIDTH*i
+		if i==tab:_box(Rect2(x+3,86,TAB_WIDTH-6,42),COLORS[tab],11)
+		_center(Vector2(x+TAB_WIDTH*.5,113.),TAB_WIDTH-10.,TAGS[i]+"  "+str(pages[i].size()),16,INK if i==tab else SOFT)
 	var count:int=pages[tab].size()
 	for i in range(top,mini(top+MAX_ROWS,count)):
 		var data:Dictionary=pages[tab][i]

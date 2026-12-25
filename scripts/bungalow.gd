@@ -248,7 +248,7 @@ func _use()->void:
 			if g.gas>=99.99:_say("Full tank. The fridge sighs with relief.")
 			elif g.wallet.packets<1:_say("Out of paste. Grab some at a food counter.")
 			elif g.wallet.order(0,-1,"Bean paste"):
-				g.gas=minf(100.,g.gas+g.wallet.JUICE)
+				g.gas=minf(100.,g.gas+g.wallet.packet_gain())
 				g.sound.refill()
 				_say("One chilled packet. %d left."%g.wallet.packets)
 			else:_say("Couldn’t use the packet.")

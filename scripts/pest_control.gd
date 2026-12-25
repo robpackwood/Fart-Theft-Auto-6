@@ -113,7 +113,7 @@ func leave()->void:
 	hero.transform=Transform3D.IDENTITY
 
 func range_now()->float:
-	return .73+1.76*gas
+	return (.73+1.76*gas)*(1.25 if g.wallet.has_kit("pranks") else 1.)
 
 func action(k:int,b:int)->void:
 	if swarm.queen.fleeing:return

@@ -266,8 +266,11 @@ func _snatch(dt:float)->void:
 	elif booking<=.0:_queue(PICKUPS[stage-1],.17)
 	ui.notice(["Tips recovered","Cash in the bag","Clock ticking"][stage-1],T.MINT,1.28)
 
+func pressure_rate()->float:
+	return (1.36 if running else 1.)*(.7 if g.wallet.has_kit("laundry") else 1.)
+
 func _pressure_clock(dt:float)->void:
-	pressure+=dt*(1.36 if running else 1.)/portion
+	pressure+=dt*pressure_rate()/portion
 	if pressure>=1.:_burst(true)
 	elif warning>0 and pressure>1.-.133*warning:
 		host.sound("growl",-16. if warning==2 else -12.,.87 if warning==2 else 1.183)
@@ -466,7 +469,7 @@ func overlay(deck:HUD)->void:
 				deck.box(Rect2(p-Vector2(39,13),Vector2(78,26)),HUD.BASE,8)
 				deck.centre(p+Vector2(0,5),"WASHER" if i==0 else "TV",70,16,HUD.COOL,T.NARROW)
 	deck.goal(MOVES[stage],stage,4)
-	var timer:=(1.-pressure)*portion/(1.36 if running else 1.)
+	var timer:=(1.-pressure)*portion/pressure_rate()
 	var tint:=HUD.COOL if _cover()>=0 else T.CORAL if pressure>.72 else T.MINT
 	var at:=Vector2(962,24)
 	deck.box(Rect2(at+Vector2(0,3),Vector2(295,86)),HUD.DIM,13)

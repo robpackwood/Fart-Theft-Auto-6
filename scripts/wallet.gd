@@ -9,6 +9,16 @@ const KITS:=[
 	["GRIP STRIP","Tire grip +5%   •   Braking force +8%",[175,475,950]],
 	["BUNS OF STEEL","Push force +16%   •   Impact damage −10%",[200,500,975]]
 ]
+# Reuse the shared pocket ledger so cash and unlocks roll back together.
+const SPECIALS:={
+	"tailor":{"title":"Turbo Treads","cost":675,"effect":"Each sprint burst costs 3 gas instead of 5."},
+	"coffee":{"title":"Cold Brew Press","cost":525,"effect":"Each bean paste packet restores up to 65 gas instead of 40."},
+	"pranks":{"title":"Subwoofer Shorts","cost":900,"effect":"25% more reach against street crowds and house pests."},
+	"laundry":{"title":"Carbon Lining","cost":950,"effect":"30% slower pressure buildup while burgling the house."},
+	"deli":{"title":"Gyro Tray","cost":750,"effect":"Slows the Lunch Rush delivery aim meter by 25%."},
+	"tickets":{"title":"Slipstream Valve","cost":1350,"effect":"Adds a quarter second to every nitrous tap at no extra gas cost."},
+	"tower":{"title":"Offshore Stash","cost":1450,"effect":"Keep 75% of your cash when the cops bust you."}
+}
 const MAX_CASH:=99999999
 signal changed
 signal paid(title:String,amount:int)
@@ -37,6 +47,25 @@ func get_item(slot:String)->int:
 func _receipt(cost:int,reason:String)->void:
 	changed.emit()
 	if cost>0:paid.emit(reason,-cost)
+
+func has_kit(kind:String)->bool:
+	return owned.has("kit/"+kind)
+
+func buy_kit(kind:String)->bool:
+	if read_only or not SPECIALS.has(kind) or has_kit(kind):return false
+	var kit:Dictionary=SPECIALS[kind]
+	if balance<kit.cost:return false
+	balance-=kit.cost
+	owned["kit/"+kind]=true
+	if not _save():
+		balance+=kit.cost
+		owned.erase("kit/"+kind)
+		return false
+	_receipt(kit.cost,kit.title)
+	return true
+
+func packet_gain()->int:
+	return 65 if has_kit("coffee") else JUICE
 
 func equip(slot:String,id:int,cost:int,label:String)->bool:
 	if read_only or not slot in SLOTS or id<0 or cost<0:return false
@@ -70,7 +99,7 @@ func order(cost:int,extra:int,label:String)->bool:
 
 func confiscate()->bool:
 	if not balance:return true
-	return order(balance,0,"Arrested")
+	return order(ceili(balance*.25) if has_kit("tower") else balance,0,"Arrested")
 
 func load_career(keep_shades:=false)->void:
 	var cfg:=ConfigFile.new()

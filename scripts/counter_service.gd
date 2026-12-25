@@ -584,7 +584,7 @@ func tick(dt:float)->void:
 		if absf(stick)>.56 and delay<=.0:
 			scroll(signi(roundi(stick)))
 			delay=.19
-		if active.kind in ["tailor","laundry"] and catalog[current][0]!="job":
+		if active.kind in ["tailor","laundry"] and catalog[current][0] not in ["job","kit"]:
 			g.player.visible=true
 			g.player.rotation.y=room.rotation.y+PI+sin(phase*1.35)*.342
 			g.player.position=room.transform*Vector3(-.44,0,1.87)
@@ -654,6 +654,10 @@ func menu()->void:
 	if kind in Book.INDOOR.values():
 		var code:String=Book.INDOOR.find_key(kind)
 		catalog.push_front(["job",code,0,Book.title(code)])
+	if g.wallet.SPECIALS.has(kind):
+		var kit:Dictionary=g.wallet.SPECIALS[kind]
+		catalog.append(["kit",kind,kit.cost,kit.title])
+		category.text="↑   GEAR   /   "+kit.title.to_upper()
 	g.reset_jump()
 	counter.show()
 	_refresh()
@@ -671,6 +675,7 @@ func scroll(change:int)->void:
 func _status(row:Array)->String:
 	match row[0]:
 		"talk","listen":return "FREE"
+		"kit":return "OWNED" if g.wallet.has_kit(row[1]) else g.wallet.dollars(row[2])
 		"meal":return "$%d"%row[2]
 		"work":return "+ $12"
 		"job":
@@ -691,17 +696,21 @@ func _refresh(note:="")->void:
 		var word:Label=rows[i][1]
 		var price:Label=rows[i][2]
 		var hot:=i+first==current
-		line.get_theme_stylebox("panel").bg_color=T.MINT if hot else Color("1a263c")
-		word.text=item[3]
+		line.get_theme_stylebox("panel").bg_color=T.MINT if hot else Color("39283f") if item[0]=="kit" else Color("1a263c")
+		word.text=("★  " if item[0]=="kit" else "")+item[3]
 		T.fit(word,20,257.)
 		word.add_theme_color_override("font_color",T.INK if hot else T.PAPER)
 		price.text=_status(item)
 		price.add_theme_color_override("font_color",T.INK if hot else T.SUN)
 	prices.text="$%d    /    %d%% gas    /    %d paste     •     %d of %d"%[g.wallet.balance,roundi(g.gas),g.wallet.packets,current+1,catalog.size()]
 	match stock[0]:
+		"kit":
+			display.visible=false
+			var status:String="Installed" if g.wallet.has_kit(stock[1]) else "Permanent gear"
+			feedback.text=status+"   /   "+g.wallet.SPECIALS[stock[1]].effect
 		"talk":feedback.text=active.line
 		"listen":feedback.text="Pick a track or tune the radio."
-		"meal":feedback.text=["+40 gas. A little wind goes a long way.","Full gas. Please use both cheeks.","Full gas and a bean paste packet to go.","Save 40 gas for later. Use it from your phone or press 1 on foot."][stock[1]]
+		"meal":feedback.text=["+40 gas. A little wind goes a long way.","Full gas. Please use both cheeks.","Full gas and a bean paste packet to go.","Save %d gas for later. Use it from your phone or press 1 on foot."%g.wallet.packet_gain()][stock[1]]
 		"work":feedback.text="Help for a few seconds. Earn $12 and a spare packet of paste."
 		"job":feedback.text="Put your current job on hold using the phone first." if _status(stock)=="BUSY" else "Continue the story on your phone to unlock this job." if _status(stock)=="LOCKED" else Book.INFO[stock[1]].text
 		"blaster":
@@ -727,6 +736,15 @@ func buy()->void:
 	var priced:int=item[2]
 	var line:String=item[3]
 	match item[0]:
+		"kit":
+			if g.wallet.has_kit(item[1]):
+				_refresh()
+				return
+			if not g.wallet.buy_kit(item[1]):
+				_short()
+				return
+			g.sound.cue(true)
+			_refresh()
 		"talk":
 			g.sound.cue(true)
 			var greeting:String=visit.chat()

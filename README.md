@@ -178,7 +178,7 @@ Press **Tab / Back** or choose **Phone** from Pause. Use **Q and E / L1 and R1**
 - Play the 28 jobs in any order. **The Last Blast** is a race. It counts as one job, just like **Classic Run** with its ten stages. Race **Pier Pressure** at any time. The three clues from **Fart Club**, **Gas Dash** and **Island Drive** give you extra boost at the start.
 - Check the count above the job title or select **Dead Air → View unfinished job**. Each job counts once. The studio calls after the last distinct job. Choose **Dead Air** to mix the single and decide who gets the rights. After the credits you can explore or replay any job.
 - Older careers keep completed jobs, records and any saved studio take. If jobs are missing, the studio waits for you to finish them before you can resume or replay the finale.
-- Open **Inbox** to hear messages. The finale puts your own mix here. Use **M / Triangle** on the phone to browse music. Press **1 / Square** there to use a bean paste packet for up to 40 gas.
+- Open **Inbox** to hear messages. The finale puts your own mix here. Use **M / Triangle** on the phone to browse music. Press **1 / Square** there to use a bean paste packet for up to 40 gas (65 with the Cold Brew Press).
 
 ### How the ending works
 
@@ -195,6 +195,22 @@ From free roam, open **M / D-pad Up → Stores**. Walk through the front door as
 
 - **Pizza Butt**, **Slider Palace**, **Taco Hut** and **The Dutch Oven** sell meals and packets. A full refill costs $12. Work a short takeout shift at the counter if you have no cash. For curb service, stop a car near Pizza Butt, Slider Palace or Taco Hut and use **Q / Square**.
 - **De-Toot My Suit** and **Stink & Spin** sell hats, shirts and shades. **Pane in the Butt** sells gags. **Toot Class Air** registers racers. Visit **Fartisan Coffee**, **Stink & Spin**, **Silent But Deli** and **Rear Estate** for indoor jobs.
+
+### Permanent gear
+
+Open **M / D-pad Up → Gear** to compare upgrades, see your cash and set GPS to the nearest specialist. Walk to the counter, press **E / Triangle**, then tap **Up** from the first row to jump to the gear. Buy with **Enter / Cross**. Both leads share the purchase and it works automatically, even if you change clothes.
+
+![Setting GPS to the Turbo Treads counter on the Gear tab](docs/campaign/gear.jpg)
+
+| Store | Upgrade | Price | What changes |
+| --- | --- | ---: | --- |
+| Fartisan Coffee | Cold Brew Press | $525 | Bean paste restores up to 65 gas, including at the fridge. |
+| De-Toot My Suit | Turbo Treads | $675 | Each sprint burst costs 3 gas. |
+| Silent But Deli | Gyro Tray | $750 | Lunch Rush’s delivery aim meter moves 25% slower. |
+| Pane in the Butt | Subwoofer Shorts | $900 | Farts reach 25% farther against pedestrians on foot and pests in the house. |
+| Stink & Spin | Carbon Lining | $950 | Pressure builds 30% slower during the burglary. |
+| Toot Class Air | Slipstream Valve | $1,350 | Each nitrous tap lasts a quarter second longer for the same gas. |
+| Rear Estate | Offshore Stash | $1,450 | You keep 75% of your cash after an arrest, rounded down. |
 
 ### The Dutch Oven · Lunch Rush
 
@@ -227,7 +243,7 @@ You can also click the pot. Vent in the green to keep your streak or wait for th
 - **Steal a cruiser.** The City map shows four Air Police bays. Use **E / Triangle** beside a car and **H / L3** for its siren. At close range on foot, **F / R1** can leave one officer gasping while you make a break for it.
 - **Survive a major crash.** Watch for slow motion, smoke and flames. If the car catches fire, use **E / Triangle** before the countdown runs out. A failed escape can send you back to a checkpoint.
 - **Patrol driving.** Cruisers slow down for corners and leave braking room behind you. Wet streets reduce their turning grip and extend their stopping distance.
-- **Escape.** The rating goes up to five burritos. Hold **T / R3** to look back. Break sight around corners and drive outside the search radius. Stay clear as the burritos drop off. If arrested, you lose your cash.
+- **Escape.** The rating goes up to five burritos. Hold **T / R3** to look back. Break sight around corners and drive outside the search radius. Stay clear as the burritos drop off. If arrested, you lose your cash unless you own the Offshore Stash.
 
 Use the PlayStation columns below for DualSense or DualShock. On Xbox, Cross is A, Circle is B, Square is X, Triangle is Y, R1/L1 are RB/LB and R2/L2 are RT/LT. R3 and L3 mean pressing the sticks in.
 
@@ -530,7 +546,7 @@ Walk off the asphalt onto a sidewalk and cross the grass in a garden. Press **R*
 
 ### Try the handling
 
-Hold **Shift / L3** while moving on foot to sprint. Each fart buys 0.85 seconds of extra speed and costs 5 gas. The HUD reads **JET** during a burst. You can still use **F** or jump. Sprinting breaks the Quiet Park test. Gas Dash keeps its own race pace.
+Hold **Shift / L3** while moving on foot to sprint. Each fart buys 0.85 seconds of extra speed and costs 5 gas (3 with Turbo Treads). The HUD reads **JET** during a burst. You can still use **F** or jump. Sprinting breaks the Quiet Park test. Gas Dash keeps its own race pace.
 
 When the tank runs low you can still jog. Release sprint and after two seconds you’ll start recovering up to 16 gas, enough for a jump. Use a paste packet for a quicker refill.
 

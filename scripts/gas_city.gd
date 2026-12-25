@@ -1475,7 +1475,7 @@ func _passenger_frame(delta:float)->void:
 	city.island.ocean.track(self)
 
 func sprint_cost() -> float:
-	return runner.BURST_COST
+	return 3.0 if wallet.has_kit("tailor") else runner.BURST_COST
 
 func prepare_sprint(move:Vector2, dt:float) -> bool:
 	runner.burst = maxf(0.0, runner.burst - dt)
@@ -2058,8 +2058,10 @@ func _emit_gas(jumping:bool) -> void:
 	if not tax.active or tax.stage==1 and current_car:wedding.on_toot()
 	if not current_car:
 		city.comedy_club.mic_toot(self, player.position)
+	var reach := 5.8 if jumping else 4.0
+	if not current_car and wallet.has_kit("pranks"):reach *= 1.25
 	for person in people:
-		if person.position.distance_to(cloud.position) < (5.8 if jumping else 4.0) and _street_visible(cloud.position, person.position):
+		if person.position.distance_to(cloud.position) < reach and _street_visible(cloud.position, person.position):
 			expose(person, cloud.position, true)
 	if (heat > 0.0 or current_car != null) and not wedding.active and not direct_hit:
 		pursuit.incident(self,.22,source.position,"NOISE REPORT")
@@ -2139,7 +2141,7 @@ func use_packet()->String:
 	if gas>=99.99:return "Gas full"
 	if wallet.packets<=0:return "Earn paste on jobs"
 	if not wallet.order(0,-1,""):return "Can’t save"
-	gas=minf(100.,gas+wallet.JUICE)
+	gas=minf(100.,gas+wallet.packet_gain())
 	sound.refill()
 	return "Gas   %d%%"%roundi(gas)
 
@@ -3039,7 +3041,7 @@ func reset_after_loss(sank:bool,reason:="") -> void:
 	air_miles.fail(self, "RIDE CANCELLED — ferry service unavailable." if sank else "RIDE CANCELLED — the police are taking over your booking.")
 	if current_car != null:
 		_hide_headlights(current_car)
-	if not sank:message("BUSTED   /   Cash confiscated   •   −200 points", 3.2)
+	if not sank:message("BUSTED   /   Offshore stash saved 75%   •   −200 points" if wallet.has_kit("tower") else "BUSTED   /   Cash confiscated   •   −200 points", 3.2)
 	heat = 0.0
 	combo = 0
 	combo_time = 0
