@@ -26,6 +26,14 @@ func put(lot:Node3D, shape:ArrayMesh, side:int, offset:=Vector3.ZERO, casts:=tru
 	counts[shape.resource_name]=int(counts.get(shape.resource_name,0))+1
 	return piece
 
+const BRASS:=preload("res://assets/detail/BrassRecess.res")
+const CHROME:=preload("res://assets/detail/ChromeRecess.res")
+
+func recess(lot:Node3D,style:int)->void:
+	# Keep the existing marble columns and the Oven's tiled stoop.
+	if style in [0,8,16]:return
+	put(lot,CHROME if style in [1,2,14,15] else BRASS,0)
+
 func foundry(city:Node3D, lot:Node3D, tile:Vector2i)->void:
 	for side in 4:put(lot,FRAME,side)
 	var left:=posmod(tile.x+2*tile.y,3)

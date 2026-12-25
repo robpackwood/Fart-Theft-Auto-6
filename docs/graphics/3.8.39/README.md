@@ -86,3 +86,13 @@ All 42 main-street branches have the actual furniture, floors and menus visible 
 | Slider Palace | [![Display window](castle-entry-before.jpg)](castle-entry-before.jpg) | [![Furnished floor](castle-entry.jpg)](castle-entry.jpg) |
 
 [Counter views](counter_views.gd) covers six businesses at two distances. [Counter bake](counter_bake.gd) runs in a clean test project with an isolated save profile. Run it as a headless Godot script when the shop recipes or locations change, then copy the resulting `assets/detail/counters` directory. The 42 files contain 1,780,999 vertices and total about 24 MiB. The street requests up to four meshes at once, starting 36 m away. The eight-entry address cache is shared with walk-in service. Only one furnished street room is drawn, within 11.4 m. Distant windows retain their cheaper parallax displays. The directory and walk-in suites check branch identity, occlusion, cache bounds, the live door and the mesh handover.
+
+## Recessed shop entrances
+
+Angled jambs bring the opening forward under the awning and set the door back in shadow. A bronze or chrome edge, ribbed glass, low kick plates and a metal threshold frame the entrance. The three existing colonnade and oven designs keep their own surrounds. The door retains its original hinge, handle and approach path.
+
+| 3.8.38 | 3.8.39 |
+| --- | --- |
+| [![Original café](coffee-entry-before.jpg)](coffee-entry-before.jpg) | [![Brass doorway](coffee-entry.jpg)](coffee-entry.jpg) |
+
+Bake `BrassRecess ChromeRecess` with [streets.py](streets.py) and the same importer used for the upper floors. The three meshes use 1,936, 360 and 144 triangles. The island suite checks every vertex against the 1.62 m opening. The walk-in and threshold suites exercise the door animation.

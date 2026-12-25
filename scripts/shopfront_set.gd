@@ -66,6 +66,7 @@ func put(city:Node3D,lot:Node3D,style:int,title:String)->void:
 		city.other_shops.append({"lot":lot,"style":style,"title":title})
 		lot.set_meta("walk_in",true)
 		return
+	city.boulevard.districts.recess(lot,style)
 	var pivot:=MeshInstance3D.new()
 	pivot.position=Vector3(-.81,.16,4.52)
 	pivot.name="SwingDoor"

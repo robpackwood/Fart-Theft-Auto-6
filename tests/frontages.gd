@@ -4,6 +4,22 @@ const ObjectValues := preload("res://scripts/object_values.gd")
 
 static func districts(city:Node3D, check:Callable)->void:
 	var kit=city.boulevard.districts
+	var sills:=0
+	var hinges:=true
+	for site:Dictionary in city.shops_open:
+		if site.style in [0,8,16] or not city.shopfronts.JOBS.has(site.style):continue
+		var mounted=site.lot.get_node_or_null("ChromeRecess0")
+		if not mounted:mounted=site.lot.get_node_or_null("BrassRecess0")
+		if not mounted:
+			hinges=false
+			continue
+		sills+=1
+		var fit:Transform3D=mounted.transform
+		var verts:PackedVector3Array=mounted.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		for v in verts:
+			var p:=fit*v
+			if absf(p.x)<.81 and p.y>.163:hinges=false
+	check.call(sills>=30 and hinges,"Splayed jambs leave full clearance for the animated door")
 	var meters:=0
 	var hoists:=0
 	var clear:=true
