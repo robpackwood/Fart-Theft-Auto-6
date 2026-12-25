@@ -203,6 +203,7 @@ var obstacles: Dictionary = {}
 var road_clearance := preload("res://scripts/road_clearance.gd").new()
 var angled_obstacles: Dictionary = {}
 var camera_props: Dictionary[Vector2i, Array] = {}
+var counter_windows:=preload("res://scripts/counter_windows.gd").new()
 var shopfronts:=preload("res://scripts/shopfront_set.gd").new()
 var shops_open:Array[Dictionary]=[]
 var other_shops:Array[Dictionary]=[]
@@ -364,6 +365,7 @@ func build() -> void:
 		_build_lot(tile.x,tile.y)
 	facade_batches.finish(self)
 	window_spill.build(self)
+	counter_windows.setup(self)
 	_build_north_terrace()
 	island.trace_core()
 	# Keep the original distribution while giving every new edition a physical rack.
@@ -384,15 +386,40 @@ func build() -> void:
 	road_clearance.bake(self)
 	# Only opaque building cores are occluders. They are slightly inset, so
 	# balconies, windows, and the roofline can never hide their own detail.
+	# A shadow proxy extends down to the pavement even if the street
+	# windows are transparent. Never use it to hide real menu boards,
+	# customers or counter fittings on the other side of those windows.
+	var shop_ceilings:Dictionary[Vector2,float]={}
+	for site:Dictionary in shops_open:
+		if shopfronts.JOBS.has(site.style):
+			var base:Vector3=site.lot.position
+			shop_ceilings[Vector2(base.x,base.z)]=base.y+2.34
+			# Keep the back of the shop and its blind party walls solid.
+			# Otherwise entire blocks behind that room get drawn too.
+			_blind_wall(base+Vector3(0,1.32,-3.77),Vector3(8.83,2.38,1.24))
+			for side in [-1.,1.]:
+				_blind_wall(base+Vector3(side*4.36,1.32,.0),Vector3(.14,2.38,8.74))
 	for mass in street_shadows.volumes:
 		if mass.size.x < 8.5 or mass.size.z < 8.5 or mass.size.y < 1.0:
 			continue
+		var centre:=mass.get_center()
+		var bottom:=mass.position.y+.185
+		var raise_by:=maxf(.0,shop_ceilings.get(Vector2(centre.x,centre.z),bottom)-bottom)
+		if mass.size.y-raise_by<1.:continue
 		var wall := OccluderInstance3D.new()
 		var core := BoxOccluder3D.new()
-		core.size = Vector3(8.86, mass.size.y - 0.81, 8.86)
+		core.size = Vector3(8.86, mass.size.y - 0.81-raise_by, 8.86)
 		wall.occluder = core
-		wall.position = mass.get_center() - Vector3.UP * 0.22
+		wall.position = centre + Vector3.UP * (.5*raise_by-.22)
 		add_child(wall)
+
+func _blind_wall(at:Vector3,span:Vector3)->void:
+	var shape:=BoxOccluder3D.new()
+	shape.size=span
+	var wall:=OccluderInstance3D.new()
+	wall.occluder=shape
+	wall.position=at
+	add_child(wall)
 
 const PALLET_NOTICE := Vector3(-103, 0, -87.8)
 const PALLET_RETURNS := Vector3(-103, 0, -85.8)
@@ -3287,8 +3314,12 @@ func pose_garden_flowers(wind: Vector3, seconds: float) -> void:
 			var sway := lean * (0.7 + 0.3 * sin(seconds * 3.2 + i * 0.9))
 			delivered_poppy_stems[i].rotation = Vector3(sway.y, 0, -sway.x)
 
+func _exit_tree()->void:
+	shopfronts.collect(true)
+
 func update_weather(camera: Camera3D, wind := Vector3.ZERO) -> void:
 	window_spill.update(self,camera.global_position)
+	counter_windows.update(self,camera.global_position)
 	var draft := Vector2(wind.x, wind.z)
 	boulevard.wind(draft)
 	bark.set_shader_parameter("crown_wind", draft)

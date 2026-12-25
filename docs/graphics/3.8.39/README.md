@@ -75,3 +75,14 @@ Brownstones now have open fire escapes with return stairs and grated landings. L
 | Office | [![Old tower](tower-close-before.jpg)](tower-close-before.jpg) | [![Sunshades](tower-close.jpg)](tower-close.jpg) |
 
 Use the same Blender and import commands with `IronLanding ReturnStair BelvedereRail RivieraShade ExchangeFins`. The [district driver](district_views.gd) checks the live MultiMesh transforms, bounds, mesh budgets and stair alignments before capturing frames. The headless island suite checks mounted parts and triangle counts. Godot's dummy renderer discards the per-instance transforms.
+
+## Through the shop windows
+
+All 42 main-street branches have the actual furniture, floors and menus visible through their glass. Watch a lamp or a counter through the door as you walk past. The camera sees the same object from different angles through each of the three openings. The etched glass inherits the door hinge. The staffed room takes over on approach.
+
+| Scene | 3.8.38 | 3.8.39 |
+| --- | --- | --- |
+| Taco Hut | [![Display](bell-counter-before.jpg)](bell-counter-before.jpg) | [![Tiles and menu through the window](bell-counter.jpg)](bell-counter.jpg) |
+| Slider Palace | [![Display window](castle-entry-before.jpg)](castle-entry-before.jpg) | [![Furnished floor](castle-entry.jpg)](castle-entry.jpg) |
+
+[Counter views](counter_views.gd) covers six businesses at two distances. [Counter bake](counter_bake.gd) runs in a clean test project with an isolated save profile. Run it as a headless Godot script when the shop recipes or locations change, then copy the resulting `assets/detail/counters` directory. The 42 files contain 1,780,999 vertices and total about 24 MiB. The street requests up to four meshes at once, starting 36 m away. The eight-entry address cache is shared with walk-in service. Only one furnished street room is drawn, within 11.4 m. Distant windows retain their cheaper parallax displays. The directory and walk-in suites check branch identity, occlusion, cache bounds, the live door and the mesh handover.

@@ -8,6 +8,9 @@ shader_type spatial;
 
 global uniform vec4 gas_sun;
 uniform bool wet=false;
+#ifdef CLEAR_PANE
+uniform float reveal=1.;
+#endif
 uniform sampler2D walnut:repeat_enable,filter_linear_mipmap_anisotropic;
 OBJECT_VALUE int residence=0;
 #include "res://scripts/window_sets.gdshaderinc"
@@ -29,11 +32,19 @@ void vertex(){
 	axis=abs(NORMAL);
 	doorway_view=transpose(mat3(MODEL_MATRIX))*(CAMERA_POSITION_WORLD-street_at);
 	part=UV.x;
+#ifdef CLEAR_PANE
+	if(part!=5.)VERTEX=vec3(0.);
+#endif
 	exposure=UV.y;
 	dye=part==7.?paint.rgb:part==8.?accent.rgb:art_color(COLOR.rgb);
 }
 
 void fragment(){
+	// Only the nearest swing door has a second, clear draw. Cut the
+	// solid core back to just under the rubber bead on both faces.
+#ifdef CLEAR_FRAME
+	if(part==5. || (abs(local.z)<.036 && abs(abs(local.x-.81)-.355)<.341 && abs(local.y-1.31)<.58))discard;
+#endif
 	vec3 n=normalize(NORMAL);
 	vec3 ray=mat3(INV_VIEW_MATRIX)*reflect(-VIEW,n);
 	float rim=pow(1.-clamp(dot(n,normalize(VIEW)),.0,1.),2.);
@@ -96,6 +107,13 @@ void fragment(){
 		EMISSION=(light*.83+print_ink*.48+vec3(sun*.44))*inset*mix(.031,1.,power);
 		ROUGHNESS=(local.z<.0?.398:.143)+film.y*.33+etch*.38+seal*.18;
 		SPECULAR=.54;
+#ifdef CLEAR_PANE
+		float ink=clamp(etch*.78+seal,.0,1.);
+		float tint_alpha=clamp(.215+.382*rim+.14*film.y+ink,.0,1.);
+		ALBEDO=mix(ALBEDO,(glass*.24+print_ink)*inset,reveal);
+		EMISSION=mix(EMISSION,(glass*.81+print_ink*.59+vec3(sun*.43))*inset*mix(.031,1.,power),reveal);
+		ALPHA=mix(1.,tint_alpha,reveal);
+#endif
 	}else{
 		bool alloy=part==2. || part==4. || part==8.;
 		float metal=alloy?.71:.137;

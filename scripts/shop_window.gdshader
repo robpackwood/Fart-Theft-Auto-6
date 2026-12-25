@@ -7,6 +7,11 @@ shader_type spatial;
 #include "res://scripts/window_sets.gdshaderinc"
 uniform bool night = false;
 uniform bool wet = false;
+#ifdef FRONT_FADE
+uniform float street_cover=1.;
+#else
+uniform vec2 preview_window = vec2(-10000.);
+#endif
 uniform vec2 live_window = vec2(-10000.);
 uniform float stock_layout = 0.0;
 #include "res://scripts/street_display.gdshaderinc"
@@ -21,8 +26,12 @@ void vertex() {
 	pane_origin = MODEL_MATRIX[3].xyz;
 	opening_size = vec2(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[1].xyz));
 	// Retire just the two stand-in panes for the currently furnished shop.
+#ifndef FRONT_FADE
 	vec2 gap = abs(pane_origin.xz-live_window);
 	if(abs(gap.x-2.6)<.03 && gap.y<.03) VERTEX=vec3(0.);
+	gap=abs(pane_origin.xz-preview_window);
+	if(abs(gap.x-2.6)<.03 && gap.y<.03) VERTEX=vec3(0.);
+#endif
 	street_at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	pane_uv = vec2(VERTEX.x, -VERTEX.y) + 0.5;
 }
@@ -90,6 +99,9 @@ void fragment() {
 	ALBEDO = mix(room, glass, mix_glass) * 0.32 * inset;
 	EMISSION = mix(room * (night ? (open_at_night ? 0.98 : 0.42) : 0.89), glass * 0.79, mix_glass) * inset;
 	ROUGHNESS = 0.159 + film.y*.29 + etching*0.37 + patina*0.25 - max(runoff, sill_water) * 0.08;
+#ifdef FRONT_FADE
+	ALPHA=street_cover;
+#endif
 	if(gas_city_power.x>.5){
 		float current=city_supply(street_at);
 		ALBEDO*=mix(.38,1.,current);

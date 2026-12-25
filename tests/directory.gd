@@ -127,6 +127,21 @@ func floors()->void:
 	var chains:=0
 	var singles:=0
 	var deck:RefCounted=g.city.shopfronts
+	var covers:Dictionary[Vector2,float]={}
+	for node in g.city.get_children():
+		if node is OccluderInstance3D and node.occluder is BoxOccluder3D:
+			var anchor:=Vector2(node.position.x,node.position.z)
+			covers[anchor]=minf(covers.get(anchor,INF),node.position.y-node.occluder.size.y*.5)
+	var baked:=0
+	for site:Dictionary in g.city.shops_open:
+		if not deck.JOBS.has(site.style):continue
+		var base:Vector3=site.lot.position
+		var model:ArrayMesh=deck.suite(site.style,site.step)
+		if model.resource_path==deck.cache_path(site.step) and model.get_meta("door")==site.step and model.get_meta("style")==site.style and model.has_meta("footprints"):
+			baked+=1
+		if covers.get(Vector2(base.x,base.z),INF)<base.y+2.329:
+			check(false,"Terrain occlusion hides customers at "+str(site.step))
+	check(baked==42,"Every walk-in branch has a matching packed floor with furniture contacts")
 	var sample:Dictionary
 	var sample_hash:=Vector3i.ZERO
 	for f:Dictionary in g.stores.registry.doors:

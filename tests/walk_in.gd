@@ -46,11 +46,28 @@ func run()->void:
 	sign.tick(5.)
 	expect(sign.number.text=="42" and sign.elapsed<0.,"Deli resets even on a long frame")
 	var door:Dictionary=spots.bell
+	var preview:=g.city.counter_windows
+	var furniture:=g.city.shopfronts
+	var street_eye:Vector3=door.step+Vector3(1.9,1.32,3.1)
+	preview.update(g.city,street_eye)
+	for i in 24:
+		if preview.room.visible:break
+		await process_frame
+		preview.update(g.city,street_eye)
+	var stocked:=preview.walls.mesh
+	expect(preview.room.visible and preview.address==door.step and not s.room.visible and s.operating.is_empty(),"Moving past the window shows a furnished Taco Hut without opening it")
+	expect(stocked!=null and stocked.resource_path==furniture.cache_path(door.step) and stocked.get_meta("door")==door.step,"Street windows load this branch's baked layout")
+	preview.update(g.city,street_eye+Vector3.UP*25.)
+	expect(not preview.room.visible and preview.stocks.is_empty(),"Distant views restore the inexpensive window displays")
+	preview.update(g.city,street_eye)
 	g.player.position=door.step-Vector3.BACK*.58
 	s.walking=Vector2.RIGHT
 	s.outside(.6)
 	s.walk_in()
+	preview.update(g.city,street_eye)
+	expect(s.room.visible and not preview.room.visible and s.walls.mesh==stocked and s.active_window==preview.occupied,"Doorway takes over the same mesh without overlapping windows")
 	expect(not s.inside,"Walking past a door does not pull you inside")
+	expect(preview.insert.visible and preview.insert.get_parent()==door.door and preview.insert.global_transform==door.door.global_transform,"Clear glass follows the moving hinge during the crossing shot")
 	s.walking=Vector2.UP
 	g.heat=1.
 	s.outside(.2)

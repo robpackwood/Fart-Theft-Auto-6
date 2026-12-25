@@ -25,6 +25,7 @@ const MAX_CASHIERS:=8
 var dill:=preload("res://scripts/deli_mascot.gd").new()
 var rooms:={}
 var recent:Array[Vector3]=[]
+var pending:Dictionary[Vector3,String]={}
 var footprints:Array[Rect2]=[]
 var entrances:=preload("res://scripts/entrances.gd").new()
 var enamel:=preload("res://scripts/novelty_models.gd").surface()
@@ -122,16 +123,47 @@ func front(id:int)->void:
 			cap(Vector3(-2.,2.66,5.306),.21,.09,trim,LAMP,32,PI*.5)
 
 # Reuse the same finite rooms whenever a branch opens.
-func suite(style:int,door:Vector3)->ArrayMesh:
+func cache_path(door:Vector3)->String:
+	return "res://assets/detail/counters/shop_%d_%d.res"%[floori(door.x),floori(door.z)]
+
+func warm(door:Vector3)->void:
+	if rooms.has(door) or pending.has(door) or pending.size()>=4:return
+	var path:=cache_path(door)
+	if ResourceLoader.exists(path) and ResourceLoader.load_threaded_request(path,"ArrayMesh")==OK:
+		pending[door]=path
+
+func _remember(door:Vector3,data:ArrayMesh)->void:
 	if rooms.has(door):recent.erase(door)
-	else:
+	elif recent.size()>=MAX_CASHIERS:rooms.erase(recent.pop_front())
+	rooms[door]=data
+	recent.append(door)
+
+func collect(drain:=false)->void:
+	for door:Vector3 in pending.keys():
+		var path:=pending[door]
+		if not drain and ResourceLoader.load_threaded_get_status(path)==ResourceLoader.THREAD_LOAD_IN_PROGRESS:continue
+		var data:=ResourceLoader.load_threaded_get(path) as ArrayMesh
+		pending.erase(door)
+		if data and not drain and not rooms.has(door):_remember(door,data)
+
+func suite(style:int,door:Vector3)->ArrayMesh:
+	var data:=rooms.get(door) as ArrayMesh
+	if not data and pending.has(door):
+		data=ResourceLoader.load_threaded_get(pending[door]) as ArrayMesh
+		pending.erase(door)
+	if not data and JOBS.has(style) and ResourceLoader.exists(cache_path(door)):
+		data=load(cache_path(door)) as ArrayMesh
+	# Custom addresses, changes in tenancy and the island deli can still
+	# use the original recipe. Never borrow a different store's furniture.
+	if not data or data.get_meta("style",-1)!=style or data.get_meta("door",Vector3.INF)!=door:
 		var builder=get_script().new()
 		builder.interior(style,hash(door))
-		if recent.size()>=MAX_CASHIERS:rooms.erase(recent.pop_front())
-		rooms[door]=builder.bake()
-		rooms[door].set_meta("footprints",builder.footprints)
-	recent.append(door)
-	return rooms[door]
+		data=builder.bake()
+		data.set_meta("footprints",builder.footprints)
+		data.set_meta("style",style)
+		data.set_meta("door",door)
+	_remember(door,data)
+	return data
 
 func interior(style:int,place:=0)->void:
 	var chain:=style in [14,15,18]
