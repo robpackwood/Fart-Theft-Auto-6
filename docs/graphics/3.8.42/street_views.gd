@@ -79,10 +79,15 @@ func run()->void:
 			if not preload("res://tests/island.gd").facade_range(batch,reach):
 				failed=true
 				print("WRONG ",batch.name," ",batch.visibility_range_end," ",batch.multimesh.get_aabb())
-	for setup in [["mid",750.,weather.CLEAR],["day",792.,weather.CLEAR],["later",822.,weather.CLEAR],["dusk",1085.,weather.BREEZE],
+	var setups:=[["mid",750.,weather.CLEAR],["day",792.,weather.CLEAR],["later",822.,weather.CLEAR],["dusk",1085.,weather.BREEZE],
 			["night",1310.,weather.CLEAR],["rain",1340.,weather.STORM],
 			["drizzle",1310.,weather.DRIZZLE],["damp",1310.,weather.BREAKS],
-			["shower",920.,weather.SUNSHOWER],["cloud",840.,weather.HIGH],["breaks",1000.,weather.BREAKS]]:
+			["shower",920.,weather.SUNSHOWER],["cloud",840.,weather.HIGH],["breaks",1000.,weather.BREAKS]]
+	if "--transitions" in OS.get_cmdline_user_args():
+		setups.clear()
+		for t:float in [359.98,360.,365.,1079.98,1080.,1120.,1130.,1139.98,1140.]:
+			setups.append(["at%d"%roundi(t*100.),t,weather.CLEAR])
+	for setup in setups:
 		light=setup[0]
 		if not views.is_empty() and not views.has(light):continue
 		weather.select(city,g.camera,setup[2])

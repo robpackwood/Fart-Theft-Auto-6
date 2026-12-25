@@ -2785,8 +2785,6 @@ func _apply_sky_light(dusk: bool) -> void:
 	elif not street_surfaces.is_empty():
 		street_shadows.apply(street_surfaces, 0.0 if night else (0.13 if wet else 0.42))
 	facade_sidewalk.set_shader_parameter("facade_shadow_strength", 0.0 if forward_lighting.active else (0.09 if night else 0.08))
-	skyline_buildings.set_shader_parameter("haze", Color("162445") if night else (Color("ab637d") if dusk else Color("4774af")))
-	skyline_buildings.set_shader_parameter("horizon", skyline.sky_horizon_color)
 	outer_terrain.set_shader_parameter("horizon", skyline.sky_horizon_color)
 	outer_terrain.set_shader_parameter("wet", wet)
 	island.river.weather(wet)

@@ -143,3 +143,9 @@ The automatic `--benchmark` shortcut bypasses the normal startup cameras. To rep
 The opening and Settings now use [eight new 4K views](../../Studio-art.md#startup-and-title) recorded on Metal. Midnight Pursuit catches the cruiser's lights across the crossing. The blue car is braking by Slider Palace. Golden Quay catches a crane behind the train at sunset. All of these use game assets and the in-game weather and lighting shaders.
 
 [title_render](../../../tests/title_render.gd) compares the eight cells of the baked Settings sheet with fresh reductions of the full-size views. It checks the opening and menu at four window shapes and verifies that the alternate cover still works.
+
+## Last light
+
+The sky, reflected sky tint, bounce light, shadows, fog, bloom and contrast now use the same twenty minutes of game time to move between full sunlight and moonlight. The switch at 6 pm no longer changes scattering abruptly. The clock still switches the streetlights at 7 pm and 6 am.
+
+[lighting.gd](../../../tests/lighting.gd) compares 31 values at the last instant before each clock boundary and again at the boundary. The check covers clear and storm conditions on both renderers. [street_views.gd](street_views.gd) accepts `--transitions` to repeat the dawn and dusk camera sequence, including the frames either side of those checks.

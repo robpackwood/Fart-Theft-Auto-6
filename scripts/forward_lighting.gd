@@ -14,6 +14,8 @@ func configure(city: Node3D) -> void:
 	if not active:
 		return
 	var sun: DirectionalLight3D = city.sun
+	# A fixed penumbra avoids a blocker search across the whole street at low sun.
+	sun.light_angular_distance = 0.0
 	sun.shadow_enabled = true
 	sun.shadow_bias = 0.047
 	sun.shadow_normal_bias = 1.14
@@ -95,18 +97,7 @@ func _apply_quality() -> void:
 	_city.atmosphere.volumetric_fog_enabled = not balanced
 
 func update_weather() -> void:
-	var sun: DirectionalLight3D = _city.sun
-	var env: Environment = _city.atmosphere
-	var dark: bool = _city.night
-	var dusk: bool = _city.golden_hour and not dark
-	# Filter the four shadow cascades with a fixed penumbra. At low sun
-	# a variable-radius blocker search was expensive across the whole street.
-	sun.light_angular_distance = 0.0
-	sun.light_volumetric_fog_energy = 0.72 if dark else (1.55 if dusk else 0.93)
-	env.volumetric_fog_anisotropy = 0.52 if dusk else 0.31
 	_city.weather.lighting(_city)
-	env.glow_hdr_threshold = .73 if dark else (.91 if dusk else .98)
-	env.glow_intensity = .43 if dark else (0.31 if dusk else 0.14)
 	reflections()
 
 func reflections()->void:

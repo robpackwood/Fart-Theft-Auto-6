@@ -30,6 +30,40 @@ func signs_follow_sky(city: Node3D) -> bool:
 		if facade.shader==preload("res://scripts/stoneware.gdshader") and facade.get_shader_parameter("wet")!=city.wet:return false
 	return true
 
+# Capture the physical lighting independently of the street lamp timers.
+func exposure(city: Node3D, minute: float) -> PackedFloat32Array:
+	city.set_clock(minute)
+	var a: DirectionalLight3D = city.sun
+	var b: DirectionalLight3D = city.fill
+	var env: Environment = city.atmosphere
+	var values := PackedFloat32Array([a.light_energy, b.light_energy, env.ambient_light_energy,
+		env.fog_density * 1000., env.volumetric_fog_density * 1000., a.light_volumetric_fog_energy,
+		env.volumetric_fog_anisotropy, env.glow_intensity, env.glow_hdr_threshold,
+		env.adjustment_contrast, env.adjustment_saturation, a.shadow_opacity, a.shadow_blur])
+	for tint: Color in [a.light_color, b.light_color, env.ambient_light_color, env.fog_light_color,
+		city.skyline_buildings.get_shader_parameter("haze"), city.skyline_buildings.get_shader_parameter("horizon")]:
+		values.append_array([tint.r, tint.g, tint.b])
+	return values
+
+func transitions(city: Node3D, camera: Camera3D) -> void:
+	var weather: RefCounted = city.weather
+	for phase in [weather.CLEAR, weather.STORM]:
+		weather.select(city, camera, phase)
+		for minute: float in [city.MORNING, city.SUNSET, city.NIGHTFALL]:
+			var before := exposure(city, minute - .02)
+			var after := exposure(city, minute)
+			var delta := 0.
+			for i in before.size():
+				delta = maxf(delta, absf(before[i] - after[i]))
+			check(delta < .001, "Continuous lighting at minute %d in front %d, largest step %.6f" % [minute, phase, delta])
+			check(city.night == (minute == city.NIGHTFALL), "Lamp schedule follows the clock")
+		var day := exposure(city, city.NIGHTFALL - 20.)
+		var middle := exposure(city, city.NIGHTFALL - 10.)
+		var night := exposure(city, city.NIGHTFALL)
+		check(day[0] > middle[0] and middle[0] > night[0], "Key light eases through twilight")
+		if city.forward_lighting.active:
+			check(day[11] > middle[11] and middle[11] > night[11], "Shadow strength follows the light")
+
 func casters(node: Node) -> int:
 	var count := 0
 	if node is GeometryInstance3D and node.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
@@ -241,6 +275,7 @@ func test() -> void:
 		and sky.ssao_enabled == forward and is_equal_approx(sun.light_energy, daylight),
 		"Weather and quality switches leave no stale storm effects")
 	check(not city.weather.discharge.visible,"Manual weather changes interrupt the flash")
+	transitions(city, game.camera)
 	game.queue_free()
 	await process_frame
 	await process_frame
