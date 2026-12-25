@@ -45,6 +45,34 @@ func matches_reflections(city: Node3D, expected: bool) -> bool:
 			return false
 	return city.atmosphere.ssr_enabled == expected
 
+func shop_lights(city: Node3D, forward: bool) -> void:
+	var spill = city.window_spill
+	var corner := Vector3(57.5,2.,-51.2)
+	spill.update(city,corner)
+	var count := 0
+	var warm := false
+	var neon := false
+	var ids := []
+	for lamp:SpotLight3D in spill.fixtures:
+		ids.append(lamp.get_instance_id())
+		if not lamp.visible:continue
+		count+=1
+		if lamp.position.distance_to(corner)>4.:continue
+		var hue:=lamp.light_color
+		if hue.r>hue.g*2. and hue.b>hue.g*2.:neon=true
+		if hue.r>hue.b and hue.g>hue.b:warm=true
+		check(lamp.light_energy>.2 and -lamp.basis.z.z>.85 and not lamp.shadow_enabled,
+			"Broad shop light reaches the sidewalk without another shadow map")
+	check(neon and warm and count>=2 and count<=(24 if forward else 12),"Arcade sign and warm display cast separate pools")
+	spill.supply=Vector4(1.,1.,1.,0.)
+	spill.update(city,corner)
+	check(spill.fixtures.all(func(lamp):return not lamp.visible),"Street circuit alone leaves store lighting off")
+	spill.supply=Vector4(0.,1.,1.,1.)
+	spill.update(city,Vector3(0,181,0))
+	check(spill.fixtures.all(func(lamp):return not lamp.visible),"Aerial views retire the local display lights")
+	spill.update(city,corner)
+	check(spill.fixtures.map(func(lamp):return lamp.get_instance_id())==ids and spill.fixtures[0].visible,"Returning to the block reuses the same pool")
+
 func test() -> void:
 	if not Driver.isolated_profile():
 		quit(2)
@@ -164,6 +192,7 @@ func test() -> void:
 			and sun.directional_shadow_max_distance < high_distance,
 			"Balanced shadows cover a shorter range in two cascades")
 	city.change_time()
+	shop_lights(city,forward)
 	check(signs_follow_sky(city), "Shop signs, rooftop sculptures and The Draft follow the storm at night")
 	check(city.night and not sky.volumetric_fog_enabled and matches_reflections(city, false),
 		"Changing to night preserves balanced effects")

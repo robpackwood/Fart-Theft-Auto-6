@@ -70,6 +70,7 @@ func release()->void:
 	active=false
 	hide()
 	energy=NORMAL
+	g.city.window_spill.supply=energy
 	_prints(1.)
 	for i in shop_labels.size():shop_labels[i].modulate=originals[i]
 	originals.clear()
@@ -79,6 +80,7 @@ func supply(index:int,fraction:float)->void:
 	circuit=clampi(index,0,2)
 	energy=Vector4(1.,1. if index>0 else fraction,1. if index>1 else fraction if index==1 else .0,fraction if index>=2 else .0)
 	RenderingServer.global_shader_parameter_set("gas_city_power",energy)
+	g.city.window_spill.supply=energy
 	if lit!=energy.z:
 		for i in lamps.size():
 			if lit<.0 or (phases[i]<=lit)!=(phases[i]<=energy.z):lamps[i].visible=phases[i]<=energy.z

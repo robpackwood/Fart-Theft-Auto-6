@@ -83,6 +83,7 @@ var skyline_buildings := ShaderMaterial.new()
 var outer_terrain := ShaderMaterial.new()
 var island := preload("res://scripts/island.gd").new()
 var cloud_layer_material := ShaderMaterial.new()
+var window_spill := preload("res://scripts/window_spill.gd").new()
 var street_shadows := preload("res://scripts/street_shadows.gd").new()
 var forward_lighting := preload("res://scripts/forward_lighting.gd").new()
 var street_surfaces: Array = []
@@ -362,6 +363,7 @@ func build() -> void:
 	for tile:Vector2i in island.DINERS:
 		_build_lot(tile.x,tile.y)
 	facade_batches.finish(self)
+	window_spill.build(self)
 	_build_north_terrace()
 	island.trace_core()
 	# Keep the original distribution while giving every new edition a physical rack.
@@ -744,6 +746,7 @@ func _build_lot(x: int, z: int) -> void:
 	if pizza:
 		wall=Color("ad5137")
 		finish="brick"
+	window_spill.register(lot.position,wall,shopfronts.TRIM[trade],stock_id in shopfronts.LATE_DISPLAYS,restaurant)
 	var trim := Color("592781") if taco else Color("2c5381") if restaurant else Color("353c42")
 	var lift:=2.19 if open_plan else .0
 	var building := block(lot, Vector3(0, (height+lift)*.5+.14, 0), Vector3(9, height-lift, 9), wall)
@@ -3284,6 +3287,7 @@ func pose_garden_flowers(wind: Vector3, seconds: float) -> void:
 			delivered_poppy_stems[i].rotation = Vector3(sway.y, 0, -sway.x)
 
 func update_weather(camera: Camera3D, wind := Vector3.ZERO) -> void:
+	window_spill.update(self,camera.global_position)
 	var draft := Vector2(wind.x, wind.z)
 	boulevard.wind(draft)
 	bark.set_shader_parameter("crown_wind", draft)

@@ -69,7 +69,7 @@ func supply(running:bool)->bool:
 
 func restored(street:Vector3,light:bool,fov:float,env:Environment)->void:
 	check(not j.host.active and not j.host.hero.guided and g.game_interface.gameplay.visible,"Exit hands back movement and HUD")
-	check(g.city.night==light and not j.grid.active and j.grid.energy==j.grid.NORMAL,"Power and street lighting restored")
+	check(g.city.night==light and not j.grid.active and j.grid.energy==j.grid.NORMAL and g.city.window_spill.supply==j.grid.NORMAL,"Power and street lighting restored")
 	check(supply(true) and tower_steam.is_visible_in_tree(),"Cooling towers run again on the street")
 	check(posters(not light),"Street adverts restored on exit")
 	check(not j.crossing.lagoon.submerged and not j.course.water.visible and not j.course.water.registered,"Diving and wave overrides cleared")
@@ -168,6 +168,7 @@ func run()->void:
 	press(JOY_BUTTON_Y,true)
 	tick(126)
 	check(j.stage==3 and g.city.night and j.grid.active and not j.ascending,"The player made it up to the generator")
+	check(g.city.window_spill.supply==j.grid.energy and g.city.window_spill.supply.w==0.,"The same outage cuts power to shop windows and their pools of light")
 	check(posters(true),"Printed type goes dark with the lamps")
 	wait_for_note(false)
 	press(KEY_F)
