@@ -58,6 +58,12 @@ func setup(parent:Node3D)->void:
 	till=_tag(Vector3(.914,1.38,.063),.447,.087)
 	till.modulate=T.MINT
 
+func voltage(fraction:float)->void:
+	var tint:=Color("222434").lerp(Color.WHITE,fraction)
+	for label:Label3D in boards+items:label.modulate=T.PAPER*tint
+	crest.modulate=T.PAPER*tint
+	till.modulate=T.MINT*tint
+
 func show_menu(shop:Dictionary)->void:
 	for i in 5:_mark(boards[i],COPY[shop.kind][i])
 	for i in items.size():

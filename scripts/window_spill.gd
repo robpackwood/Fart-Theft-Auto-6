@@ -9,6 +9,7 @@ class Display:
 	var tint: Color
 	var bounce: Color
 	var power_rank: float
+	var deli:=false
 	var intensity: float
 	var pitch:float=-.39
 
@@ -21,10 +22,24 @@ var supply := Vector4(0,1,1,1)
 var last := Vector3.INF
 var far := 0.0
 
+# Use the same block centre and breaker timing as city_supply() in the
+# street shaders. The first switch only bypasses the deli's ground floor.
+static func _rank(block:Vector2)->float:
+	return clampf(.029+((block-GRID_CENTRE)*Vector2(.963,1.)).length()*.00154,.048,.938)
+
+func _feed(rank:float,deli:bool)->float:
+	var front:=smoothstep(rank-.028,rank+.028,supply.w)
+	return maxf(front,supply.y) if deli else front
+
+func room_power(at:Vector3)->float:
+	if supply.x<.5:return 1.
+	var block:=(Vector2(at.x,at.z)/PITCH).floor()*PITCH+Vector2.ONE*(PITCH*.5)
+	return _feed(_rank(block),block==GRID_CENTRE)
+
 func register(base: Vector3, wall: Color, trim: Color, late: bool, restaurant: bool) -> void:
 	var block := Vector2i(floori(base.x/PITCH),floori(base.z/PITCH))
 	var sources: Array[Display] = []
-	var distance := ((Vector2(base.x,base.z)-GRID_CENTRE)*Vector2(.963,1.)).length()
+	var center:=Vector2(block)*PITCH+Vector2.ONE*(PITCH*.5)
 	for i in 4:
 		var source := Display.new()
 		var side := -1.0 if i%2==0 else 1.0
@@ -35,7 +50,8 @@ func register(base: Vector3, wall: Color, trim: Color, late: bool, restaurant: b
 		var bulb := Color("ffd8a0") if late else Color("b1ceff")
 		source.tint = trim.lerp(Color.WHITE,.08) if i==0 else bulb.lerp(trim,.14 if i==1 else .32)
 		source.bounce = wall.lerp(Color("ffecd9"),.64)
-		source.power_rank = clampf(.029+distance*.00154,.048,.938)
+		source.power_rank=_rank(center)
+		source.deli=center==GRID_CENTRE
 		source.intensity = 2.34 if i==0 else (1.75 if i==1 else 1.14)
 		if not late and i>0:source.intensity *= .28
 		if restaurant and i<2:source.intensity *= .74
@@ -50,7 +66,7 @@ func register_loading_bay(tile:Vector2i,at:Vector3,normal:Vector3)->void:
 	source.bounce=Color("a5afb9")
 	source.intensity=3.12
 	source.pitch=-1.21
-	source.power_rank=clampf(.029+(Vector2(at.x,at.z)-GRID_CENTRE).length()*.00154,.048,.938)
+	source.power_rank=_rank(Vector2(tile)*PITCH+Vector2.ONE*(PITCH*.5))
 	if not blocks.has(tile):
 		var row:Array[Display]=[]
 		blocks[tile]=row
@@ -112,8 +128,7 @@ func update(city: Node3D, eye: Vector3) -> void:
 		var fade := 1.0-smoothstep(far*.66,far,distance)
 		var power := 1.0
 		if supply.x>.5:
-			var rank := source.power_rank
-			power = smoothstep(rank-.028,rank+.028,supply.w)
+			power=_feed(source.power_rank,source.deli)
 		# A pale, sunlit wall sends some of its light back into the street
 		# even when the shop is closed. Only electric light uses the grid.
 		var sun := direct*(.18+maxf(0.,source.normal.dot(axis)))*(1.-dark)

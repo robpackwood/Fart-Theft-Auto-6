@@ -1058,3 +1058,16 @@ The dialogue now selects its own live city shots. A muted mix plays the same ges
 The rooftop uses the club rig and gloves. The second set reuses the four Blender meshes on the wedding car. On the aerial, only the displayed train, doors and airship move. The service timetable keeps its place. The shot restores those transforms on a cut, skip or exit. The published mix, listener score, ending thresholds, controls and payout are unchanged.
 
 [finale_views.gd](finale_views.gd) runs the studio and catches the Prime Time edition, then stages the other two exchanges using an isolated save. [finale.gd](../../../tests/finale.gd) runs both contracts, tests all 92 quarter-beat camera samples, checks framing and transport restoration and exercises pause, skip, encore and the return to free roam.
+
+## Critical Ass · restoring power
+
+The first breaker can run Silent But Deli without starting the laundry or lighting every other counter. Furniture, register lettering, counter lights and exterior light on the masonry follow their own block. The third breaker sweeps through the same 23 m grid as the glass and lamps. Sunlight and reflections remain independent. The cooling stacks still stay off through the outage.
+
+| Breaker | 3.8.38 | 3.8.39 |
+| --- | --- | --- |
+| Silent But Deli | [before](circuit-deli-before.jpg) | [after](circuit-deli.jpg) |
+| Puff Street | [before](circuit-street-before.jpg) | [after](circuit-street.jpg) |
+| Downtown waiting for power | [before](circuit-off-before.jpg) | [after](circuit-off.jpg) |
+| Downtown lit | [before](circuit-on-before.jpg) | [after](circuit-on.jpg) |
+
+Use [mains_views.gd](mains_views.gd) to capture the three cuts. [lighting.gd](../../../tests/lighting.gd), [walk_in.gd](../../../tests/walk_in.gd) and [critical_ass.gd](../../../tests/critical_ass.gd) cover the switch order, street previews, partial repair and restoration.

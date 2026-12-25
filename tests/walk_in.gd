@@ -227,10 +227,16 @@ func _workday(shop:Dictionary)->void:
 	g.game_time+=.08
 	preview.update(g.city,street_eye)
 	g.city.clock_minutes=781.
-	g.city.window_spill.supply.y=.0
+	g.city.window_spill.supply=Vector4(1.,1.,1.,.0)
 	g.game_time+=.08
 	preview.update(g.city,street_eye)
 	expect(warm.is_equal_approx(drum.basis),"The drums stop overnight and on loss of power")
+	expect(preview.voltage==.0 and preview.lamps[0].light_energy==.0 and preview.signs.till.modulate.r<.2,
+		"The deli breaker leaves the laundry lights and till dark")
+	g.city.window_spill.supply=Vector4.ONE
+	preview.update(g.city,street_eye)
+	expect(preview.voltage==1. and preview.lamps[0].light_energy>.6 and preview.signs.till.modulate.r>.2,
+		"District power restores the same room and till")
 	g.city.window_spill.supply=supply
 	g.city.clock_minutes=day
 	g.game_time=time

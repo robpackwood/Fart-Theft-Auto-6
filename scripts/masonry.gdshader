@@ -3,6 +3,7 @@ shader_type spatial;
 #include "res://scripts/surface_grain.gdshaderinc"
 #include "res://scripts/palette.gdshaderinc"
 #include "res://scripts/stone_finish.gdshaderinc"
+#include "res://scripts/power_grid.gdshaderinc"
 #include "res://scripts/surface_relief.gdshaderinc"
 float room_lottery(vec2 id){return mineral_hash(id);}
 #include "res://scripts/after_hours.gdshaderinc"
@@ -356,6 +357,8 @@ void fragment() {
 		float diffused=.37*(1.-smoothstep(.12,.94,rise))*cone+.26*smoothstep(.59,1.,rise);
 		EMISSION=ALBEDO*diffused+art_color(vec3(1.,.67,.38))*.14*cone*(1.-rise);
 	}
+	// The pools on the stone must go dark with the matching fittings.
+	if(gas_city_power.x>.5)EMISSION*=city_supply(position_world);
 	// Turn the millimetre-scale relief of the joints into a view-space
 	// normal. The scanned tangent-space normal still provides the grain.
 	vec3 tx = dFdx(VERTEX), ty = dFdy(VERTEX);

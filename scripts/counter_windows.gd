@@ -21,6 +21,7 @@ var crew:RefCounted
 var room:Node3D
 var walls:MeshInstance3D
 var wood:=ShaderMaterial.new()
+var voltage:=-1.
 var veils:Array[MeshInstance3D]=[]
 var stocks:Array[ShaderMaterial]=[]
 var lamps:Array[OmniLight3D]=[]
@@ -158,7 +159,12 @@ func _present(city:Node3D,shop:Dictionary,opacity:float)->void:
 			print.set_shader_parameter("open_at_night",stock in Shop.LATE_DISPLAYS)
 		if crew:crew.assign(room,shop,wood,true)
 		room.show()
-	if crew:crew.window_step(city)
+	var feed:float=city.window_spill.room_power(room.position)
+	if voltage!=feed:
+		voltage=feed
+		wood.set_shader_parameter("mains",feed)
+		signs.voltage(feed)
+	if crew:crew.window_step(city,feed)
 	_reveal(city,shop,opacity)
 	for veil in veils:
 		veil.visible=opacity<.999
@@ -167,7 +173,7 @@ func _present(city:Node3D,shop:Dictionary,opacity:float)->void:
 			print.set_shader_parameter("street_cover",1.-opacity)
 			print.set_shader_parameter("wet",city.wet)
 			print.set_shader_parameter("night",city.night)
-	for lamp in lamps:lamp.light_energy=.97*opacity*city.window_spill.supply.y
+	for lamp in lamps:lamp.light_energy=.97*opacity*feed
 
 func update(city:Node3D,eye:Vector3)->void:
 	var cache:Shop=city.shopfronts

@@ -111,7 +111,7 @@ func _walk(dt:float,goal:float,heading:float)->void:
 	clerk.rotation.y=rotate_toward(clerk.rotation.y,heading,dt*4.8)
 	g.art.animate(clerk,.41 if speed>.148 else .0,speed)
 
-func window_step(city:Node3D)->void:
+func window_step(city:Node3D,feed:float)->void:
 	if not displayed:return
 	var dt:=clampf(g.game_time-time,.0,.12)
 	time=g.game_time
@@ -120,7 +120,7 @@ func window_step(city:Node3D)->void:
 	var busy:=minutes>=423 and minutes<582 or minutes>=682 and minutes<856 or minutes>=1045 and minutes<1235
 	phase=fposmod(phase+dt*(1.09 if busy else .71),14.)
 	_stage(dt,false)
-	if tumble.visible and city.window_spill.supply.y>.1 and (minutes>=325 and minutes<1380):
+	if tumble.visible and feed>.1 and (minutes>=325 and minutes<1380):
 		loads(dt)
 
 func serve(dt:float)->void:

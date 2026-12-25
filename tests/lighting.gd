@@ -67,6 +67,11 @@ func shop_lights(city: Node3D, forward: bool) -> void:
 	spill.supply=Vector4(1.,1.,1.,0.)
 	spill.update(city,corner)
 	check(spill.fixtures.all(func(lamp):return not lamp.visible),"Street circuit alone leaves store lighting off")
+	check(spill.room_power(Vector3(103.22,0,119.37))==1. and spill.room_power(corner)==.0,
+		"Only the deli counter is lit before the final circuit")
+	spill.supply.w=.29
+	check(spill.room_power(Vector3(126.,1.,115.))==1. and spill.room_power(Vector3(-145.,1.,-155.))==.0,
+		"The advancing front lights nearby counters before the far districts")
 	spill.supply=Vector4(0.,1.,1.,1.)
 	var bay:Vector2i=city.island.courts.deliveries.keys()[0]
 	var dock=spill.blocks[bay].back()

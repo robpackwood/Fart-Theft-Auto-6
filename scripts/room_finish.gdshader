@@ -21,6 +21,7 @@ uniform sampler2D seat_grain : repeat_enable,filter_linear_mipmap_anisotropic;
 uniform sampler2D botanical:source_color,filter_linear_mipmap_anisotropic,repeat_disable;
 uniform bool residence=false;
 uniform bool branch=false;
+uniform float mains=1.;
 uniform float pocket=100.;
 uniform vec4 units[24];
 uniform int count_units=0;
@@ -389,6 +390,8 @@ void fragment(){
 		ALBEDO*=1.-response*.77;
 	}
 	EMISSION=(reflected+paint*(.083+lamp*1.12)+paint*vec3(1.,.91,.71)*daylight_patch*.69+art_color(bounce)*shine*(.84+.21*cut)+art_color(vec3(.39,.57,.83))*rim*metal*.44)*ao;
+	EMISSION*=mix(.038,1.,mains);
+	ALBEDO*=mix(.48,1.,mains);
 	ROUGHNESS=clamp(.51+.15*leather-.15*tiles-.26*metal-.068*wood+.095*(rub-.5)+.04*fleck-gloss,.157,.914);
 	METALLIC=metal*.7;
 	SPECULAR=.22+.28*metal+.055*tiles;
