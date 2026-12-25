@@ -15,6 +15,11 @@ var velocity := PackedFloat32Array()
 var previous := PackedFloat32Array()
 var contact := PackedFloat32Array()
 
+# Shoulder tension travels down the side seam after a change in arm
+# direction. A signed blend keeps the two opposing reaches exclusive.
+var draw := 0.
+var draw_speed := 0.
+
 # Vertical inertia at the rib cage. The garment transmits a small fraction
 # of the real change of speed at each footfall, including uneven ground.
 const MAX_TRAVEL := .0055
@@ -30,6 +35,8 @@ func reset() -> void:
 	offsets.fill(0.)
 	velocity.fill(0.)
 	contact.fill(0.)
+	draw=0.
+	draw_speed=0.
 	chest_height=INF
 	chest_speed=0.
 	chest_offset=0.
@@ -57,6 +64,7 @@ func settle_chest(dt:float,height:float,pace:float,wet:bool)->void:
 		if chest_offset!=next:chest_rate=0.
 
 func publish(mesh: MeshInstance3D) -> void:
+	ObjectValues.write(mesh, &"shoulder_draw",draw)
 	ObjectValues.write(mesh, &"chest_offset",chest_offset)
 	for k in 4:
 		var j := k*4
@@ -80,12 +88,18 @@ func solve(dt: float, movement: Vector4, knee: Vector2, pull: Vector2, wet: bool
 		contact[i]=-.0008+lift*(.005 if slim else .006)
 		contact[i+8]=(-.0031 if slim else -.004)+lift*.007
 		var load:=dir.dot(inertia)+.17*movement.w*dir.x
-		var draw:=lerpf(pull.x,pull.y,side)*absf(dir.x)
+		var tension:=lerpf(pull.x,pull.y,side)*absf(dir.x)
 		# The double seam bears on the jeans. Transfer the pull to the
 		# panel above it, especially when the fabric is heavy with water.
-		previous[i]=(.094 if wet else .152)*load+.0012*draw
-		previous[i+8]=.77*load+.003*draw
+		previous[i]=(.094 if wet else .152)*load+.0012*tension
+		previous[i+8]=.77*load+.003*tension
+	var target:=clampf((pull.x-pull.y)*1.49+.25*(knee.y-knee.x)+movement.w*9.,-1.,1.)
 	for tick in n:
+		draw_speed=(draw_speed+(target-draw)*h*(458. if wet else 557.))*decay
+		draw+=draw_speed*h
+		if absf(draw)>1.:
+			draw=signf(draw)
+			draw_speed=.0
 		for j in 16:
 			var rate:=(velocity[j]+(previous[j]-offsets[j])*(540. if j<8 else 361.)*h)*decay
 			velocity[j]=rate

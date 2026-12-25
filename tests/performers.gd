@@ -42,6 +42,25 @@ func _walk_fit(id:int)->void:
 	hero.cotton.reset()
 	hero.fabric.reset()
 
+func _shoulder_draw()->void:
+	for hz in [30,60,120]:
+		var dry:=preload("res://scripts/shirt_dynamics.gd").new()
+		var damp:=preload("res://scripts/shirt_dynamics.gd").new()
+		var dt:=1./float(hz)
+		for i in hz/15:
+			dry.solve(dt,Vector4.ZERO,Vector2.ZERO,Vector2.RIGHT,false,false)
+			damp.solve(dt,Vector4.ZERO,Vector2.ZERO,Vector2.RIGHT,true,false)
+		check(dry.draw>damp.draw+.04 && dry.draw<.9 && damp.draw>.1,"Shoulder pulls lag under wet cotton at %d Hz"%hz)
+		var outgoing:=dry.draw
+		for i in hz/2:
+			dry.solve(dt,Vector4.ZERO,Vector2.ZERO,Vector2.DOWN,false,true)
+			if i==0:check(dry.draw>0. && dry.draw<outgoing+.31,"Direction change carries the previous fold")
+		check(dry.draw<-.93 && dry.draw>=-1.,"Opposite shoulder takes up tension")
+		for i in hz:dry.solve(dt,Vector4.ZERO,Vector2.ZERO,Vector2.ZERO,false,true)
+		check(absf(dry.draw)<.001,"Still cloth returns to the hanging pose")
+		damp.solve(.3,Vector4.ZERO,Vector2.ZERO,Vector2.DOWN,true,false)
+		check(damp.draw==.0 && damp.draw_speed==.0,"Long frames clear stored tension")
+
 func _motion_tests()->void:
 	const Tracks=preload("res://scripts/captured_pose.gd")
 	const Fabric=preload("res://scripts/fabric_motion.gd")
@@ -113,6 +132,7 @@ func _denim(body:ArrayMesh)->void:
 
 func run():
 	_motion_tests()
+	_shoulder_draw()
 	_denim(Performer.MAN)
 	_denim(Performer.WOMAN)
 	root.add_child(street)

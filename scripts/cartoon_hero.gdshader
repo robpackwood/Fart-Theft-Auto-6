@@ -113,13 +113,20 @@ void vertex() {
 		float free_panel=smoothstep(.029,.104,VERTEX.y);
 		float loose=(1.-smoothstep(-.048,.288,VERTEX.y))*(.13+.87*free_panel);
 		vec2 ray=normalize(VERTEX.xz+.00001);
+		// Three fitted Blender states. The lining repeats the radial
+		// component and reverses the normal change. The press and the
+		// print coordinates stay on the original cut.
+		vec4 draw=mix(CUSTOM0,shoulder_draw>.0?CUSTOM1:CUSTOM2,abs(shoulder_draw));
+		float response=1.-.22*wetness;
+		VERTEX.xz+=ray*draw.x*response;
+		NORMAL=normalize(NORMAL+draw.yzw*response);
 		float lift=dot(ray,hem_drag.xz);
 		float reach=draw_fold(object_point);
 		float ripples=textureLod(rumple,panel_folds(object_point,reach),4.).r-.513;
 		float weight=compression(object_point);
 		// Reel the side seam towards the raised shoulder without drawing
 		// cloth back into the rib cage on the opposite side of the body.
-		VERTEX.xz+=ray*weight*(.0015+.0077*ripples);
+		VERTEX.xz+=ray*weight*(.001+.0034*ripples);
 		VERTEX.y+=weight*reach*(.004+.016*smoothstep(.043,.17,abs(object_point.x)));
 		float gather=loose*loose;
 		// Only outward billows at the belt. Pleats compress on the
@@ -672,9 +679,9 @@ void fragment() {
 		float ripple=slack*(.65*pull+.35*sin(397.*bias+.71*pull+23.*local.z));
 		vec2 bend=part==2?panel_folds(local,draw_fold(local)):vec2(local.x+.79*local.z,local.y+.24*local.x)*2.61;
 		vec3 pressed=texture(rumple,bend).rgb-vec3(.513,.0,.499);
-		float crush=part==2?.094+.91*compression(local):.36+.4*slack;
+		float crush=part==2?.095+.56*compression(local):.31+.34*slack;
 		float cloth_relief=crush*(pressed.r+.085*pressed.b);
-		seam_height+=.00032*ripple+.00337*cloth_relief;
+		seam_height+=.00019*ripple+.00237*cloth_relief;
 #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
 		// Match the needle count across the front and back seam. Use a
 		// continuous gradient across the wrapping cylindrical coordinate.
@@ -684,7 +691,7 @@ void fragment() {
 		seam_height += dot(yarn,vec3(.000155,.000094,.00017));
 		color *= 1. + dot(yarn,vec3(.14,.27,.12)) * thread_fade;
 #endif
-		color*=1.034+.052*ripple+.559*cloth_relief+.063*pressed.b*thread_fade;
+		color*=1.025+.033*ripple+.43*cloth_relief+.063*pressed.b*thread_fade;
 		seam_height+=.000078*fibre.z+.00038*stitches-.00045*welt;
 		if(part==2){
 			float armhole=abs(local.x)-(her?.127:.154)+.43*(local.y-.419);

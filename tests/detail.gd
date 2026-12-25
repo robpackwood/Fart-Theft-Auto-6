@@ -15,6 +15,31 @@ func check(ok: bool, message: String) -> void:
 func binding(mat: ShaderMaterial, key: String, tile: String) -> void:
 	check(mat.get_shader_parameter(key)==load(ART+tile+".res"), key+" uses "+tile)
 
+func gather_fit(a:Array)->void:
+	var shell:=85*80
+	var points:PackedVector3Array=a[Mesh.ARRAY_VERTEX]
+	var peak:=0.
+	var largest_normal:=0.
+	var correct:=true
+	var opposite:=0
+	for k in 3:
+		var fold:PackedFloat32Array=a[Mesh.ARRAY_CUSTOM0+k]
+		correct=correct && fold.size()==points.size()*4
+		for i in points.size():
+			var h:=fold[4*i]
+			var slope:=Vector3(fold[4*i+1],fold[4*i+2],fold[4*i+3])
+			peak=maxf(peak,absf(h))
+			largest_normal=maxf(largest_normal,slope.length())
+			if i>=shell:
+				var j:=4*(i-shell)
+				correct=correct && h==fold[j] && slope==-Vector3(fold[j+1],fold[j+2],fold[j+3])
+			elif points[i].y<.046 || points[i].y>.433:
+				correct=correct && h==.0
+			if k==2 && absf(h-a[Mesh.ARRAY_CUSTOM1][4*i])>.0012:opposite+=1
+	print("Cotton peak mm, normal change, asymmetric vertices ",peak*1000.," ",largest_normal," ",opposite)
+	check(correct && peak>.004 && peak<.006 && largest_normal<.64 && opposite>420,
+		"Both shoulder reaches preserve collar, binding, lining and the fold envelope")
+
 func run() -> void:
 	if not Driver.isolated_profile():
 		quit(2)
@@ -48,6 +73,7 @@ func run() -> void:
 		var flat := preload("res://scripts/player_tee.gd").new().shirt(id==2,true)
 		var pattern := flat.surface_get_arrays(0)
 		var sewn := mesh.surface_get_arrays(0)
+		gather_fit(sewn)
 		check(pattern[Mesh.ARRAY_INDEX]==sewn[Mesh.ARRAY_INDEX],"Shirt topology")
 		check(pattern[Mesh.ARRAY_TEX_UV]==sewn[Mesh.ARRAY_TEX_UV],"Print UVs")
 		var peak := 0.

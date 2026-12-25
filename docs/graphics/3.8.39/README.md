@@ -229,3 +229,14 @@ The on-foot watch now has the blue enamel face that was previously visible in th
 [Blank dial](timepiece-before.jpg) · [Working dial](timepiece.jpg) · [Bangles before](bangles-before.jpg) · [Bangles after](bangles.jpg)
 
 The hour and minute hands on foot and in the cabin now follow the city clock. The sweep hand uses actor time, avoiding two full rotations per second during normal play. Both pause for a photo. The wrist_render fixture compares [2 PM](two.jpg), [5.45 PM](five-forty-five.jpg) and a separate seconds advance. Repeating the same time produced zero changed pixels on both renderers. Also run city_clock, driving_pose_render, photo, cast, performers, footwork and boxing.
+
+## Separate cotton responses
+
+[The editable scene](../sources/Gathers.blend) contains six Blender simulations and the resulting fit shapes. Each shirt takes a standing load and two opposite forward reaches. [gathers.py](gathers.py) filters out bulk movement the skeleton already supplies. It bounds the sharpest changes around the side seam and transfers the radial offset and change in normal onto the shirt. The inside and outside move together. Each actor has one tension spring for the direction change and the existing two rings and cloth contacts at the waist. Wet cloth responds more slowly. The game loads three vertex channels per shirt and does no Blender work at runtime.
+
+| Player | Waist detail | Moving |
+| --- | --- | --- |
+| Pull My Finger | [Before](finger-cloth-before.jpg) / [After](finger-cloth.jpg) | [Before](cast1-dash-before.jpg) / [After](cast1-dash.jpg) |
+| Heartbreaker | [Before](singer-cloth-before.jpg) / [After](singer-cloth.jpg) | [Before](cast2-walk-before.jpg) / [After](cast2-walk.jpg) |
+
+Follow the [knit build](../../detail/README.md). The detail test verifies the new fields, opposing reaches, reversed lining normals and pinned regions. Peak changes were 5.57 and 5.34 mm. The performers test exercises direction changes, recovery, wetness and long frames at 30, 60 and 120 Hz. The cotton_render fixture isolates the jersey under fixed light and switches shoulders on the actual mesh. Both renderers changed thousands of pixels across the knit with zero changed pixels in the binding and reset checks. Use [dress_views.gd](dress_views.gd) for street lighting and the stride poses.

@@ -1,4 +1,5 @@
 #include "res://scripts/object_values.gdshaderinc"
+OBJECT_VALUE float shoulder_draw = 0.;
 OBJECT_VALUE float chest_offset = 0.;
 OBJECT_VALUE vec4 binding_a = vec4(0.);
 OBJECT_VALUE vec4 binding_b = vec4(0.);

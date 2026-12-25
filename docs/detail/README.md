@@ -70,6 +70,7 @@ mkdir -p assets/detail
 "$godot" --headless --path . --script res://docs/detail/faces.gd
 "$godot" --headless --path . --script res://docs/detail/pattern.gd
 "$blender_python" -B docs/detail/drape.py
+"$blender_python" -B docs/graphics/3.8.39/gathers.py
 "$godot" --headless --path . --script res://docs/detail/knit.gd
 "$blender_python" -B docs/detail/parts.py
 "$blender_python" -B docs/detail/blocks.py
