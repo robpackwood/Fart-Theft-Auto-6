@@ -279,6 +279,8 @@ func build() -> void:
 	bark.set_shader_parameter("relief",preload("res://assets/materials/bark_brown_02_nor_gl.jpg"))
 	sidewalk.shader = preload("res://scripts/sidewalk.gdshader")
 	preload("res://scripts/surface_library.gd").pavers(sidewalk)
+	if RenderingServer.get_current_rendering_method()=="forward_plus":
+		sidewalk.set_shader_parameter("impacts",load("res://assets/detail/capillary_wave.res"))
 	sidewalk.set_shader_parameter("pebble", preload("res://assets/asphalt_07_Diffuse.jpg"))
 	sidewalk.set_shader_parameter("concrete", preload("res://assets/materials/gravel_concrete_03_diff.jpg"))
 	sidewalk.set_shader_parameter("concrete_normal", preload("res://assets/materials/gravel_concrete_03_nor_gl.jpg"))
@@ -3376,9 +3378,7 @@ func _rain_flag(camera:Camera3D,raining:bool)->void:
 	shopfronts.entrances.material.set_shader_parameter("wet",wet)
 	if shopfronts.exterior:shopfronts.exterior.set_shader_parameter("wet",wet)
 	rain_changed.emit()
-	sidewalk.set_shader_parameter("wet", wet)
 	parking_exam.concrete.set_shader_parameter("wet", wet)
-	facade_sidewalk.set_shader_parameter("wet", wet)
 	tactile_paving.set_shader_parameter("wet", wet)
 	for panel: ShaderMaterial in billboard_panels.values():
 		panel.set_shader_parameter("wet", wet)
@@ -3679,9 +3679,10 @@ func _paint_material(color: Color) -> ShaderMaterial:
 		paint.shader = preload("res://scripts/road_paint.gdshader")
 		preload("res://scripts/surface_library.gd").asphalt(paint)
 		if RenderingServer.get_current_rendering_method()=="forward_plus":
+			paint.set_shader_parameter("impacts",load("res://assets/detail/capillary_wave.res"))
 			paint.set_shader_parameter("line_beads",load("res://assets/detail/stripe.res"))
 		paint.set_shader_parameter("catseye",preload("res://assets/materials/catseye.res"))
-		paint.set_shader_parameter("tint", color)
+		paint.set_shader_parameter("line_tint", color)
 		paint.set_shader_parameter("substrate", preload("res://assets/asphalt_07_Diffuse.jpg"))
 		paint.set_shader_parameter("substrate_normal", preload("res://assets/asphalt_07_nor_gl.jpg"))
 		paint_materials[color] = paint

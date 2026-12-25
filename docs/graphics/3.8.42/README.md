@@ -61,3 +61,13 @@ BEAN-01 has three glass projectors per side, a running light that clears their r
 Regenerate [Bean01.blend](../sources/Bean01.blend) and the geometry and lens coordinates with [bean.py](../bean.py), then run Godot headless with `--script res://docs/graphics/pack_bean.gd`. Both levels retain five body surfaces. [pack_bean.gd](../pack_bean.gd) includes both hinged variants so opening the door preserves the optics. For the above captures use `--drive --views=day,night --cameras=nose,turn,cluster,stop`.
 
 [optics_render](../../../tests/optics_render.gd) now measures turn, brake, high stop and reversing light output on both BEAN-01 meshes alongside the eight other models. [lamps_render](../../../tests/lamps_render.gd) tests one-sided damage and repair across the fleet. Both tests passed on both renderers.
+
+## Rain across the intersection
+
+![The same concrete corner under a sunshower, before and after](paving.jpg)
+
+The sidewalk used to switch from wet to dry with the rain particles. Both types of downtown sidewalk now follow the amount of water on the road. The darker film retreats first from the higher parts of each slab. Puddles collect near the joints and curb. Crosswalks and parking stripes sample the same basins and raindrop pattern as the asphalt. When city tracing is enabled the water reflects the skyline, including buildings outside the frame.
+
+![Before and after at the crosswalk](crosswalk.jpg)
+
+[weather](../../../tests/weather.gd) checks rain, evaporation and the transition in and out of an event. [street_views](street_views.gd) covers `--cameras=paving,corner,lane --views=night,rain,damp,shower` on both renderers. The comparison above uses Forward+ with the building reflections enabled.

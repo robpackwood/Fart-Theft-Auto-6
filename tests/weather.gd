@@ -23,6 +23,13 @@ func key(code:Key,shift:=false)->void:
 	event.shift_pressed=shift
 	root.push_input(event,true)
 
+func film_matches()->bool:
+	if c.paint_materials.is_empty():return false
+	for mat:ShaderMaterial in [c.sidewalk,c.facade_sidewalk,c.asphalt]+c.paint_materials.values():
+		var film:Variant=mat.get_shader_parameter("wetness")
+		if film==null or not is_equal_approx(float(film),w.applied):return false
+	return absf(w.applied-w.film)<.01
+
 func drainage()->void:
 	const Drain:=preload("res://scripts/runoff.gd")
 	var pool:=Drain.new()
@@ -78,6 +85,7 @@ func run()->void:
 	var haze:float=c.atmosphere.fog_density
 	key(KEY_R)
 	check(c.wet and w.phase==w.STORM and c.rain_sheets.visible and is_equal_approx(c.road_grip(),.70),"R still calls up heavy rain immediately")
+	check(film_matches(),"Storm wets lanes, sidewalks and paint together")
 	if not c.rain_sheets:
 		quit(1)
 		return
@@ -115,6 +123,7 @@ func run()->void:
 	check(replies==1 and not w.discharge.visible and is_zero_approx(w.discharge.light_energy) and is_equal_approx(c.sun.light_energy,low),"One delayed thunderclap with normal lighting restored")
 	key(KEY_R)
 	check(not c.wet and not w.locked and is_equal_approx(c.sun.light_energy,sun),"R returns to fair weather")
+	check(film_matches() and w.film==.0,"Clear preset removes the entire surface film")
 	var seen:={}
 	for i in 9:
 		key(KEY_R,true)
@@ -138,6 +147,7 @@ func run()->void:
 				check(c.wet and c.sun.light_energy>low and c.atmosphere.fog_density<haze*3.,"Sunlit showers")
 			w.BREAKS:
 				check(not c.wet and not c.rain_sheets.visible and c.asphalt.get_shader_parameter("wetness")>.5,"Sky clears before water evaporates")
+				check(film_matches(),"Wet paving persists after the last visible drops")
 				var tire:=Vector3(1.32,0.,11.)
 				check(c.tyre_water(tire)>.5 and c.foot_surface(tire)==0,"Tyres still pick up a puddle after rain ends")
 				check(is_zero_approx(c.tyre_water(Vector3(9.,.0,11.))),"No puddle spray from a dry lot")
@@ -161,10 +171,12 @@ func run()->void:
 	w.resume(c,g.camera,previous)
 	check(runoff==w.runoff.levels,"An event restores the curb depth, discharge and tracer phase")
 	check(not c.wet and w.phase==w.BREAKS and w.elapsed==distance and w.film==street_film,"A temporary event restores the exact front")
+	check(film_matches(),"Leaving an event restores the pavement too")
 	for frame in 32:w.tick(c,g.camera,.25,false)
 	check(w.elapsed==distance and runoff.y==w.runoff.levels.y,"Timed runs hold both the front and the water level")
 	for frame in 130:w.tick(c,g.camera,.25)
 	check(w.film<street_film and w.film>.0 and w.phase==w.BREAKS,"Sun gradually dries the road")
+	check(film_matches(),"All three surfaces follow evaporation")
 	w.select(c,g.camera,w.SUNSHOWER)
 	for frame in 96:w.tick(c,g.camera,1.)
 	check(c.wet and w.locked and w.hold>0.,"A chosen pattern stays put")

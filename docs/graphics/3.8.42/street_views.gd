@@ -81,7 +81,8 @@ func run()->void:
 				print("WRONG ",batch.name," ",batch.visibility_range_end," ",batch.multimesh.get_aabb())
 	for setup in [["mid",750.,weather.CLEAR],["day",792.,weather.CLEAR],["later",822.,weather.CLEAR],["dusk",1085.,weather.BREEZE],
 			["night",1310.,weather.CLEAR],["rain",1340.,weather.STORM],
-			["cloud",840.,weather.HIGH],["breaks",1000.,weather.BREAKS]]:
+			["drizzle",1310.,weather.DRIZZLE],["damp",1310.,weather.BREAKS],
+			["shower",920.,weather.SUNSHOWER],["cloud",840.,weather.HIGH],["breaks",1000.,weather.BREAKS]]:
 		light=setup[0]
 		if not views.is_empty() and not views.has(light):continue
 		weather.select(city,g.camera,setup[2])
@@ -115,6 +116,10 @@ func run()->void:
 			g.vehicle_effects.brake_lamps(car,false)
 			g.vehicle_effects.turn_signal(car,.0,false)
 			g.vehicle_effects.reverse_lamps(car,false)
+		await shot("paving",Vector3(5.32,.71,8.2),Vector3(4.88,.23,4.41),59.)
+		await shot("slabs",Vector3(-5.76,.66,11.8),Vector3(-5.18,.18,5.74),58.)
+		await shot("crossing",Vector3(.80,.61,3.86),Vector3(2.58,.11,1.49),43.)
+		await shot("lane",Vector3(-3.12,1.21,4.92),Vector3(-2.25,.15,-.21),52.)
 		await shot("corner",Vector3(2.36,1.52,3.12),Vector3(8.,2.5,-8.),56.)
 		await shot("paint",Vector3(-.42,.87,4.12),Vector3(-3.4,.08,6.49),44.)
 		await shot("arcade",Vector3(1.47,1.7,21.48),Vector3(-10.33,3.16,7.1),49.)

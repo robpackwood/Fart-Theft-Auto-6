@@ -13,10 +13,11 @@ uniform sampler2D substrate_normal : hint_normal, repeat_enable, filter_linear_m
 uniform sampler2D line_beads:repeat_enable,filter_linear_mipmap_anisotropic;
 #endif
 uniform sampler2D catseye : repeat_enable, filter_linear_mipmap_anisotropic;
-uniform vec4 tint : source_color;
+uniform vec4 line_tint : source_color;
 // Fragment to light, using the actual direction of each headlight.
 varying float beads;
-uniform float wetness = 0.0;
+#include "res://scripts/island_rays.gdshaderinc"
+#include "res://scripts/rain_puddles.gdshaderinc"
 varying vec2 street;
 varying vec2 stencil;
 varying vec2 edge_distance;
@@ -75,7 +76,7 @@ void fragment() {
 	float flakes = smoothstep(0.44,0.8,chips+texture_grit*1.5);
 	bare = clamp((bare+flakes*0.41)*(0.46+age*0.61),0.0,1.0);
 	float coverage_tone = 0.99+0.089*grit+texture_grit*0.66-0.08*age;
-	vec3 ink = tint.rgb*coverage_tone;
+	vec3 ink = line_tint.rgb*coverage_tone;
 	vec3 exposed = vec3(0.095, 0.100, 0.109) * (0.70 + grit * 0.44);
 	vec2 road_dx=dFdx(street),road_dy=dFdy(street);
 	vec3 bed=pavement_grain(street,road_dx,road_dy);
@@ -140,6 +141,20 @@ void fragment() {
 	NORMAL_MAP_DEPTH = 0.34+bare*0.39;
 	ROUGHNESS = mix(mix(0.90, 0.62, wetness), 0.86, bare);
 	SPECULAR = mix(0.28, 0.52, wetness);
+	// The thermoplastic sits just above the aggregate. Keep worn sections
+	// in the same world-space puddles as the road between the stripes.
+	if(wetness>.0){
+		float wheel=max(inner_wheel,outer_wheel)*smoothstep(3.44,5.13,max(lane.x,lane.y));
+		float crown=standing_water(street,drift,wheel,smoothstep(3.76,4.46,across),grit-.5,footprint);
+		float pool=crown*(.74+.22*loss)*smoothstep(.09,.74,wetness);
+		vec3 waves=water_rings(street,footprint,pool);
+		vec3 at_m=(INV_VIEW_MATRIX*vec4(VERTEX,1.)).xyz;
+		vec3 incident=normalize(at_m-CAMERA_POSITION_WORLD);
+		EMISSION=film_light(at_m,incident,NORMAL_MAP.xy-.5,waves,pool);
+		NORMAL_MAP.xy=mix(NORMAL_MAP.xy,.5+.046*waves.xy,pool);
+		ROUGHNESS=mix(ROUGHNESS,.16,pool);
+		ALBEDO*=1.-.14*wetness-.38*pool;
+	}
 }
 
 void light() {
@@ -156,6 +171,6 @@ void light() {
 	if(!LIGHT_IS_DIRECTIONAL){
 		float return_angle=max(.0,dot(normalize(VIEW),LIGHT));
 		float beam=.22*pow(return_angle,69.)+.49*retro*sqrt(incidence);
-		SPECULAR_LIGHT+=LIGHT_COLOR*ATTENUATION*beam*beads*(.23+.77*tint.rgb);
+		SPECULAR_LIGHT+=LIGHT_COLOR*ATTENUATION*beam*beads*(.23+.77*line_tint.rgb);
 	}
 }

@@ -137,7 +137,8 @@ func sync(c:Node3D,camera:Camera3D,force:=false)->void:
 		last_air=air
 		RenderingServer.global_shader_parameter_set("gas_front",air)
 	if force or changes or absf(applied-film)>.003 or film!=applied and (film==.0 or film==1.):
-		for mat:ShaderMaterial in [c.asphalt,c.lot_asphalt,c.lamp_pool_material,c.outer_terrain]+c.paint_materials.values():
+		for mat:ShaderMaterial in [c.asphalt,c.lot_asphalt,c.lamp_pool_material,c.outer_terrain,
+				c.sidewalk,c.facade_sidewalk]+c.paint_materials.values():
 			mat.set_shader_parameter("wetness",film)
 		if (film>.131)!=(applied>.131):c.forward_lighting.reflections()
 		applied=film

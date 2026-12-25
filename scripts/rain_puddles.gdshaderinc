@@ -26,3 +26,15 @@ vec3 mirror_road(vec3 at_m, vec3 incident, vec3 plane_up, vec2 stones, vec3 wave
 #endif
 	return bounce*spec;
 }
+
+// Sidewalks and thermoplastic share the road's wave field and traced
+// skyline. Only pay for a reflection where an actual pool can hold it.
+vec3 film_light(vec3 world,vec3 incident,vec2 relief,vec3 waves,float pool){
+	vec3 shine=art_color(vec3(.30,.39,.51))*waves.z*.61;
+	if(gas_rt && pool>.11){
+		float visibility=smoothstep(.11,.65,pool);
+		shine+=mirror_road(world,incident,vec3(0.,1.,0.),relief,waves,pool)*visibility;
+	}
+	if(gas_city_power.x>.5)shine*=mix(.051,1.48,lamp_supply(world.xz));
+	return shine;
+}
