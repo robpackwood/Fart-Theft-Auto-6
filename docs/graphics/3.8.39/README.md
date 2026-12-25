@@ -410,3 +410,26 @@ The detail test checks independent cars, turns, partial and cleared pins. The cl
 The blue car keeps its 32 mm grip, steering axis and original contact angles. The horn pad sits lower and both spokes sweep down around the instruments. The [Blender wheel](../sources/TouringWheel.blend) has a saddle-stitched inner seam, leather joints, perforations, thumb switches and a blue enamel badge. The button markings light up with the ignition. These switch details are cosmetic. The model uses one draw with 11,700, 3,744 or 992 triangles and leaves the eleven passenger designs and the police vehicles alone.
 
 Build [touring_wheel.py](touring_wheel.py) with `TouringWheel`, then run the graphics importer with that key. Both images in the wheel comparison use the new gauges. [grip_views.gd](grip_views.gd) inspects through the wheel and over the driver's shoulder. Rays from the inspection point to 51 targets on the marks and needle sweeps reached 35 targets with the new spokes versus 20 before. The fleet suite checks those rays, switch power and leather thickness. The driving pose and cluster renders passed on both graphics paths.
+
+## What happens during a camera pan?
+
+[The same view](motion_views.gd) of the elevated tracks, trestle, a night street and the skyline was rendered in High (2× MSAA + FXAA) and TAA on an M5 Max. These are native crops during the pitch change, before changing the sleeper shader.
+
+| High | TAA |
+| --- | --- |
+| [![High track](msaa.jpg)](msaa.jpg) | [![Temporal track](temporal.jpg)](temporal.jpg) |
+
+TAA reduced average camera-aligned brightness variation on the tracks from 3.33 to 1.27 levels out of 255. Edge contrast also fell from 16.08 to 12.28. On stopping, the average absolute difference from the settled frame was 0.18 levels with High and 2.72 with TAA. Small signs, window frames and the transverse rail bridge lose definition. High keeps its existing settings. The next steps target the surfaces that flicker.
+
+| Metal at 2560×1440 | Day median ms | Storm median ms | Storm p95 ms |
+| --- | ---: | ---: | ---: |
+| High, first pass | 10.86 | 11.37 | 12.12 |
+| TAA, first pass | 12.09 | 17.92 | 21.57 |
+| TAA, repeat 1 | 13.02 | 13.48 | 14.41 |
+| High, repeat 1 | 11.98 | 12.60 | 13.42 |
+| High, repeat 2 | 12.66 | 12.52 | 13.43 |
+| TAA, repeat 2 | 14.09 | 13.56 | 14.53 |
+
+The first slow storm pass didn't recur in two reversed-order repeats. These are wall times waiting for frame presentation in an isolated moving camera test with ordinary gameplay processing paused. They include variation from other work on the machine. Use the shipped application benchmark for play performance.
+
+Use the same procedure as for the lighting views, adding `--disable-vsync --max-fps 0 --rendering-method forward_plus` before `--script`. Put `--repeat` after the argument separator for two opposite-order timing passes, or `--standard --no-bench` to capture only High pans. Each pass warms for 120 frames, then times 300 without any readbacks. A separate pan pass saves PNGs and 28 RGB crops per view in the profile. Run `python3 motion.py "path to profile game data"` with NumPy and SciPy. The analysis registers 24 frames with the known camera rotation, reports per-pixel standard deviation sampled at two-pixel intervals, and compares the last moving frame and three stops to a frame 22 ticks after stopping. Animated objects, lighting and interpolation error contribute to those figures.
