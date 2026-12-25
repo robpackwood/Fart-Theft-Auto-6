@@ -307,3 +307,16 @@ Five builds on each adult pattern now carry a different distribution of fabric o
 The earlier image here is the intermediate 3.8.39 build with the new jacket already fitted. In [tailor_views.gd](tailor_views.gd), the knee in `cuts1-front` at x 284, y 990 (51 × 59 px) had a fine luminance variation of 10.26 / 255. The new bake measures 2.36. Two patches on `cuts2-front` at (1181,1001,47,59) and (1301,998,63,62) went from 10.12 and 12.23 to 3.54 and 4.23. These are spatial measurements in still Metal frames at 2560 × 1440. Take the standard deviation of Rec. 709 weighted RGB minus a Gaussian blur of 0.95 px on each crop.
 
 [pressure.py](pressure.py) compresses three cloth tubes against a lining in Blender, with separately pinned hems and a small twist. [Compression.blend](../sources/Compression.blend) has the simulation setups. Run [pack_fields.gd](pack_fields.gd) with `-- pressure` to pack the slopes, relief and print wear. All three layers share the original texture slot. Mip filters can now average slopes before shading. `wardrobe` checks each slope field, actual dyed pixels and all three animated geometry levels. It also runs in `-CheckGraphics` on both rendering paths.
+
+## The Finger's side part
+
+| Camera | 3.8.38 | 3.8.39 |
+| --- | --- | --- |
+| High three-quarter | [![Previous](finger-part-before.jpg)](finger-part-before.jpg) | [![New](finger-part.jpg)](finger-part.jpg) |
+| Chase | [![Previous](finger-back-before.jpg)](finger-back-before.jpg) | [![New](finger-back.jpg)](finger-back.jpg) |
+
+[sidecomb.py](sidecomb.py) fits both banks of a swept part against the real head, with short curved locks over the ear and across the rear of the crest. The persistent mesh adds 120 locks and the close groom adds 720 finer strands. The two existing draw calls, cap behaviour and distance cutoffs are unchanged. [hair_views.gd](hair_views.gd) with `--cast=1` includes high, side, rear, wet and night views.
+
+The bake measures geometric coverage by tracing 2,400 rays over the temple strip against the main shell and scalp separately. The number that reached the outer hair first rose from 667 to 2,378. Maximum separation was 9.01 mm. This is a local check of mesh coverage before the shader feathers the ends. `portraits` verifies the tangents, comb directions and coverage of all 162 angular bins in the packed game assets.
+
+Run [fibre_light.py](fibre_light.py) as before. It now calls [sidecomb.py](sidecomb.py) before tracing both heads and both grooms. The packers validate the shared head and animation data and recognize the marked part at the end of the two Finger meshes. Finish with [pack_fibres.gd](pack_fibres.gd) even after a brow-only rebuild.

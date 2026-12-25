@@ -184,6 +184,27 @@ func check_strand_light(mesh:ArrayMesh,label:String)->void:
 	check(valid and total>19000 and dark>.025*total and exposed>.025*total and directed>.25*total,
 		"%s light transfer, %d shaded and %d exposed of %d samples (%d directional)"%[label,dark,exposed,total,directed])
 
+func check_part(mesh:ArrayMesh,fine:bool)->void:
+	var data:=mesh.surface_get_arrays(0)
+	var points:PackedVector3Array=data[Mesh.ARRAY_VERTEX]
+	var tags:PackedVector2Array=data[Mesh.ARRAY_TEX_UV2]
+	var comb:PackedFloat32Array=data[Mesh.ARRAY_CUSTOM0]
+	var occupied:={}
+	var banks:=Vector2i.ZERO
+	var valid:=true
+	for i in points.size():
+		if tags[i].x!=(9. if fine else 3.) or comb[4*i+3]!=.9375:continue
+		var axis:=Vector3(comb[4*i],comb[4*i+1],comb[4*i+2])
+		var d:=(points[i]-Vector3(0.,.127,.007))/Vector3(.079,.106,.105)
+		if not d.is_finite() or not axis.is_normalized() or d.y<.16:valid=false
+		var a:=atan2(-d.x,d.y)
+		var u:=atan2(d.z,Vector2(d.x,d.y).length())
+		if u>-.56 and u<.44 and a>.23 and a<.78:
+			occupied[Vector2i(int((a-.23)*16.),int((u+.56)*18.))]=true
+			banks[int(axis.x>.0)]+=1
+	print("Side comb ",fine," bins ",occupied.size()," directions ",banks)
+	check(valid and occupied.size()>130 and mini(banks.x,banks.y)>650,"Both banks of the part cover the upper temple on "+("fine strands" if fine else "the main head"))
+
 func check_brows(head:ArrayMesh,label:String)->void:
 	var data:=head.surface_get_arrays(0)
 	var p:PackedVector3Array=data[Mesh.ARRAY_VERTEX]
@@ -209,6 +230,8 @@ func check_brows(head:ArrayMesh,label:String)->void:
 func _initialize() -> void:
 	for name in ["finger","singer","finger_groom","singer_groom"]:
 		check_strand_light(load("res://assets/portraits/"+name+".res"),name)
+	check_part(preload("res://assets/portraits/finger.res"),false)
+	check_part(preload("res://assets/portraits/finger_groom.res"),true)
 	check_brows(preload("res://assets/portraits/finger.res"),"finger")
 	check_brows(preload("res://assets/portraits/singer.res"),"singer")
 	check_transport(preload("res://assets/portraits/finger.res"),"finger")

@@ -5,8 +5,10 @@ each guide knot and its angular mean. No volume or lookup table in game.
 """
 from pathlib import Path
 import shutil
-
+import sys
 import bpy
+sys.path.insert(0,str(Path(__file__).parent))
+import sidecomb
 from mathutils.bvhtree import BVHTree
 import numpy as np
 from scipy.sparse import csr_matrix
@@ -71,7 +73,8 @@ def display(label, points, faces, light, shift):
 def bake(name):
     buffers = []
     geometry, triangles, count = [], [], 0
-    for label,source in [(name,WORK/'graphics/brows'),(name+'_groom',WORK/'detail/players')]:
+    fitted = sidecomb.generate() if name=='finger' else None
+    for label,source in [(name,fitted or WORK/'graphics/brows'),(name+'_groom',fitted or WORK/'detail/players')]:
         v = np.fromfile(source/(label+'.vertices'), '<f4').reshape(-1,10)
         t = np.fromfile(source/(label+'.elements'), '<i4').reshape(-1,3)
         mask = np.isin(v[:,8],[3,8,9])

@@ -1,7 +1,7 @@
 extends "res://docs/portraits/compile.gd"
 
-# Only the unused second channel on hair may change. Verify all four
-# assets before writing any of the close or distant meshes.
+# Check the shared head and strand topology before appending a marked
+# side part. Only the lighting channel on existing hairs may change.
 const FIT:="res://.build-tools/graphics/fibre_light/"
 const GROUPS:=["finger","singer","finger_groom","singer_groom"]
 
@@ -11,17 +11,33 @@ func matches(actor:String)->bool:
 	var positions:PackedVector3Array=old[Mesh.ARRAY_VERTEX]
 	var regions:PackedVector2Array=old[Mesh.ARRAY_TEX_UV2]
 	var vertices:=FileAccess.get_file_as_bytes(FIT+actor+".vertices").to_float32_array()
-	if vertices.size()!=positions.size()*10:return false
-	if FileAccess.get_file_as_bytes(FIT+actor+".elements").to_int32_array()!=old[Mesh.ARRAY_INDEX]:return false
+	var base:=before_part(actor,old)
+	var extra:=14400 if actor=="finger" else (34560 if actor=="finger_groom" else 0)
+	var total:=base+extra
+	if vertices.size()!=total*10:return false
+	var prior:PackedInt32Array=old[Mesh.ARRAY_INDEX]
+	var indices:=FileAccess.get_file_as_bytes(FIT+actor+".elements").to_int32_array()
+	var added:=22080 if actor=="finger" else (33120 if actor=="finger_groom" else 0)
+	var stop:=indices.size()-added*3
+	if stop<=0 or indices.slice(0,stop)!=prior.slice(0,stop):return false
+	if base==positions.size() and prior.size()!=stop:return false
+	for i in range(stop,indices.size()):
+		if indices[i]<base or indices[i]>=total:return false
 	var channels:Array[PackedFloat32Array]=[]
 	for k in (3 if actor.ends_with("_groom") else 4):
 		var pose:=FileAccess.get_file_as_bytes(FIT+actor+".channel"+str(k)).to_float32_array()
-		if pose.size()!=positions.size()*4:return false
+		if pose.size()!=total*4:return false
 		channels.append(pose)
 	var count:=0
-	for i in positions.size():
+	for i in total:
 		var point:=Vector3(vertices[i*10],vertices[i*10+1],vertices[i*10+2])
-		if not point.is_finite() or regions[i].x!=vertices[i*10+8]:return false
+		if not point.is_finite():return false
+		if i>=base:
+			if vertices[i*10+8]!=(3. if actor=="finger" else 9.):return false
+			if channels[0][4*i+3]!=.9375 or point.y<.112 or point.y>.252:return false
+			if not channels[1][4*i+3]>.08:return false
+			continue
+		if regions[i].x!=vertices[i*10+8]:return false
 		if positions[i]!=point:return false
 		var hair:=regions[i].x in [3.,8.,9.]
 		if hair:

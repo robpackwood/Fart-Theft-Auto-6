@@ -10,15 +10,18 @@ func matches(actor:String)->bool:
 	var positions:PackedVector3Array=old[Mesh.ARRAY_VERTEX]
 	var regions:PackedVector2Array=old[Mesh.ARRAY_TEX_UV2]
 	var vertices:=FileAccess.get_file_as_bytes(FIT+actor+".vertices").to_float32_array()
-	if vertices.size()!=positions.size()*10:return false
-	if FileAccess.get_file_as_bytes(FIT+actor+".elements").to_int32_array()!=old[Mesh.ARRAY_INDEX]:return false
+	var base:=before_part(actor,old)
+	if vertices.size()!=base*10:return false
+	var indices:=FileAccess.get_file_as_bytes(FIT+actor+".elements").to_int32_array()
+	if indices!=old[Mesh.ARRAY_INDEX].slice(0,indices.size()):return false
+	if base==positions.size() and indices.size()!=old[Mesh.ARRAY_INDEX].size():return false
 	var channels:Array[PackedFloat32Array]=[]
 	for k in 4:
 		var pose:=FileAccess.get_file_as_bytes(FIT+actor+".channel"+str(k)).to_float32_array()
-		if pose.size()!=positions.size()*4:return false
+		if pose.size()!=base*4:return false
 		channels.append(pose)
 	var count:=0
-	for i in positions.size():
+	for i in base:
 		var point:=Vector3(vertices[i*10],vertices[i*10+1],vertices[i*10+2])
 		if not point.is_finite() or regions[i].x!=vertices[i*10+8]:return false
 		if regions[i].x==2.:

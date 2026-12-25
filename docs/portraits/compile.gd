@@ -88,6 +88,18 @@ func _initialize():
 			build(actor+suffix,data.cast[actor],suffix=="")
 	quit()
 
+# The Finger's part was added after the head, brow and groom exports.
+# Only that contiguous marked suffix may be regenerated on a later bake.
+static func before_part(actor:String,old:Array)->int:
+	var tags:PackedVector2Array=old[Mesh.ARRAY_TEX_UV2]
+	var amount:=tags.size()
+	if actor in ["finger","finger_groom"]:
+		var motion:PackedFloat32Array=old[Mesh.ARRAY_CUSTOM0]
+		var group:=3. if actor=="finger" else 9.
+		while amount>0 and tags[amount-1].x==group and motion[amount*4-1]==.9375:
+			amount-=1
+	return amount
+
 func build(label:String,preset:Dictionary,lods:bool, fitted_dir:=""):
 	var source:=RAW+"performance/" if lods and "performance" in OS.get_cmdline_user_args() else RAW
 	if "haircuts" in OS.get_cmdline_user_args() and FileAccess.file_exists(RAW+"haircuts/"+label+".vertices"):
