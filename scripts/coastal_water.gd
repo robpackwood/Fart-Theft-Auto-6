@@ -45,6 +45,7 @@ func build(root:Node3D,island:RefCounted)->void:
 	sea_root.name="OpenOcean"
 	root.add_child(sea_root)
 	material.shader=preload("res://scripts/open_ocean.gdshader")
+	material.set_shader_parameter("ship_wake",preload("res://assets/detail/ship_wake.res"))
 	material.set_shader_parameter("hulls",preload("res://assets/detail/hulls_volume.res"))
 	material.set_shader_parameter("swash",preload("res://assets/detail/swash.res"))
 	material.set_shader_parameter("wind_sea",preload("res://assets/detail/wind_sea.res"))

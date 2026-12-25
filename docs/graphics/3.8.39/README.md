@@ -705,3 +705,14 @@ With the cabins fitted, the ferries draw 60,649 / 36,715 / 4,829 solid triangles
 After the shipyard bake run [reflected_hulls.py](reflected_hulls.py) with Blender Python, then [pack_traffic.gd](pack_traffic.gd) with `-- --hulls`. The original vehicle path, without arguments, still reproduced its 96 slices byte for byte. A new 60-slice field contains distance, paint weight, neutral trim and lamp or glazing coverage. Sampling intervals are 8 cm for the launch and 12 cm for the ferry. Incoming rays transform into the same pitched and rolled frame as the deck. Both paint and window lighting remain live when the hull leaves the frame.
 
 On both renderers, upward probes into the launch reflection narrowed from 96 pixels amidships to 76, 54, 28, 14 and 0 beyond the stem. The ferry measured 96, 74, 52, 26, 12 and 0. The original night test separately verifies a warm return in the water when the ferry passes.
+
+## Waves behind turning vessels
+
+| View | Straight trailing bands | Pressure and wash |
+| --- | --- | --- |
+| Launch turning | [![Tangent](launch-turn-before.jpg)](launch-turn-before.jpg) | [![Curved](launch-turn.jpg)](launch-turn.jpg) |
+| Two screws | [![Ferry](propellers-before.jpg)](propellers-before.jpg) | [![Wake](propellers.jpg)](propellers.jpg) |
+
+[Wake views](wake_views.gd) sample each route at one-second intervals for the sharpest turns. [Pressure solver](pressure_wake.py) takes the waterline of each evaluated Blender hull and calculates the linear gravity-wave response of the translating pressure patch at 10.4 and 6.85 m/s. A second pass carries bubbles from the breaking crests and the two screw positions into the return flow. Run with NumPy and SciPy, then pack with [pack_fields.gd](pack_fields.gd) and `-- ship_wake`. The wake changes surface normals, light and foam without changing the height used for collision.
+
+The renderer samples nine positions and tangents along 80 m of the actual route. The overhead test looks down 40 m behind each vessel and compares the centroid of the visible wake with the earlier ship position. The tangent control missed by 55–81 pixels. The curved wake was within 5.9 pixels on Metal and 2.5 on Compatibility. [Harbor](../../../tests/harbor.gd) also checks history across the route seam on both full circuits.

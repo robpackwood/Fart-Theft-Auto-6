@@ -61,6 +61,18 @@ func position_at(k:int,i:int,time:float)->Vector3:
 	var distance:float=length*i/float(CRAFT[k])+time*SPEED[k]-(52. if k==1 else 0.)
 	return route.sample_baked(fposmod(distance,length),false)
 
+# Integrate the actual route backwards in metres. The launch travels
+# the circuit in the opposite direction from the passenger ferry.
+func wake_path(k:int,i:int,t:float)->PackedVector4Array:
+	var line:=PackedVector4Array()
+	line.resize(9)
+	for j in line.size():
+		var time:=t-10.*j/absf(SPEED[k])
+		var p:=position_at(k,i,time)
+		var dir:=(position_at(k,i,time+.55)-position_at(k,i,time-.55)).normalized()
+		line[j]=Vector4(p.x,p.z,dir.x,dir.z)
+	return line
+
 func _clear()->void:
 	_world.hide()
 	shown=0
@@ -82,6 +94,7 @@ func track(eye:Vector3,coast:float,time:float,lane_delay:=Vector2.ZERO)->void:
 		var nearest:=255.*255.
 		var craft_pose:=Vector4.ZERO
 		var pigment:=Color.BLACK
+		var owner:=-1
 		for i in CRAFT[k]:
 			var ship:=vessels[index]
 			index+=1
@@ -96,11 +109,14 @@ func track(eye:Vector3,coast:float,time:float,lane_delay:=Vector2.ZERO)->void:
 			shown+=1
 			if gap<nearest:
 				nearest=gap
+				owner=i
 				craft_pose=Vector4(center.x,center.z,dir.x,dir.z)
 				pigment=paint(k,i)
 		var key:="skiff" if k==0 else "ferry"
 		chart.set_shader_parameter(key,craft_pose)
-		if craft_pose!=Vector4.ZERO:chart.set_shader_parameter(key+"_paint",Vector3(pigment.r,pigment.g,pigment.b))
+		if owner>=0:
+			chart.set_shader_parameter(key+"_paint",Vector3(pigment.r,pigment.g,pigment.b))
+			chart.set_shader_parameter(key+"_path",wake_path(k,owner,lane_time))
 
 func weather(is_storm:bool)->void:
 	_paint.set_shader_parameter("storm",is_storm)

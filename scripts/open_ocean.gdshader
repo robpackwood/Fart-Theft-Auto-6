@@ -145,16 +145,21 @@ void fragment(){
 			wake.z+=.21*max(.0,ripple)*strength*fizz.g;
 		}
 	}
+	float microbubbles=.0;
 	float launch_weight=shipping_range(skiff,CAMERA_POSITION_WORLD.xz);
 	float ferry_weight=shipping_range(ferry,CAMERA_POSITION_WORLD.xz);
 	if(launch_weight>0.){
 		float shadow;
-		wake+=bow_wave(p,skiff,false,froth,waves.a,shadow)*launch_weight;
+		vec4 pressure=bow_wave(p,skiff,false,froth,waves.a,shadow)*launch_weight;
+		wake+=pressure.xyz;
+		microbubbles+=pressure.w;
 		shade+=shadow*launch_weight;
 	}
 	if(ferry_weight>0.){
 		float shadow;
-		wake+=bow_wave(p,ferry,true,froth,waves.a,shadow)*ferry_weight;
+		vec4 pressure=bow_wave(p,ferry,true,froth,waves.a,shadow)*ferry_weight;
+		wake+=pressure.xyz;
+		microbubbles+=pressure.w;
 		shade+=shadow*ferry_weight;
 	}
 	// Offshore rings can be hundreds of metres apart. Do not stretch
@@ -238,7 +243,8 @@ void fragment(){
 	water=mix(shelf,water,smoothstep(-1.5,3.,line));
 	water+=art_color(vec3(.09,.57,.5))*max(.0,breaker+.53*chop.w)*hours*.31;
 	water=mix(water,art_color(vec3(.018,.073,.145))+water*.14,night);
-	water*=1.-.64*shade;
+	water+=art_color(vec3(.261,.568,.608))*microbubbles*(.07+.71*hours);
+	water*=1.-.64*clamp(shade,.0,1.);
 	solar*=1.-surface;
 	silver*=1.-surface;
 	vec3 result=mix(water,sky,clamp(fresnel+.09+.13*stormy+.22*surface,0.,.96));

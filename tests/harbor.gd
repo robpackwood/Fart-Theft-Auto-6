@@ -68,6 +68,8 @@ func run()->void:
 		var dry:=INF
 		var max_error:=0.
 		var valid:=true
+		var wake_error:=.0
+		var bend:=.0
 		var last:=fleet.position_at(k,0,0.)
 		for sample in range(1,ceili(duration/.15)+2):
 			var t:=sample*.15
@@ -82,11 +84,20 @@ func run()->void:
 				var frame:Vector4=sea.material.get_shader_parameter("skiff" if k==0 else "ferry")
 				valid=valid and Vector2(frame.x,frame.y).distance_to(p)<.01 and Vector2(frame.z,frame.w).dot((p-Vector2(last.x,last.z)).normalized())>.98
 				valid=valid and fleet.shown>0 and fleet.shown<9
+				var path:PackedVector4Array=sea.material.get_shader_parameter("skiff_path" if k==0 else "ferry_path")
+				valid=valid and path.size()==9
+				for j in path.size():
+					var previous:=fleet.position_at(k,0,t-10.*j/absf(fleet.SPEED[k]))
+					var history:=Vector2(path[j].x,path[j].y)
+					wake_error=maxf(wake_error,history.distance_to(Vector2(previous.x,previous.z)))
+					if j==4:bend=maxf(bend,absf((p-history).angle_to(Vector2(frame.z,frame.w))))
 			last=at
 		print("Lane ",k," clearance ",fixed," from land ",dry," speed error ",max_error)
 		check(fixed>fleet.KEEL[k]+9. and dry>20.,"Lane clears headlands, yachts and turbine bases")
 		check(max_error<.23,"Speed stays consistent around the seam")
 		check(valid,"A stable subset tracks the shore and supplies correctly oriented wakes")
+		print("Wake sample error ",wake_error," departure from tangent ",rad_to_deg(bend))
+		check(wake_error<.003 and bend>.17,"Eighty metres of wake follow the actual track, including the route seam")
 	sea.weather(true)
 	check(fleet._paint.get_shader_parameter("storm")==true,"Storm moves hulls with the sea")
 	fleet.track(Vector3.ZERO,700.,1200.)

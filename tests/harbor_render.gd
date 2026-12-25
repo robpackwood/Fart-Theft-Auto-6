@@ -331,6 +331,50 @@ void fragment(){
 		print("Reflection footprint ",k," widths ",widths)
 		check(widths[0]>87 and widths[2]<widths[1] and widths[3]<widths[2] and widths[4]>6 and widths[4]<widths[3] and widths[5]==0,"Reflections narrow continuously towards the stem")
 
+func wake_center(active:Image,empty:Image)->float:
+	var response:=.0
+	var total:=.0
+	for y in range(110,160):
+		for x in range(5,427):
+			var w:=absf(active.get_pixel(x,y).g-empty.get_pixel(x,y).g)
+			response+=w*x
+			total+=w
+	return response/maxf(total,.001)
+
+func headland(sea:RefCounted)->void:
+	var start:=cam.transform
+	var fov:=cam.fov
+	var fleet:RefCounted=sea.shipping
+	for k in 2:
+		var t:=7. if k==0 else 442.
+		var p:Vector3=fleet.position_at(k,0,t)
+		var fwd:Vector3=(fleet.position_at(k,0,t+.55)-fleet.position_at(k,0,t-.55)).normalized()
+		cam.position=p-fwd*40.+Vector3.UP*33.
+		cam.fov=52.
+		cam.look_at(cam.position+Vector3.DOWN,fwd)
+		RenderingServer.global_shader_parameter_set("gas_tide_time",t)
+		fleet.track(cam.position,-72.,t)
+		var key:="skiff" if k==0 else "ferry"
+		var path:PackedVector4Array=sea.material.get_shader_parameter(key+"_path")
+		var aft:Vector3=fleet.position_at(k,0,t-40./absf(fleet.SPEED[k]))
+		var target:=cam.unproject_position(aft).x
+		var curve:=await photo(key+"curve")
+		for i in path.size():
+			var at:=p-fwd*(10.*i)
+			path[i]=Vector4(at.x,at.z,fwd.x,fwd.z)
+		sea.material.set_shader_parameter(key+"_path",path)
+		var straight:=await photo(key+"tangent")
+		sea.material.set_shader_parameter(key,Vector4.ZERO)
+		var clear:=await photo(key+"empty")
+		var after:=wake_center(curve,clear)
+		var before:=wake_center(straight,clear)
+		print(key," trail centre ",after," tangent ",before," expected ",target)
+		check(absf(target-after)<absf(target-before)*.64,"Wake follows the "+key+" around the headland")
+	RenderingServer.global_shader_parameter_set("gas_tide_time",-1.)
+	cam.transform=start
+	cam.fov=fov
+	fleet.track(cam.position,-90.,5.)
+
 func run()->void:
 	if DisplayServer.get_name()=="headless":
 		quit(2)
@@ -395,6 +439,7 @@ func run()->void:
 	await waterline(sea,island)
 	await trim_check()
 	await hull_fields(sea)
+	await headland(sea)
 	await bridge_windows(fleet,t,false)
 	cam.transform=side
 	cam.fov=42.

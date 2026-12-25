@@ -13,51 +13,64 @@ float shipping_range(vec4 vessel,vec2 eye) {
 	return 1.-smoothstep(166.,244.,length(vessel.xy-eye));
 }
 
-vec3 bow_wave(vec2 p,vec4 vessel,bool large,float bubbles,float noise,out float shade) {
+uniform sampler2DArray ship_wake : repeat_disable, filter_linear_mipmap;
+uniform vec4 skiff_path[9];
+uniform vec4 ferry_path[9];
+
+vec4 bow_wave(vec2 p,vec4 vessel,bool large,float bubbles,float noise,out float shade) {
 	vec2 d=p-vessel.xy;
 	shade=0.;
-	if(dot(d,d)>78.*78.)return vec3(0.);
-	vec2 side=vec2(-vessel.w,vessel.z);
+	if(dot(d,d)>83.*83.)return vec4(0.);
+	vec2 forward=vessel.zw;
+	vec2 side=vec2(-forward.y,forward.x);
 	float keel=large?10.8:6.5;
 	float width=large?2.88:1.94;
-	float along=dot(d,vessel.zw);
+	float along=dot(d,forward);
 	float across=dot(d,side);
-	float aft=keel-along;
-	float lateral=abs(across);
-	float transom=aft-2.*keel;
-	float slip=(bubbles-.5)*.66+(noise-.5)*.91;
-	shade=(1.-smoothstep(keel-.5,keel+2.1,abs(along)))*(1.-smoothstep(width-.32,width+1.85,lateral));
-	if(aft<-.4)return vec3(0.);
-	// Diverging bow fronts, weaker following ripples and a second
-	// front originating at the stern. Break up the edges with foam.
-	float u=lateral-.343*aft+slip*(.3+.037*aft);
-	float v=lateral-width*.91-.267*transom+slip*(.5+.03*transom);
-	float life=smoothstep(-.4,2.4,aft)*(1.-smoothstep(13.,large?56.:47.,aft));
-	float tail=smoothstep(-2.,1.,transom)*(1.-smoothstep(7.,58.,transom));
-	float bow=exp(-abs(u)*1.24)*life;
-	float roll=exp(-abs(u+2.6)*.62)*life;
-	float stern=exp(-abs(v)*1.67)*tail;
-	float jets=abs(lateral-.39*width)+slip*(.47+.019*transom);
-	float wash=(1.-smoothstep(.24,1.12+max(0.,transom)*.095,jets))*tail;
-	// Break the paired propeller trails into rolling, direction-dependent
-	// turbulence. Follow the same clock as the hull even during a pause.
+	if(along>18.)return vec4(0.);
+	float bow=clamp(.5+.5*along/keel,.0,1.);
+	float edge=width*(1.-.509*pow(bow,4.7)-.414*pow(bow,10.4)-.071*pow(abs(2.*bow-1.),3.));
+	shade=(1.-smoothstep(keel-.5,keel+1.47,abs(along)))*(1.-smoothstep(edge-.18,edge+1.24,abs(across)));
+	// Bend the departing wave onto the track already travelled. Settle
+	// into the curve just astern so the propeller roots stay attached.
+	if(along<-keel){
+		float old=min(7.999,-along*.1);
+		int i=int(old);
+		vec4 a=large?ferry_path[i]:skiff_path[i];
+		vec4 b=large?ferry_path[i+1]:skiff_path[i+1];
+		vec4 pose=mix(a,b,fract(old));
+		if(dot(pose.zw,pose.zw)>.5){
+			float blend=smoothstep(keel,keel+13.,-along);
+			forward=normalize(mix(forward,pose.zw,blend));
+			side=vec2(-forward.y,forward.x);
+			across=mix(across,dot(p-pose.xy,side),blend);
+			along=mix(along,dot(p-pose.xy,forward)-old*10.,blend);
+		}
+	}
+	if(abs(across)>28. || along<-78.)return vec4(.0);
+	float aft=max(.0,-along-keel);
 	float t=tide_clock(TIME);
-	float run=max(0.,transom);
-	float churn=cos((large?1.81:2.36)*run-5.6*t+noise*3.+across*1.83);
-	float prop=wash*(.65+.21*churn+.28*(bubbles-.46));
-	float diverge=large?.25:.315;
-	float distance_astern=run+(noise-.5)*1.87;
-	float trim=lateral-width-distance_astern*diverge;
-	float foam_line=cos(2.78*trim+.25*churn+noise*2.46);
-	float train=exp(-abs(trim+1.85)*.38)*tail*smoothstep(1.2,6.,run);
-	float plume=sin((large?1.4:1.08)*distance_astern-.89*t+.77*abs(across))*wash;
-	vec2 outward=side*sign(across)+vessel.zw*.343;
-	vec2 slope=outward*(bow*.31+stern*.24+roll*cos(u*3.)*.119);
-	slope+=(side*(noise-.5)+vessel.zw*(bubbles-.54))*wash*.31;
-	slope+=outward*(.154*train*foam_line)+vessel.zw*.108*plume;
-	float white=(bow+.58*stern+.18*roll+.63*prop+.24*train*max(0.,foam_line))
-		*(.19+.78*bubbles+.29*noise);
-	return vec3(slope,white);
+	float rate=large?6.85:10.4;
+	float churn=noise-.46;
+	float slip=(bubbles-.53)*.63+.88*churn;
+	float age=aft/rate;
+	float rot=cos(2.77*across+.54*aft-2.31*t+3.1*churn);
+	vec2 flow=vec2(along+.76*slip,across+(.19+min(age,6.)*.133)*(slip+.29*rot));
+	vec2 uv=(flow+vec2(78.,28.))/vec2(96.,56.);
+	vec4 belt=texture(ship_wake,vec3(uv,large?1.:.0));
+	vec2 slope=(forward*(belt.x-.50196)+side*(belt.y-.50196))*.875;
+	// A pair of vortices starts below the counter and merges into the
+	// aerated return flow. Break the wash up against the smaller swells.
+	float screw=abs(abs(across)-width*.521+.26*rot+.24*slip);
+	float wash=exp(-screw/(.421+.054*aft))*smoothstep(-1.03,.563,-along-keel)*(1.-smoothstep(.2,4.6,age));
+	float stream=.54+.46*sin(2.57*across+1.74*along+t*rate*1.74+4.8*slip);
+	float air=belt.a*(.49+.32*stream+.154*rot);
+	float friction=exp(-abs(abs(across)-edge)*2.81)*(1.-smoothstep(.77,1.022,abs(along)/keel));
+	float crest=clamp(.69*smoothstep(.047,.815,belt.z)+.39*friction,.0,1.);
+	slope+=(side*slip+forward*(stream-.43))*(.086*air+.273*wash+.091*crest);
+	float lacing=smoothstep(.435,1.047,.18+.72*bubbles+.32*noise+.14*rot);
+	float froth=(.19*air*lacing+.72*crest+.68*wash)*clamp(.18+.67*bubbles+.53*noise,.0,1.24);
+	return vec4(slope,froth,air+.29*wash);
 }
 
 // Pass the boat's rigid attitude to the fragment stage. Reusing the
