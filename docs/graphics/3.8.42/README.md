@@ -79,3 +79,13 @@ The sidewalk used to switch from wet to dry with the rain particles. Both types 
 The Blender bake from the civilian fleet now samples BEAN-01, the police cruiser, utility and interceptor. Each point on the paint and hard trim samples 36 directions within 155 mm. The bake excludes tyres, glass and the moving cabin. The existing materials read the result from vertex alpha. The change is easiest to see under the push bar, behind the grille badge and where the emergency lamps sit against the housing.
 
 [bean.py](../bean.py) and [patrol.py](../patrol.py) call [coach_cavity.py](../../overnight/coach_cavity.py) before the Godot packing step. Both detail levels have their own bake. The [fleet test](../../../tests/fleet.gd) checks for both recessed and exposed surfaces on all four models and for shadows on both sides of all eight front door cuts. The comparison uses `--drive --views=day --cameras=pushbar`.
+
+## Pressed tail and door pulls
+
+![BEAN-01 before and after, viewed low from behind](bumper.jpg)
+
+The rear pressing turns down into the plate pocket and out over a curved lower sill. The plate, bracket, lamps and collision mount are still separate parts. The [fleet test](../../../tests/fleet.gd) measures the painted skin at nine points under the bracket and at the lip on each mesh. The lip sits 70–72 mm forward of the centre of the recess. [Impact tests](../../../tests/impacts.gd) cover the plate after damage, while the suspension moves and after a repair.
+
+![Old and new front door handle](grip.jpg)
+
+Each pull bridges a dark backing, with a narrow highlight along the crown. The grips persist when the car switches to the lower detail mesh. The revised close body uses 53,412 triangles across five surfaces. The street model uses 10,528. Rebuild via [bean.py](../bean.py) and [pack_bean.gd](../pack_bean.gd). For the comparisons use `--drive --views=day --cameras=hatch,handle`.

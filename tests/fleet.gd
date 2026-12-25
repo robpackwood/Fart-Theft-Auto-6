@@ -178,12 +178,38 @@ func grips(cabin:Node3D)->void:
 	cabin._gauges(.0,.0,0,false)
 	check(ObjectValues.read(wheel,&"key_on")==false,"Buttons switch off when parking")
 
+# Inspect the painted surface alone, in the car's frame, behind the stamped
+# plate. The bracket reaches 78 mm into the shell. Its lamps move with it.
+func rear_press(panel:MeshInstance3D,plate:Vector3)->bool:
+	var layer:=panel.mesh.surface_get_arrays(0)
+	var vertices:PackedVector3Array=panel.transform*(layer[Mesh.ARRAY_VERTEX] as PackedVector3Array)
+	var indices:PackedInt32Array=layer[Mesh.ARRAY_INDEX]
+	var points:PackedVector3Array=[]
+	for x in [-.226,.0,.226]:
+		for y in [-.075,.0,.075]:points.append(plate+Vector3(x,y,1.))
+	var lip:=plate+Vector3(.0,-.159,1.)
+	points.append(lip)
+	var depth:=PackedFloat32Array()
+	depth.resize(points.size())
+	for i in range(0,indices.size(),3):
+		var a:=vertices[indices[i]]
+		if a.z<2.15 or absf(a.x)>.55:continue
+		for j in points.size():
+			var hit:Variant=Geometry3D.ray_intersects_triangle(points[j],Vector3.FORWARD,a,vertices[indices[i+1]],vertices[indices[i+2]])
+			if hit!=null:depth[j]=maxf(depth[j],hit.z)
+	print("Boot panel in metres ",depth)
+	for i in 9:
+		if depth[i]>plate.z-.004 or depth[i]<plate.z-.074:return false
+	return depth[-1]-depth[4]>.037
+
 func personal_sedan()->void:
 	var car:Node3D=g.player_car
 	var body:MeshInstance3D=car.get_node("Coachwork")
 	var low:MeshInstance3D=car.get_node("StreetBody")
 	var cabin:Node3D=car.get_node("Cockpit")
 	grips(cabin)
+	var mount:Node3D=car.get_node("LicensePlate")
+	check(rear_press(body,mount.position) and rear_press(low,mount.position),"Plate clears the pressed bumper at both distances")
 	check(body.mesh.resource_name=="BEAN-01" and body.mesh.get_surface_count()==5 and low.mesh.get_surface_count()==5,"Personal coachwork with five live surfaces at both distances")
 	check((body.get_aabb().size-low.get_aabb().size).length()<.04 and body.visibility_range_end==low.visibility_range_begin,"The street model follows the new silhouette")
 	check(body.mesh!=g.police.get_node("Coachwork").mesh and car.get_node("Horizon").mesh!=g.police.get_node("Horizon").mesh,"Patrols still use the stock sedan at every distance")

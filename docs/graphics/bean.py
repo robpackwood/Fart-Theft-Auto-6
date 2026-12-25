@@ -142,7 +142,19 @@ def skin(x, y, z):
     return Vector((x, y, z+copysign(1, z)*(chin-wrap)*ease(1.79, 2.28, abs(z))))
 
 
+def registration_panel(x, y):
+    # Clear the entire 514 x 180 mm bracket. The lower bumper is pressed
+    # out from under the plate, with a soft swage flowing into each wing.
+    side = abs(x)
+    pocket = (1-ease(.258, .365, side)) * ease(.468, .55, y) * (1-ease(.716, .792, y))
+    sill = .039*exp(-((y-.462-.054*side)/.079)**2)*(1-ease(.45,.76,side))
+    shoulder = .019*exp(-((y-.673+.073*side)/.088)**2)*ease(.273,.436,side)*(1-ease(.698,.88,side))
+    return sill + shoulder - .027*pocket
+
+
 def end(d, x, y, relief=0):
+    if d > 0:
+        relief += registration_panel(x, y)
     return skin(x, y, d*2.28)+Vector((0, 0, d*relief))
 
 
@@ -186,9 +198,31 @@ def arch_stations(n):
     return sorted(set(round(x,6) for x in sections))
 
 
+def pull_handle(s, z, lod):
+    # A cupped dark backing and a gently arched, two-ended handle.
+    # Follow the beltline all the way to the rear quarter panel.
+    def at(u, v, depth):
+        y = .716 + .045*(z+u) + v
+        return flank(s, z+u, y, depth)
+
+    base = [(-.097,.004),(-.082,.026),(-.042,.034),(.042,.034),(.082,.025),(.097,.004)]
+    cup = [[at(u,-h,.002), at(u,-h*.8,.009), at(u,h*.8,.009), at(u,h,.002)]
+           for u,h in base]
+    loft(cup,black)
+    # The grip rises off the back plate between the two feet.
+    stations = [(-.09,.008),(-.077,.021),(-.054,.032),(.047,.034),(.072,.026),(.089,.009)]
+    if lod:
+        stations = stations[::2]+stations[-1:]
+    profile = [(-.01,-.009),(-.014,-.004),(-.011,.005),(.005,.008),(.013,.004),(.013,-.006)]
+    loft([[at(u,y+.005,depth+dx) for y,dx in profile] for u,depth in stations],smoke)
+    if not lod:
+        sheet([[at(u,.01,depth+.0085),at(u,.015,depth+.0065)]
+               for u,depth in stations[1:-1]],(s,.35,0),nickel)
+
+
 def body(lod, role):
     n = 5 if lod else 15
-    zz = arch_stations(10 if lod else 26)
+    zz = arch_stations(10 if lod else 24)
     if role == paint:
         for s in sides:
             sheet([section(s,z,n) for z in zz], (s,.85,0), blue)
@@ -199,7 +233,11 @@ def body(lod, role):
             z = d*2.28
             # Close the ends against exactly the same hood and side profiles.
             edge = section(-1,z,n)[n:]+[hood(x,z) for x in xx[1:-1]]+list(reversed(section(1,z,n)[n:]))
-            sheet([[end(d,p.x,mix(.148,p.y,t)) for p in edge] for t in steps(0,1,n)],(0,0,d),blue)
+            levels = steps(0,1,n)
+            if d>0:
+                # The coarser mesh still follows the shoulder of the recess.
+                levels = sorted(set(levels+[.36,.43,.48,.666,.70,.735,.766]))
+            sheet([[end(d,p.x,mix(.148,p.y,t)) for p in edge] for t in levels],(0,0,d),blue)
     if role == trim:
         box((0,.152,0),(1.62,.055,4.24),black)
         for s in sides:
@@ -207,6 +245,8 @@ def body(lod, role):
             sheet([[p, p-Vector((s*.337,0,0)), Vector((p.x-s*.337,.132,p.z))] for p in lip],(s,-1,0),black)
             run(lip,.009,black)
             box((s*.933,.166,0),(.151,.082,1.756),black,.014)
+            for z in (-.021,.729):
+                pull_handle(s,z,lod)
             if lod:continue
             run([(s*1.004,.187,-.84),(s*1.009,.176,.44),(s*1.006,.201,.843)],.006,nickel)
             for z in (-.876,.122,.882):
@@ -215,11 +255,6 @@ def body(lod, role):
                 line.extend(p+Vector((s*.003,.002,0)) for p in shoulder[1:])
                 run(line,.0038,grille)
             run([flank(s,z,.253,.003) for z in steps(-.876,.882,18)],.004,grille)
-            for z in (-.021,.729):
-                h = .716+.045*z
-                p = flank(s,z,h,.006)
-                box(p,(.034,.047,.185),black,.014,segments=3)
-                box(p+Vector((.019*s,.003,0)),(.015,.026,.158),nickel,.007,segments=2)
             for z in (-.793,-.753,-.713):
                 run([flank(s,z+.03*t,.651-.105*t,.006) for t in steps(0,1,4)],.01,black)
             for d in sides:
