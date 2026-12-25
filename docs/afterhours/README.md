@@ -4,6 +4,8 @@
 
 Look for **After Hours 3.8.39** on the title screen. Choose **Play Story** or **Continue**. Open **Tab / Back → Jobs**, select a job and choose **Start now**. Both players can take all four jobs. Silent But Deli also offers the extermination, heist and power station jobs.
 
+In **Critical Ass**, Dot asks for a tow when the dolphins swim alongside you. The mission and trailer share the same voice clips and caption text.
+
 ## Wind Advisory
 
 1. Select **Wind Advisory** or set GPS for the **North Pier Weather Cam**. Move right with **D**, the right arrow or the left stick until you reach the yellow X. The phone saves a checkpoint at the mic.

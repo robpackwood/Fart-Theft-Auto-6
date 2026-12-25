@@ -171,6 +171,10 @@ func run()->void:
 	if g.paused:g._toggle_pause()
 	sail(217.)
 	check(supply(false),"Both stacks stay clear during the dolphin crossing")
+	var dialogue:=preload("res://scripts/job_lines.gd").TAKES
+	for tag:String in ["bottle","bottle2"]:
+		var clip:=load("res://assets/odd_jobs/"+tag+".ogg") as AudioStream
+		check(dialogue[tag][0]=="DOT" and clip and clip.get_length()>1. and clip.get_length()<4.42,"Dot's radio take fits the dolphin pause "+tag)
 	check(m.pod.age>4.4 and m.pod.answered,"The dolphin punchline follows the setup")
 	sail(309.)
 	check(m.count>=5 and m.ready,"Reached the ladder by swimming")

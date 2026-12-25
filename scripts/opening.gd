@@ -9,7 +9,7 @@ const BULLETINS:=[
 	["BREAKING WIND","No fingerprints at the Breezy Pines burglary.\nThe bloodhound took one sniff and got back in the car."],
 	["LOST AND FOUND","A whoopee cushion was left at the courthouse.\nThe judge is still trying to get everyone to rise."],
 	["POWER UPDATE","If the lights flicker, please don’t call the plant.\nThe man on the turbine needs a little privacy."],
-	["DUCK GARDEN","Please stop farting by the duck pond.\nWe’re running out of little birth certificates."],
+	["DUCK GARDEN","Please stop farting by the duck pond.\nWe’ve had six complaints. All from the ducks."],
 	["TRAFFIC REPORT","One fart on the number 9 bus. Seventeen people\nrang the bell. The driver got off first."],
 	["PARKS DESK","No, the new park benches aren’t musical.\nWe just asked the man to leave."],
 	["SILENT BUT DELI","Our pastrami is cured. You’re not.\nTry the six-inch before you commit to the footlong."]
