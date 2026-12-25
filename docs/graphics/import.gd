@@ -30,6 +30,9 @@ func pack_mesh(key:String)->bool:
 	var tool:=SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var sizes:=PackedInt32Array()
+	var vessel:=key in ["IslandFerry","CoastLaunch"]
+	var glazing:=SurfaceTool.new()
+	if vessel:glazing.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for level in [2,1,0]:
 		var data:=FileAccess.get_file_as_bytes(DIR+key+str(level)+".tri").to_float32_array()
 		if data.size()==0 or data.size()%(3*FIELDS)!=0:return false
@@ -40,6 +43,14 @@ func pack_mesh(key:String)->bool:
 			if not n.is_finite() or absf(n.length()-1.)>.004 or not p.is_finite() or p.length()>12.:
 				push_error("Bad coordinates in %s level %d offset %d"%[key,level,k])
 				return false
+			# Transparent bridge and saloon windows move with the ship,
+			# but need their own draw after the opaque cabin fittings.
+			if vessel and int(data[k+9])==12:
+				sizes[-1]-=1
+				if level==2:
+					glazing.set_normal(n)
+					glazing.add_vertex(p)
+				continue
 			tool.set_normal(n)
 			tool.set_color(Color(data[k+6],data[k+7],data[k+8]))
 			if key=="Bottlenose":
@@ -68,7 +79,7 @@ func pack_mesh(key:String)->bool:
 	elif key in ["ControlGate","GeneratingHall","AirCooler"]:thresholds=Vector2(.018,.062)
 	elif key in ROOFS:thresholds=Vector2(.024,.062)
 	elif key in ["MapLamp","TouringWheel"]:thresholds=Vector2(.004,.008)
-	elif key in ["IslandFerry","CoastLaunch"]:thresholds=Vector2(.038,.128)
+	elif vessel:thresholds=Vector2(.038,.128)
 	elif key in DISTRICTS:thresholds=Vector2(.021,.068)
 	elif key in FRAMES:thresholds=Vector2(.052,.146)
 	var split:=sizes[0]+sizes[1]
@@ -109,6 +120,12 @@ func pack_mesh(key:String)->bool:
 		if caster.get_surface_count()!=1:return false
 		caster.resource_name=key+"Shadow"
 		mesh.set_meta("caster",caster)
+	if vessel:
+		glazing.index()
+		var panes:=glazing.commit()
+		if panes.get_surface_count()!=1 or panes.surface_get_array_index_len(0)<48:return false
+		panes.resource_name=key+"Glass"
+		mesh.set_meta("panes",panes)
 	mesh.set_meta("indices",sizes)
 	print("DATA ",key," ",sizes," ",mesh.get_aabb()," bones ",bones.size())
 	var folder:="res://assets/detail/" if key=="Solar" or key in ROOFS or key in FRAMES or key in DISTRICTS else DEST

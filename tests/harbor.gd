@@ -22,20 +22,26 @@ func hardware(fleet:RefCounted)->void:
 		var levels:Array=ship.get("_surfaces")[0].get("lods",[])
 		var valid:=ship.get_surface_count()==1 and levels.size()==4 and counts.size()==3
 		if valid:
-			valid=counts[0]==ship.surface_get_array_index_len(0) and counts[0]<180000
-			valid=valid and counts[1]<counts[0] and counts[2]<counts[0]*.10 and counts[2]<11000
+			valid=counts[0]==ship.surface_get_array_index_len(0) and counts[0]<186000
+			valid=valid and counts[1]<counts[0] and counts[2]<counts[0]*.10 and counts[2]<15000
 		check(valid,"Both lower hull levels share one draw on "+ship.resource_name)
 		check(absf(box.end.x-fleet.KEEL[k])<.12 and absf(box.position.x+fleet.KEEL[k])<.58 and box.position.y<-1.,"Bow, stern and propeller clearance on "+ship.resource_name)
 		var a:=ship.surface_get_arrays(0)
 		var slots:={}
-		var windows:=0
+		var pilot:=AABB()
+		var face:=0
 		for i in a[Mesh.ARRAY_INDEX]:
 			var code:=roundi(a[Mesh.ARRAY_TEX_UV2][i].x)
 			slots[code]=true
-			if code==6 and a[Mesh.ARRAY_VERTEX][i].y>1.5:windows+=1
-		check(slots.size()==11 and windows>60,"Fittings, running lights, deck and bridge glass on "+ship.resource_name)
+			if code==17:
+				var pt:Vector3=a[Mesh.ARRAY_VERTEX][i]
+				pilot=AABB(pt,Vector3.ZERO) if face==0 else pilot.expand(pt)
+				face+=1
+		check(slots.size()==17 and not slots.has(12),"Solid surfaces have no closed bridge panes on "+ship.resource_name)
+		var glass:ArrayMesh=ship.get_meta("panes")
+		check(glass.surface_get_array_index_len(0)>150 and glass.get_aabb().has_point(pilot.get_center()) and face>3000,"Fitted helmsman inside clear bridge on "+ship.resource_name)
 		for i in fleet.CRAFT[k]:
-			if fleet.vessels[seen].mesh!=ship:valid=false
+			if fleet.vessels[seen].mesh!=ship or fleet.vessels[seen].get_node("Cabin glass").mesh!=glass:valid=false
 			seen+=1
 		check(valid,"All vessels on the route reuse "+ship.resource_name)
 

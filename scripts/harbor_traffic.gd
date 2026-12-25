@@ -11,12 +11,14 @@ var vessels:Array[MeshInstance3D]=[]
 var nearby:=false
 var chart:ShaderMaterial
 var shown:=0
+var glazing:=ShaderMaterial.new()
 
 func prepare(parent:Node3D,island:RefCounted,ocean:ShaderMaterial)->void:
 	_world=Node3D.new()
 	_world.name="HarborFleet"
 	parent.add_child(_world)
 	chart=ocean
+	glazing.shader=preload("res://scripts/vessel_glass.gdshader")
 	_paint.shader=preload("res://scripts/vessel.gdshader")
 	_paint.set_shader_parameter("names",preload("res://assets/vessel_names.res"))
 	for k in 2:
@@ -37,6 +39,14 @@ func prepare(parent:Node3D,island:RefCounted,ocean:ShaderMaterial)->void:
 			var ship:=_mount("Launch%02d"%i if k==0 else "Ferry%02d"%i,mesh,Vector3.ZERO,0.,3+k,471.)
 			ObjectValues.write(ship, "enamel",paint(k,i))
 			ObjectValues.write(ship, "registry",vessels.size())
+			var pane:=MeshInstance3D.new()
+			pane.name="Cabin glass"
+			pane.mesh=mesh.get_meta("panes")
+			pane.material_override=glazing
+			pane.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			pane.extra_cull_margin=ship.extra_cull_margin
+			ship.add_child(pane)
+			ObjectValues.write(pane,"movement",3+k)
 			ship.hide()
 			vessels.append(ship)
 	_surface=null

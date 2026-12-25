@@ -262,6 +262,36 @@ void fragment(){
 		print("Hull ",k," mean vertical trim error ",error)
 		check(error.x<error.y*.87 and error.x<.28,"The hull tracks both ends of the wave")
 
+func bridge_windows(fleet:RefCounted,t:float,night:bool)->void:
+	var before:=cam.transform
+	var view_angle:=cam.fov
+	RenderingServer.global_shader_parameter_set("gas_tide_time",t)
+	for k in 2:
+		var p:Vector3=fleet.position_at(k,0,t)
+		var x:Vector3=(fleet.position_at(k,0,t+.5)-fleet.position_at(k,0,t-.5)).normalized()
+		var z:=x.cross(Vector3.UP)
+		var side:=9. if k==1 else 6.
+		var helm:=p+x*(3.82 if k==1 else 1.284)+Vector3.UP*(5.24 if k==1 else 2.32)
+		cam.position=helm+z*side+x*1.83
+		cam.look_at(helm)
+		cam.fov=15. if k==1 else 21.
+		fleet.track(cam.position,-90.,t)
+		var ship:MeshInstance3D=fleet.vessels[11 if k else 0]
+		var panes:MeshInstance3D=ship.get_node("Cabin glass")
+		var key:="bridge%d%d"%[int(night),k]
+		var closed:=await photo(key)
+		var static_frame:=change(closed,await photo(key+"held"))
+		panes.hide()
+		var inside:=await photo(key+"clear")
+		panes.show()
+		var diff:=change(closed,inside)
+		print(key," glazing response ",diff," held ",static_frame)
+		check(diff>.003 and static_frame<.001,"Transparent glass follows the waves and the pause clock on "+ship.name)
+	RenderingServer.global_shader_parameter_set("gas_tide_time",-1.)
+	cam.transform=before
+	cam.fov=view_angle
+	fleet.track(cam.position,-90.,t)
+
 func run()->void:
 	if DisplayServer.get_name()=="headless":
 		quit(2)
@@ -325,6 +355,7 @@ func run()->void:
 	await rain(sea)
 	await waterline(sea,island)
 	await trim_check()
+	await bridge_windows(fleet,t,false)
 	cam.transform=side
 	cam.fov=42.
 	fleet.track(cam.position,-90.,t)
@@ -341,6 +372,7 @@ func run()->void:
 	print("Warm cabin ",cabin," water ",on," without mirror ",dark)
 	check(cabin.z>420.,"Cabin windows emit warm light at night")
 	check(on.z>dark.z+82.,"A separate amber reflection falls on the water")
+	await bridge_windows(fleet,t,true)
 	Engine.time_scale=1.
 	scene.free()
 	if not failed:print("PASS harbor_render")

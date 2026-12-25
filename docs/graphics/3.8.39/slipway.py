@@ -7,6 +7,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).parent))
 from districts import Panel, X, Y, Z
 from mathutils import Vector
+import wheelhouse
 
 # Runtime materials in vessel.gdshader.
 COAT, BAND, STEEL, BOOT, ROPE, PANE, DECK, LAMP, CLOTH, PENNANT, WING = range(1, 12)
@@ -152,11 +153,19 @@ def body(w,name,levels,paint=CREAM,slot=COAT):
     # A deckhouse can have a raked windscreen and flare in plan.
     rings=[[(x,y,z) for x,z in perimeter(a,b,width,r,w.count(1,3,6))]
            for y,a,b,width,r in levels]
+    if name in ('Wheelhouse sill','Lower saloon','Hard chine'):
+        # Turn the coaming down inside the cabin. Closing the prism at
+        # the window sills would slice the seats off at shoulder level.
+        y,a,b,width,r=levels[-1]
+        deck={'Wheelhouse sill':4.168,'Lower saloon':1.994,'Hard chine':1.416}[name]
+        for h in [y,deck]:
+            rings.append([(x,h,z) for x,z in perimeter(a+.088,b-.088,width-.088,
+                         r-.088,w.count(1,3,6))])
     w.loft(name,rings,paint,slot,flat=True)
 
 
 def frame(w,center,width,height,border,depth,side=1,vertical=False,
-          paint=POLAR,slot=COAT,curvature=.088):
+          paint=POLAR,slot=COAT,curvature=.088,open_pane=False):
     # Rectangular glazing set back inside a raised, radiused frame.
     x,y,z=center
     c=min(height*.31,width*.35,curvature)
@@ -166,12 +175,15 @@ def frame(w,center,width,height,border,depth,side=1,vertical=False,
         shape=perimeter(-a,a,b,max(.006,c-d*.6),w.count(1,2,4))
         return [(x+side*f,y+v,z+u) if vertical else (x+u,y+v,z+side*f) for u,v in shape]
     if not w.lod:
-        w.add('Glazing',band(.03,.017),[tuple(range(8))],WINDOW,PANE,flat=True)
+        w.add('Glazing',band(.0,.017),[tuple(range(8))],WINDOW,wheelhouse.GLAZED if open_pane else PANE,flat=True)
         return
     if w.lod:
         w.loft('Pressed window surround',[band(0.,0.),band(.005,depth),band(border,depth),
                band(border+.006,.014)],paint,slot,loop=True)
-    w.loft('Tinted pane',[band(border,.007),band(border,.017)],WINDOW,PANE,flat=True)
+    if open_pane:
+        w.add('Tinted glass',band(.0,.017),[tuple(range(4*w.count(2,3,5)))],WINDOW,wheelhouse.GLAZED,flat=True)
+    else:
+        w.loft('Tinted pane',[band(border,.007),band(border,.017)],WINDOW,PANE,flat=True)
 
 
 def cabin(w,top,back,nose,beam,depth,rake,windows):
@@ -179,8 +191,12 @@ def cabin(w,top,back,nose,beam,depth,rake,windows):
     y0,y1=top-depth,top
     aft=back+.052
     curve=.49 if w.big else .356
-    body(w,'Bridge glazing',[(y0,back,nose,beam,curve),
-         (y1,aft,nose+rake,beam,curve)],WINDOW,PANE)
+    bottom=perimeter(back,nose,beam,curve,w.count(1,3,6))
+    top_edge=perimeter(aft,nose+rake,beam,curve,w.count(1,3,6))
+    glass=[(x,y0,z) for x,z in bottom]+[(x,y1,z) for x,z in top_edge]
+    n=len(bottom)
+    w.add('Bridge glass',glass,[(i,(i+1)%n,(i+1)%n+n,i+n) for i in range(n)],
+          WINDOW,wheelhouse.GLAZED,flat=True)
     for side in (-1,1):
         for u in stations(windows):
             start=back+curve+u*(nose-back-2*curve)
@@ -216,7 +232,7 @@ def cabin(w,top,back,nose,beam,depth,rake,windows):
 def saloon(w):
     # Main deck side glazing. Keep the bow deck clear of the narrower forebody.
     body(w,'Lower saloon',[(1.761,-9.387,5.42,2.134,.392),
-         (3.943,-9.387,5.42,2.134,.392)],POLAR)
+         (2.664,-9.387,5.42,2.134,.392)],POLAR)
     body(w,'Rain gutter',[(3.913,-9.67,5.74,2.32,.42),
          (3.982,-9.784,5.962,2.375,.43)],NIGHT)
     body(w,'Promenade',[(3.98,-9.78,5.954,2.431,.414),
@@ -224,10 +240,9 @@ def saloon(w):
     body(w,'Sundeck',[(4.128,-9.585,-.705,2.264,.361),
          (4.156,-9.569,-.716,2.26,.363)],TEAK,DECK)
     for side in (-1,1):
-        w.panel('Dark reveals',(-1.992,3.23,side*2.134),(13.942,1.31,.022),NIGHT,COAT)
         for i in range(11):
             x=-8.312+1.267*i
-            frame(w,(x,3.227,side*2.141),1.19,1.195,.034,.043,side,False,SILVER,STEEL,.132)
+            frame(w,(x,3.227,side*2.141),1.19,1.195,.034,.043,side,False,SILVER,STEEL,.132,True)
         for y,paint,slot in [(2.53,LIVERY,BAND),(2.442,NIGHT,COAT)]:
             w.panel('Signwriter stripe',(-1.985,y,side*2.139),(13.952,.067,.021),paint,slot)
         for end in [-1,1]:
@@ -249,6 +264,7 @@ def saloon(w):
         w.panel('Exit sign',(x-.094,3.798,0),(.061,.132,.407),'6fb68c',LAMP)
         for i in range(6):
             w.panel('Louvre',(x-.096,2.125+.057*i,0),(.06,.031,.603),PEWTER,STEEL,.007)
+    wheelhouse.lower(w)
     # Wheelhouse and pilothouse sign band above.
     body(w,'Wheelhouse sill',[(4.12,-1.41,5.001,1.879,.47),
          (4.852,-1.47,5.182,1.887,.49)])
@@ -471,6 +487,7 @@ for name in sys.argv[1:] or ['IslandFerry','CoastLaunch']:
             foredeck(w)
         equipment(w)
         propellers(w)
-        w.contact(.296,.67,skip=(PANE,LAMP,PENNANT,WING))
+        wheelhouse.helm(w)
+        w.contact(.296,.67,skip=(PANE,LAMP,PENNANT,WING,wheelhouse.GLAZED,wheelhouse.BULB,wheelhouse.DIAL))
         w.export()
         print(name,level,len(w.parts),'parts',flush=True)

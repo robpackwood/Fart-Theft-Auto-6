@@ -681,3 +681,16 @@ The [shared shoaling equation](../../../scripts/shoaling.gdshaderinc) combines t
 Build `IslandFerry CoastLaunch` and pack through [the mesh importer](../import.gd). The seven ferries and eleven launches share two rigid meshes with 51,224 / 31,016 / 3,452 and 26,620 / 15,920 / 2,240 triangles. Each hull draws once per pass, including shafts, screws, guard rails, deck fittings, cabin hardware, fenders, animated flags and rotating radar. The fleet retains the original routes, registration lettering, paint assignments and navigation lights.
 
 The [trim test](../../../tests/harbor_render.gd) compares the long wave supporting each end to the rigid hull attitude at 64 headings and 64 times. On Metal, mean absolute vertical error for the ferry fell from 36.7 to 15.2 cm and for the launch from 23.4 to 12.8 cm. Compatibility reached 15.0 and 12.6 cm respectively. The comparison excludes the fixed draft offset and retains each version’s running angle.
+
+## Wheelhouse and lower saloon
+
+| At night | Solid tinted panels | Glazed cabins |
+| --- | --- | --- |
+| Port | [![Port](warm-port-before.jpg)](warm-port-before.jpg) | [![Saloon](warm-port.jpg)](warm-port.jpg) |
+| Bridge | [![Opaque](captain-before.jpg)](captain-before.jpg) | [![At the wheel](captain.jpg)](captain.jpg) |
+
+[Launch operator](helm.jpg) · [Below the sundeck](saloon.jpg) · [Cabin source](wheelhouse.py)
+
+Run [crew_forms.gd](crew_forms.gd) before the shipyard bake. It extracts two existing residents and the seated driving rig. Blender reduces the portraits and uniforms separately at each of three distances. The two crews have moving heads. The bridge and passenger windows are actual openings with one additional transparent draw per vessel sharing the same wave transform. Sills, ceiling lamps, chart plotters, seats and hand poles occlude the view through the opposite side. Remaining closed bulkheads have privacy glazing.
+
+With the cabins fitted, the ferries draw 60,649 / 36,715 / 4,829 solid triangles plus 452 glass triangles. The launches draw 31,408 / 18,182 / 2,951 plus 56. The harbor test moves the camera to each helm, then hides the glass alone. Day and night luminance changed by 0.026–0.066 across the two renderers. Repeating the pose with time stopped gave zero change.

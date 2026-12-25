@@ -34,6 +34,14 @@ void vertex(){
 		VERTEX.xz=pivot+turn*(at.xz-pivot);
 		NORMAL.xz=turn*NORMAL.xz;
 	}
+	if(finish==17){
+		// Look along the channel from the fitted seat at the wheel.
+		vec2 neck=big?vec2(3.82,.02):vec2(1.284,-.357);
+		float a=.42*sin(seconds*.83+float(registry))+.11*sin(seconds*1.74);
+		mat2 turn=mat2(vec2(cos(a),sin(a)),vec2(-sin(a),cos(a)));
+		VERTEX.xz=neck+turn*(at.xz-neck);
+		NORMAL.xz=turn*NORMAL.xz;
+	}
 	float heave;
 	mat3 axis=boat_pose(MODEL_MATRIX,movement,seconds,1.,heave);
 	VERTEX=axis*VERTEX+vec3(0.,heave,0.);
@@ -93,17 +101,10 @@ void fragment(){
 		rough=.234;
 		glow=sky*body*mix(.123,.379,graz);
 	}else if(finish==6){
-		float x=abs(face.z)>.58?at.x:at.z;
-		float row=big?(at.y>4.?4.85:2.68):1.8;
-		float h=(at.y-row)*(big?.78:1.02);
-		float pane=room_lottery(vec2(floor(x*.8),row+float(registry)));
-		float seat=smoothstep(.15,.29,h-.087*sin(x*5.+float(registry)));
-		float veil=.58+.32*pane+.17*seat-.17*step(.89,h);
-		vec3 cabin=mix(vec3(1.,.49,.18),vec3(1.,.79,.46),pane);
-		glow=mix(art_color(cabin)*.98*veil*(.47+.53*seat),sky*(.15+.44*graz)*veil,light);
-		if(at.y<1.528)glow*=.12;
-		rough=.095;
-		metal=.4;
+		glow=sky*(.091+.316*graz);
+		if(big && at.y>2.36)glow+=art_color(vec3(.98,.645,.24))*.194*(1.-light);
+		rough=.12;
+		metal=.52;
 	}else if(finish==7){
 		float split=1.-smoothstep(.0,.085,span);
 		float rib=abs(fract(surface.y*8.)-.5);
@@ -113,6 +114,30 @@ void fragment(){
 	}else if(finish==8){
 		glow=body*(1.72-1.33*light);
 		rough=.192;
+	}else if(finish>=13){
+		// Warm ceiling baffles and cool plotter in the bridge. Visibility
+		// through the opposite pane comes from the actual hull openings.
+		bool saloon=big && at.y<4.;
+		float h=saloon?at.y-2.67:(big?at.y-4.82:at.y-1.81);
+		float line=saloon?.735:(big?1.078:.785);
+		float near=abs(abs(at.z)-line);
+		float beam=1./(1.+near*near*3.61+1.88*max(0.,1.-h));
+		vec3 bulb=art_color(vec3(1.,.733,.447));
+		if(finish==15)glow=bulb*(1.88-.94*light);
+		else if(finish==18){
+			float grid=.53+.32*step(.46,fract(at.y*47.));
+			glow=body*grid*(1.53-.97*light);
+		}else{
+			float pulse=.88+.12*sin(.72*at.x+float(registry));
+			float down=.53+.47*max(.0,(INV_VIEW_MATRIX*vec4(NORMAL,0.)).y);
+			vec3 lamp=bulb*(.905+5.73*beam)*pulse*down;
+			glow=body*(vec3(.157,.188,.234)*light+lamp*(1.-.848*light));
+			if(finish>=16){
+				float radar=.16/(1.+4.43*abs(at.x-(big?4.61:2.08)));
+				glow+=body*vec3(.314,.694,.8)*radar;
+			}
+		}
+		rough=.662;
 	}else{
 		rough=finish==4?.673:.865;
 	}
