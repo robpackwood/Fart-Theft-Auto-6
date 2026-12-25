@@ -3,6 +3,16 @@
 
 [Plan](../Graphics-Plan.md) · [In-game captures](index.html) · [Editable models](sources/)
 
+### After Hours · Streets and traffic
+
+Build 56 brings the work from 3.8.32 and 3.8.33 together. A right turn out of the precinct, a wet street at night and a food order at a stand each exercise a different part of the new models, driving and character systems.
+
+| [Drive into a bend](index.html#chase-turn) | [Pick up an order](index.html#vendor-serve) |
+| --- | --- |
+| ![BEAN-01 turning into the avenue](3.8.33/chase-turn.jpg) | ![Handing a customer a checked carton](3.8.33/vendor-serve.jpg) |
+
+[Eight graphics changes](3.8.33/README.md) · [Interactive comparisons](3.8.33/gallery.md) · [Tests](3.8.33/testing.md) · [OpenGL material limit](3.8.32/compatibility.md)
+
 ### BEAN-01 and police driving
 
 After Hours 3.8.31 build 54 gives the player's car its own Blender body, cabin, rims, working doors and light assemblies. The repair shop can change its paint without affecting ownership. Police slow for corners according to available grip and keep collision impulses separate from engine speed. Facing a reachable car beside a shop now gives boarding priority.

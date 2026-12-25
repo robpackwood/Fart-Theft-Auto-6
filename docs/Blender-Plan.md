@@ -1,9 +1,11 @@
 # Fart Theft Auto 6: Gas City
-## Next Blender production plan
+## Blender production plan
 
 [Heartbreaker and city materials · 3.8.25 results and matched views](Blender-Night.md)
 
-The 3.8.25 pass covered the facial sculpt and expression lighting, the shoulder hair, the aviators, clothing materials, vehicles, architecture, street details, rooms and moving effects. The wider plan below remains a backlog. The seated clothing corrections, handoffs and additional mission interactions remain future work.
+[After Hours 3.8.33](graphics/3.8.33/README.md) covers the eight latest graphics changes. See the [seated characters](graphics/3.8.32/commuters.md), [street vendor handoffs](graphics/3.8.33/service.md) and [wet roads](graphics/3.8.32/returns.md) before planning changes to those systems.
+
+The wider list below started with the 3.8.25 character and materials pass. The examples are earlier reference shots. A restaurant handoff through a car window is a separate task from the sidewalk service in build 56.
 
 ### Reference settings
 

@@ -9,15 +9,17 @@
 
 The game runs with the included models and textures. Blender is optional for editing them. Links under `dist/` refer to locally built apps, videos and archives outside the Git repository. See [Edit and export](#edit-and-export) for the launch scripts.
 
-[**Heartbreaker and the city in 3.8.25**](docs/Blender-Night.md) · [Graphics production log](docs/graphics/Progress.md) · [Next Blender work](docs/Blender-Plan.md#next-round)
+[**Heartbreaker and the city in 3.8.25**](docs/Blender-Night.md) · [Graphics production log](docs/graphics/Progress.md) · [Blender backlog](docs/Blender-Plan.md)
 
 [Completed graphics plan](docs/Graphics-Plan.md) · City and rail stability, rain performance, dolphins, mission props, cast and the trailer
 
-## Play Gas City · After Hours 3.8.32
+## Play Gas City · After Hours 3.8.33
 
-**Build 55 is a playable checkpoint.** Take a drive in the rain to see the [moving wipers](docs/graphics/3.8.32/wipers.md), [tire spray](docs/graphics/3.8.32/sidespray.md) and [headlight beams](docs/graphics/3.8.32/beams.md). Close up, look for the [new driver clothing](docs/graphics/3.8.32/commuters.md) and [wheel finishes](docs/graphics/3.8.32/castings.md). The blue car still uses the original Dutch Oven passenger setup in this build.
+**Build 56** brings the [driving camera](docs/graphics/3.8.33/chase.md) closer at speed and looks into turns. Try a night drive in rain to see [working wipers](docs/graphics/3.8.32/wipers.md), [spray](docs/graphics/3.8.32/sidespray.md), [individual light reflections](docs/graphics/3.8.32/returns.md) and [lit license plates](docs/graphics/3.8.33/registration.md). On foot, follow a [crossing signal](docs/graphics/3.8.33/crossings.md) to a [sidewalk kitchen](docs/graphics/3.8.33/kitchens.md).
 
-**Your blue BEAN-01 is parked by the start.** Face it and press **E** or **Triangle** to get in, even beside a shop entrance. In Free Roam you can drive away without a theft report. Turn back toward the shop to go inside. Patrols now slow for bends, brake behind a stopped driver and lose speed after a collision.
+**Your blue BEAN-01 starts empty.** Face it near the start and press **E** or **Triangle** to get in, even beside a shop entrance. Turn back toward the shop to go inside. You can drive away without a theft report. During **Dutch Oven**, pick up your passenger at the marked curb by the fountain.
+
+Patrols now slow for bends, brake behind a stopped driver and lose speed after a collision. [See the eight graphics changes](docs/graphics/3.8.33/README.md) · [Compare 37 in-game scenes](docs/graphics/3.8.33/gallery.md)
 
 | [![Blue BEAN-01 by Slider Palace](docs/graphics/3.8.31/front.jpg)](docs/graphics/3.8.31/README.md) | [![Stop lights in the rain](docs/graphics/3.8.31/night.jpg)](docs/graphics/3.8.31/README.md) |
 | --- | --- |
@@ -102,10 +104,10 @@ The [13 roadside ads](dist/Gas%20City%20-%20Street%20Details/index.html#roadad01
 
 **Dead Air** starts when you win a record deal on 97.3 The Draft. Every listener gets the same $39.99 bill for one fart. Track down the original recording and decide who gets the rights to the single.
 
-- **After Hours on Mac** · [Play the Mac app](dist/Gas%20City%20-%20Metal%20HD%208.2.app) from this project’s `dist` folder. The filename stays the same for existing shortcuts. Look for **After Hours 3.8.32** on the title screen. **F1** or **⌘⇧N** captures a screenshot and **Shift+F1** opens Controls. See [Developer notes](#developer-notes).
+- **After Hours on Mac** · [Play the Mac app](dist/Gas%20City%20-%20Metal%20HD%208.2.app) from this project’s `dist` folder. The filename stays the same for existing shortcuts. Look for **After Hours 3.8.33** on the title screen. **F1** or **⌘⇧N** captures a screenshot and **Shift+F1** opens Controls. See [Developer notes](#developer-notes).
 - **Mac source launcher** · [Gas City - F1 Notes.command](Gas%20City%20-%20F1%20Notes.command) runs the working copy with the local Godot executable.
 - **Character tools** · [Edit the Blender rigs](dist/Gas%20City%20-%20HD5%20Motion.blend) · [Rebuild the faces and hair](docs/portraits/README.md) · [Motion sources and credits](docs/motion/README.md)
-- **Windows x64 · After Hours 3.8.32** · Extract [GasCity-OpenCity-Windows.zip](dist/GasCity-OpenCity-Windows.zip). Keep `GasCity-OpenCity.pck` beside `GasCity-OpenCity.exe` and run the executable. The Windows build uses Godot’s Compatibility renderer. Some lighting and material effects require Forward+.
+- **Windows x64 · After Hours 3.8.33** · Extract [GasCity-OpenCity-Windows.zip](dist/GasCity-OpenCity-Windows.zip). Keep `GasCity-OpenCity.pck` beside `GasCity-OpenCity.exe` and run the executable. The Windows build uses Godot’s Compatibility renderer. Some lighting and material effects require Forward+.
 - **Watch** · [Double Trouble, a 22-second city short](dist/GasCity-Double-Trouble-1080p.mp4) · [Heartbreaker’s aviators and boots](dist/GasCity-Heartbreaker-1080p.mp4) · [Overheard, three conversations](dist/GasCity-Overheard-1080p.mp4) · [Battle of the Buns, full first mission](dist/GasCity-OpenCity-Battle-of-the-Buns.mp4) · [Pedestrian animation study](dist/GasCity-Pedestrians-1080p.mp4)
 - **Preview** · [Playable models](dist/GasCity-OpenCity-Players.png) · [Heartbreaker](dist/GasCity-OpenCity-Hearts.png) · [Gallery with radio sample](dist/GasCity-OpenCity-Preview.html) · [Offline gallery and five videos](dist/GasCity-OpenCity-Videos.zip) · [3.3 car to skyscraper walkthrough](dist/GasCity-OpenCity-Walkthrough.mp4)
 - **Project** · Edit the current game in this working folder. The [Open City archive](dist/GasCity-OpenCity-Source.zip) predates After Hours. See [credits and sources](assets/ART-CREDITS.txt).

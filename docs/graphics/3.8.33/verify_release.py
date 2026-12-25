@@ -1,0 +1,93 @@
+"""Read-only check of both 3.8.33 exports and the Windows distribution ZIP."""
+import argparse
+import hashlib
+import plistlib
+import struct
+from pathlib import Path
+from zipfile import ZipFile
+
+APP = "Gas City - Metal HD 8.2.app"
+WIN = "GasCity-OpenCity-Windows"
+BINARY = "GasCity-OpenCity.exe"
+PACK = "GasCity-OpenCity.pck"
+VERSION = "3.8.33"
+EXPECTED = {
+    "project.binary", "GODOT-NOTICES.txt", "assets/ART-CREDITS.txt",
+    "assets/detail/registration.res", "assets/detail/vendor_aprons.res",
+    "scripts/booking_camera.gdc", "scripts/curb_pickup.gdc",
+    "scripts/pursuit.gdc", "scripts/chase_camera.gdc", "scripts/vendor_service.gdc",
+}
+
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def inspect(path):
+    """Inspect the plain, relative-offset Godot 4.7.2 pack emitted by this project."""
+    directory = {}
+    with path.open("rb") as stream:
+        magic, fmt, major, minor, patch, flags, base, start = struct.unpack("<4s5I2Q", stream.read(40))
+        require((magic, fmt, major, minor, patch, flags) == (b"GDPC", 4, 4, 7, 2, 2),
+                f"Unexpected export format in {path}")
+        stream.seek(start)
+        count, = struct.unpack("<I", stream.read(4))
+        for _ in range(count):
+            length, = struct.unpack("<I", stream.read(4))
+            name = stream.read(length).rstrip(b"\0").decode("utf-8")
+            offset, size, digest, mode = struct.unpack("<QQ16sI", stream.read(36))
+            require(name not in directory and mode == 0 and base + offset + size <= start,
+                    f"Invalid entry {name}")
+            require(not name.startswith(("tests/", "docs/", "tools/", "dist/", ".devnotes/",
+                                         ".build-tools/", ".claude/")), f"Unexpected content {name}")
+            directory[name] = base + offset, size, digest
+        require(EXPECTED <= directory.keys(), f"Missing {EXPECTED - directory.keys()}")
+        # Godot stores this per-file checksum in the directory. Read the
+        # contents in storage order so sequential access stays efficient.
+        for name, (offset, remaining, digest) in sorted(directory.items(), key=lambda pair: pair[1][0]):
+            stream.seek(offset)
+            check = hashlib.md5(usedforsecurity=False)
+            if name == "project.binary":
+                require(VERSION.encode() in stream.read(remaining), f"Wrong game version in {path}")
+                stream.seek(offset)
+            while remaining:
+                data = stream.read(min(remaining, 1024 * 1024))
+                require(data, f"Short read on {name}")
+                check.update(data)
+                remaining -= len(data)
+            require(check.digest() == digest, f"Corrupt entry {name}")
+    print(f"Verified {count} files in {path.name}")
+    return {name: fields[1:] for name, fields in directory.items() if name != "project.binary"}
+
+
+def verify(root, windows):
+    contents = root / APP / "Contents"
+    with (contents / "Info.plist").open("rb") as f:
+        info = plistlib.load(f)
+    require(info["CFBundleIdentifier"] == "games.gascity.farttheftauto6.metal" and
+            info["CFBundleShortVersionString"] == VERSION and info["CFBundleVersion"] == "56",
+            "Wrong Mac bundle or build")
+    require((contents / "MacOS" / info["CFBundleExecutable"]).is_file(), "Missing Mac executable")
+    mac = inspect(contents / "Resources" / "Gas City.pck")
+    win = inspect(windows / PACK)
+    require(mac == win, "The two exports have different game files")
+    with ZipFile(root / (WIN + ".zip")) as archive:
+        require(sorted(archive.namelist()) == sorted((BINARY, PACK, "ART-CREDITS.txt", "GODOT-NOTICES.txt")),
+                "Unexpected ZIP contents")
+        for name in archive.namelist():
+            with archive.open(name) as member, (windows / name).open("rb") as disk:
+                while True:
+                    data = member.read(1024 * 1024)
+                    require(data == disk.read(1024 * 1024), f"Archive differs from {name}")
+                    if not data:
+                        break
+    print("PASS build 56, matching game content and verified Windows ZIP")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("root", nargs="?", type=Path, default=Path("dist"))
+    parser.add_argument("--windows", type=Path, help="Override the unpacked Windows folder")
+    args = parser.parse_args()
+    verify(args.root, args.windows or args.root / WIN)
