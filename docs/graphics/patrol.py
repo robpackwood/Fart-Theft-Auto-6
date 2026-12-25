@@ -493,6 +493,7 @@ if __name__=='__main__':
     bean.out.mkdir(parents=True,exist_ok=True)
     for i,profile in enumerate(PROFILES):
         build(profile,i)
+        bean.coach_cavity.workshop(bean.out, profile.name)
     for c,mat in kit.colors.items():
         mat.metallic = .73 if c in (nickel,SILVER,STEEL,WHITE) else .16
         mat.roughness = .208 if c in (SILVER,WHITE) else .415

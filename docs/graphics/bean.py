@@ -12,6 +12,7 @@ root = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(root / 'docs/overnight'))
 import coach
 import optics
+import coach_cavity
 from coach import kit, bpy, bmesh, Vector, loft, beam, mix, ease
 from parts import box, lathe, tint, v3, rgb
 
@@ -571,6 +572,7 @@ if __name__=='__main__':
                 if i:bpy.context.collection.objects.link(part)
                 part.location=(s*.85,d*1.318,.332)
                 part.scale=(s*1.23,1.065,1.065)
+    coach_cavity.workshop(out, '')
     interior()
     # The game uses vertex colour as a control code for the lights.
     # Show their daytime physical appearance in the Blender source.

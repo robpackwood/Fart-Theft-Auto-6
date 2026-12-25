@@ -71,3 +71,11 @@ The sidewalk used to switch from wet to dry with the rain particles. Both types 
 ![Before and after at the crosswalk](crosswalk.jpg)
 
 [weather](../../../tests/weather.gd) checks rain, evaporation and the transition in and out of an event. [street_views](street_views.gd) covers `--cameras=paving,corner,lane --views=night,rain,damp,shower` on both renderers. The comparison above uses Forward+ with the building reflections enabled.
+
+## Contact shadows under the trim
+
+![GCPD cruiser around the push bar and grille, before and after](shadow.jpg)
+
+The Blender bake from the civilian fleet now samples BEAN-01, the police cruiser, utility and interceptor. Each point on the paint and hard trim samples 36 directions within 155 mm. The bake excludes tyres, glass and the moving cabin. The existing materials read the result from vertex alpha. The change is easiest to see under the push bar, behind the grille badge and where the emergency lamps sit against the housing.
+
+[bean.py](../bean.py) and [patrol.py](../patrol.py) call [coach_cavity.py](../../overnight/coach_cavity.py) before the Godot packing step. Both detail levels have their own bake. The [fleet test](../../../tests/fleet.gd) checks for both recessed and exposed surfaces on all four models and for shadows on both sides of all eight front door cuts. The comparison uses `--drive --views=day --cameras=pushbar`.

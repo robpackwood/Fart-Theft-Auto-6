@@ -105,6 +105,10 @@ func run()->void:
 		await shot("rear",pos+local*Vector3(-.43,2.02,4.48),pos+local*Vector3(.0,1.05,1.13),31.)
 		await shot("wheel",pos+local*Vector3(-3.02,.78,3.62),pos+local*Vector3(-.35,.55,.7),32.)
 		await shot("hood",pos+local*Vector3(3.81,1.78,-5.44),pos+Vector3.UP*.85,31.)
+		await shot("handle",pos+local*Vector3(-2.58,1.06,.912),pos+local*Vector3(-.945,.684,.19),32.)
+		await shot("hatch",pos+local*Vector3(1.258,.47,4.349),pos+local*Vector3(.258,.59,2.17),28.)
+		await shot("muzzle",pos+local*Vector3(-1.11,.57,-3.75),pos+local*Vector3(-.212,.433,-2.23),30.)
+		await shot("panel",pos+local*Vector3(-5.,1.27,2.395),pos+local*Vector3(.0,.67,.102),24.)
 		await shot("nose",pos+local*Vector3(.97,.815,-3.65),pos+local*Vector3(.585,.57,-2.31),20.)
 		await shot("cluster",pos+local*Vector3(.741,.86,3.76),pos+local*Vector3(.481,.797,2.27),23.)
 		if cameras.has("stop") or cameras.has("turn"):
@@ -126,6 +130,20 @@ func run()->void:
 		await shot("elevated",Vector3(12.,19.,27.),Vector3(-6.,4.,-6.),57.)
 		await shot("towers",Vector3(2.,8.41,36.),Vector3(-7.,25.,-28.),54.)
 		await shot("coast",Vector3(84.,37.,143.),Vector3(1.,13.,16.),53.)
+		if cameras.has("cruiser") or cameras.has("pushbar"):
+			var cop:=g.police
+			var rest:=cop.global_transform
+			var active:=cop.visible
+			car.hide()
+			cop.global_transform=car.global_transform
+			cop.show()
+			g._update_headlights(cop)
+			cop.reset_physics_interpolation()
+			await shot("cruiser",pos+local*Vector3(-3.024,1.41,-5.36),pos+local*Vector3(.0,.801,-.79),29.)
+			await shot("pushbar",pos+local*Vector3(-1.076,.82,-3.83),pos+local*Vector3(-.26,.567,-2.076),28.)
+			cop.global_transform=rest
+			cop.visible=active
+			car.show()
 		for cell in g.city.island.WORKS:
 			var slab:Dictionary=g.city.island.plates[cell]
 			var base:Vector3=slab.base+slab.setback+Vector3.UP*(slab.floors*3.08+.18)

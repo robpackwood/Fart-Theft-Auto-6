@@ -20,9 +20,10 @@ func append(mesh:ArrayMesh,part:String,chassis:=false,flip:=false,middle:="",opt
 			uv=FileAccess.get_file_as_bytes(source+key+".tri.uv").to_float32_array()
 			assert(uv.size()*9==data.size()*2,"Missing lens coordinates for "+key)
 		var ao:=PackedByteArray()
-		if key.ends_with("Rim0") or key.ends_with("Rim1"):
+		var layer:=key.left(-1)
+		if layer.ends_with("Rim") or (chassis and (layer.ends_with("Enamel") or layer.ends_with("Fittings"))):
 			ao=FileAccess.get_file_as_bytes(source+key+".tri.ao")
-			assert(ao.size()*9==data.size(),"Missing wheel exposure for "+key)
+			assert(ao.size()*9==data.size(),"Missing exposure for "+key)
 		for i in range(0,data.size(),9):
 			@warning_ignore("integer_division")
 			var j:=i+(1-(i/9)%3)*18 if flip else i

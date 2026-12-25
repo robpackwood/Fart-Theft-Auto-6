@@ -39,8 +39,8 @@ func wheel_ranges()->void:
 
 # Recesses, open faces and handed meshes must survive indexing and
 # quantisation of Blender's exposure into the vertex alpha channel.
-func cast_shade(mesh:Mesh)->bool:
-	var tint:PackedColorArray=mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+func cast_shade(mesh:Mesh,slot:=0)->bool:
+	var tint:PackedColorArray=mesh.surface_get_arrays(slot)[Mesh.ARRAY_COLOR]
 	var shadow:=0
 	var light:=0
 	for c in tint:
@@ -48,6 +48,22 @@ func cast_shade(mesh:Mesh)->bool:
 		if c.a<.68:shadow+=1
 		if c.a>.90:light+=1
 	return shadow>tint.size()*.08 and light>tint.size()*.015
+
+func workshop_shade()->void:
+	const Fleet:=preload("res://scripts/fleet.gd")
+	const Door:=preload("res://scripts/coach_door.gd")
+	for id in [Fleet.BEAN,12,13,14]:
+		var source:=Fleet.workshop(id)
+		for key in ["coach","street"]:
+			var mesh:ArrayMesh=source.get_meta(key)
+			check(cast_shade(mesh) and cast_shade(mesh,2),"Recesses and exposed paint and trim %s %s"%[id,key])
+		for side in [-1.,1.]:
+			var shell:ArrayMesh=load(Door.path_for(id,side,0))
+			var leaf:ArrayMesh=shell.get_meta("panel")
+			var fixed:PackedInt32Array=shell.get_meta("fixed_slots")
+			var moving:PackedInt32Array=shell.get_meta("moving_slots")
+			var ok:=cast_shade(shell,fixed.find(2)) and cast_shade(leaf,moving.find(2))
+			check(ok,"Trim shading survives door cuts %s %s"%[id,side])
 
 func wheel_models() -> void:
 	var models := {}
@@ -303,6 +319,7 @@ func run()->void:
 	wheel_ranges()
 	wheel_models()
 	personal_sedan()
+	workshop_shade()
 	track_finish()
 	deliveries()
 	var registration:Dictionary={}

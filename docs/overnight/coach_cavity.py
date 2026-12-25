@@ -31,6 +31,28 @@ def bake(car):
             if len(g):
                 points.append(g[:,:3])
                 if slot in (0,2):geometry[part]=g[:,:6]
+    cast(f'{car:02d}', points, geometry)
+
+
+def workshop(folder, model):
+    """Use the same contact radius on the touring car and patrols.
+
+    Cut doors copy this channel from the complete car, so both halves
+    keep the same shading along the uncut edge.
+    """
+    for lod in (0, 1):
+        geometry = {}
+        points = []
+        for layer in ('Enamel', 'Fittings', 'Projectors', 'Stop'):
+            path = folder / f'{model}{layer}{lod}.tri'
+            g = np.fromfile(path, dtype='<f4').reshape(-1, 9)
+            points.append(g[:, :3])
+            if layer in ('Enamel', 'Fittings'):
+                geometry[path] = g[:, :6]
+        cast(f'{model or "BEAN-01"} LOD{lod}', points, geometry, packed=True)
+
+
+def cast(label, points, geometry, packed=False):
     vertices,indices=np.unique(np.concatenate(points),axis=0,return_inverse=True)
     tree=BVHTree.FromPolygons(vertices.tolist(),indices.reshape(-1,3).tolist(),all_triangles=True)
     unique,order=np.unique(np.concatenate(list(geometry.values())),axis=0,return_inverse=True)
@@ -50,8 +72,10 @@ def bake(car):
             if test is not None:
                 covered+=(1.-test/maximum)**2
         alpha[i]=1.-.89*covered/SAMPLES
-    print(f'{car:02d} samples {len(unique)} mean {np.mean(alpha):.3f} deep {np.mean(alpha<.77):.3f}',flush=True)
+    print(f'{label} samples {len(unique)} mean {np.mean(alpha):.3f} deep {np.mean(alpha<.77):.3f}',flush=True)
     assert np.isfinite(alpha).all() and np.mean(alpha<.77)>.025
+    if packed:
+        alpha=np.rint(255*alpha).astype('u1')
     start=0
     for part,g in geometry.items():
         alpha[order[start:start+len(g)]].tofile(str(part)+'.ao')
