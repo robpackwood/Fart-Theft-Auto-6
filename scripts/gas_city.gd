@@ -852,7 +852,8 @@ func make_car(pos: Vector3, color: Color, occupied: bool, series:=0, entrant:=""
 		city.block(car, Vector3(side * 0.811, 0.55, 2.163), Vector3(0.20, 0.063, 0.05), CREAM, false).material_override = indicator
 		var mirror := art.wagon_body.fitting(door_trim,"mirror",Vector3(side*1.043,1.105,-.48),paint) as MeshInstance3D
 		mirror.name = "WagonSideMirror"
-		art.wagon_body.fitting(door_trim,"glass",Vector3(side*1.043,1.105,-.42),art.car_glass)
+		var silver:=art.wagon_body.fitting(door_trim,"glass",Vector3(side*1.043,1.105,-.42),art.mirror_trim()) as MeshInstance3D
+		ObjectValues.write(silver,"wing_frame",Vector4(.0,.0,.0,side*2.))
 		art.wagon_body.fitting(lenses,"front",Vector3(side*.708,.707,-2.15),front_lens)
 		art.wagon_body.fitting(lenses,"stop",Vector3(side*.708,.693,2.167),rear_lens)
 		city.block(car, Vector3(side * 0.417, 0.672, 2.160), Vector3(0.125, 0.095, 0.044), CREAM, false).material_override = reverse_lens

@@ -9,7 +9,7 @@ const Cutter:=preload("res://scripts/door_cut.gd")
 const Finish:=preload("res://scripts/interior_finishes.gd")
 const Parts:=preload("res://scripts/door_lining.gd")
 const DATA:="res://assets/doors/"
-const PARAMETERS:=[&"sedan_livery",&"sedan_rear_glass",&"chassis_ratio",&"side_limits",
+const PARAMETERS:=[&"wing_frame",&"sedan_livery",&"sedan_rear_glass",&"chassis_ratio",&"side_limits",
 	&"crush_a",&"crush_b",&"crush_c",&"crash_flex",&"body_finish",&"wagon_body",
 	&"rear_defroster",&"cabin_density",&"window_travel",&"wiper_clearance",&"windscreen"]
 var pivot:Node3D
@@ -156,6 +156,16 @@ func open(car:Node3D,direction:float,passenger_side:=false)->void:
 		previous[src]=src.visible
 		src.hide()
 		panels+=mesh.get_meta("count")
+	# The estate's mirror is a pair of bolt-on parts. Carry the existing
+	# mounting pose, including any collision offset, through the hinge.
+	if id==10:
+		for lens:MeshInstance3D in car.get_node("WagonDoorTrim").get_children():
+			if lens.position.x*side<.0:continue
+			var pose:=rest(car,lens.get_parent())*lens.transform
+			_attach(pivot,lens,lens.mesh,PackedInt32Array([0]),pose.translated(-hinge))
+			held.append(lens)
+			previous[lens]=lens.visible
+			lens.hide()
 	var trim:Array=trim_cache[id*2+int(side>0)]
 	for i in 2:
 		var layer:=MeshInstance3D.new()

@@ -38,7 +38,9 @@ vec3 reflected_vehicles(vec3 street,vec3 ray,vec3 world,float blur){
 		if(t<.08||t>end_t)continue;
 		float model=pose.w-1.;
 		vec2 base=vec2(mod(model,3.)*48.,floor(model/3.)*36.);
-		for(int j=0;j<12;j++){
+		// Rays skimming the hood need room to reach the windshield.
+		// Keep a minimum stride just below the diameter of a sheet.
+		for(int j=0;j<28;j++){
 			vec3 p=o+dir*t;
 			vec4 sample_car=chassis_field(p,base);
 			float d=sample_car.r;
@@ -53,6 +55,29 @@ vec3 reflected_vehicles(vec3 street,vec3 ray,vec3 world,float blur){
 				float day=smoothstep(.02,.59,gas_sun.w);
 				vec3 surface=sample_car.g*paint.rgb+vec3(sample_car.b);
 				vec3 metal=art_color(surface)*(.26+.78*day);
+				if(blur<.012){
+					// On optical glass the surface is large enough to see the
+					// sky roll across a windscreen and the sun on a hood.
+					// Estimate the gradient ahead of the first crossing. On a
+					// thin sheet, sampling both sides cancels the normal.
+					vec3 e=vec3(.049,.0,.0);
+					vec3 at=p-.076*dir;
+					vec3 grad=vec3(chassis_field(at+e.xyy,base).r-chassis_field(at-e.xyy,base).r,
+						chassis_field(at+e.yxy,base).r-chassis_field(at-e.yxy,base).r,
+						chassis_field(at+e.yyx,base).r-chassis_field(at-e.yyx,base).r);
+					vec3 normal=normalize(grad-dir*.009);
+					vec3 reflected=reflect(dir,normal);
+					float shine=pow(max(.0,dot(reflected,into_car(orientation,gas_sun.xyz))),32.);
+					float glazing=(1.-smoothstep(.071,.385,sample_car.g))*smoothstep(.104,.183,sample_car.b);
+					float upper=smoothstep(.43,.92,p.y/size.y);
+					float sky=smoothstep(-.29,.84,reflected.y);
+					vec3 light=vec3(.077,.126,.202)*sky;
+					metal*=mix(.46,.95,smoothstep(-.18,.87,p.y))*(1.-.58*glazing);
+					metal+=day*(light*(.12+.42*glazing+.164*upper)+vec3(.22)*shine);
+					// Dark upper band inside the header, with a narrow bright return.
+					float frame=smoothstep(.847,.94,p.y/size.y);
+					metal*=1.-.61*frame*glazing;
+				}
 				metal+=head*vec3(.76,.88,1.)*(1.46-1.21*day);
 				metal+=vec3(1.,.036,.009)*tail*(.095+brake*(.315-.27*day+paint.a*1.74));
 				float opacity=size.w*(1.-smoothstep(11.,19.,t))*(1.-smoothstep(.023,.113,blur));
@@ -60,7 +85,7 @@ vec3 reflected_vehicles(vec3 street,vec3 ray,vec3 world,float blur){
 				closest=mix(street,metal,opacity);
 				break;
 			}
-			t+=max(.018,d-.032);
+			t+=max(.062,d-.012);
 			if(t>end_t)break;
 		}
 	}

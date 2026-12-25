@@ -222,6 +222,30 @@ func license_plate(car: Node3D, registration: String, depth: float) -> void:
 	mount.add_child(preload("res://scripts/registration.gd").press(registration,stamp.x))
 
 var coach_trim:=ShaderMaterial.new()
+# Centres of the lens surfaces in chassis metres, measured by mirror_fit.gd.
+# The two donor shells use chrome. The estate uses door-mounted local glass.
+const WINGS:=[
+	Vector4(1.013,.983,-.540705,0.),Vector4(1.038,.858,-.327178,0.),
+	Vector4(1.048,.879,-.379977,0.),Vector4(1.10135,1.10064,-1.11715,1.),
+	Vector4(1.10135,1.12826,-1.13584,1.),Vector4(1.047,1.120,-.56502,0.),
+	Vector4(1.055,1.272,-.556,0.),Vector4(1.075,1.227,-.686775,0.),
+	Vector4(.993,1.076,-.517756,0.),Vector4(1.092,1.304,-.722554,0.),
+	Vector4.ZERO,Vector4(1.011,1.029,-.733,0.),Vector4(1.015,1.016,-.747,0.),
+	Vector4(1.077,1.26,-.8348,0.),Vector4(1.04,.891,-.547982,0.)]
+
+func _wing_surface(surface:ShaderMaterial)->void:
+	preload("res://scripts/block_light.gd").apply(surface)
+	reflected.bind(surface)
+	_reflection_sky(surface)
+
+func mirror_trim()->ShaderMaterial:
+	if not coach_trim.shader:
+		coach_trim.shader=preload("res://scripts/coach_trim.gdshader")
+		_wing_surface(coach_trim)
+		if RenderingServer.get_current_rendering_method()=="forward_plus":
+			coach_trim.set_shader_parameter("brightwork",load("res://assets/detail/brightwork.res"))
+	return coach_trim
+
 var tail_stock:=ShaderMaterial.new()
 
 func outlets(car:Node3D)->void:
@@ -252,10 +276,7 @@ func sedan(parent:Node3D,color:Color,finish:int=0)->void:
 	_wheels(parent,id)
 
 func _modern(parent:Node3D,id:int,color:Color,finish:int)->void:
-	if not coach_trim.shader:
-		coach_trim.shader=preload("res://scripts/coach_trim.gdshader")
-		if RenderingServer.get_current_rendering_method()=="forward_plus":
-			coach_trim.set_shader_parameter("brightwork",load("res://assets/detail/brightwork.res"))
+	mirror_trim()
 	var ratio:float=parent.get_meta("length_ratio",1.)
 	var special:=fleet.workshop(fleet.design(parent))
 	var custom:=parent.has_meta("bean_01")
@@ -291,6 +312,7 @@ func _modern(parent:Node3D,id:int,color:Color,finish:int)->void:
 		for i in mats.size():panel.set_surface_override_material(i,mats[i])
 		parent.add_child(panel)
 		ObjectValues.write(panel, "chassis_ratio",ratio)
+		ObjectValues.write(panel,"wing_frame",WINGS[fleet.design(parent)])
 		ObjectValues.write(panel, "sedan_livery",stripes)
 		ObjectValues.write(panel, "sedan_rear_glass",true)
 		var limits:Vector2=[Vector2(.92,1.43),Vector2(.8,1.24),Vector2(.81,1.22),Vector2.ZERO,Vector2.ZERO,
@@ -317,6 +339,7 @@ func _beater(parent: Node3D, id:int, color: Color, finish:int) -> void:
 				hardware_finish.set_shader_parameter("detail_map",source.albedo_texture)
 				hardware_finish.set_shader_parameter("finish_map",preload("res://scripts/material_grain.gd").grain())
 				hardware_finish.set_shader_parameter("polished",source.resource_name == "chrome")
+				_wing_surface(hardware_finish)
 				hardware[i] = hardware_finish
 			car.set_surface_override_material(i,hardware[i])
 		elif source.resource_name in ["redlens", "clearlens"]:
@@ -346,6 +369,8 @@ func _beater(parent: Node3D, id:int, color: Color, finish:int) -> void:
 	parent.set_meta("cabin_glass", car)
 	sedan_distance.body(car, parent, stripes)
 	fleet.fit(parent,car,sedan_trim)
+	ObjectValues.write(car,"wing_frame",WINGS[id])
+	ObjectValues.write(parent.get_node("StreetBody"),"wing_frame",WINGS[id])
 
 func _wheels(parent:Node3D,id:int)->void:
 	var radius:=.399 if id in [6,9] else (.376 if id in [5,7] else .332)
@@ -571,6 +596,8 @@ func update_glass_sky() -> void:
 		patch.set_shader_parameter("night", city.night)
 	_reflection_sky(car_glass)
 	_reflection_sky(rearview)
+	if coach_trim.shader:_reflection_sky(coach_trim)
+	for trim:ShaderMaterial in hardware.values():_reflection_sky(trim)
 	for paint: ShaderMaterial in vehicle_paints.values():
 		_reflection_sky(paint)
 	vehicle_shadow.set_shader_parameter("night", city.night)

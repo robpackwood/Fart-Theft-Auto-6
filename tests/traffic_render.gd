@@ -77,9 +77,10 @@ render_mode unshaded, fog_disabled;
 global uniform vec4 gas_sun;
 #include "res://scripts/traffic_reflection.gdshaderinc"
 uniform float depth=6.;
+uniform float spread=.014;
 void fragment(){
 	vec3 p=vec3((UV.x-.5)*6.,(1.-UV.y)*2.2-.07,depth);
-	ALBEDO=reflected_vehicles(vec3(0.),vec3(.0,.0,-1.),p,.014);
+	ALBEDO=reflected_vehicles(vec3(0.),vec3(.0,.0,-1.),p,spread);
 }"""
 	var paint:=ShaderMaterial.new()
 	paint.shader=shader
@@ -101,6 +102,17 @@ void fragment(){
 		silhouettes[hash(image.get_data())]=true
 	check(silhouettes.size()==15,"Each vehicle design has a distinct surface")
 	var wide:=count(await capture())
+	target.set_meta("coach_index",7)
+	target.rotation.y=PI
+	paint.set_shader_parameter("spread",.008)
+	var suv:=await capture()
+	var holes:=0
+	for y in range(46,101):
+		for x in range(161,223):
+			if suv.get_pixel(x,y).get_luminance()<.001:holes+=1
+	print("Hood and windshield gaps ",holes)
+	check(holes==0,"Wing glass sees an unbroken hood and windshield")
+	paint.set_shader_parameter("spread",.014)
 	target.set_meta("coach_index",11)
 	target.rotation.y=0.
 	var still:=await capture()

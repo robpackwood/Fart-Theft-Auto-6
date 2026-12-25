@@ -58,6 +58,23 @@ func check_lights(door:Door,source:MeshInstance3D,side:float,model:int)->void:
 	for key in [Mesh.ARRAY_VERTEX,Mesh.ARRAY_COLOR,Mesh.ARRAY_INDEX]:
 		expect(parked[key]==opened[key],"Same lamp shape and colour on both sides of the hinge")
 
+func mirror_pose(car:Node3D,door:Door,design:int)->void:
+	var at:=0
+	for unit:MeshInstance3D in door.pivot.get_children():
+		var frame=ObjectValues.read(unit,"wing_frame")
+		if frame==null:continue
+		if design==10:
+			expect(absf(frame.w-2.*door.side)<.0001,"Lift only the glass on the moving side")
+			for part:MeshInstance3D in car.get_node("WagonDoorTrim").get_children():
+				expect(part.visible==(part.position.x*door.side<.0),"Opposite mirror stays on the stationary door")
+				if part.mesh==unit.mesh and not part.visible:
+					var pose:=Door.rest(car,part.get_parent())*part.transform
+					expect(pose.translated(-door.hinge).is_equal_approx(unit.transform),"Estate mirror keeps its own bent bracket")
+		else:
+			expect(frame==g.art.WINGS[design],"Carry silvered glass coordinates onto the hinged mesh")
+		at+=1
+	expect(at==1,"One wing glass on the hinged door for model "+str(design))
+
 func run():
 	if not Driver.isolated_profile():
 		quit(2)
@@ -99,6 +116,13 @@ func run():
 		if seen.has(model):continue
 		seen[model]=true
 		var old:bool=car.visible
+		var bracket:MeshInstance3D
+		var rest:=Transform3D.IDENTITY
+		if model==10:
+			bracket=car.get_node("WagonDoorTrim").get_child(1)
+			rest=bracket.transform
+			bracket.rotation.z+=.14
+			bracket.position.y-=.017
 		car.show()
 		for s:float in [-1.,1.]:
 			var at:Vector3=car.transform*Vector3(s*2.075,0,.048)
@@ -125,6 +149,7 @@ func run():
 					b.advance(.098)
 					if not b.active:break
 					var r:=b.pose.rig
+					if opened<.9 and b.swing>=.9:mirror_pose(car,b.door,model)
 					opened=maxf(opened,b.swing)
 					moved=moved or absf(r.body.rotation.x)>.429
 					expect(b.door.panels>48 and not mesh.visible and not b.door.cabin.driver.visible,"Panel and single actor "+str(model))
@@ -142,6 +167,9 @@ func run():
 				expect(not b.active and opened>.973 and moved and b.closed and b.clicked,"Incomplete "+str(model))
 				expect(mesh.visible and not g.player.get_meta("cartoon_hero").guided and g.player.visible!=enter and original.is_equal_approx(g.camera.transform),"Visibility or camera after "+str(model))
 				expect(b.door.pivot.get_child_count()==0 and b.door.outer.get_child_count()==0,"Transient parts")
+		if bracket:
+			expect(bracket.visible and is_equal_approx(bracket.position.y,rest.origin.y-.017),"Return the original damaged wing to the closed wagon")
+			bracket.transform=rest
 		car.visible=old
 	print("Vehicle bodies ",seen.size()," frames ",steps," door halves ",b.door.library.size()," errors ",errors)
 	expect(seen.size()==15 and b.door.library.size()==34,"Model coverage")
