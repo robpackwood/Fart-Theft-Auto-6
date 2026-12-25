@@ -601,3 +601,18 @@ The [Metal High timing run](motion_views.gd) with `--standard --repeat` uses a m
 The roof index covers 10 station roofs, their 10 platforms, 204 bridge slabs including the two curved crossings, 392 receiving bays, 774 canvas shades and 46 storefronts. A 204,288-byte texture stores the dimensions under the 1,064 affected city cells. Each drop tests only the roofs over its own lot and upwind margin. The last 2.5 m of lateral drift let rain blow beneath an open edge. This approximates shelter from these specific structures. It does not simulate wind turbulence around buildings or use the moving train as a roof.
 
 [The rain render test](../../../tests/rain_render.gd) adds a roof over the left half of a view, places another floor beneath it and checks from both sides of the upper deck. In still air under the roof, summed light on the covered half fell from 525.95 to 0.02 on Metal and 166.72 to zero on Compatibility. The open half changed by less than 0.01 in each run. A crosswind restored part of the rain only when it blew in from the open side.
+
+## Water rising against the curb
+
+| View | Earlier in this build | Current |
+| --- | --- | --- |
+| Inlet | [![Dry slots in storm](grating-before.jpg)](grating-before.jpg) | [![Overflow](grating.jpg)](grating.jpg) |
+| Road level | [![Static gutter](stormwater-before.jpg)](stormwater-before.jpg) | [![Stream](stormwater.jpg)](stormwater.jpg) |
+
+[Drizzle](drizzle.jpg) · [Clearing](after-rain.jpg) · [Night](midnight-runoff.jpg) · [Views with falling drops hidden](drain_views.gd)
+
+The water follows the actual 100 public works inlets, preserving their quest locations. The road feeds a shallow basin. Below the rim, water recedes slowly along the curb. Above 15 mm the rate increases as it spills into the openings. Each storm has a short lag between rainfall, peak flow and the clearing street. Timed events hold the depth and restore the previous current and animation phase on return. Road grip continues to use the existing weather film.
+
+After [foundry.py](../../overnight/foundry.py), run [runoff.py](runoff.py) under Blender Python with SciPy and NumPy. It samples the high-resolution inlet in Foundry.blend, detects 18 openings covering 0.10656 m² and solves steady distributed flow with the iron slots as outlets. The residual between total inflow and discharge must be under 0.01%. Run [pack_fields.gd](pack_fields.gd) with `-- gutter` for the two 192 × 1920 layers. The first contains velocity, camber and distance to openings, the second capillary slopes, streaks and foam. The game advances the water level and moves tracers along this baked field. It does not solve fluid dynamics for every block each frame. Only six nearby strips can draw and they leave the draw list when dry.
+
+[The GPU test](../../../tests/gutter_render.gd) reads a fixed 432 × 270 view over plain pavement. It counts pixels changing by more than 0.026 in blue relative to dry pavement. Drizzle, storm and 15 seconds of drainage produced 47,873, 68,509 and 35,530 on Metal and 46,943, 67,381 and 34,512 on Compatibility. A frozen frame and the dry return must match their respective controls.

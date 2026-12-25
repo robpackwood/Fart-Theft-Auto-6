@@ -233,8 +233,7 @@ void fragment() {
 	float rings = wavefront.z;
 	vec2 ripple_normal = wavefront.xy*0.046;
 	asphalt *= 1.0 - wet * (0.19 + 0.42 * pools);
-	float flow = 0.5 + 0.5 * sin(abs(drain_offset.y) * 13.0 + TIME * 5.0);
-	asphalt += vec3(0.015, 0.024, 0.031) * wet * gutter_runoff * flow;
+	asphalt += vec3(0.0075, 0.012, 0.0155) * wet * gutter_runoff;
 	ALBEDO = mix(vec3(0.22, 0.29, 0.22) * (0.89 + pebbles * 0.22), asphalt, road);
 	ALBEDO *= street_shadow(p) * (1.0 - 0.34 * smoothstep(3.88, 4.52, across) * traffic_wear);
 	ALBEDO = art_color(ALBEDO);

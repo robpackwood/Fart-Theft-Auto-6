@@ -4,6 +4,7 @@ shader_type spatial;
 
 uniform sampler2D grit : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform bool wet = false;
+uniform float flowing = .0;
 varying vec2 world_position;
 
 void vertex() {
@@ -37,7 +38,7 @@ void fragment() {
 	float age = fract(sin(dot(cell, vec2(27.63, 91.17))) * 43758.5453);
 	rust = clamp(rust * (0.65 + age * 0.60), 0.0, 1.0);
 	vec3 iron = mix(vec3(0.19, 0.205, 0.217), vec3(0.37, 0.19, 0.093), rust * 0.66);
-	float runoff = wet ? pow(max(0.0, sin(abs(p.y - 0.5) * 58.0 + TIME * 5.0 + p.x * 9.0)), 8.0) * inset : 0.0;
+	float runoff = flowing*inset;
 	float trickle = runoff * slot * smoothstep(0.35, 0.67, noise + p.x * 0.25);
 	vec3 surface = iron * (1.0 - reveal * 0.48) + bevel * 0.065 + bolt * 0.12 - screw * 0.13 + frame * 0.053 + inner_lip * 0.032;
 	float damp = (1.0-inset)*(1.0-near_detail*0.25);

@@ -3014,6 +3014,7 @@ func _build_junction_details() -> void:
 		for z in range(-HALF_CITY, HALF_CITY):
 			var center := Vector3(x * BLOCK + STORM_DRAIN_OFFSET.x, 0.014, z * BLOCK + STORM_DRAIN_OFFSET.y)
 			grates.set_instance_transform(index, Transform3D(Basis.IDENTITY, center))
+			weather.runoff.register(center)
 			if posmod(x + z * 3, 4) == 0:
 				var notice: String = DRAIN_STENCILS[stencil_index % DRAIN_STENCILS.size()]
 				stencil_index += 1
@@ -3030,6 +3031,7 @@ func _build_junction_details() -> void:
 	grating.material_override = storm_grate
 	grating.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(grating)
+	weather.runoff.build(self)
 	for station in DRAIN_INSPECTIONS.size():
 		var point: Vector3 = DRAIN_INSPECTIONS[station]
 		_build_drain_board(point, station)
@@ -3329,6 +3331,7 @@ func _exit_tree()->void:
 	shopfronts.collect(true)
 
 func update_weather(camera: Camera3D, wind := Vector3.ZERO, step := -1.0) -> void:
+	weather.runoff.track(camera.global_position)
 	window_spill.update(self,camera.global_position)
 	counter_windows.update(self,camera.global_position)
 	var draft := Vector2(wind.x, wind.z)

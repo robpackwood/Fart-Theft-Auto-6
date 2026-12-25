@@ -26,6 +26,7 @@ var previous:=BREEZE
 var air:Vector4=AIR[BREEZE]
 var draft:Vector4=WIND[BREEZE]
 var film:=.0
+var runoff:=preload("res://scripts/runoff.gd").new()
 var elapsed:=.0
 var length:=.0
 var hold:=98.
@@ -70,6 +71,8 @@ func select(c:Node3D,camera:Camera3D,which:int,pin:=true)->void:
 	air=AIR[phase]
 	draft=WIND[phase]
 	film=FILM[phase]
+	runoff.settle(rain,phase==BREAKS)
+	runoff.apply(c)
 	wet_clock=.0
 	c.flash_left=.0
 	c.thunder_delay=.0
@@ -113,6 +116,8 @@ func tick(c:Node3D,camera:Camera3D,dt:float,travel:=true,indoors:=false)->void:
 		elif AIR[phase].y>.0:target=.0
 		film=move_toward(film,target,dt*(.064 if target>film else .014))
 	if rain>.02:wet_clock=.0
+	runoff.advance(rain,dt,not travel)
+	runoff.apply(c)
 	step_left-=dt
 	if step_left<=.0 or (rain>.02)!=c.wet:
 		step_left=.08
@@ -292,10 +297,14 @@ func save_front()->Dictionary:
 	var state:={}
 	for key in [&"phase",&"previous",&"air",&"draft",&"film",&"elapsed",&"length",&"hold",&"locked",&"wet_clock"]:
 		state[key]=get(key)
+	state[&"drainage"]=runoff.levels
 	return state
 
 func resume(c:Node3D,camera:Camera3D,state:Dictionary)->void:
 	if state.is_empty():return
+	runoff.levels=state[&"drainage"]
+	runoff.apply(c)
+	state.erase(&"drainage")
 	for key in state:set(key,state[key])
 	state.clear()
 	c.flash_left=.0

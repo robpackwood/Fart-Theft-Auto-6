@@ -9,6 +9,7 @@ uniform sampler2D relief : repeat_disable, filter_linear_mipmap_anisotropic;
 uniform bool wet = false;
 uniform bool crossing = false;
 uniform bool inlet = false;
+uniform float flowing = .0;
 varying vec2 point;
 varying float face;
 varying flat float age;
@@ -40,12 +41,8 @@ void fragment() {
 	} else {
 		dye *= mix(vec3(1.04,1.05,1.09),vec3(1.26,.77,.52),oxides*.73);
 	}
-	float runoff = 0.;
-	if (wet && inlet) {
-		float ripple = sin(43.*abs(UV.y-.5)+11.*UV.x+TIME*5.);
-		runoff = smoothstep(.62,1.,ripple)*smoothstep(.1,.78,salt);
-	}
-	float moisture = wet ? .84+.16*low : 0.;
+	float runoff = inlet ? flowing*low : 0.;
+	float moisture = max(wet ? .84+.16*low : 0.,runoff);
 	ALBEDO = dye*(1.-.29*moisture)*(.54+.46*face);
 	ALBEDO += vec3(.014,.026,.035)*runoff;
 	AO = field.b*(1.-pitting*.21);

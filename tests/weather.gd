@@ -23,6 +23,43 @@ func key(code:Key,shift:=false)->void:
 	event.shift_pressed=shift
 	root.push_input(event,true)
 
+func drainage()->void:
+	const Drain:=preload("res://scripts/runoff.gd")
+	var pool:=Drain.new()
+	var coarse:=Drain.new()
+	pool.settle(.234,false)
+	check(pool.levels.y>.5 and pool.levels.y<.675 and absf(pool.levels.z-.234)<.00001,"Steady drizzle stays below the drain lip")
+	pool.settle(.0,false)
+	var divergence:=.0
+	for step in 30:
+		for j in 60:pool.advance(1.,1./60.)
+		coarse.advance(1.,1.)
+		divergence=maxf(divergence,absf(coarse.levels.y-pool.levels.y))
+	check(divergence<.0001,"Catchment integration is stable at long frame times")
+	check(pool.levels.y>.99 and pool.levels.z>.98,"Heavy rain fills the gutter and feeds the inlet")
+	pool.advance(.0,6.)
+	check(pool.levels.y>.5 and pool.levels.y<.96,"Residual water runs after the rain ends")
+	pool.advance(.0,90.)
+	check(pool.levels==Vector4.ZERO,"No water left running on a dry street")
+	var system:=w.runoff
+	var grates:MultiMesh=c.get_node("StormGrates").multimesh
+	check(system.drains.size()==100 and system.drains.size()==grates.instance_count,"All public works inlets have a catchment")
+	var near:=0
+	for i in system.drains.size():
+		var p:Vector3=system.drains[i]
+		var x:float=floori(i/10.)-5
+		var z:float=i%10-5
+		var at:Vector2=Vector2(x,z)*c.BLOCK+c.STORM_DRAIN_OFFSET
+		if not (p-Drain.MID).is_equal_approx(Vector3(at.x,0,at.y)):
+			check(false,"Drains follow installed castings")
+			return
+		system.track(p)
+		near=maxi(near,system.water.multimesh.visible_instance_count)
+	check(near>0 and near<=Drain.MAX_NEAR,"Only nearby gutters enter the draw list")
+	system.track(Vector3(245.,12.,243.))
+	check(system.water.multimesh.visible_instance_count==0,"No repeated phantom grate outside the city blocks")
+	system.track(g.camera.global_position)
+
 func run()->void:
 	if not Driver.isolated_profile():
 		quit(2)
@@ -47,6 +84,7 @@ func run()->void:
 	var low:float=c.sun.light_energy
 	var strength:float=c.rain_material.get_shader_parameter("strength")
 	var rain_sheet_id:int=c.rain_sheets.get_instance_id()
+	drainage()
 	var cover=c.shelters
 	var counts:Dictionary=cover.counts
 	check(counts.get(&"Bridge")==204 and counts.get(&"Receiving")==392 and counts.get(&"Canvas",0)>700 and counts.get(&"Shop",0)>40
@@ -115,14 +153,16 @@ func run()->void:
 	w.select(c,g.camera,w.DRIZZLE,false)
 	w.begin(w.BREAKS,20.)
 	for frame in 70:w.tick(c,g.camera,.25)
+	var runoff:=w.runoff.levels
 	var previous:=w.save_front()
 	var street_film:=w.film
 	var distance:float=w.elapsed
 	w.select(c,g.camera,w.CLEAR)
 	w.resume(c,g.camera,previous)
+	check(runoff==w.runoff.levels,"An event restores the curb depth, discharge and tracer phase")
 	check(not c.wet and w.phase==w.BREAKS and w.elapsed==distance and w.film==street_film,"A temporary event restores the exact front")
 	for frame in 32:w.tick(c,g.camera,.25,false)
-	check(w.elapsed==distance,"Timed runs hold a front")
+	check(w.elapsed==distance and runoff.y==w.runoff.levels.y,"Timed runs hold both the front and the water level")
 	for frame in 130:w.tick(c,g.camera,.25)
 	check(w.film<street_film and w.film>.0 and w.phase==w.BREAKS,"Sun gradually dries the road")
 	w.select(c,g.camera,w.SUNSHOWER)
