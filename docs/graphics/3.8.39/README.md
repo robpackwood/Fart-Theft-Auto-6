@@ -283,3 +283,17 @@ A returning resident keeps their bone structure, haircut, hair colour and degree
 [years.py](years.py) samples six adult MakeHuman shape pairs with Blender's BVH. The fit uses visible polygon area, registers the lid margins in depth and approximates displacements with eleven radial basis functions. Run with the Blender environment used for the other bakes to regenerate `years_fit.gdshaderinc`. The vertex shader deforms skin, beard and mouth together and tilts the normal with the gradient of the field. All ages share eleven street meshes. The two leads keep their separate faces.
 
 [locals_views.gd](locals_views.gd) captures the same nine IDs and poses at two angles. `portraits` checks the age range and that individual faces match between walker and passenger. `portrait_render` switches off the shape correction and silver in separate passes and measures a change at the cheek and crown with an unchanged eye socket on both renderers.
+
+## Street tailoring
+
+Five builds on each adult pattern now carry a different distribution of fabric over the upper hip, belly, ribs and shoulder blades. Pockets, snaps and lapels attach after these adjustments. Duty belts retain their original fit. The compressed table is about 60 KB, used once per garment in the shared outfit cache.
+
+| View | 3.8.38 | 3.8.39 |
+| --- | --- | --- |
+| T-shirts | [![Previous](cut-tee-before.jpg)](cut-tee-before.jpg) | [![Today](cut-tee.jpg)](cut-tee.jpg) |
+| Jackets | [![Previous](cut-suit-before.jpg)](cut-suit-before.jpg) | [![Today](cut-suit.jpg)](cut-suit.jpg) |
+
+1. Run [resident_patterns.gd](resident_patterns.gd) with Godot headless in a development copy to write the unmodified T-shirt rings to `.build-tools/graphics/locals`.
+2. Run [merchant.py](merchant.py) with the Blender environment and that directory as its argument. It fits ten high resolution cloth panels, compresses them against the lining using pinned hems and shoulder seams, then resamples the resulting folds to the original topology. [StreetPatterns.blend](../sources/StreetPatterns.blend) includes the Blender setups and the fitted game surfaces.
+3. Run the Godot script again with `-- --compile` to create `resident_cut.res`. Run [tailor_views.gd](tailor_views.gd) for six rows of five builds at three angles.
+4. `wardrobe` checks ten different displacement fields, locked seams and the range of actual shirt depth. Also checked `performers`, `quick_bites`, `locomotion`, `boxing` and `locals`.

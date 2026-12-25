@@ -179,6 +179,36 @@ func _check_headwear(officer:Node3D,garments:Dictionary) -> void:
 	check(fits && shapes.size()==5,"Headwear shares each cut and follows the portrait using the resident's material")
 	check(lods_ok,"Two lighter hat levels preserve each crown and the police crest and peak")
 
+func _patterns() -> void:
+	var safe:=true
+	var shapes:={}
+	for form in 10:
+		var offset:PackedVector3Array=Tailor.FORMS.get_meta("Form%d"%form)
+		if offset.size()!=36*24:
+			safe=false
+			continue
+		shapes[hash(offset)]=true
+		var shift:=.0
+		for i in offset.size():
+			if not offset[i].is_finite() or offset[i].length()>.055:safe=false
+			if (i<3*36 or i>=18*36) and offset[i].length()>.00001:safe=false
+			shift=maxf(shift,offset[i].length())
+		if shift<.003:safe=false
+	check(safe and shapes.size()==10,"Ten different cloth solves keep the neck, shoulders and hem pinned")
+	for fit in 2:
+		var limits:=[]
+		for build in [-2,2]:
+			var skin:Skin=preload("res://scripts/performer.gd").RESIDENTS[fit].get_meta("armature")
+			var suit:=Tailor.new()
+			suit.make(art.residents.original,skin,build,fit==1,Tailor.Cut.FLANNEL)
+			var front:=.0
+			for i in suit.cuts.size():
+				if roundi(suit.cuts[i].y)-3!=Tailor.TOP or absf(suit.cuts[i].x-1.04)>.055:continue
+				front=maxf(front,suit.rest[i].y)
+			limits.append(front)
+		print("Wardrobe front depth ",fit," ",limits)
+		check(limits[1]-limits[0]>.087 and limits[1]<.256,"Different builds fill the shirt below the chest")
+
 func _check_hems(garments:Dictionary,skin:Skin) -> void:
 	var drape:=true
 	for cut:int in garments:
@@ -307,6 +337,7 @@ func run() -> void:
 		if not garments.has(key.z):
 			garments[key.z]=piece.mesh
 			fits = _cut(piece) && fits
+	_patterns()
 	_strides()
 	_attention()
 	check(garments.size()==7 && fits,"Seven street patterns with normalized skinning and two lighter levels each")

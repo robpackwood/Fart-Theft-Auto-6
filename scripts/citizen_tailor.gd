@@ -61,6 +61,10 @@ var base := 0
 var side := 0.0
 var cuff_start:=-1
 var mitten:=false
+# The offsets were sampled on these exact 24 rings. Apply before
+# binding so lapels, pocket edges and buttons follow the new front.
+const FORMS:=preload("res://assets/detail/resident_cut.res")
+var drape_offset:=PackedVector3Array()
 var size := 0.0
 var taper := 0.
 var style := Cut.SPORT
@@ -91,6 +95,10 @@ func make(source: Mesh, skin: Skin, build: int, fitted_coat: bool, cut := Cut.SP
 	size = clampf(float(build),-1.23,1.32)
 	taper = 1. if build==1 else (-1. if build==2 else (-.55 if build==-1 else .0))
 	fitted = 1.0 if fitted_coat else 0.0
+	# Keep the equipment belt and its radio fitted to the duty cut.
+	drape_offset=PackedVector3Array()
+	if style!=Cut.DUTY:
+		drape_offset=FORMS.get_meta("Form%d"%(int(fitted_coat)*5+clampi(build,-2,2)+2))
 	for i in skin.get_bind_count():
 		bindings[skin.get_bind_name(i)] = i
 	_foundation(fitted_coat)
@@ -374,6 +382,13 @@ func _loft(rows: Array, n: int, detail: int, arm := false) -> void:
 					var lower:=1.-smoothstep(.853,.958,y)
 					p.y+=lower*(.014*side_seam+.003*sin(angle*3.))
 					p.z*=1.-lower*(.039 if tailored else .025)
+			if detail==TOP and not drape_offset.is_empty():
+				var offset:=drape_offset[cloth.positions.size()-start]
+				# Leave room under the existing vendor bibs. All six
+				# apron patterns share these T-shirt measurements.
+				if style==Cut.TEE and size<1.31:
+					offset*=1.-.82*smoothstep(-.018,.096,p.x)
+				p+=offset
 			if arm:
 				p = Vector3(z+row[3],x*side+row[4],(y+drift)*side)
 			cloth.positions.append(p)
