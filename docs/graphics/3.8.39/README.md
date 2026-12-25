@@ -787,3 +787,11 @@ The single-release differences were negative in all three runs, within the varia
 | Portrait lamps | [![Old light](studio-night-before.jpg)](studio-night-before.jpg) | [![New light](studio-night.jpg)](studio-night.jpg) |
 
 Each actor has three stationary parcels at different stages of the Blender simulation. The portrait lights also illuminate the smoke. The photo test checks that a live orbit leaves all six transforms and ages fixed, that the accusation poses select the correct side, and that the gas toggle leaves the player's cooldown untouched.
+
+## Eyes on the photographer
+
+| Fixed gaze | Follow the lens |
+| --- | --- |
+| ![Before](eyeline-before.jpg) | ![After](eyeline.jpg) |
+
+The same [orbit](duo_views.gd) at −0.65 radians now directs both faces towards the actual camera. Each actor takes up to 7.7° of yaw and 5.3° of pitch through the posed neck, with the remaining angle and close-range convergence applied at the eyes. Head turns relax as the camera passes behind. All offsets derive from the original mark, so a round trip or stationary camera leaves the subjects still. The two accusation poses retain their sideways glances.

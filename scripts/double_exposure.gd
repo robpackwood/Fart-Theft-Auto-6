@@ -10,6 +10,8 @@ const NAMES:=["Back to back","He dealt it","She dealt it","Duet in B flat","No c
 const LENSES:=[43.,24.,17.5]
 const FRAME:=[-.346,.0,.104]
 const LIGHTING:=1<<14
+var poses:Array[Vector3]=[]
+var last_eye:=Vector3.INF
 var marks:Array[Node3D]=[]
 var actors:Array[Hero]=[]
 var steam:Array[MeshInstance3D]=[]
@@ -124,6 +126,8 @@ func _show_cloud()->void:
 func pose(by:int)->void:
 	look=posmod(look+by,NAMES.size())
 	_show_cloud()
+	poses.clear()
+	last_eye=Vector3.INF
 	for actor in actors:
 		var man:=actor.lead_id==1
 		var side:=1. if man else -1.
@@ -140,6 +144,7 @@ func pose(by:int)->void:
 			actor.body.rotation.z=side*(.059 if man else .071)
 			actor._waist()
 			actor.head.rotation=Vector3(.072 if man else .085,side*(.468 if man else .424),side*(.076 if man else .158))
+		poses.append(actor.head.rotation)
 		var laugh:=.245 if man else .828
 		if accused: laugh=.677
 		if witness or silent: laugh=.0
@@ -148,7 +153,8 @@ func pose(by:int)->void:
 		actor.face.finish.set_shader_parameter("effort",effort)
 		actor.face.pose_alarm=.646 if witness else .0
 		actor.face.update_expression()
-		var glance:=.0039 if witness else -.0027 if accused else (.0028 if man else .0017)
+		var glance:=.0039 if witness else -.0027 if accused else .0
+		actor.face.finish.set_shader_parameter("convergence",.0)
 		actor.face.finish.set_shader_parameter("attention",Vector2(glance*side,-.00068 if witness else -.00015))
 		for i in 2:
 			var hand:=float(i*2-1)
@@ -161,6 +167,27 @@ func pose(by:int)->void:
 		actor.performer.sync()
 		actor.drape(.0)
 		actor._update_shadow()
+
+func aim_at_lens(eye:Vector3)->void:
+	# The two accusation poses are looking at one another. For the
+	# others, derive each head from its mark so an orbit is reversible.
+	if look in [1,2] or eye==last_eye:return
+	last_eye=eye
+	var socket:=Vector3(.0,.1127,.105)
+	for i in actors.size():
+		var actor:=actors[i]
+		var face:=actor.face
+		actor.head.rotation=poses[i]
+		var axis:=(face.to_local(eye)-socket).normalized()
+		var effort:=smoothstep(.19,.767,axis.z)
+		var follow:=Vector3(-axis.y*.28,axis.x*.34,.0).clamp(Vector3(-.093,-.135,.0),Vector3(.093,.135,.0))
+		actor.head.rotation=poses[i]+follow*effort
+		actor.performer.sync()
+		var offset:=face.to_local(eye)-socket
+		var direction:=offset.normalized()
+		var aim:=Vector2(direction.x*.0072,direction.y*.0055)*effort
+		face.finish.set_shader_parameter("attention",aim)
+		face.finish.set_shader_parameter("convergence",minf(.00052,.00035/maxf(.24,offset.length()))*effort)
 
 func _eye(g:Node3D,angle:float,height:float,distance:float)->Vector3:
 	var delta:=Vector3(sin(angle),height,cos(angle)).normalized()*distance
@@ -183,6 +210,7 @@ func update(g:Node3D,pan:Vector2,turn:float,tilt:float,zoom:float,dt:float)->voi
 	var camera:Camera3D=g.camera
 	camera.fov=LENSES[lens]
 	camera.position=eye
+	aim_at_lens(eye)
 	camera.look_at(target+right*shift.x+up*(FRAME[lens]-shift.y))
 	g.view_lens.set_shader_parameter("focus_distance",eye.distance_to(target)-.046)
 	g.view_lens.set_shader_parameter("aperture",.316)

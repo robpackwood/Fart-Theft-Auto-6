@@ -120,6 +120,30 @@ func run() -> void:
 			check(duo.actors.size()==2 and duo.shades.visible and duo.steam[0].visible and duo.steam[5].visible,"Both rigs and title effects are present")
 			for actor in duo.actors:
 				check(g.camera.is_position_in_frustum(actor.face.to_global(Vector3(0,.12,.099))),"Both faces fit the photo")
+			var first:=duo.actors[0]
+			var basis:=first.head.rotation
+			var at_lens:Vector2=first.face.finish.get_shader_parameter("attention")
+			var target:=first.face.to_global(Vector3(.0,.1127,.105))
+			var forward:=first.face.global_basis.z.normalized()
+			var right:=first.face.global_basis.x.normalized()
+			var follows:=true
+			for side:float in [-1.,1.]:
+				duo.aim_at_lens(target+forward*1.8+right*side)
+				var gaze:Vector2=first.face.finish.get_shader_parameter("attention")
+				var focus:float=first.face.finish.get_shader_parameter("convergence")
+				follows=follows and gaze.x*side>.00065 and focus>.00009 and focus<=.00052
+				follows=follows and first.head.rotation.distance_to(duo.poses[0])<.17
+			duo.aim_at_lens(target-forward*2.)
+			var behind:Vector2=first.face.finish.get_shader_parameter("attention")
+			duo.aim_at_lens(g.camera.position)
+			var returned:Vector2=first.face.finish.get_shader_parameter("attention")
+			check(follows and behind.is_zero_approx() and returned.is_equal_approx(at_lens) and basis.is_equal_approx(first.head.rotation),"Head and eyes follow the lens in front, relax behind and restore without drift")
+			var second:=duo.actors[1]
+			var pose:=second.head.rotation
+			duo.aim_at_lens(second.face.global_position-second.face.global_basis.z*2.)
+			var relaxed:=second.head.rotation.is_equal_approx(duo.poses[1])
+			duo.aim_at_lens(g.camera.position)
+			check(relaxed and pose.is_equal_approx(second.head.rotation) and not pose.is_equal_approx(duo.poses[1]),"The singer relaxes and returns to her own mark behind the aviators")
 			var held:Array[Transform3D]=[]
 			var ages:=PackedFloat32Array()
 			for mist in duo.steam:
@@ -137,6 +161,9 @@ func run() -> void:
 			check(fixed and ages[0]<ages[1] and ages[1]<ages[2],"Orbit keeps six frozen smoke volumes attached to the two marks")
 			press(KEY_E)
 			check(duo.look==1 and duo.shades.visible and duo.steam[0].visible and not duo.steam[5].visible,"First accusation changes the plume and keeps her aviators")
+			var sideways:Vector2=first.face.finish.get_shader_parameter("attention")
+			duo.aim_at_lens(target+forward*1.3)
+			check(first.face.finish.get_shader_parameter("attention")==sideways and sideways.x<.0,"The accusation keeps its sideways glance")
 			button(JOY_BUTTON_DPAD_RIGHT)
 			check(duo.look==2 and duo.shades.visible and not duo.steam[0].visible and duo.steam[5].visible,"Reverse the accusation")
 			var before_gas:=g.fart_cooldown
