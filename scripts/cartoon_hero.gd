@@ -31,6 +31,7 @@ const LEG_PROFILE:=[
 const Capture:=preload("res://scripts/captured_pose.gd")
 const Stride := preload("res://scripts/stride.gd")
 const ANKLE := Stride.ANKLE
+var transfer:=preload("res://scripts/travel_pose.gd").new()
 var planting:=preload("res://scripts/foot_plant.gd").new()
 var shoe_targets := PackedVector3Array([Vector3.ZERO,Vector3.ZERO])
 const SHOULDER := 0.444
@@ -513,6 +514,8 @@ func street_pose(dt:float,kick:float)->void:
 		planting.reset()
 	else:
 		planting.begin(get_parent().global_transform,dt,meters)
+		if planting.fresh:transfer.reset(meters)
+		elif planting.active:transfer.advance(dt,meters,-planting.change.basis.get_euler().y,stride)
 	_pose(kick)
 	planting.active=false
 
@@ -576,6 +579,7 @@ func _pose(kick: float) -> void:
 	var fighting: float = bout.ready*(1.-airborne)*(1.-kick)
 	var style:=lerpf(.33 if lead_id==2 else .46,.38 if lead_id==2 else .29,jog)
 	var take:=Capture.player(stride,clock,walking,jog,style if lead_id>0 else .0)
+	if planting.active:transfer.apply(take)
 	var capture_weight:=(1.-kick)*(1.-airborne)*(1.-fighting)
 	var travel:=take[Capture.TRAVEL]
 	var hip_height := HIP + bounce - 0.072 * kick - landing - .039*fighting*still
@@ -618,9 +622,13 @@ func _pose(kick: float) -> void:
 	body.rotation.z -= inertia.x * 0.0065
 	head.rotation.x -= inertia.z * 0.004
 	head.rotation.z += inertia.x * 0.0035
-	body.rotation.y -= turn * move
-	body.rotation.z += turn * move * 0.46
-	head.rotation.y += turn * move * 0.85
+	var steer:=turn*move
+	# Preserve the immediate look into the turn. Once the captured
+	# weight transfer takes over, let the shoulders catch up to it.
+	var bank_load:=absf(transfer.corner) if planting.active else 0.
+	body.rotation.y-=steer*(1.-.48*bank_load)
+	body.rotation.z+=steer*(.46-.345*bank_load)
+	head.rotation.y+=steer*(.85-.54*bank_load)
 	if listening>.0:
 		var engagement:=listening*(1.-kick)*(1.-airborne)*(1.-fighting)
 		var breathe:=sin(clock*3.71+.217)

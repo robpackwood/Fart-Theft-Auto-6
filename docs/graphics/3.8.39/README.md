@@ -248,3 +248,18 @@ The runner owns actual distance, speed, steering, impacts and footfall timing. [
 [step_views.gd](step_views.gd) drives the runner through the same jog, curve, sprint and brake for both players. See the [turn before](plant1-061-before.jpg) and [after](plant1-061.jpg), the [brake before](plant1-114-before.jpg) and [after](plant1-114.jpg) and the [second player's brake](plant2-114.jpg) and [recovery](plant2-122.jpg). Use the motion test to measure contact, as individual frames only show pose.
 
 `step_transition` compares the same rig with and without the placement pass. On the 60 Hz curve the sum of ball-of-foot travel over 30 consecutive flat-contact pairs fell from 203.6 mm to below 0.06 mm for both players. These figures are from the flat fixture, exclude heel and toe roll and do not measure all possible surfaces. At 30 and 120 Hz both players retained the control's contact count. A separate sweep varies release timing and grip. All 24 stops settled and peak ankle speed after the root stopped was under 2.89 m/s. Also run performers, footwork, sprint, air, boarding, boxing, swim_stroke and stunt.
+
+## Starts, bends and brakes
+
+The street player has six short additional captures from Ian Mason's 100STYLE dataset (CC BY 4.0, [credits](../../../assets/ART-CREDITS.txt)). Each supplies hip angles, chest, gaze relative to chest, and two arm channels. The [extractor](transitions.py) removes travel, filters and resamples them to 32 frames. It removes the posture already contributed by the gait cycles. The new runtime layer mirrors the recorded weight transfer for opposite turns and leading arms, blends by speed and lets the shoulders settle after a halt. Action poses keep priority.
+
+| Neutral file | Straight reference | Start | Brake | Bend |
+| --- | --- | --- | --- | --- |
+| FW | 574–653 | 239–301 | 162–233 | 2786–2882 |
+| FR | 498–544 | 281–346 | 161–244 | 1390–1494 |
+
+Place the original two BVHs as described in the [motion guide](../../motion/README.md). Run `python -B docs/graphics/3.8.39/transitions.py` with NumPy and SciPy. Run step_transition, locomotion, performers, footwork, sprint, foot_patrol and boxing. The step test also checks symmetry, continuity at clip boundaries and recovery at 30, 60 and 120 Hz.
+
+| [Start before](launch-before.jpg) | [Curve before](corner-before.jpg) | [Brake before](deceleration-before.jpg) |
+| --- | --- | --- |
+| [Start after](launch.jpg) | [Curve after](corner.jpg) | [Brake after](deceleration.jpg) |

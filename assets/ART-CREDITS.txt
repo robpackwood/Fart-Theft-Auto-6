@@ -471,6 +471,8 @@ converted into local motion channels, filtered, resampled, looped and retargeted
 for the player and resident rigs. Playback blends with procedural controls for
 foot contact, body proportions, turning, and interactions. The Blender walk and
 run actions and the HD 5 motion preview include these adaptations.
+Additional Neutral_FW and Neutral_FR starts, stops and curves are aligned,
+mirrored, filtered and sampled as transient pose corrections for the street.
 
 Gas City • Facial surface relief
 Infinite, 3D Head Scan by Lee Perry-Smith, Infinite-Realities

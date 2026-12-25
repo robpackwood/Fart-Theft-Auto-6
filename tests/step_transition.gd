@@ -90,6 +90,49 @@ func brake_sweep()->void:
 	hero.street_pose(.016,.0)
 	check(not hero.planting.live,"Launch releases both feet")
 
+const Transfer:=preload("res://scripts/travel_pose.gd")
+
+func capture_sweep()->void:
+	var zero:=PackedVector3Array()
+	zero.resize(Hero.Capture.STRIDE)
+	for rate:float in [0.,.5,1.]:
+		for clip in [Transfer.DRIVE,Transfer.BRAKE,Transfer.CORNER]:
+			var peak:=.0
+			var symmetry:=.0
+			for sample in 33:
+				var left:=zero.duplicate()
+				var right:=zero.duplicate()
+				var t:=sample/32.
+				Transfer.add_sample(left,clip,t,rate,1.,1.)
+				Transfer.add_sample(right,clip,t,rate,-1.,1.)
+				for bone in 3:
+					peak=maxf(peak,left[bone].length())
+					symmetry=maxf(symmetry,left[bone].distance_to(right[bone]*Vector3(1,-1,-1)))
+				symmetry=maxf(symmetry,left[4].distance_to(right[7]*Vector3(1,1,-1)))
+				if clip!=Transfer.CORNER && sample in [0,32]:
+					check(left==zero,"Change of pace has no step at its ends")
+			check(peak>.035 && peak<.57 && symmetry<.0001,"Recorded direction and leading arm mirror together")
+	for hz:int in [30,60,120]:
+		var state:=Transfer.new()
+		var onset:=.0
+		var lean:=.0
+		var braking:=.0
+		var held:=.0
+		for i in hz*3:
+			var t:=float(i)/hz
+			var pace:=minf(t*29.,minf(8.05,maxf(.0,(1.92-t)*36.5)))
+			var curve:=1.97 if t>.52 && t<1.42 else .0
+			state.advance(1./hz,pace,curve/hz,t*12.)
+			var pose:=zero.duplicate()
+			state.apply(pose)
+			if t<.33:onset=maxf(onset,pose[Hero.Capture.CHEST].length())
+			if t>.93 && t<1.38:lean=maxf(lean,pose[Hero.Capture.CHEST].z)
+			if t>1.94 && t<2.18:braking=maxf(braking,pose[Hero.Capture.ARM].length())
+			if t>2.65:held=maxf(held,pose[Hero.Capture.HEAD].length())
+		print(hz," Hz start, bank, braking, residual ",Vector4(onset,lean,braking,held))
+		check(onset>.025 && lean>.047 && braking>.015 && held<.0001,
+			"Weight transfer reaches chest and arms then releases to the standing take")
+
 func run()->void:
 	root.add_child(street)
 	street.add_child(actor)
@@ -103,6 +146,7 @@ func run()->void:
 			check(after.x<before.x*.31 && after.w>=before.w*.63,"Curve preserves the planted ball of the foot")
 			check(after.z>.003 && after.y<4.2,"Final step reaches the ground continuously")
 	brake_sweep()
+	capture_sweep()
 	street.queue_free()
 	await process_frame
 	await process_frame
