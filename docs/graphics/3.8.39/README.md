@@ -175,3 +175,15 @@ Both leads now release the lip seal gradually, roll the corners into the cheeks 
 | Dialogue | [![Previous vowel](cast2-word58-before.jpg)](cast2-word58-before.jpg) | [![Vowel with tongue lift](cast2-word58.jpg)](cast2-word58.jpg) |
 
 [Smile views](smile_views.gd) shows five expressions, two angles and three speech shapes on each live player. [Smile render](../../../tests/smile_render.gd) measures geometry with a colour key after the live deformation. The separate portrait_render test measures the actual enamel in colour. Run both as part of `-CheckGraphics` on each renderer.
+
+## Light through the hair
+
+A 48-direction Blender bake measures how far light reaches each knot through the actual scalp, swept locks and fine strands. A connected mesh filter retains the seams between locks. The game uses their average exposure and directional bias to shade the cut from the sky and street lamps as the actor turns. Reflected and transmitted light follow the guide tangent. The shoulder section also follows the torso. The bake uses 14,896,656 rays. It measures the resting volume, so swinging strands keep their local visibility as they move. No extra meshes, samplers or render passes are required.
+
+| View | 3.8.38 | 3.8.39 |
+| --- | --- | --- |
+| Forehead | [![Original side part](cast1-roots-before.jpg)](cast1-roots-before.jpg) | [![Short cut in sunlight](cast1-roots.jpg)](cast1-roots.jpg) |
+| After dark | [![Former lighting](cast1-late-before.jpg)](cast1-late-before.jpg) | [![Shaded temples](cast1-late.jpg)](cast1-late.jpg) |
+| Wet hair | [![Gloss at night](cast2-wet-before.jpg)](cast2-wet-before.jpg) | [![Directional sheen](cast2-wet.jpg)](cast2-wet.jpg) |
+
+Run [fibre_light.py](fibre_light.py) after the brow fit, then [pack_fibres.gd](pack_fibres.gd) with headless Godot. Inspect the [baked exposure in Blender](../sources/HairTransfer.blend) and [hair views](hair_views.gd) in the game. The importer checks both original meshes per lead and only populates the second custom channel on hair. The portraits test checks the directional bounds and distribution on all four layers.

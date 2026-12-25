@@ -93,6 +93,9 @@ vec3 normal_change(float code) {
 #endif
 varying float expression;
 varying vec3 strand_axis;
+// RGB is the first angular moment of visibility in view space.
+// Alpha is the mean around the fibre, including the back hemisphere.
+varying vec4 strand_light;
 varying float glint;
 varying float filament;
 varying float oil;
@@ -706,6 +709,17 @@ void vertex() {
 	if(crop) growth=comb_axis(rest);
 	if(part==9 || part==8 || part==3)growth=CUSTOM0.xyz;
 	strand_axis = mat3(MODELVIEW_MATRIX)*growth;
+	strand_light=vec4(.0);
+	if((part==3 || part==8 || part==9) && (lead_id>0 || long_style)){
+		vec3 transport=CUSTOM1.xyz;
+		if(CUSTOM0.w<.0){
+			// Locks on the shoulder turn with both the head and chest.
+			float influence=1.-smoothstep(-.067,.099,rest.y);
+			transport=mix(transport,mat3(shoulder_frame)*transport,influence);
+			strand_axis=mat3(MODELVIEW_MATRIX)*mix(growth,mat3(shoulder_frame)*growth,influence);
+		}
+		strand_light=vec4(mat3(MODELVIEW_MATRIX)*transport,CUSTOM1.w);
+	}
 }
 
 #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
@@ -1740,11 +1754,11 @@ void fragment() {
 			}
 			vec3 lateral=normalize(cross(n,normalize(strand_axis))+.0001);
 			n=normalize(n+lateral*((group.g-.5)*.51+(fibre.g-.5)*.294+.038*weft));
-			glint=clamp(.18+.36*group.b+.29*fibre.r+.085*weft,.0,1.);
+			glint=clamp(.05+.54*group.b+.48*fibre.r+.133*weft,.0,1.);
 			rough=.591+.146*fibre.r;
 #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
-			n=normalize(n+lateral*.149*cuticle.y);
-			glint=clamp(glint+.29*cuticle.z+.117*cuticle.x,.0,1.);
+			n=normalize(n+lateral*.26*cuticle.y);
+			glint=clamp(glint+.43*cuticle.z+.215*cuticle.x,.0,1.);
 			rough-=.061+.119*cuticle.z;
 #endif
 		} else if (part==8) {
@@ -1928,6 +1942,17 @@ void fragment() {
 			color*=1.-.22*root;
 		}
 #endif
+		if((part==3 || part==8 || part==9) && strand_light.a>.05){
+			// Sky illumination and camera-facing scatter have different
+			// escape paths through the comb. Preserve gaps in the part.
+			float ambient=clamp(strand_light.a+.91*dot(strand_light.xyz,VIEW_MATRIX[1].xyz),.0,1.);
+			float escape=clamp(strand_light.a+1.45*dot(strand_light.xyz,VIEW),.0,1.);
+			float lightness=.54+.66*strand_light.a+.23*ambient;
+			color*=lightness*(1.-.14*wet);
+			bounce*=.211+.71*ambient+.57*escape;
+			rough=clamp(rough+.141*(1.-escape)-.054*wet,.29,.87);
+			shine*=.38+.72*escape;
+		}
 	}
 	// The back wall only covers the centre at oblique angles. Use
 	// the separate inner mouth island for the side walls, including
@@ -1986,6 +2011,31 @@ void light() {
 		spec+=edge*.058*(.28+glint)*max(.0,.53-nl);
 		if(long_style)spec*=tied?.66:(part==8?.27:.54);
 		if(part==9)spec*=.98;
+		if(strand_light.a>.05){
+			// A narrow surface lobe and warmer internal return. Resolve
+			// transmission separately when light and camera lie on opposite
+			// sides of a strand. The whole response rotates with the head.
+			float incident_light=clamp(strand_light.a+1.79*dot(strand_light.xyz,LIGHT),.0,1.);
+			float through=1.-smoothstep(-.87,.04,dot(LIGHT,VIEW));
+			float slant=dot(tangent,LIGHT);
+			float width=sqrt(max(.001,1.-slant*slant));
+			float gloss=clamp(glint,.0,1.);
+			float offset=dot(tangent,h)+.32*(gloss-.49);
+			float outer=offset+.082;
+			float inner=offset-.164;
+			float reflectance=exp(-outer*outer*(98.+67.*reaction.z));
+			float returned=exp(-inner*inner*31.);
+			float fibres=part==3?.227:(part==8?.67:.833);
+			float fine=.13+gloss*(.41+.983*gloss);
+			float intensity=fine*width*fibres*incident_light;
+			float transmission=dot(tangent,VIEW)+slant;
+			float warmth=exp(-10.*transmission*transmission)*through;
+			vec3 sheen=vec3(1.,.94,.91)*reflectance*.091+vec3(.063,.038,.023)*returned;
+			sheen+=vec3(.198,.081,.032)*warmth*(.34+.66*edge);
+			SPECULAR_LIGHT+=incident*intensity*sheen*(.47+.53*max(.0,nl));
+			spec*=.36+.33*incident_light;
+			diffuse*=.48+.61*incident_light+.19*width;
+		}
 		if(coiled)spec*=.372;
 		if(bangs || fade_cut)spec*=.814;
 		diffuse=vec3(0.33+0.53*max(nl,0.0));

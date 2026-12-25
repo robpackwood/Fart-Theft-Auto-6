@@ -150,6 +150,27 @@ func check_neck(data:Array,actor:String)->void:
 	check(checked.x>200 and checked.y>200 and folds==0,
 		actor+" continuous left and right neck surfaces at rest and in speech (%d folds)"%folds)
 
+func check_strand_light(mesh:ArrayMesh,label:String)->void:
+	var data:=mesh.surface_get_arrays(0)
+	var tags:PackedVector2Array=data[Mesh.ARRAY_TEX_UV2]
+	var light:PackedFloat32Array=data[Mesh.ARRAY_CUSTOM1]
+	var total:=0
+	var dark:=0
+	var exposed:=0
+	var directed:=0
+	var valid:=true
+	for i in tags.size():
+		if tags[i].x not in [3.,8.,9.]:continue
+		var moment:=Vector3(light[4*i],light[4*i+1],light[4*i+2])
+		var mean:=light[4*i+3]
+		total+=1
+		if mean<.25:dark+=1
+		if mean>.60:exposed+=1
+		if moment.length()>.08:directed+=1
+		valid=valid and moment.is_finite() and mean>.08 and mean<=1. and moment.length()<=mean+.006
+	check(valid and total>19000 and dark>.025*total and exposed>.025*total and directed>.25*total,
+		"%s light transfer, %d shaded and %d exposed of %d samples (%d directional)"%[label,dark,exposed,total,directed])
+
 func check_brows(head:ArrayMesh,label:String)->void:
 	var data:=head.surface_get_arrays(0)
 	var p:PackedVector3Array=data[Mesh.ARRAY_VERTEX]
@@ -173,6 +194,8 @@ func check_brows(head:ArrayMesh,label:String)->void:
 	check(animated.x>300 and animated.y>300,label+" lifts the brow with the forehead "+str(animated))
 
 func _initialize() -> void:
+	for name in ["finger","singer","finger_groom","singer_groom"]:
+		check_strand_light(load("res://assets/portraits/"+name+".res"),name)
 	check_brows(preload("res://assets/portraits/finger.res"),"finger")
 	check_brows(preload("res://assets/portraits/singer.res"),"singer")
 	check_transport(preload("res://assets/portraits/finger.res"),"finger")

@@ -27,6 +27,9 @@ func matches(actor:String)->bool:
 			continue
 		if positions[i]!=point:return false
 		for k in 4:
+			# A later light pass can populate the blank hair-only slot.
+			# Rebuild it after a new brow fit.
+			if k==1 and regions[i].x==3.:continue
 			var before:PackedFloat32Array=old[Mesh.ARRAY_CUSTOM0+k]
 			for lane in 4:
 				if before[4*i+lane]!=channels[k][4*i+lane]:return false
