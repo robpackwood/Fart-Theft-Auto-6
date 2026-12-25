@@ -23,6 +23,7 @@ Use Godot 4.7.2 and Python 3.11 with bpy 4.5, NumPy and SciPy. Put the extracted
 ```sh
 godot --headless --path . --script res://docs/performers/measure.gd
 python docs/performers/bake.py
+python docs/graphics/3.8.39/denim.py
 godot --headless --path . --script res://docs/performers/compile.gd
 godot --headless --path . --script res://tests/performers.gd
 godot --headless --path . --script res://tests/footwork.gd

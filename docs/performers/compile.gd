@@ -8,6 +8,7 @@ func _initialize():
 	for label in ["player_man","player_woman","resident_man","resident_woman"]:
 		if "--players" in OS.get_cmdline_user_args() and not label.begins_with("player_"):continue
 		compile(label)
+	print("PASS body meshes")
 	quit()
 
 func vector(a:Array, i:=0) -> Vector3:
@@ -39,6 +40,23 @@ func compile(label:String):
 		points.append(p)
 		uv.append(Vector2(80.,1.))
 		uv2.append(Vector2(v[i+3],0.))
+	if player:
+		# Cut pieces are fitted in bind space by docs/graphics/3.8.39/denim.py.
+		# Merge before simplification so this stays one skinned draw at every LOD.
+		var prefix:="res://.build-tools/graphics/denim/"+label
+		var cut:=FileAccess.get_file_as_bytes(prefix+".cut").to_float32_array()
+		var seams:=FileAccess.get_file_as_bytes(prefix+".tri").to_int32_array()
+		assert(cut.size()>0 && cut.size()%15==0 && seams.size()>0)
+		var base:=points.size()
+		for i in range(0,cut.size(),15):
+			points.append(Vector3(cut[i],cut[i+1],cut[i+2]))
+			uv.append(Vector2(cut[i+11],cut[i+12]))
+			uv2.append(Vector2(cut[i+13],cut[i+14]))
+			for j in 4:
+				joints.append(int(cut[i+3+j]))
+				weights.append(cut[i+7+j])
+				v.append(cut[i+j] if j<3 else -.2)
+		for i in seams:f.append(base+i)
 	normals.resize(points.size())
 	for i in range(0,f.size(),3):
 		var a:=points[f[i]]

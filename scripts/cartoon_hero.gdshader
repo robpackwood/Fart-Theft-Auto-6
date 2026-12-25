@@ -64,7 +64,8 @@ void vertex() {
 		(UV.x==80. && CUSTOM0.w>(lead_id==2?.065:.136)))?1.:0.;
 	object_point = VERTEX;
 	local_normal = NORMAL;
-	if(lead_id>0 && UV.x==80.){
+	if(UV.x>80. && lead_id==0)VERTEX=vec3(0.);
+	if(lead_id>0 && UV.x>=80.){
 		// Keep the torso under the separate jersey, with clearance for
 		// the elastic hem and sleeve openings. Preserve the arm sockets.
 		// The jeans are the actual contact surface for the new hem.
@@ -280,7 +281,8 @@ void fragment() {
 	vec3 color = COLOR.rgb;
 	int part = int(UV.x + 0.5);
 	vec3 n = normalize(local_normal);
-	if(part==80){
+	int tailoring=part>80?part:0;
+	if(part>=80){
 		// Preserve the printing and textile coordinate systems on the
 		// connected Blender topology, including across a bending elbow.
 		vec3 p=dress_point.xyz;
@@ -385,34 +387,60 @@ void fragment() {
 				float seam=outer*mark(abs(panel)-.002,pitch+.001);
 				float topstitch=outer*stitch_line(abs(panel)-.004,local.y);
 				topstitch+=stitch_line(local.y+.734,local.x);
-				float front=smoothstep(.006,.046,-local.z);
-				float curve=local.y+.052+.052*pow(max(.0,cut_uv.x+.12),2.);
-				float entrance=front*smoothstep(-.23,-.175,cut_uv.x);
-				seam+=entrance*mark(abs(curve)-.002,pitch+.001);
-				topstitch+=entrance*stitch_line(curve+.005,local.x);
-				float rivet=length(vec2((cut_uv.x+.128)*.127,curve+.005));
-				float fly=.092-abs(local.x);
-				float inside=front*(1.-smoothstep(-.82,-.64,cut_uv.x));
-				seam+=inside*mark(fly-.0019,pitch+.0005);
-				float placket=.022*smoothstep(-.106,-.065,local.y);
-				topstitch+=inside*step(.0,-local.x)*stitch_line(fly-placket,local.y);
-				color=indigo*(.988+fold+fibre.x*.69+(coated?.096:.31)*fade-.42*seam);
-				color+=thread*topstitch+front*vec3(.53,.303,.128)*mark(rivet-.0032,pitch+.0006);
-				seam_height=.00064*topstitch-.00145*seam;
+				float rear=smoothstep(.016,.07,local.z);
+				float edge_dye=.0;
+				if(tailoring==0){
+					// Paired chain stitches across the back yoke and down the seat.
+					float seat=abs(dress_point.x);
+					float yoke=local.y+.009-.19*seat;
+					float run=seat+local.z*.23;
+					topstitch+=rear*(stitch_line(abs(yoke)-.0028,run)
+						+stitch_line(abs(seat-.0045)-.002,local.y));
+					seam+=rear*mark(abs(yoke)-.001,pitch+.001);
+					// Soft darkening directly underneath the folded-down edges.
+					float across=abs(seat-.097);
+					float base=local.y+.15-.324*across;
+					float edge=max(across-.055,max(-base,local.y+.023));
+					edge_dye-=.207*rear*mark(abs(edge)-.003,.006+pitch);
+					float u=clamp((seat-.071)/.101,.0,1.);
+					float lip=local.y+.01+.016*u+.061*u*u;
+					edge_dye-=.283*(1.-rear)*mark(abs(lip+.006)-.009,pitch+.004)*smoothstep(.065,.079,seat);
+				}else if(tailoring==81){
+					// Turned hem, double needle perimeter and woven maker's tab.
+					vec2 pos=UV2*vec2(.103,.118);
+					float bound=min(min(pos.x,.103-pos.x),pos.y);
+					float run=pos.x+pos.y;
+					float lip=.118-pos.y;
+					topstitch+=stitch_line(abs(bound-.006)-.0023,run)
+						+stitch_line(abs(lip-.009)-.003,pos.x);
+					float arc=pos.y-.066-.011*abs(cos(pos.x*30.5));
+					topstitch+=.47*stitch_line(abs(arc)-.00174,pos.x);
+					edge_dye=.15*mark(abs(bound-.004)-.003,.004+pitch);
+					edge_dye+=.18*mark(abs(lip-.006)-.003,.004+pitch);
+					edge_dye-=.15*mark(abs(lip-.016)-.001,.003+pitch);
+					edge_dye-=.071+.044*sin(814.*run)*thread_fade*mark(bound-.004,pitch);
+				}else if(tailoring==82 || tailoring==83){
+					vec2 span=tailoring==82?vec2(.119,.015):vec2(.048,.022);
+					vec2 pos=UV2*span;
+					topstitch+=stitch_line(abs(pos.y-.008)-.0023,pos.x);
+					edge_dye=.23*mark(abs(pos.y-.009)-.003,pitch+.003);
+					edge_dye-=.24*mark(abs(pos.y-.014)-.001,pitch+.002);
+				}else if(tailoring==84){
+					vec2 pos=UV2*vec2(.027,.098);
+					topstitch+=stitch_line(pos.x-.021,pos.y);
+					seam+=mark(pos.x-.004,pitch+.002);
+				}
+				color=indigo*(.988+fold+fibre.x*.69+(coated?.096:.31)*fade-.42*seam+edge_dye);
+				color+=thread*min(.94,topstitch)*(coated?.5:1.);
+				if(tailoring==81 && !coated && dress_point.x>.0){
+					vec2 d=abs(UV2-vec2(.891,.806));
+					float tag=mark(max(d.x*.103-.005,d.y*.118-.008),.00083+pitch);
+					float logo=mark(abs(d.x*.103-.0014)-.00054,pitch+.0006);
+					color=mix(color,vec3(.569,.084,.088)+vec3(.273,.215,.17)*logo*thread_fade,tag);
+				}
+				seam_height=.00066*topstitch-.00145*seam+.0024*edge_dye;
 				if(coated)fuzz=-.026;
 			}
-			vec2 seat=vec2(local.x,local.y+.103);
-			float hem=seat.y+.056-.39*abs(seat.x);
-			float pocket=max(abs(seat.x)-.052,max(-hem,seat.y-.066));
-			float rear=smoothstep(.056,.091,local.z);
-			float selvedge=rear*mark(abs(pocket)-.0029,.00046+pitch);
-			float flap=rear*mark(pocket,.001+pitch);
-			float seam=rear*stitch_line(pocket+.004,seat.x+seat.y);
-			float tab=rear*mark(abs(seat.x-.038)-.006,.001+pitch)*mark(abs(seat.y-.061)-.009,.001+pitch);
-			color*=1.-.26*selvedge+.058*flap;
-			color=mix(color,vec3(.746,.539,.337),seam*(lead_id==2?.169:.64));
-			color=mix(color,vec3(.823,.107,.243),lead_id==2?.0:tab);
-			seam_height+=flap*.0017;
 			float bend=local.y+.377+.032*cut_uv.x+.012*sin(cut_uv.x*5.8);
 			float crease=sin(bend*186.+1.88*fibre.y)*exp(-bend*bend*176.);
 			float rear_fold=crease*smoothstep(.12,.94,cut_uv.y);
@@ -608,7 +636,7 @@ void fragment() {
 			color=mix(color,color*vec3(.232,.206,.257),tattoo*.85);
 		}
 	}
-	if(lead_id>0 && part==11 && UV.x==80.){
+	if(lead_id>0 && part==11 && UV.x>=80.){
 		// A narrow, soft contact shadow connects the folded edge and denim.
 		float hip = clamp(dress_point.x/.179,-1.,1.);
 		// Match the binding height in docs/detail/drape.py. The shirt
@@ -811,6 +839,13 @@ void fragment() {
 	if (cloth) {
 		float crease_rim = pow(max(0.0,1.0-abs(dot(normalize(NORMAL),VIEW))),2.0);
 		EMISSION += color*(0.105+fibre.x*0.7)*crease_rim*(1.0-wetness*0.52);
+	}
+	if(tailoring==85){
+		float ridge=1.-smoothstep(.01,.21,abs(UV2.y-.339));
+		ALBEDO=art_color(lead_id==2?vec3(.451,.413,.368):vec3(.814,.515,.325))*(1.-.52*ridge);
+		METALLIC=.84;
+		ROUGHNESS=.321+.253*ridge;
+		EMISSION*=.14;
 	}
 	if(part==21){
 		vec2 grain_uv=vec2(local.z+local.x*.62,local.y)*13.;

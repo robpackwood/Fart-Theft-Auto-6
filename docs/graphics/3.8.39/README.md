@@ -199,3 +199,17 @@ The short crest above Heartbreaker's part now follows the main wave. The larger 
 | Side part | [![Old fall](cast2-locks-before.jpg)](cast2-locks-before.jpg) | [![Frame clearance](cast2-locks.jpg)](cast2-locks.jpg) |
 
 Run [strand views](strand_views.gd) with `--cast=2` on both graphics paths. In the fixed oblique shot, the test keys the swept cap blue, fine fibres gold, short roots white, rear locks green and the forward fall red. It checks two windows for exposed ends and verifies both layers still render. Use [hair views](hair_views.gd) to check the same shot under game lighting.
+
+## Fitted denim on the player rigs
+
+[Denim.blend](../sources/Denim.blend) includes the two waist forms, rear patches, folded front openings, a change pocket, a fly and four domed rivets per pair. [denim.py](denim.py) projects each panel onto its own body, interpolates the original bone weights from the hit triangle and turns the fabric edges back into the trouser mesh. Relative to the original bind body each pair adds 1,360 vertices and 2,270 triangles at the closest distance. The panels join the same surface before the six reduced meshes are built. No new body draw or material slot is needed. The shirt still moves independently.
+
+The topstitching follows the panel coordinates. A strip from the same denim photograph replaces its baked-in seams so those lines cannot cross the pockets. The red woven tab only appears on one of the indigo pockets. The black coated pair uses quieter thread and darker hardware.
+
+| Camera | 3.8.38 | 3.8.39 |
+| --- | --- | --- |
+| Indigo, back | [Before](cast1-pocket-before.jpg) | [Patches and yoke](cast1-pocket.jpg) |
+| Indigo, front | [Before](cast1-hem-before.jpg) | [Openings and fasteners](cast1-hem.jpg) |
+| Coated denim | [Before](cast2-pocket-before.jpg) | [Tonal stitching](cast2-pocket.jpg) |
+
+Rebuild using the [performer instructions](../../performers/README.md). The performers suite now runs in the standard test list and checks the panels, both thigh influences, the waist, all weight sums and the single-surface skin. Run principals, wardrobe and locomotion too. Use [dress_views.gd](dress_views.gd) with `--cast=leads` to inspect standing, walking, sprinting and night views on Forward+ and Compatibility.

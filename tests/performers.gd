@@ -76,8 +76,45 @@ func _motion_tests()->void:
 		check(dry.step(anchor,1./hz,.0)==Vector4.ZERO,"Warp resets fabric velocity")
 	check(peak>.005 and peak<.031 and delta>.002,"Hem displacement is bounded and sensitive to wetness")
 
+func _denim(body:ArrayMesh)->void:
+	var a:=body.surface_get_arrays(0)
+	var points:PackedVector3Array=a[Mesh.ARRAY_VERTEX]
+	var uv:PackedVector2Array=a[Mesh.ARRAY_TEX_UV]
+	var uv2:PackedVector2Array=a[Mesh.ARRAY_TEX_UV2]
+	var weights:PackedFloat32Array=a[Mesh.ARRAY_WEIGHTS]
+	var bones:PackedInt32Array=a[Mesh.ARRAY_BONES]
+	var pieces:={}
+	var legs:={}
+	var hips:=false
+	var valid:=true
+	for i in points.size():
+		var part:=roundi(uv[i].x)
+		if part==80:continue
+		var p:=points[i]
+		valid=valid and part>=81 and part<=85 and p.y>.71 and p.y<.93
+		valid=valid and ((part==81)==(p.z>.0)) and uv2[i].clamp(Vector2.ZERO,Vector2.ONE)==uv2[i]
+		var total:=.0
+		for j in 4:
+			var w:=weights[4*i+j]
+			var joint:=bones[4*i+j]
+			total+=w
+			if w<.0001:continue
+			valid=valid and joint in [0,1,31,36]
+			if part!=81:continue
+			if joint==0 and w>.5:hips=true
+			if joint>=31:
+				valid=valid and ((joint==31)==(p.x<.0))
+				if w>.5:legs[joint]=true
+		valid=valid and absf(total-1.)<.0001
+		pieces[part]=true
+	check(body.get_surface_count()==1 and pieces.size()==5 and valid,
+		"Both pockets, coin pocket, fly and rivets share one weighted surface")
+	check(legs.size()==2 and hips,"Patches flex between the waist and both thighs")
+
 func run():
 	_motion_tests()
+	_denim(Performer.MAN)
+	_denim(Performer.WOMAN)
 	root.add_child(street)
 	street.add_child(actor)
 	actor.add_child(hero)

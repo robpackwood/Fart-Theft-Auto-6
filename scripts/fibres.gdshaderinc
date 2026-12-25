@@ -80,11 +80,18 @@ float dress_surface(vec3 rest, vec3 point, inout vec3 normal, bool hide, bool co
 		value = texture(fibre_color,uv).rgb;
 		slope = texture(fibre_normal,uv).rg*2.0-1.0;
 	} else {
-		value = texture(denim,uv).rgb;
+		// The scan includes two sewn edges. Replace those bands with
+		// adjacent twill so the model's own seams define the pattern.
+		float x=fract(uv.x);
+		float strip=1.-smoothstep(.034,.069,min(abs(x-.412),abs(x-.931)));
+		vec2 lift=uv+vec2(.216,-.057);
+		vec3 grain=texture(denim,uv).rgb;
+		vec3 clear=texture(denim,lift).rgb;
+		value=mix(grain,clear,strip);
 #if CURRENT_RENDERER == RENDERER_COMPATIBILITY
-		slope=clothing_relief(denim,uv,value);
+		slope=mix(clothing_relief(denim,uv,grain),clothing_relief(denim,lift,clear),strip);
 #else
-		slope = texture(denim_normal,uv).rg*2.0-1.0;
+		slope = mix(texture(denim_normal,uv).rg,texture(denim_normal,lift).rg,strip)*2.0-1.0;
 #endif
 	}
 	// Stagger pairs of twill yarns and add irregular warp slubs. Gate each
