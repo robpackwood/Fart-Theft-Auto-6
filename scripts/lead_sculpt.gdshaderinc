@@ -23,7 +23,7 @@ void facial_planes(vec3 p, int region, float grin, inout vec3 v, inout vec3 n) {
 		v.y-=chin*(lead_id==1?.0005:(lead_id==2?.0:.0012));
 		v.z+=chin*((lead_id==2?.0:.0004)+.0009*nuance.y);
 		float mandible=oval(f,vec2(.033,.018),vec2(.023,.016))*mask;
-		v.x+=side*mandible*(lead_id==1?.0016:.0009);
+		v.x+=side*mandible*(lead_id==1?.0003:.0009);
 		v.y+=mandible*(lead_id==1?.001:.0001);
 		// The arch turns into the temple before the ear. Keep the high
 		// point of the cheek inside that arc when the smile lifts it.
@@ -92,12 +92,14 @@ void fit_finger(vec3 p, int region, vec2 pose, inout vec3 v, inout vec3 normal) 
 		// up toward the ear without inflating the cheek during a smile.
 		float jaw_edge=smoothstep(.022,.055,x)*(1.-smoothstep(.002,.045,p.y))*smoothstep(.008,.072,p.z);
 		float pad=oval(f,vec2(.009,.009),vec2(.034,.017))*front;
-		v.y+=.0021*under+.00031*chin+.002*jaw_edge-.00053*pad;
-		normal=normalize(normal+vec3(sign(p.x)*.11,-.15,.0)*jaw_edge);
-		v.z+=.0019*pad+.0016*chin+.0012*under;
-		v.x+=sign(p.x)*(-.0007*angle+.0019*chin*smoothstep(.0,.021,x));
-		normal=normalize(normal+vec3(sign(p.x)*.145*chin,
-			.44*chin*(p.y-.012)/.016-.14*under,0.));
+		// Soften the transition from chin to jaw. Shape both sides with
+		// a continuous slope across the centre to avoid a hard highlight.
+		float taper=front*oval(f,vec2(.032,.011),vec2(.023,.023));
+		v.y+=.0024*under+.0011*chin+.002*jaw_edge+.0022*taper;
+		v.z+=.00062*pad+.00035*chin-.0012*taper;
+		v.x-=smoothstep(.0,.024,x)*sign(p.x)*(.0012*angle+.00135*taper);
+		normal=normalize(normal+vec3(.085*p.x/.025*chin+sign(p.x)*.077*jaw_edge,
+			.135*chin*(p.y-.012)/.016-.09*under-.07*jaw_edge,0.));
 
 		// Raised cheekbone and a shallow groove from the nose to the
 		// corner of the mouth. Release the smile for rounded syllables.
@@ -133,8 +135,13 @@ void fit_finger(vec3 p, int region, vec2 pose, inout vec3 v, inout vec3 normal) 
 		if(region!=5){
 			// The expression target already lifts both corners. Keep the
 			// dimple shallow to avoid pinching the outer edge of the lips.
-			v.z-=.00072*corner*smile_weight;
-			v.y+=.00027*mouth+.00094*corner-mouth*(p.y-.043)*.045;
+			float ease=(1.-smoothstep(.0,.38,speech.x+speech.y))*(1.-reaction.x);
+			float end_lip=front*oval(f,vec2(.031,.044),vec2(.0075,.010));
+			float curl=(.00095+.00155*smile_weight)*ease;
+			v.z-=.00035*corner*smile_weight;
+			v.y+=.00028*mouth+.00054*corner+end_lip*curl;
+			v.y-=.0011*mouth*(1.-smoothstep(.0,.026,x))*ease;
+			v.x-=sign(p.x)*.00085*end_lip*ease;
 		}
 	}
 	if(region==2 || region==0){

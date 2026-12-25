@@ -143,7 +143,7 @@ func pose(by:int)->void:
 		if look==0:
 			actor.body.rotation.z=side*(.059 if man else .071)
 			actor._waist()
-			actor.head.rotation=Vector3(.072 if man else .085,side*(.468 if man else .424),side*(.076 if man else .158))
+			actor.head.rotation=Vector3(.017 if man else .085,side*(.468 if man else .424),side*(.076 if man else .158))
 		poses.append(actor.head.rotation)
 		var laugh:=.245 if man else .828
 		if accused: laugh=.677

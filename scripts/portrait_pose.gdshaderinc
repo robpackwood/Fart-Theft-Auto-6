@@ -44,7 +44,7 @@ vec3 act(int region, float dental_slot, vec3 p, vec3 blink_delta, vec3 grin_delt
 	// Keep a quiet closed smile at rest. The leads' speech and laughter
 	// use separate cues. Relax the lip corners while forming syllables.
 	if(lead_id>0){
-		float smile_peak=lead_id==1?.51:.657;
+		float smile_peak=lead_id==1?.455:.657;
 		// Let a smile arrive and settle, with quieter lips in concentration.
 		float beat=.5+.5*sin(time*1.43+.39*sin(.94*time)+phase*TAU);
 		half_smile=smile*(.57+.46*beat)*(1.-max(work*.75,focus));
@@ -81,7 +81,7 @@ vec3 act(int region, float dental_slot, vec3 p, vec3 blink_delta, vec3 grin_delt
 		// Let the centre part before the corners. Jaw movement is a
 		// gradual response to laughter, independent of frame phase.
 		float speak=smoothstep(.0,.095,dot(speech.xyz,speech.xyz));
-		laugh=(.267+.013*cos(16.2*time))*smoothstep(.23,1.,laughter)*(1.-speak);
+		laugh=(.211+.009*cos(12.2*time))*smoothstep(.23,1.,laughter)*(1.-speak);
 	}
 	if(lead_id==2){
 		// The resting lip seal stays closed. Release it gradually on a
@@ -204,7 +204,7 @@ vec3 act(int region, float dental_slot, vec3 p, vec3 blink_delta, vec3 grin_delt
 			position.z-=corner*.00109*curl;
 			if(lead_id==1){
 				float tilt=face*exp(-pow(abs(f.y-.048)*73.,2.))*(1.-smoothstep(.027,.048,f.x));
-				position.y-=balance*.00083*tilt*(.65+.35*ease);
+				position.y-=balance*.00035*tilt*ease;
 			}
 			position.z+=.0032*cheek;
 			// Lift the corners with the cheek, leaving the centre of the
