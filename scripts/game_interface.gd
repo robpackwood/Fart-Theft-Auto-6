@@ -142,6 +142,7 @@ func build(game: Node3D) -> void:
 	theme_player.mix_for(game,theme_on,1.0)
 
 func _process(delta: float) -> void:
+	if title_screen.projection:return
 	story_owner.sound.voices.update(story_owner,delta)
 	if local_timer or dispatch_line!="":_tick_speech()
 	if pay_timer>0. and not story_owner.paused and not story_owner.campaign.frozen():

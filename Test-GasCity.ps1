@@ -50,7 +50,7 @@ try {
     if ($DriveLaps -gt 0 -or $SimulateLaps -gt 0) { $suites = @('endurance') }
     if ($CheckJunctions) { $suites = @('junctions') }
     if ($CheckGraphics) {
-        $suites = @('surfaces','title_render','street_render','skyline_render','glazing_render','crown_render','motor_render','traffic_render','portrait_render','wardrobe','restaurant_render','patrol_render','harbor_render')
+        $suites = @('surfaces','title_render','trailer_render','street_render','skyline_render','glazing_render','crown_render','motor_render','traffic_render','portrait_render','wardrobe','restaurant_render','patrol_render','harbor_render')
         $suites += @('cluster_render', 'crumple_render', 'driving_pose_render', 'eye_render', 'smile_render', 'wrist_render', 'cotton_render', 'headlamp_render',
             'lamp_return_render', 'railbed_render', 'plume_render', 'rain_render', 'bridge_render', 'condenser_render', 'lamps_render', 'manifold_render', 'object_values', 'optics_render',
             'pavement_render', 'gutter_render', 'reflected_floors', 'shop_render', 'shutter_render', 'sidespray_render', 'tire_render', 'wipers_render')
@@ -81,7 +81,7 @@ try {
         if ($CheckDevNotes) {
             & $godot --path $PSScriptRoot --audio-driver Dummy --log-file $log --windowed --resolution 1280x720 --max-fps 60 --quit-after 180 --script res://tests/dev_notes.gd -- --skip-warmup
         } elseif ($CheckGraphics) {
-            $frames = if ($suite -eq 'title_render') { 3600 } else { 1200 }
+            $frames = if ($suite -in @('title_render','trailer_render')) { 3600 } else { 1200 }
             & $godot --path $PSScriptRoot --audio-driver Dummy --log-file $log --windowed --resolution 432x270 --max-fps 60 --quit-after $frames --rendering-method $CheckGraphics --script "res://tests/$script.gd" -- "--expected-renderer=$CheckGraphics"
         } elseif ($CheckJunctions) {
             & $godot --path $PSScriptRoot --audio-driver Dummy --log-file $log --windowed --resolution 800x450 --max-fps 60 --quit-after 240 --script res://tests/junctions.gd -- --check-junctions

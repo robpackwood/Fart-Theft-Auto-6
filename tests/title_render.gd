@@ -83,7 +83,7 @@ func run()->void:
 		var view:=root.get_visible_rect()
 		var art:Rect2=menu.scene.get_global_rect()
 		var centered:bool=(menu.global_position+menu.FRAME*.5).distance_to(view.get_center())<1.
-		var safe:bool=view.encloses(menu.play.get_global_rect()) and view.encloses(menu.title.get_global_rect())
+		var safe:bool=view.encloses(menu.play.get_global_rect()) and view.encloses(menu.watch.get_global_rect()) and view.encloses(menu.title.get_global_rect())
 		check(centered and safe and art.encloses(view) and root.content_scale_aspect==Window.CONTENT_SCALE_ASPECT_EXPAND,"Title fills %s without cropping controls"%str(dim))
 		var covered:=true
 		for shot in menu.VIEWS.size():

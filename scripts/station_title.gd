@@ -14,6 +14,8 @@ var track_markers:Array[Polygon2D]=[]
 var strength:=0.
 var game:Node3D
 var play:Button
+var watch:Button
+var projection:CanvasLayer
 var options:Array[Button]=[]
 var captions:Array[Label]=[]
 var bands:Array[Polygon2D]=[]
@@ -104,6 +106,7 @@ func setup(g:Node3D)->void:
 	_action("Tootorial","TOOT-ORIAL",g.start_tootorial)
 	_action("NewGame","NEW GAME",g.game_interface.settings_panel.confirm_reset)
 	_action("Preferences","SETTINGS",g.game_interface.settings_panel.settings)
+	watch=_action("Trailer","WATCH TRAILER",_watch_trailer)
 	_action("Quit","QUIT",func()->void:get_tree().quit())
 	for idx in options.size():
 		var item:=options[idx]
@@ -148,19 +151,19 @@ func setup(g:Node3D)->void:
 
 func _action(key:String,words:String,callback:Callable)->Button:
 	var i:=options.size()
-	var b:=T.inert_button(page,Rect2(64,303+i*65,356,57))
+	var b:=T.inert_button(page,Rect2(64,295+i*57,356,50))
 	b.name=key
 	b.focus_mode=Control.FOCUS_ALL
 	b.accessibility_name=words
-	ink.append(Press.strip(b,Rect2(-5,5,360,54),T.CORAL,14.))
-	bands.append(Press.strip(b,Rect2(0,0,356,55),T.SUN,14.))
+	ink.append(Press.strip(b,Rect2(-5,4,360,47),T.CORAL,14.))
+	bands.append(Press.strip(b,Rect2(0,0,356,48),T.SUN,14.))
 	Press.strip(b,Rect2(17,0,327,1),Color("fff2cf57"),.4)
-	Press.strip(b,Rect2(6,54,329,1),Color("030a219e"),.4)
-	captions.append(T.label(b,words,Rect2(24,-3,292,58),34,T.INK,T.HEAD))
-	var arrow:=T.label(b,"",Rect2(288,0,58,55),34,T.INK,T.HEAD)
+	Press.strip(b,Rect2(6,47,329,1),Color("030a219e"),.4)
+	captions.append(T.label(b,words,Rect2(24,-3,292,52),32,T.INK,T.HEAD))
+	var arrow:=T.label(b,"",Rect2(288,0,58,48),34,T.INK,T.HEAD)
 	for j in 2:
 		var tip:=Press.shape(arrow,PackedVector2Array([Vector2(0,0),Vector2(9,0),Vector2(18,12),Vector2(3,24),Vector2(-6,24),Vector2(9,12)]),T.INK)
-		tip.position=Vector2(4.+15.*j,15.)
+		tip.position=Vector2(4.+15.*j,12.)
 	arrows.append(arrow)
 	options.append(b)
 	b.focus_entered.connect(_select.bind(i))
@@ -214,6 +217,10 @@ func _select(idx:int)->void:
 			headline="SETTINGS"
 			line.text="Tune the game or play the Toot Booth."
 		4:
+			tag.text="GAS CITY     /     2 MIN     /     CC"
+			headline="THE FINAL CUT"
+			line.text="A silent deli. A flying tank.\nTwo minutes in Gas City."
+		5:
 			tag.text="SIGN OFF"
 			headline="QUIT"
 			line.text="Your last checkpoint stays on file."
@@ -232,6 +239,29 @@ func _select(idx:int)->void:
 	title.size.x=292.
 	line.size.x=433.
 	position_bar.visible=idx==0 and saved
+
+func _watch_trailer()->void:
+	if projection or not page.visible or not visible or game.game_interface.settings_panel.visible:return
+	var cinema:=preload("res://scripts/trailer_screen.gd").new()
+	if not ResourceLoader.exists(cinema.FILM):
+		cinema.free()
+		line.text="Trailer unavailable. Check the game files."
+		return
+	projection=cinema
+	page.hide()
+	var music=game.game_interface.theme_player
+	var deck:AudioStreamPlayer=music.decks[music.TITLE]
+	var paused:=deck.stream_paused
+	deck.stream_paused=true
+	# Append last so the film receives input before the benchmark and title.
+	game.add_child(cinema)
+	cinema.closed.connect(func()->void:
+		projection=null
+		deck.stream_paused=paused
+		page.show()
+		watch.grab_focus()
+	)
+	cinema.start(game.using_pad)
 
 func present()->void:
 	show()
@@ -272,7 +302,7 @@ func toggle_beach()->void:
 	advance(.0)
 
 func advance(dt:float)->void:
-	if not visible:return
+	if not visible or projection:return
 	var now:=0
 	var t:=.0
 	if beach:
@@ -321,10 +351,10 @@ func _dial()->void:
 	if selection>=0:
 		var item:=options[selection]
 		var p:=item.position
-		page.draw_line(p+Vector2(10,0),p+Vector2(-4,55),T.MINT,3.,true)
+		page.draw_line(p+Vector2(10,0),p+Vector2(-4,48),T.MINT,3.,true)
 		for i in 3:
 			var accent:=p+Vector2(363+i*7,1)
-			page.draw_line(accent,accent+Vector2(-13,53),Color(T.SUN,.79-i*.246),4.,true)
+			page.draw_line(accent,accent+Vector2(-13,46),Color(T.SUN,.79-i*.246),4.,true)
 	for s in [-1,1]:
 		for i in 22:
 			var x:float=640.+s*(77.+i*6.)

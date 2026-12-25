@@ -33,7 +33,7 @@ func walk(label:String)->void:
 		fit=fit and here.position.y>=292. and here.position.y+here.size.y<=640.
 		fit=fit and ui.title.get_global_rect().end.x<=1240. and ui.title.size.x<=745.
 		pad(JOY_BUTTON_DPAD_DOWN)
-	check(visited==["Play","Tootorial","NewGame","Preferences","Quit"] and ui.play.has_focus(),label+" has one story button, practice and wraparound navigation")
+	check(visited==["Play","Tootorial","NewGame","Preferences","Trailer","Quit"] and ui.play.has_focus(),label+" has one story button, practice and wraparound navigation")
 	check(fit,label+" entries and description fit")
 	pad(JOY_BUTTON_DPAD_LEFT)
 	check(ui.options[-1].has_focus(),label+" left returns to Quit")
