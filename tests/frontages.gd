@@ -110,7 +110,28 @@ static func districts(city:Node3D, check:Callable)->void:
 		budget=budget and mesh.get_surface_count()==1 and mesh.get_aabb().has_volume()
 	check.call(budget,"Each industrial fitting has one surface and three decreasing triangle budgets")
 
+static func _terraces(city:Node3D,check:Callable)->void:
+	var cafes=city.pavement_service
+	var registered:=true
+	var space:=true
+	var brands:={}
+	for table:MeshInstance3D in cafes.tables:
+		var lot:=table.get_parent()
+		var bounds:AABB=table.transform*table.mesh.get_aabb()
+		var top:=table.to_global(Vector3.UP*.75)
+		var view:Vector3=city.camera_clearance(top+Vector3.BACK*1.23,top)
+		registered=registered and not city.clear_at(top,.1) and view.z>top.z+.3
+		registered=registered and absf(bounds.position.y-city.street_floor(top))<.005
+		space=space and bounds.end.x<-.975 and bounds.position.z>4.68 and bounds.end.z<5.5
+		space=space and city.prop_path_clear(lot.to_global(Vector3(-3.,0,6.37)),lot.to_global(Vector3(0,0,6.37)),.36)
+		space=space and city.prop_path_clear(lot.to_global(Vector3(.0,0,7.)),lot.to_global(Vector3(.0,0,4.96)),.41)
+		for site:Dictionary in city.shops_open:
+			if site.lot==lot:brands[site.title]=true
+	check.call(registered and cafes.tables.size()==13 and brands.size()==5,"Every bistro has grounded chairs, a physical table and a camera stop")
+	check.call(space,"Curb walking lanes and doorways stay open beside all thirteen tables")
+
 static func exercise(game: Node3D, check: Callable) -> void:
+	_terraces(game.city,check)
 	districts(game.city,check)
 	var city: Node3D = game.city
 	var clear: bool = not city.shop_nameplates.is_empty() and not city.restaurant_signs.is_empty()

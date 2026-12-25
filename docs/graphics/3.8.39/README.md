@@ -848,3 +848,11 @@ The recycle suite checks 2,304 poses across 24 carriers. The largest resting gap
 The same Blender arm surface now runs from the shoulder to the hand. The previous extra skin sleeve crossed the underlying forearm. A short transition joins its actual open boundary to the 40-point hand at all three levels of detail. The inner elbow follows the arm exclusively, including when it drops below the collarbone mask. The phone shot above uses `carry_views.gd`, resident 39, stage 1, Metal. Both views include the new hand props.
 
 After `docs/performers/bake.py`, pass `-- --residents` to `docs/performers/compile.gd` to rebuild just these two meshes. Run `performers`, `wardrobe` and `recycle` for both rig weights, all joins and finger clearance. For a mesh survey run `arm_survey.gd` in a fresh disposable profile with the `.build-tools/performers` directory, then `arm_overlap.py` with Blender Python. The survey counts right-arm triangles touching a non-neighbour once per pose, including covered skin and natural contact. It covers 25 residents in bind and twelve samples each of idle, walk and run. Incidences fell from 122,458 to 1,206. Beyond the 602 mm station they fell from 105,827 to zero. The remaining intersections occur inside the deep elbow folds on two raised arms, residents 20 and 30.
+
+## Sidewalk tables
+
+| Fartisan Coffee before fitting | With the outdoor table |
+| --- | --- |
+| ![Empty window bay](bistro-before.jpg) | ![Two bentwood chairs and a cast pedestal](bistro.jpg) |
+
+Thirteen restaurants across five brands have a fixed table for two in the left window bay. The benches and their reading prompts stay on the other side. Restaurants with a news rack or an advertising pole in the walking lane keep their old layout. `bistro.py PavementBistro` builds [the editable chairs and table](../sources/PavementBistro.blend), including the brass ferrules, curved back rails and napkin tray. Import `PavementBistro` through `docs/graphics/import.gd` for the three mesh levels. `lunch_views.gd` records the street and window views. The `island` suite checks sidewalk height, camera clearance, the walking lane and the door path at each address.

@@ -205,6 +205,7 @@ var obstacles: Dictionary = {}
 var road_clearance := preload("res://scripts/road_clearance.gd").new()
 var angled_obstacles: Dictionary = {}
 var camera_props: Dictionary[Vector2i, Array] = {}
+var pavement_service:=preload("res://scripts/pavement_service.gd").new()
 var counter_windows:=preload("res://scripts/counter_windows.gd").new()
 var shopfronts:=preload("res://scripts/shopfront_set.gd").new()
 var shops_open:Array[Dictionary]=[]
@@ -387,6 +388,7 @@ func build() -> void:
 	_build_post_box()
 	_build_pallet_exchange()
 	boulevard.broadcast_blimp()
+	pavement_service.setup(self)
 	road_clearance.bake(self)
 	# Only opaque building cores are occluders. They are slightly inset, so
 	# balconies, windows, and the roofline can never hide their own detail.
