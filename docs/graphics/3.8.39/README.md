@@ -818,3 +818,12 @@ Both rendering methods produced all 14 views. `street_visibility` checks downtow
 [![Original rose](hibiscus-before.jpg)](hibiscus-before.jpg) [![Hibiscus](hibiscus.jpg)](hibiscus.jpg)
 
 [Same planters, same seed](border_views.gd). The three original rosettes alternate with [three new borders](../sources/Borders.blend). Variegated agaves have waxy ridges and dry points. Strelitzia has paddle blades and bright orange sepals above a curved bract. The hibiscus has overlapping petals and projecting stamens. Low grass surrounds a 38 cm planting radius for the flared tree trunks. The same world-space breeze that moves the palms bends the stems above their roots. Run [borders.py](borders.py) then [pack_borders.gd](pack_borders.gd). Each planting still takes a single draw with four levels of detail. `island` checks all six types alongside the original 288 labelled plants.
+
+## Pedestrian wardrobes
+
+[![Earlier 25–29](outfits25-before.jpg)](outfits25-before.jpg) [![New 25–29](outfits25.jpg)](outfits25.jpg)
+[![Earlier 49–53](outfits49-before.jpg)](outfits49-before.jpg) [![New 49–53](outfits49.jpg)](outfits49.jpg)
+
+[Two groups one face cycle apart](street_outfits.gd) isolate this change on the same 3.8.39 street. The 50 background walkers downtown and 36 in the reusable island pool wear 53 head and garment combinations. All six everyday patterns fit both body families. Each gets a reproducible selection of cloth, legwear, ink and one of 23 dyes. Uniforms, wedding guests and named actors retain their roles. The distant shader uses the actual hat flag and the average contribution of grey hairs. The pool test saw 17 hats, none on long or afro styles, and 28 distant hair colours with a visible silver contribution.
+
+[Reconstruct the fitted mesh cache](outfit_cost.gd) three times headless on Apple M5 Max. Picking all six cuts independently for each size took a median 1.264 seconds for 72 meshes. Sharing a rack of three patterns per size took 1.056 seconds for 60 meshes and saved 291,239 vertices while increasing the number of head and garment combinations from 51 to 53. The earlier four-colour downtown scheme needed 50 meshes. This timing covers mesh preparation alone. Pool recycling, continuity, wardrobe, street and panic tests passed.

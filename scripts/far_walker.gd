@@ -60,6 +60,18 @@ func _bake()->void:
 	preload("res://scripts/surface_library.gd").skin(material)
 	mesh.surface_set_material(0,material)
 
+# Approximate the mean coverage of fine pearl streaks in portrait.gdshader.
+# Mix in the renderer's working space, then store the usual sRGB swatch.
+static func hair_colour(face:MeshInstance3D)->Color:
+	var dye:Color=face.finish.get_shader_parameter("dye")
+	var grey:float=face.finish.get_shader_parameter("silver")
+	var fade:=clampf(.91*grey,.0,1.)
+	var pearl:=Color(.372,.362,.357).lerp(Color(.706,.69,.668),.18+.64*fade)
+	var amount:=fade*.85
+	if RenderingServer.get_current_rendering_method()=="gl_compatibility":
+		return dye.lerp(pearl,amount)
+	return dye.srgb_to_linear().lerp(pearl.srgb_to_linear(),amount).linear_to_srgb()
+
 func install(person:Node3D,forward:bool,variant:=0,limit:=LIMIT)->void:
 	if not mesh:_bake()
 	var view:=MeshInstance3D.new()
@@ -94,9 +106,9 @@ func install(person:Node3D,forward:bool,variant:=0,limit:=LIMIT)->void:
 	var id:int=person.get_meta("index",variant)
 	var kind:int=person.get_meta("clothing").get_shader_parameter("wardrobe")
 	ObjectValues.write(view, "trousers",person.get_meta("clothing").get_shader_parameter("outfit"))
-	var hair:Color=face.finish.get_shader_parameter("dye")
-	var long_hair:bool=face.flowing
-	ObjectValues.write(view, "hair",Vector4(hair.r,hair.g,hair.b,1. if long_hair else 0.))
+	var hair:=hair_colour(face)
+	var cut:float=-1. if model.get_meta("has_hat") else (1. if face.flowing else .0)
+	ObjectValues.write(view, "hair",Vector4(hair.r,hair.g,hair.b,cut))
 	ObjectValues.write(view, "tone",Vector4(skin.r,skin.g,skin.b,float(kind)))
 	ObjectValues.write(view, "offset_seed",fposmod(float(id)*.754877666,1.))
 	if limit!=LIMIT:ObjectValues.write(view, "fade_advance",LIMIT-limit)

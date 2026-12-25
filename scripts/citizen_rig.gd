@@ -2,6 +2,7 @@ extends RefCounted
 
 # All residents share the animated body. Bind-space coordinates keep cuffs,
 # lapels and skin attached to their bones through walk and run cycles.
+const StreetOutfit:=preload("res://scripts/street_outfit.gd")
 const Parts := preload("res://scripts/character_mesh.gd")
 const Headwear := preload("res://scripts/citizen_headwear.gd")
 const Tailor := preload("res://scripts/citizen_tailor.gd")
@@ -23,10 +24,10 @@ func _set_pattern(jacket: ShaderMaterial, style: int) -> void:
 		jacket.shader = cut_shaders[style]
 	jacket.set_shader_parameter("pattern", style)
 
-func assemble(model: Node3D, body_mesh: MeshInstance3D, jacket: ShaderMaterial, variant: int, groom: bool, work_shirt := false) -> void:
+func assemble(model: Node3D, body_mesh: MeshInstance3D, jacket: ShaderMaterial, variant: int, groom: bool, work_shirt := false, everyday:StreetOutfit=null) -> void:
 	# Decouple stature and silhouette from the six recurring outfits.
 	# A returning street ID always gets the same cut and proportions.
-	var build := 0 if groom else posmod(variant*3 + variant / 7, 5) - 2
+	var build := 0 if groom else StreetOutfit.body(variant)
 	if not groom:
 		model.scale.y *= 1.0 + 0.0165 * (posmod(variant * 5 + variant/11, 7) - 3)
 	var rig: Skeleton3D = model.find_children("*", "Skeleton3D", true, false)[0]
@@ -34,7 +35,7 @@ func assemble(model: Node3D, body_mesh: MeshInstance3D, jacket: ShaderMaterial, 
 	bone.bone_name = "Head"
 	rig.add_child(bone)
 	bone.on_skeleton_update()
-	var kind := variant % 6
+	var kind := everyday.kind if everyday else variant % 6
 	var officer:=bool(jacket.get_shader_parameter("air_uniform"))
 	if officer:kind=0
 	elif groom:
@@ -42,7 +43,8 @@ func assemble(model: Node3D, body_mesh: MeshInstance3D, jacket: ShaderMaterial, 
 	elif jacket.get_shader_parameter("freight_worker"):
 		kind = 6
 	jacket.set_shader_parameter("wardrobe", kind)
-	Parts.dress(jacket, 3 if groom else posmod(variant*3+variant/6, 4),true)
+	var fabric:=everyday.fabric if everyday else posmod(variant*3+variant/6, 4)
+	Parts.dress(jacket, 3 if groom else fabric,true)
 	var face := preload("res://scripts/portrait.gd").new()
 	face.attach(bone, jacket, variant, kind)
 	face.outfit=body_mesh
@@ -60,7 +62,13 @@ func assemble(model: Node3D, body_mesh: MeshInstance3D, jacket: ShaderMaterial, 
 	preload("res://scripts/performer.gd").dress_resident(rig,body_mesh,fitted)
 	body_mesh.mesh = _garment(body_mesh.skin,cut)
 	posture.install(model,rig,body_mesh.skin,variant)
-	model.set_meta("has_hat", kind in [0, 4, 6])
+	# Caps were fitted to cropped and faded cuts only. A varsity jacket
+	# no longer implies the cap fits this particular head.
+	var capped:=kind in [0,4,6]
+	if everyday and kind in [0,4]:
+		capped=face.mesh.get_meta("hair") in ["short01","short04"]
+		face.finish.set_shader_parameter("cap",capped)
+	model.set_meta("has_hat",capped)
 	var hat:MeshInstance3D
 	if model.get_meta("has_hat"):
 		var stamp:=8 if officer else kind

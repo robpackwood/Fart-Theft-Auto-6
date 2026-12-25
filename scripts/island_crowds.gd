@@ -5,6 +5,7 @@ extends Node
 # in the simulation. Reuse their skeletons and shared portrait meshes.
 const Island := preload("res://scripts/island.gd")
 const Park := preload("res://scripts/riverside_park.gd")
+const StreetOutfit:=preload("res://scripts/street_outfit.gd")
 const Distant:=preload("res://scripts/far_walker.gd")
 var distant:=Distant.new()
 const LIMIT := 36
@@ -38,7 +39,7 @@ func setup(game: Node3D) -> void:
 	# Build and bind rigs with the rest of the cast, before control passes
 	# to the player. An inactive rig doesn't participate in AI or physics.
 	for i in LIMIT:
-		var person:Node3D=game.make_person(Vector3.ZERO,Color(STREET[i%STREET.size()]),FIRST_ID+i)
+		var person:Node3D=game.make_person(Vector3.ZERO,Color(STREET[i%STREET.size()]),FIRST_ID+i,true)
 		game.art.residents.prepare_swimwear(person)
 		person.name="IslandWalker%d"%i
 		for mesh:GeometryInstance3D in person.find_children("*","GeometryInstance3D",true,false):
@@ -249,7 +250,8 @@ func _place(route: PackedVector3Array, start: Vector3, beach: bool) -> void:
 	var jacket: ShaderMaterial = person.get_meta("clothing")
 	var index := posmod(int(person.get_meta("index")) - FIRST_ID + Island.district(Vector2(start.x,start.z)), STREET.size())
 	_game.art.residents.seaside(person,beach)
-	jacket.set_shader_parameter("jacket", Color(BEACH[index] if beach else STREET[index]))
+	var outfit:StreetOutfit=person.get_meta("street_outfit")
+	jacket.set_shader_parameter("jacket", Color(BEACH[index]) if beach else outfit.cloth(Color(STREET[index])))
 	Distant.dress(person,beach)
 	var animation: AnimationPlayer = person.get_meta("animation")
 	animation.active = true

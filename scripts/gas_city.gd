@@ -703,10 +703,13 @@ func build_city() -> void:
 
 const CitizenTransfer:=preload("res://scripts/citizen_transfer.gd")
 
-func make_person(pos: Vector3, color: Color, index: int) -> Node3D:
+const StreetOutfit:=preload("res://scripts/street_outfit.gd")
+
+func make_person(pos: Vector3, color: Color, index: int, everyday:=false) -> Node3D:
 	var p := Node3D.new()
 	p.position = pos
 	p.set_meta("index", index)
+	if everyday:p.set_meta("street_outfit",StreetOutfit.new(index))
 	p.set_meta("flee", 0.0)
 	add_child(p)
 	art.person(p, color, index, city.district_name(pos))
@@ -946,7 +949,7 @@ func build_actors() -> void:
 			z = [-2.0, -3.0, -2.0, -3.0][n]
 		if n >= 4:
 			x = snappedf(x, 23.0) + (3.5 if n % 2 == 0 else -3.5)
-		make_person(Vector3(x, 0, z), [CORAL, CYAN, Color("eac65a"), Color("79936a")][n % 4], n)
+		make_person(Vector3(x, 0, z), [CORAL, CYAN, Color("eac65a"), Color("79936a")][n % 4], n, n>=14)
 	for i in 6:
 		var resident := make_person(Vector3(67.3 + float(i % 3) * 1.65, 0, -26.0 + float(i / 3) * 5.0), Color("8b725e"), 64 + i)
 		var sign := _mission_sample_sign(resident, SAMPLE_ROLES[i])

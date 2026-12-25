@@ -4,6 +4,7 @@ const ObjectValues := preload("res://scripts/object_values.gd")
 
 var city: Node3D
 var motion_rate:=1.
+const StreetOutfit:=preload("res://scripts/street_outfit.gd")
 const Gait := preload("res://scripts/citizen_gait.gd")
 const Pose := preload("res://scripts/citizen_posture.gd")
 const PEDESTRIAN := preload("res://assets/pedestrian.glb")
@@ -114,6 +115,10 @@ func person(root: Node3D, jacket: Color, variant: int, district := "", groom := 
 	var design:=posmod(variant*7+variant/6*5+variant/24*3,12)
 	if variant>10 and posmod(variant/6,4)==3:design=-1
 	var kitchen := district == "Street kitchen"
+	var everyday:StreetOutfit=root.get_meta("street_outfit") if root.has_meta("street_outfit") else null
+	if everyday:
+		jacket=everyday.cloth(jacket)
+		design=everyday.transfer
 	clothing.set_shader_parameter("transfer_id",-1 if kitchen else design)
 	clothing.set_shader_parameter("jacket", jacket.darkened(0.05))
 	clothing.set_shader_parameter("groom", groom)
@@ -123,10 +128,10 @@ func person(root: Node3D, jacket: Color, variant: int, district := "", groom := 
 	clothing.set_shader_parameter("air_uniform",district=="Air Police")
 	clothing.set_shader_parameter("office_badge", district == "Downtown" and variant % 3 == 0)
 	clothing.set_shader_parameter("visitor_badge", not kitchen and variant % 6 == 3)
-	clothing.set_shader_parameter("outfit", posmod(variant * 3 + variant / 4, 4))
+	clothing.set_shader_parameter("outfit", everyday.trousers if everyday else posmod(variant * 3 + variant / 4, 4))
 	clothing.set_shader_parameter("wetness", applied_clothing_wetness)
 	outfits.append(clothing)
-	residents.assemble(model, mesh, clothing, variant, groom, kitchen)
+	residents.assemble(model, mesh, clothing, variant, groom, kitchen, everyday)
 	mesh.set_surface_override_material(0, clothing)
 	root.set_meta("clothing", clothing)
 	var animation: AnimationPlayer = model.find_children("*", "AnimationPlayer", true, false)[0]

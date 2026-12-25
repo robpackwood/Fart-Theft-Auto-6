@@ -26,7 +26,7 @@ void vertex(){
 	local=p;
 	bool arm=abs(UV.y)>1.5;
 	bool shore=coat.a>.5;
-	bool bare=shore || tone.w==5.;
+	bool bare=shore || cut==5;
 	vec3 c=coat.rgb;
 	if(role==1. || role==4.){
 		c=trousers==1?vec3(.147,.235,.362):(trousers==2?vec3(.391,.248,.214):vec3(.138,.129,.238));
@@ -36,7 +36,7 @@ void vertex(){
 	}else if(role==3.){
 		c=hair.rgb;
 		if(hair.w>.5 && h<1.6){p.y-=.215;p.z+=.041;}
-		if(tone.w==0. || tone.w==4. || tone.w==6.){
+		if(hair.w<-.5){
 			if(h>1.64)c=tone.w==6.?vec3(.93,.62,.12):coat.rgb;
 			if(h>1.66)p.y+=.029;
 		}

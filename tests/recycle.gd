@@ -96,6 +96,51 @@ func long_rain() -> void:
 	fx.advance(15.0)
 	check(fx.marks.size()==0 and fx.droplets.size()==0,"A long frame releases all effect slots")
 
+func outfits()->void:
+	var closet:={}
+	var combinations:={}
+	var prints:={}
+	var colours:={}
+	var matched:=true
+	var caps:=0
+	var silver:=0
+	var count:=0
+	var Visitor:=preload("res://scripts/street_outfit.gd")
+	var Values:=preload("res://scripts/object_values.gd")
+	for person:Node3D in g.people+g.island_crowds._resting:
+		var id:int=person.get_meta("index")
+		if not person.has_meta("street_outfit"):continue
+		count+=1
+		var style:RefCounted=person.get_meta("street_outfit")
+		var other:=Visitor.new(id)
+		matched=matched and style.kind==other.kind and style.trousers==other.trousers and style.swatch==other.swatch
+		matched=matched and style.fabric==other.fabric and style.transfer==other.transfer
+		matched=matched and ((id>=14 and id<64) or (id>=408 and id<444))
+		var jacket:ShaderMaterial=person.get_meta("clothing")
+		var cut:int=jacket.get_shader_parameter("pattern")
+		var face:MeshInstance3D=person.get_meta("portrait")
+		var label:String=face.mesh.resource_path
+		var group:=int(face.mesh.get_meta("skin").ends_with("_female"))
+		if cut<6:closet[Vector2i(group,cut)]=true
+		colours[style.swatch]=true
+		combinations[[label,cut]]=true
+		prints[jacket.get_shader_parameter("transfer_id")]=true
+		var capped:bool=person.get_meta("actor_model").get_meta("has_hat")
+		matched=matched and capped==face.finish.get_shader_parameter("cap")
+		if capped:
+			caps+=1
+			matched=matched and not face.flowing and face.mesh.get_meta("hair")!="afro01"
+		if person.has_meta("street_view"):
+			var view:MeshInstance3D=person.get_meta("street_view")
+			var hair:Vector4=Values.read(view,"hair")
+			matched=matched and (hair.w<-.5)==capped and (hair.w>.5)==face.flowing
+			if face.finish.get_shader_parameter("silver")>.35:
+				var dye:Color=face.finish.get_shader_parameter("dye")
+				if Vector3(hair.x,hair.y,hair.z).distance_to(Vector3(dye.r,dye.g,dye.b))>.04:silver+=1
+	print("Everyday clothes ",count," combinations ",combinations.size()," pairs ",closet.size()," colours ",colours.size()," hats ",caps," silver ",silver)
+	check(count==86 and matched and caps>5 and silver>0,"Stable dress, hair and headwear across the pedestrian pool")
+	check(combinations.size()>=39 and closet.size()==12 and colours.size()>=20 and prints.size()>=11,"All six everyday cuts fit both body families with varied dye and ink")
+
 func stream()->void:
 	var traffic:Node=g.island_traffic
 	var crowd:Node=g.island_crowds
@@ -176,6 +221,7 @@ func run()->void:
 	g._start_run(true)
 	bursts()
 	long_rain()
+	outfits()
 	stream()
 	budget()
 	g.queue_free()
