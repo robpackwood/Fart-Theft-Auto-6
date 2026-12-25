@@ -393,12 +393,22 @@ func _pull_out(g:Node3D,u:Unit,dt:float)->bool:
 		u.waiting+=dt
 		return true
 	u.waiting=.0
-	var pace:=move_toward(float(car.get_meta("road_speed",.0)),8.1,dt*11.5)
+	# Set the steering while the rear bumper clears the door. Otherwise
+	# the rack slew and entry speed carry a right turn into oncoming traffic.
+	var target_speed:=8.1
+	if u.route.size()>=2:
+		var direction:=u.route[1]-u.route[0]
+		var turn:=post.out.cross(Vector3(direction.x,0.,direction.y).normalized()).y
+		if absf(turn)>.75:
+			target_speed=minf(target_speed,sqrt(15.*g.city.road_grip()*3.42))
+			if travel>1.12:
+				u.steering=move_toward(u.steering,signf(turn),dt*5.6)
+	var pace:=move_toward(float(car.get_meta("road_speed",.0)),target_speed,dt*11.5)
 	var motion:=minf(2.81-travel,pace*dt)
 	car.position+=post.out*motion
 	car.set_meta("road_speed",pace)
 	car.set_meta("wake_velocity",post.out*pace)
-	g._animate_wheels(car,motion,.0,dt)
+	g._animate_wheels(car,motion,-u.steering,dt)
 	if travel+motion>=2.809:
 		_release_gate(u)
 	return true

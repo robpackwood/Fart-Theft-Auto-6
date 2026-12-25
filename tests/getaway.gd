@@ -44,7 +44,22 @@ func run()->void:
 	key(KEY_E)
 	var chase:RefCounted=g.pursuit
 	var first=chase.team[0]
-	frames(166)
+	check(g.current_car==g.player_car and not chase.active and g.heat==.0,
+		"Getting into BEAN-01 starts no chase")
+	# The player owns BEAN-01. Begin the chase with a separate report.
+	chase.report(g,1.3)
+	var exit_speed:=-1.
+	var exit_steering:=.0
+	for i in 166:
+		var in_gate:bool=first.car.has_meta("leaving_garage")
+		frames(1)
+		if in_gate and not first.car.has_meta("leaving_garage"):
+			exit_speed=first.car.get_meta("road_speed",.0)
+			exit_steering=first.steering
+	check(exit_speed>0. and exit_speed*exit_speed<=15.*g.city.road_grip()*3.55 and exit_steering<-.8,
+		"Garage exit prepares the right turn within available tire grip")
+	check(first.post and first.car.position.distance_to(first.post.street)>7. and first.back==.0
+		and first.car.get_meta("road_speed",.0)>8.,"Lead car clears the occupied lane without backing toward the station")
 	check(g.street_guide.caption(g).contains("Fart [F]"),"A driver gets the chase hint before the patrol reaches the bumper")
 	g.using_pad=true
 	check(g.street_guide.caption(g).contains("Fart [R1]"),"Controller hint for the same action")
