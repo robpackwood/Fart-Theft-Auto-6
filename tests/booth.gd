@@ -49,6 +49,10 @@ func check_bank(lib: Library) -> void:
 		sums[hash(data)] = true
 		total += cut.y
 	check(ok and sums.size() == 40 and total * 2 == lib.Bank.data.size(), "Forty unique, audible, bounded PCM cuts with clean edges")
+	var short_bursts:=true
+	for id:StringName in lib.SPRINT:
+		short_bursts=short_bursts and lib.clips[id].get_length()<.45
+	check(short_bursts and lib.SPRINT.size()>=5, "Sprint takes leave room between bursts")
 	var balanced := true
 	for group: StringName in lib.SETS:
 		var last := &""
@@ -118,6 +122,13 @@ func run() -> void:
 	s.close()
 	await process_frame
 	g._start_run(true)
+	var sprint_ids:={}
+	var until_encore:=lib.to_encore
+	for i in lib.SPRINT.size():
+		g.sound.sprint_puff()
+		if g.sound.last_riff in lib.SPRINT and g.sound.wind_player.volume_db<-10. and absf(g.sound.wind_player.pitch_scale-1.)<=.031:
+			sprint_ids[g.sound.last_riff]=true
+	check(sprint_ids.size()==lib.SPRINT.size() and lib.to_encore==until_encore, "Quiet sprint rotation leaves ordinary and favorite sounds alone")
 	g.toot()
 	check(g.sound.last_riff==&"plumbing" and g.sound.wind_player.stream==lib.clips.plumbing, "The on-foot action plays the saved fart")
 	g.fart_cooldown=0.
@@ -146,7 +157,7 @@ func run() -> void:
 	check(g.sound.last_riff in lib.EMPTY, "The last bean only squeaks")
 	g.gas=100.
 	g.sound.let_rip(g,false)
-	check(g.sound.last_riff==&"apology","First regular toot has an afterthought")
+	check(g.sound.last_riff==&"apology","First street fart keeps its saved pad ID")
 	for i in 800:
 		g.sound.let_rip(g,false)
 	check(g.sound.get_child_count()==count and lib.clips.size()==40, "Repeated sounds do not create new playback nodes")

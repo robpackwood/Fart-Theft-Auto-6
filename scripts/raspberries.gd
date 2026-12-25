@@ -13,9 +13,12 @@ const BOOST := [&"backfire", &"clutch", &"v8"]
 const EMPTY := [&"last_bean", &"flat"]
 const CALL := [&"belch_1", &"belch_2", &"belch_3"]
 const REPLY := [&"pip", &"pop", &"answer"]
+# Fast, dry takes finish well before the next stride burst. A separate
+# shuffle keeps sprinting from advancing the player's on-foot selection.
+const SPRINT := [&"pop", &"backfire", &"belch_1", &"belch_2", &"zipper"]
 const SETS := {
 	&"street": STREET, &"encore": ENCORE, &"jump": LAUNCH,
-	&"cabin": CABIN, &"boost": BOOST, &"empty": EMPTY
+	&"cabin": CABIN, &"boost": BOOST, &"empty": EMPTY, &"sprint": SPRINT
 }
 
 # Preferences live outside career saves. The order below controls the four

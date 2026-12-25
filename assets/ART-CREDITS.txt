@@ -116,7 +116,7 @@ The mode photos and eight city views use Godot captures of Gas City. The opening
 
 Breeze 1.6 • original work for Gas City
 The Dutch Oven, the rooftop ring, the delivery car and carton, the patrol insignia, bumper stickers, ferries, launches and their nameplates were built for the game. See docs/shops for the models, projection, shop lettering and display artwork. The outfits, faces and hair use the character and material sources credited above.
-The 40 comic sounds and three marine horn replies were synthesized with docs/raspberry-studio.cjs and docs/marine-horns.cjs. The browser soundboard uses the same library. The kitchen, its enameled pans and their contents are procedural 3D models. The bell, simmer and lid sounds are original synthesis from docs/kitchen-sounds.cjs.
+The 38 flatulence effects and the prank blaster sample were generated with OpenAI Sound, edited for timing and level and packed as PCM. The two musical pads (Low C and The March) and three marine horn replies retain the original synthesis from docs/raspberry-studio.cjs and docs/marine-horns.cjs. The browser soundboard uses the same library. The kitchen, its enameled pans and their contents are procedural 3D models. The bell, simmer and lid sounds are original synthesis from docs/kitchen-sounds.cjs.
 
 Dead Air • Barlow and Barlow Condensed
 Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow)

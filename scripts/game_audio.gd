@@ -177,7 +177,7 @@ var _echo_tests: Dictionary[int, AudioStreamWAV] = {}
 
 # Two preallocated voices let a punchline land between quick presses.
 # The rhythm mission and the incriminating tape always keep their pitch.
-func _riff(id: StringName, fixed := false) -> void:
+func _riff(id: StringName, fixed := false, gain_db := -6.0) -> void:
 	if wind_player.playing:
 		var old := wind_player
 		wind_player = second_wind
@@ -185,14 +185,12 @@ func _riff(id: StringName, fixed := false) -> void:
 	last_riff = id
 	fart_caption = raspberries.Index.CAPTIONS[id]
 	wind_player.stream = raspberries.clips[id]
-	wind_player.pitch_scale = 1.0 if fixed else _pitch_rng.randf_range(0.925, 1.07)
-	wind_player.volume_db = -6.0
+	wind_player.pitch_scale = 1.0 if fixed else _pitch_rng.randf_range(0.97, 1.03)
+	wind_player.volume_db = gain_db
 	wind_player.play()
 
 func sprint_puff() -> void:
-	_riff(raspberries.ordinary())
-	wind_player.volume_db = -12.0
-	wind_player.pitch_scale *= 1.14
+	_riff(raspberries.draw(&"sprint"), false, -11.5)
 
 func let_rip(game: Node3D, jumping: bool) -> void:
 	var id: StringName = raspberries.choose(game, jumping)

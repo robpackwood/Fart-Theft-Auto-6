@@ -16,7 +16,7 @@ compatibility/default_parent_skeleton_in_mesh_instance_3d=true
 
 config/name="Fart Theft Auto 6: Gas City"
 config/name.macos="Gas City"
-config/version="3.8.37"
+config/version="3.8.38"
 config/name.gas_metal="Gas City Metal"
 config/use_custom_user_dir.gas_metal=true
 config/custom_user_dir_name.gas_metal="Godot/app_userdata/Gas City"
