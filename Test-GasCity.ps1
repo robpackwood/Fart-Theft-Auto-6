@@ -5,19 +5,30 @@ param(
     [ValidateSet('gl_compatibility','forward_plus')][string]$CheckGraphics,
     [ValidateRange(0,8)][int]$DriveLaps = 0,
     [ValidateRange(0,8)][int]$SimulateLaps = 0,
-    [string]$GodotExe = (Join-Path $PSScriptRoot '.build-tools\editor\Godot_v4.7.2-stable_win64_console.exe'),
+    [string]$GodotExe,
     [switch]$FullscreenDrive,
     [switch]$CheckPresentation
 )
 
 $ErrorActionPreference = 'Stop'
+if (-not $GodotExe) {
+    $GodotExe = if ($IsMacOS) {
+        Join-Path $PSScriptRoot '.build-tools/native/Godot.app/Contents/MacOS/Godot'
+    } else {
+        Join-Path $PSScriptRoot '.build-tools/editor/Godot_v4.7.2-stable_win64_console.exe'
+    }
+}
 $godot = (Resolve-Path -LiteralPath $GodotExe).Path
 $run = Join-Path $PSScriptRoot ('.build-tools\test-runs\' + [Guid]::NewGuid().ToString('N'))
 $previousAppData = $env:APPDATA
 $previousLocalAppData = $env:LOCALAPPDATA
+$previousHome = $env:HOME
+$previousFixedHome = $env:CFFIXED_USER_HOME
 $options = @('--headless', '--audio-driver', 'Dummy', '--path', $PSScriptRoot)
 try {
     $suites = @('cast','heist_floor','swim_stroke','burglary','pest_control','critical_ass','draft_program','pond_flock','story_log','phone','atlas','copies','races','single','finale','story', 'curb_pickup', 'menu', 'tootorial', 'drive', 'chase_camera', 'impacts', 'wrecks', 'street_objects', 'street_visibility', 'panic', 'dash', 'air', 'locals', 'audio', 'dial_drive', 'records', 'street', 'island', 'portraits', 'detail', 'principals', 'wardrobe', 'locomotion', 'render_report', 'lighting', 'lighting_forward', 'weather', 'rush', 'harbor', 'tide', 'push', 'nitrous', 'garage', 'recycle', 'continuity', 'fleet', 'pursuit', 'dispatch', 'witness_call', 'foot_patrol', 'motor_pool', 'alibi', 'takeover', 'pranks', 'burritos', 'counters', 'walk_in', 'open_city', 'lifts', 'boarding', 'thresholds', 'shifts', 'bungalow', 'quick_bites', 'midway', 'riot', 'stunt', 'timetable', 'metro', 'pier', 'getaway', 'boxing', 'club', 'tax', 'booth', 'broad_phase', 'junctions', 'frame_history', 'coast_lanes', 'coast_drive', 'street_guide', 'traffic_flow', 'footwork', 'photo', 'directory', 'roadside', 'lunch', 'kitchen', 'lunch_drive', 'venues')
+    $suites += @('bumper', 'cabin_motion', 'convoy', 'driver_attention', 'lamp_power', 'manifold', 'pressings',
+        'sidespray', 'suspension', 'traffic_cabins', 'traffic_ride', 'tumbling', 'wheel_travel', 'windscreen')
     $modes = @($CheckDevNotes, $CheckJunctions, $CheckGraphics, $DriveLaps, $SimulateLaps, $CheckPresentation) | Where-Object { $_ }
     if (@($modes).Count -gt 1) { throw 'Choose a single test mode per run.' }
     if ($Suite.Count) {
@@ -40,14 +51,24 @@ try {
     if ($CheckJunctions) { $suites = @('junctions') }
     if ($CheckGraphics) {
         $suites = @('surfaces','title_render','street_render','skyline_render','motor_render','portrait_render','restaurant_render','patrol_render','harbor_render')
+        $suites += @('cluster_render', 'crumple_render', 'driving_pose_render', 'eye_render', 'headlamp_render',
+            'lamp_return_render', 'lamps_render', 'manifold_render', 'object_values', 'optics_render',
+            'pavement_render', 'reflected_floors', 'shutter_render', 'sidespray_render', 'tire_render', 'wipers_render')
     }
     $failed = @()
     foreach ($suite in $suites) {
         Write-Output "Testing $suite"
         $profile = Join-Path $run $suite
-        $env:APPDATA = Join-Path $profile 'appdata'
-        $env:LOCALAPPDATA = Join-Path $profile 'local'
-        New-Item -ItemType Directory -Force -Path $env:APPDATA, $env:LOCALAPPDATA | Out-Null
+        if ($IsMacOS) {
+            # Godot and Foundation can consult different home paths.
+            $env:HOME = $profile
+            $env:CFFIXED_USER_HOME = $profile
+            New-Item -ItemType Directory -Force -Path (Join-Path $profile 'Library/Application Support') | Out-Null
+        } else {
+            $env:APPDATA = Join-Path $profile 'appdata'
+            $env:LOCALAPPDATA = Join-Path $profile 'local'
+            New-Item -ItemType Directory -Force -Path $env:APPDATA, $env:LOCALAPPDATA | Out-Null
+        }
         if (-not (Test-Path -LiteralPath (Join-Path $PSScriptRoot '.godot\imported'))) {
             & $godot @options --editor --import
             if ($LASTEXITCODE -ne 0) { throw 'Godot asset import failed.' }
@@ -60,7 +81,7 @@ try {
         if ($CheckDevNotes) {
             & $godot --path $PSScriptRoot --audio-driver Dummy --log-file $log --windowed --resolution 1280x720 --max-fps 60 --quit-after 180 --script res://tests/dev_notes.gd -- --skip-warmup
         } elseif ($CheckGraphics) {
-            $frames = if ($suite -eq 'title_render') { 3600 } else { 180 }
+            $frames = if ($suite -eq 'title_render') { 3600 } else { 1200 }
             & $godot --path $PSScriptRoot --audio-driver Dummy --log-file $log --windowed --resolution 432x270 --max-fps 60 --quit-after $frames --rendering-method $CheckGraphics --script "res://tests/$script.gd" -- "--expected-renderer=$CheckGraphics"
         } elseif ($CheckJunctions) {
             & $godot --path $PSScriptRoot --audio-driver Dummy --log-file $log --windowed --resolution 800x450 --max-fps 60 --quit-after 240 --script res://tests/junctions.gd -- --check-junctions
@@ -85,6 +106,11 @@ try {
     if ($failed.Count) { throw "Failed tests $($failed -join ', '). Logs are in $run" }
     Write-Output "Passed $($suites.Count) Gas City test run(s). Test saves and logs are in $run"
 } finally {
-    $env:APPDATA = $previousAppData
-    $env:LOCALAPPDATA = $previousLocalAppData
+    if ($IsMacOS) {
+        $env:HOME = $previousHome
+        $env:CFFIXED_USER_HOME = $previousFixedHome
+    } else {
+        $env:APPDATA = $previousAppData
+        $env:LOCALAPPDATA = $previousLocalAppData
+    }
 }

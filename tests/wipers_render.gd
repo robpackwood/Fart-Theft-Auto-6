@@ -73,5 +73,6 @@ func test()->void:
 		body.free()
 	view.queue_free()
 	await process_frame
-	if not failed and checks==620:print("PASS wipers_render ",checks," contacts")
+	print("Wiper contacts ",checks)
+	if not failed and checks==620:print("PASS wipers_render")
 	quit(int(failed or checks!=620))

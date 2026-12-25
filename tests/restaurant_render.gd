@@ -17,6 +17,7 @@ func check(ok:bool,what:String) -> void:
 func picture(title:String) -> Image:
 	for i in 3:await RenderingServer.frame_post_draw
 	var im := root.get_texture().get_image()
+	if im.get_size()!=Vector2i(432,270):check(false,"Restaurant capture size "+str(im.get_size()))
 	if "--save" in OS.get_cmdline_user_args():im.save_png("user://face-"+title+".png")
 	return im
 
@@ -34,7 +35,11 @@ func run() -> void:
 		quit(2)
 		return
 	root.mode = Window.MODE_WINDOWED
-	root.size = Vector2i(432,270)
+	# Pixel probes use this exact grid even while the OS is completing
+	# the transition from fullscreen or the display uses Retina scaling.
+	root.content_scale_size = Vector2i(432,270)
+	root.content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT
+	root.size = root.content_scale_size
 	root.msaa_3d = Viewport.MSAA_DISABLED
 	var scene := Node3D.new()
 	root.add_child(scene)

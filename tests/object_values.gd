@@ -96,5 +96,6 @@ void fragment() { ALBEDO = vec3(red,0.,1.-red) * power; }"""
 	await process_frame
 	check(Values._active.is_empty() and Values._sources.is_empty() and Values._waiting.is_empty(), "Releases all cached draws")
 	if not failed:
-		print("PASS object values ", RenderingServer.get_current_rendering_method())
+		print("Object values renderer ", RenderingServer.get_current_rendering_method())
+		print("PASS object_values")
 	quit(int(failed))

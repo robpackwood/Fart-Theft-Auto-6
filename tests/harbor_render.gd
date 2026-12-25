@@ -17,6 +17,7 @@ func check(ok:bool,msg:String)->void:
 func photo(title:String)->Image:
 	for i in 4:await RenderingServer.frame_post_draw
 	var img:=root.get_texture().get_image()
+	if img.get_size()!=Vector2i(432,270):check(false,"Harbor capture size "+str(img.get_size()))
 	if "--save" in OS.get_cmdline_user_args():img.save_png("user://harbor-"+title+".png")
 	return img
 
@@ -38,7 +39,10 @@ func run()->void:
 		quit(2)
 		return
 	root.mode=Window.MODE_WINDOWED
-	root.size=Vector2i(432,270)
+	# Keep the foam and cabin probes on the same grid across displays.
+	root.content_scale_size=Vector2i(432,270)
+	root.content_scale_mode=Window.CONTENT_SCALE_MODE_VIEWPORT
+	root.size=root.content_scale_size
 	root.msaa_3d=Viewport.MSAA_DISABLED
 	var scene:=Node3D.new()
 	root.add_child(scene)
