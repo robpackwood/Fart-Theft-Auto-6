@@ -3336,6 +3336,7 @@ func update_weather(camera: Camera3D, wind := Vector3.ZERO, step := -1.0) -> voi
 	counter_windows.update(self,camera.global_position)
 	var draft := Vector2(wind.x, wind.z)
 	boulevard.wind(draft)
+	seaside._foliage.set_shader_parameter("draft",draft.limit_length(1.15))
 	bark.set_shader_parameter("crown_wind", draft)
 	for valance: ShaderMaterial in awning_valances.values():
 		valance.set_shader_parameter("awning_wind", draft)

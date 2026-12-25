@@ -191,14 +191,22 @@ func tower_members(city:Node3D)->void:
 func gardens(city:Node3D)->void:
 	var street:={}
 	var crowns:={}
+	var plantings:={}
+	var beds_valid:=true
 	for part:MeshInstance3D in city.find_children("*","MeshInstance3D",true,false):
 		if not part.mesh is ArrayMesh:continue
+		if part.material_override==city.seaside._foliage and part.mesh in city.seaside._plants:
+			plantings[part.mesh]=true
+			var levels:PackedInt32Array=part.mesh.get_meta("indices")
+			beds_valid=beds_valid and levels.size()==4 and levels[0]>levels[1] and levels[1]>levels[2] and levels[2]>levels[3]
+			beds_valid=beds_valid and part.custom_aabb.encloses(part.mesh.get_aabb()) and part.visibility_range_end==58.
 		var trunk:int=city.leaves.trunks.find(part.mesh)
 		var crown:int=city.leaves.crowns.find(part.mesh)
 		if trunk>=0 and part.material_override==city.bark:
 			street[part.global_transform]=trunk
 		if crown>=0 and crown<3 and part.material_override==city.leaves.finishes[crown]:
 			crowns[part.global_transform]=crown
+	check(plantings.size()==6 and beds_valid,"Six street borders have four detail levels and retain their wind bounds")
 	check(street==crowns and street.size()>=75,"Tree trunks and crowns have matching roots, scale and rotation")
 	var gardens_ok:=true
 	var outside:=0

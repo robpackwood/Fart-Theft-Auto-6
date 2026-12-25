@@ -810,3 +810,11 @@ The same [orbit](duo_views.gd) at −0.65 radians now directs both faces towards
 [Render both streets](grove_views.gd) using the planting coordinates. [Sabal](../sources/Sabal.blend) carries 29 pleated fans and a collar of split leaf bases. [Phoenix](../sources/Phoenix.blend) carries 31 pinnate fronds, dates and clipped diamond-shaped bases. Run [grove.py](grove.py) in the Blender Python environment and then [pack_grove.gd](pack_grove.gd) in Godot. The two silhouettes step down from 33,562 and 43,398 triangles to 280 and 296. Each species repeats its shared detail level through the switch to the distant draw. A grove uses a single species and the corresponding low-detail shadow, preserving the number of batches. Planting by address keeps the random sequence, existing collision positions and 4.70 m crown joints intact. The outer shore favours the original coconut palms.
 
 Both rendering methods produced all 14 views. `street_visibility` checks downtown and island planting and matching shadow meshes. `detail` checks material bands, wind data, bounds and level counts. The island, street, lighting and weather suites also passed.
+
+## Six sidewalk plantings
+
+[![Original rosettes](agave-before.jpg)](agave-before.jpg) [![Century plants](agave.jpg)](agave.jpg)
+[![Original gold](strelitzia-before.jpg)](strelitzia-before.jpg) [![Bird of paradise](strelitzia.jpg)](strelitzia.jpg)
+[![Original rose](hibiscus-before.jpg)](hibiscus-before.jpg) [![Hibiscus](hibiscus.jpg)](hibiscus.jpg)
+
+[Same planters, same seed](border_views.gd). The three original rosettes alternate with [three new borders](../sources/Borders.blend). Variegated agaves have waxy ridges and dry points. Strelitzia has paddle blades and bright orange sepals above a curved bract. The hibiscus has overlapping petals and projecting stamens. Low grass surrounds a 38 cm planting radius for the flared tree trunks. The same world-space breeze that moves the palms bends the stems above their roots. Run [borders.py](borders.py) then [pack_borders.gd](pack_borders.gd). Each planting still takes a single draw with four levels of detail. `island` checks all six types alongside the original 288 labelled plants.

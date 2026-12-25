@@ -20,6 +20,7 @@ var _trim := ShaderMaterial.new()
 var _foliage := ShaderMaterial.new()
 var _garden := ShaderMaterial.new()
 var _boxes: Dictionary = {}
+const BORDERS := preload("res://assets/detail/borders.res")
 const GARDENS := preload("res://assets/detail/gardens.res")
 var _plants: Array[ArrayMesh] = []
 var wildflowers: Array[ArrayMesh] = []
@@ -32,6 +33,7 @@ var _index_count := 0
 func _init() -> void:
 	var plants: Array = GARDENS.get_meta("plants")
 	_plants.assign(plants.slice(0,3))
+	_plants.append_array(BORDERS.get_meta("plants"))
 	wildflowers.assign(plants.slice(3))
 	_garden.shader = preload("res://scripts/windowbox.gdshader")
 	if RenderingServer.get_current_rendering_method()=="forward_plus":
@@ -353,12 +355,13 @@ func _villa_shape(height: float, wall: Color, business: bool, style: int, pavili
 
 func plant(parent: Node3D, at: Vector3, spread: float, variant: int) -> void:
 	var node := MeshInstance3D.new()
-	node.name = "FloweringBromeliad"
+	node.name = "StreetBorder"
 	node.position = at
 	var site := parent.to_global(at)
 	node.rotation.y = site.x + site.z * 1.7
 	node.scale = Vector3.ONE * spread
 	node.mesh = _plants[posmod(variant, _plants.size())]
+	node.custom_aabb = node.mesh.get_aabb().grow(.16)
 	node.material_override = _foliage
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node.visibility_range_end = 58
