@@ -37,12 +37,24 @@ func run():
 	mat.shader=sh
 	preload("res://scripts/frontage.gd").new().skin_skyline(mat)
 	var panoramas:=mat.get_shader_parameter("night_floors") as Texture2DArray
-	if not panoramas or panoramas.get_layers()!=42 or not panoramas.has_mipmaps() or panoramas.get_width()!=768 or panoramas.get_height()!=384:
+	if not panoramas or panoramas.get_layers()!=54 or not panoramas.has_mipmaps() or panoramas.get_width()!=768 or panoramas.get_height()!=384:
 		push_error("Missing paired tower interiors")
 		quit(1)
 		return
 	for index in panoramas.get_layers():
 		var img:=panoramas.get_layer_data(index)
+		if index>=42:
+			var wall_pass:=img.get_region(Rect2i(0,0,384,384))
+			var front_pass:=img.get_region(Rect2i(384,0,384,384))
+			wall_pass.resize(1,1,Image.INTERPOLATE_LANCZOS)
+			front_pass.resize(1,1,Image.INTERPOLATE_LANCZOS)
+			var rear:=wall_pass.get_pixel(0,0)
+			var front:=front_pass.get_pixel(0,0)
+			if rear.a<.99 or rear.get_luminance()<.10 or front.a<.023 or front.a>.72 or front.get_luminance()>front.a+.01:
+				push_error("Clipped or missing interior on layer %d "%index+str([rear,front]))
+				quit(1)
+				return
+			continue
 		img.resize(1,1,Image.INTERPOLATE_LANCZOS)
 		var pixel:=img.get_pixel(0,0)
 		var matte:=pixel.a
@@ -110,22 +122,32 @@ func run():
 	# Prove the office samples its panoramas. Compare the same wall with
 	# black and white test layers, avoiding a fragile fixed screenshot.
 	mat.set_shader_parameter("night",true)
-	var black:=await office_sample(mat,Color.BLACK)
-	var white:=await office_sample(mat,Color.WHITE)
+	# Illuminate only one range of layers at a time. A misplaced lookup
+	# on another building should be just as visible as a missing one.
+	for take in [["Offices",0,42,117,215],["Apartments",42,50,64,143],["Workshops",50,54,0,87]]:
+		var black:=await tower_sample(mat,0,0)
+		var white:=await tower_sample(mat,take[1],take[2])
+		RenderingServer.global_shader_parameter_set("gas_city_power",Vector4(1,0,0,0))
+		var outage:=await tower_sample(mat,take[1],take[2])
+		RenderingServer.global_shader_parameter_set("gas_city_power",Vector4.ZERO)
+		var changed:=0
+		var outside:=0
+		var dimmed:=0
+		for y in 135:
+			for x in 216:
+				var lit:=white.get_pixel(x,y).get_luminance()
+				var delta:=lit-black.get_pixel(x,y).get_luminance()
+				if delta>.055:
+					if x>=take[3] and x<=take[4]:
+						changed+=1
+						if lit-outage.get_pixel(x,y).get_luminance()>.035:dimmed+=1
+					else:outside+=1
+		print(take[0]," interior samples ",changed," outside ",outside," dimmed ",dimmed)
+		if changed<40 or outside>changed/4 or dimmed<changed*.75:
+			push_error("Interior did not resolve on its own building or respond to power")
+			quit(1)
+			return
 	mat.set_shader_parameter("night_floors",panoramas)
-	var changed:=0
-	var outside:=0
-	for y in 135:
-		for x in 216:
-			var delta:=white.get_pixel(x,y).get_luminance()-black.get_pixel(x,y).get_luminance()
-			if delta>.055:
-				if x>116:changed+=1
-				else:outside+=1
-	print("Office interior samples ",changed," outside ",outside)
-	if changed<40 or outside>changed/4:
-		push_error("Panorama did not resolve behind the office windows")
-		quit(1)
-		return
 	var env:=world.environment
 	if method=="forward_plus":env.ssr_enabled=true
 	var grid:=Image.create(96,480,false,Image.FORMAT_RGBAF)
@@ -352,12 +374,15 @@ func night_exposure()->bool:
 	print("Night sky, moon and daylight ",levels)
 	return levels[0]>.075 and levels[0]<.57 and levels[1]>levels[0]+.24 and levels[2]>.7
 
-func office_sample(mat:ShaderMaterial,dye:Color) -> Image:
+func tower_sample(mat:ShaderMaterial,first:int,past:int) -> Image:
 	var img:=Image.create(8,4,false,Image.FORMAT_RGBA8)
-	img.fill(dye)
+	img.fill(Color.BLACK)
 	img.generate_mipmaps()
+	var lit:=Image.create(8,4,false,Image.FORMAT_RGBA8)
+	lit.fill(Color.WHITE)
+	lit.generate_mipmaps()
 	var source:Array[Image]=[]
-	for i in 42:source.append(img)
+	for i in 54:source.append(lit if i>=first and i<past else img)
 	var override:=Texture2DArray.new()
 	override.create_from_images(source)
 	mat.set_shader_parameter("night_floors",override)

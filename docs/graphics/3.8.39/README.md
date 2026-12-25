@@ -483,3 +483,17 @@ The [Blender generator](../../overnight/mechanical.py) writes [Roof Plant.blend]
 [roof_marks.py](roof_marks.py) reads the Blender source at full detail. A 25 mm grid samples the mounting pads from below and casts 64 cosine-weighted rays across the hemisphere at open locations. A separate runoff pass moves deposits across the felt, guided by the height variation and fall of the deck. The four layers contain the banks, banks with a tank, banks with an extractor, and skylights. A setback tower omits these imprints on its clear lower deck. Weather changes how the pooled film reflects the sky.
 
 Use [pack_fields.gd](pack_fields.gd) with `-- roof_marks` to pack the four channels of contact, sediment, oxide and rain exposure, including all mip levels. The [camera pass](roof_views.gd) uses live rain, clouds and moving fans. The graphics check removes the equipment itself and compares the same points on a blank roof with each installed layout. Direct specular light is disabled in that check to isolate diffuse shade from glare.
+
+## Evening workshops and apartments
+
+| Window | Earlier in this build | New Cycles exposures |
+| --- | --- | --- |
+| Sign repair and stockroom | [![Apartment curtains at work](sign-shop-before.jpg)](sign-shop-before.jpg) | [![A neon slice and shelves](sign-shop.jpg)](sign-shop.jpg) |
+| Bottling hall | [![Previous mill](bottling-before.jpg)](bottling-before.jpg) | [![Steel tanks](bottling.jpg)](bottling.jpg) |
+| Apartment | [![General wash](bookcase-before.jpg)](bookcase-before.jpg) | [![Picture lights and lamp](bookcase.jpg)](bookcase.jpg) |
+
+[The ten fixed views](flat_views.gd) use actual addresses on the west side at 21:50. Eight apartments retain their daytime floor plans. Individual reading lights, a stereo, screen bounce and shelf lighting change the look after sunset. Four workshop sets replace domestic curtains in industrial buildings day and night. Each frontage has a main work area and the adjoining rooms show desks or parts storage. The existing animated office staff can cross behind the benches.
+
+Run [night_windows.py](night_windows.py) in Blender 4.5 with Cycles to rebuild [Evening.blend](../sources/Evening.blend) and 24 passes. Supply them with the [existing tower passes](../3.8.32/suites.md) to [night_floors.gd](../night_floors.gd) in Godot with a display. Layers 42–53 pack the rear wall and premultiplied foreground side by side. The material clips the furniture against the room box and limits both mip taps to their own elevation. This adds 6.9 MB on disk and uses the same sampler on both renderers.
+
+The skyline graphics test probes the three ranges independently with black and white replacements. Metal detected 1,787 office, 711 residential and 605 industrial samples. Compatibility detected 1,329, 640 and 580 respectively. All dimmed with the power off. No sample crossed to another building in this test. The reflected-floor switch test also passed on both renderers.

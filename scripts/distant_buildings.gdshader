@@ -10,6 +10,7 @@ shader_type spatial;
 #include "res://scripts/interior.gdshaderinc"
 #include "res://scripts/after_hours.gdshaderinc"
 #include "res://scripts/night_floors.gdshaderinc"
+#include "res://scripts/evening_rooms.gdshaderinc"
 #include "res://scripts/facade_lighting.gdshaderinc"
 varying flat float floor_offset;
 varying flat float installed;
@@ -359,15 +360,22 @@ void fragment() {
 			cut_grain = mineral_field(p*vec2(48.,58.))-.5;
 			cut_grain *= 1.-smoothstep(.005,.034,px);
 		}
-		if (!(office && night) && glazing>0.01 && range_m<182.0 && width_aa<.139) {
+		if (!night && glazing>0.01 && range_m<182.0 && width_aa<.139) {
 			interior = (1.0-smoothstep(92.0,182.0,range_m))*(1.0-smoothstep(0.051,0.139,width_aa));
-			vec3 furniture = suite_interior(deep,across*(office?3.15:2.32),suite,floor_seed,
-				tint_light,office,powered,width_aa);
-			vec2 shade_uv = (deep+across*0.072-0.5)/(2.0*aperture)+0.5;
-			float coverage;
-			furniture = window_shades(furniture,shade_uv,suite,floor_seed,width_aa,
-				office,tint_light,powered,coverage);
-			blind = mix(blind,coverage,interior);
+			vec3 furniture;
+			if (warehouse) {
+				furniture=evening_room(clamp(deep,vec2(0.),vec2(1.)),across,suite,floor_seed,
+					width_aa,true,workshop_bay(grid,bays,floor_offset,skin.b,suite),width/bays,TIME)*vec3(.68,.73,.82);
+				blind=0.;
+			} else {
+				furniture=suite_interior(deep,across*(office?3.15:2.32),suite,floor_seed,
+					tint_light,office,powered,width_aa);
+				vec2 shade_uv=(deep+across*.072-.5)/(2.*aperture)+.5;
+				float coverage;
+				furniture=window_shades(furniture,shade_uv,suite,floor_seed,width_aa,
+					office,tint_light,powered,coverage);
+				blind=mix(blind,coverage,interior);
+			}
 			room = mix(room,art_color(furniture),interior);
 		}
 		if (gas_rt && glazing > 0.1 && range_m < 126.0) {
@@ -439,26 +447,37 @@ void fragment() {
 			}
 			glass*=1.-.35*smoothstep(119.,681.,range_m);
 		}
-	}else if (night) {
-		float direct=clamp(lamp_power,0.,1.);
-		// Keep readable interior silhouettes after the ray/box pass fades.
-		float shift=mix(.29,.68,fract(8.5*suite));
-		float curtain=line(cell.x-shift,.103+.11*floor_seed,aa.x)*step(.62,fract(suite*11.8));
-		float parapet=1.-smoothstep(.14,.39+.15*shift,cell.y);
-		float depth=1.-.46*curtain-.39*parapet;
-		float middle=mix(1.,depth,1.-smoothstep(.114,.29,max(aa.x,aa.y)));
-		vec3 distant_light=reflected*(.23+.12*upper)+lamp_tone*direct*(.745-.35*blind)*middle;
-		vec3 close_light=room*(.088+direct*1.38)+reflected*mirror*.51;
-		glass=mix(distant_light,close_light,interior);
-		if (glazing>.01 && range_m<217.) {
-			if (!gas_rt) {
-				vec3 opposite=opposite_wall(world,bounce,face,aa.y+.018);
-				glass+=opposite*(1.-on*.87)*(1.-smoothstep(124.,217.,range_m))*(.54+.46*grazing);
+	}else if (night && glazing>.001) {
+		float pixel=max(aa.x,aa.y);
+		vec2 drift=vec2(side?ray.z:ray.x,ray.y)/max(.18,abs(dot(face,ray)));
+		drift/=vec2(width/bays,3.08);
+		vec2 start=clamp(cell+drift*.147,vec2(0.),vec2(1.));
+		vec3 image=vec3(.19,.21,.27);
+		if(lamp_power>.005 || pixel<.049){
+			float corridor=lamp_power>.21?width/bays:0.;
+			vec3 view=evening_room(start,drift,suite,floor_seed,pixel,warehouse,
+				workshop_bay(grid,bays,floor_offset,skin.b,suite),corridor,TIME);
+			if(!warehouse){
+				vec2 shade_uv=(start+drift*.072-.5)/(2.*aperture)+.5;
+				view=window_shades(view,shade_uv,suite,floor_seed,pixel,false,vec3(1.),on,blind);
+			}else{
+				blind=0.;
 			}
-			float glow=ceiling_wash(cell,suite,aa.y);
-			glass+=lamp_tone*direct*glow*(1.-blind*.84)*(.72-.49*interior);
+			image=art_color(view);
 		}
-		glass+=art_color(coating)*(.037+.029*upper)+direct*lamp_tone*.081;
+		glass=reflected*(.24+.11*upper+.55*grazing)*(1.-on*.43);
+		if (!gas_rt && range_m<217.) {
+			vec3 opposite=opposite_wall(world,bounce,face,aa.y+.018);
+			glass+=opposite*(1.-on*.87)*(1.-smoothstep(124.,217.,range_m))*(.54+.46*grazing);
+		}
+		glass+=art_color(coating)*(.037+.029*upper)+min(image,vec3(.29))*.067;
+		float glow=ceiling_wash(cell,suite,aa.y)*(1.-.84*blind);
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+		vec3 emission=lamp_power*(image*.82+.045+glow*.16);
+#else
+		vec3 emission=lamp_power*(image*1.66+.057+glow*.17);
+#endif
+		glass+=mix(vec3(1.),lamp_tone,.69)*emission*(1.-.54*grazing);
 		glass*=1.-.19*smoothstep(163.,706.,range_m);
 	}
 	// Glazing is installed in batches. Group a few neighbouring panes,

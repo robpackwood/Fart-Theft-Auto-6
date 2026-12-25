@@ -62,6 +62,23 @@ func _initialize() -> void:
 			page.blit_rect(image,Rect2i(Vector2i.ZERO,size),Vector2i(quadrant%2,quadrant/2)*size)
 		page.generate_mipmaps()
 		images.append(page)
+	# Pack a pair of narrower elevations per layer. Use the existing
+	# array binding on Compatibility, where fragment samplers are scarce.
+	for room in 12:
+		var page:=Image.create(768,384,false,Image.FORMAT_RGBA8)
+		for plane in 2:
+			var path:=SOURCE%["evening/",room,plane]
+			var image:=Image.load_from_file(path)
+			if not image or image.get_size()!=Vector2i(768,576):
+				push_error("Missing interior "+path)
+				quit(1)
+				return
+			image.convert(Image.FORMAT_RGBA8)
+			if plane==1:image.premultiply_alpha()
+			image.resize(384,384,Image.INTERPOLATE_LANCZOS)
+			page.blit_rect(image,Rect2i(0,0,384,384),Vector2i(384*plane,0))
+		page.generate_mipmaps()
+		images.append(page)
 	var floors := Texture2DArray.new()
 	var result := floors.create_from_images(images)
 	if result == OK:
@@ -76,7 +93,7 @@ func _initialize() -> void:
 			var frame := check.get_layer_data(i)
 			frame.resize(1, 1, Image.INTERPOLATE_LANCZOS)
 			var alpha := frame.get_pixel(0, 0).a
-			var background:=(i<32 and i%2==0) or i>=36
+			var background:=(i<32 and i%2==0) or (i>=36 and i<42)
 			if (background and alpha < .99) or (not background and (alpha < .03 or alpha > .85)):
 				push_error("Check visibility on layer %d (alpha %.3f)" % [i, alpha])
 				quit(1)
