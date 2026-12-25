@@ -180,6 +180,8 @@ var awning_valances: Dictionary = {}
 var timber_materials: Dictionary = {}
 var street_enamels: Dictionary = {}
 var paint_materials: Dictionary = {}
+# Same order as roof_marks.py. The tower shaft covers its lower deck.
+enum RoofPlan { SHAFT=-1, BANKS, RESERVE, HOOD, FACTORY }
 var roof_materials: Dictionary = {}
 var tower_tops: Dictionary = {}
 var plates:Dictionary[Vector2i,Dictionary]={}
@@ -3527,13 +3529,22 @@ func _prop_shadow(parent: Node3D, at: Vector3, size: Vector2) -> MeshInstance3D:
 
 
 func _roof(lot: Node3D, height: float, trim: Color, downtown: bool, restaurant: bool, stepped := false, industrial := false) -> void:
-	if not roof_materials.has(trim):
+	var tile := Vector2i(floori(lot.position.x / BLOCK), floori(lot.position.z / BLOCK))
+	var plan:=RoofPlan.BANKS
+	if stepped:plan=RoofPlan.SHAFT
+	elif industrial:plan=RoofPlan.FACTORY
+	elif downtown:plan=RoofPlan.HOOD
+	elif not restaurant and posmod(tile.x*3+tile.y,4)==0:plan=RoofPlan.RESERVE
+	var key:=[trim,plan]
+	if not roof_materials.has(key):
 		var surface := ShaderMaterial.new()
 		surface.shader = preload("res://scripts/roof_surface.gdshader")
 		surface.set_shader_parameter("color", trim)
 		preload("res://scripts/surface_library.gd").membrane(surface)
-		roof_materials[trim] = surface
-	block(lot, Vector3(0, height + 0.22, 0), Vector3(9.6, 0.27, 9.6), trim).material_override = roof_materials[trim]
+		surface.set_shader_parameter("equipment",preload("res://assets/detail/roof_marks.res"))
+		surface.set_shader_parameter("deck_kind",plan)
+		roof_materials[key] = surface
+	block(lot, Vector3(0, height + 0.22, 0), Vector3(9.6, 0.27, 9.6), trim).material_override = roof_materials[key]
 	if not restaurant:
 		for side: float in [-1.0, 1.0]:
 			block(lot, Vector3(side * 4.58, height + 0.51, 0), Vector3(0.25, 0.4, 9.35), trim)
@@ -3542,15 +3553,14 @@ func _roof(lot: Node3D, height: float, trim: Color, downtown: bool, restaurant: 
 	# installed on the uppermost deck by office_shell.
 	if stepped:return
 	var deck := Vector3.UP * (height + 0.355)
-	var tile := Vector2i(floori(lot.position.x / BLOCK), floori(lot.position.z / BLOCK))
 	boulevard.districts.rooftop(self,lot,tile,deck,industrial,downtown,restaurant)
-	if industrial:
+	if plan==RoofPlan.FACTORY:
 		office_shell.equipment(lot, "NorthLights", deck)
 		return
 	office_shell.equipment(lot, "Chillers", deck)
-	if not restaurant and not downtown and posmod(tile.x * 3 + tile.y, 4) == 0:
+	if plan==RoofPlan.RESERVE:
 		_roof_water_tank(lot, Vector3(2.75, height + 0.355, 2.16), tile)
-	if downtown:
+	if plan==RoofPlan.HOOD:
 		_roof_exhaust(lot, Vector3(2.55, height + 0.35, 2.58))
 
 func _roof_water_tank(lot: Node3D, at: Vector3, tile: Vector2i) -> void:

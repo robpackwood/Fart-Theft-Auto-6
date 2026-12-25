@@ -367,6 +367,13 @@ static func _rooftops(game:Node3D,check:Callable)->void:
 	var found:={}
 	var correct:=true
 	var landmark:=false
+	var plans:={}
+	var print_map:=preload("res://assets/detail/roof_marks.res")
+	for deck:ShaderMaterial in city.roof_materials.values():
+		var index:int=deck.get_shader_parameter("deck_kind")
+		correct=correct and deck.get_shader_parameter("equipment")==print_map
+		plans[index]=true
+	check.call(correct and plans.size()==5 and plans.has(-1) and print_map.get_layers()==4,"The tower podium and four equipment plans have distinct roof finishes")
 	for kind:String in ["NorthLights","Chillers","Tank","Extractor"]:
 		var units:=city.find_children(kind,"MeshInstance3D",true,false)
 		found[kind]=units.size()

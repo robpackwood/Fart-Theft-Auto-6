@@ -472,3 +472,14 @@ Recreate the levels in [WindowIrons.blend](../sources/WindowIrons.blend) with [w
 The lightest of the three Blender meshes now has 1,132 triangles for both condenser banks together. It retains all four rolled collars, motors and sets of six blades, plus the central cabinet and connected copper elbows. The same packed pivots drive all 284 rotors on 71 roofs. The banks, hooded vents and tanks stay attached beyond the old 120 and 144 m cuts. All use the same surface and power grid as the original close models.
 
 The [Blender generator](../../overnight/mechanical.py) writes [Roof Plant.blend](<../sources/Roof Plant.blend>) and the [roof components](../../overnight/pack_mechanical.gd). [condenser_render](../../../tests/condenser_render.gd) reads back each set of indices at a common scale. It checks movement inside every collar, stationary housings, paused time, power loss and factory glazing. [sash_views.gd](sash_views.gd) supplies the matched roof crops.
+
+## Roof contact and runoff
+
+| Surface | Previous | With equipment marks |
+| --- | --- | --- |
+| Mineral felt | [![Original banks](chillers-sun-before.jpg)](chillers-sun-before.jpg) | [![Banks with contact](chillers-sun.jpg)](chillers-sun.jpg) |
+| Wet tank deck | [![Original tank](tank-rain-before.jpg)](tank-rain-before.jpg) | [![Tank footings in rain](tank-rain.jpg)](tank-rain.jpg) |
+
+[roof_marks.py](roof_marks.py) reads the Blender source at full detail. A 25 mm grid samples the mounting pads from below and casts 64 cosine-weighted rays across the hemisphere at open locations. A separate runoff pass moves deposits across the felt, guided by the height variation and fall of the deck. The four layers contain the banks, banks with a tank, banks with an extractor, and skylights. A setback tower omits these imprints on its clear lower deck. Weather changes how the pooled film reflects the sky.
+
+Use [pack_fields.gd](pack_fields.gd) with `-- roof_marks` to pack the four channels of contact, sediment, oxide and rain exposure, including all mip levels. The [camera pass](roof_views.gd) uses live rain, clouds and moving fans. The graphics check removes the equipment itself and compares the same points on a blank roof with each installed layout. Direct specular light is disabled in that check to isolate diffuse shade from glare.

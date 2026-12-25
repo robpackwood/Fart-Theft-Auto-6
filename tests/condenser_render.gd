@@ -45,6 +45,47 @@ func level(source:ArrayMesh,tier:int)->ArrayMesh:
 	mesh.set_meta("motors",source.get_meta("motors"))
 	return mesh
 
+func probe(frame:Image,at:Vector2)->float:
+	var p:=Vector2i(camera.unproject_position(Vector3(at.x,.0,at.y)))
+	var amount:=.0
+	for j in range(-1,2):
+		for k in range(-1,2):
+			amount+=frame.get_pixelv(p+Vector2i(j,k)).get_luminance()
+	return amount/9.
+
+func contacts()->void:
+	# Remove the objects so they cannot cover any of the reference pixels.
+	# Compare exactly the same slab and lighting with each footprint.
+	camera.size=10.
+	camera.position=Vector3(0,10,0)
+	camera.rotation_degrees=Vector3(-90,0,0)
+	roof.mesh=BoxMesh.new()
+	roof.scale=Vector3(9.6,.27,9.6)
+	var deck:=ShaderMaterial.new()
+	deck.shader=preload("res://scripts/roof_surface.gdshader")
+	deck.set_shader_parameter("color",Color("9a9ca2"))
+	deck.set_shader_parameter("equipment",preload("res://assets/detail/roof_marks.res"))
+	KIT.FINISH.membrane(deck)
+	roof.material_override=deck
+	var probes:=[Vector2(1.72,-1.32),Vector2(2.55,2.58),Vector2(-.5,4.12)]
+	var expected:=[[true,false,false],[true,true,false],[true,true,false],[true,true,true]]
+	for wet:bool in [false,true]:
+		deck.set_shader_parameter("wet",wet)
+		deck.set_shader_parameter("deck_kind",-1)
+		var blank:=await sample(.0)
+		for i in 4:
+			deck.set_shader_parameter("deck_kind",i)
+			var frame:=await sample(.0)
+			var shade:=PackedFloat32Array()
+			for j in probes.size():
+				var loss:=probe(blank,probes[j])-probe(frame,probes[j])
+				shade.append(loss)
+				var matched:=loss>.009 if expected[i][j] else absf(loss)<=.004
+				if not matched:
+					push_error("Roof contact mismatch on layer %d at %s, wet %s"%[i,probes[j],wet])
+					failures+=1
+			print("DATA roof ",i," wet ",wet," shade ",shade)
+
 func run()->void:
 	if DisplayServer.get_name()=="headless":
 		quit(2)
@@ -119,6 +160,10 @@ func run()->void:
 		if drift[0]>0 or (current[0]<32 if skylights else current[0]>0):
 			push_error("Unexpected motion or power state on "+shape)
 			failures+=1
+	# Measure diffuse occlusion separately from the direct highlight on
+	# the wet film. The latter can brighten a darker part of the deck.
+	light.light_specular=.0
+	await contacts()
 	RenderingServer.global_shader_parameter_set("gas_portrait_time",-1.)
 	RenderingServer.global_shader_parameter_set("gas_city_power",Vector4(0,1,1,1))
 	set_root.queue_free()
