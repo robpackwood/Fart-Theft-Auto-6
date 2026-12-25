@@ -33,4 +33,6 @@ The `rush` suite exercises New Game and backs up disposable progress. It require
 | Light and weather | `headlamp_render`, `lamp_return_render`, `lamps_render`, `optics_render`, `sidespray_render`, `wipers_render` |
 | Material capacity | [`object_values`](../3.8.32/compatibility.md) |
 
-The restaurant and harbor tests compare parts of the image at known pixel locations. They now set and check a 432 × 270 viewport inside the test window so a fullscreen transition or scaled display cannot shift those samples. The game’s display settings and the image thresholds are unchanged.
+The steering and lamp tests keep the host window small while reading their own fixed-size offscreen images. Before switching lamps, the optics test holds the first unlit vehicle still and requires two identical frames. The runner reports whether Godot stopped with a nonzero status, logged an error or ended without the expected pass line.
+
+The street, restaurant and harbor tests compare parts of the image at known pixel locations. They now set and check a 432 × 270 viewport inside the test window so a fullscreen transition or scaled display cannot shift those samples. The game’s display settings and the image thresholds are unchanged.

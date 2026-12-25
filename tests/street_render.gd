@@ -31,6 +31,12 @@ func _batch(parent: Node, pos: Vector3, form: Mesh, finish: Material, size: Vect
 	parent.add_child(item)
 	return mesh
 
+func readback() -> Image:
+	var shot := root.get_texture().get_image()
+	if shot.get_size()!=Vector2i(432,270):
+		check(false,"Street capture size "+str(shot.get_size()))
+	return shot
+
 func sample(shot: Image, at: Vector3) -> Color:
 	var uv := camera.unproject_position(at)/root.get_visible_rect().size
 	var center := Vector2i(uv*Vector2(shot.get_size()))
@@ -71,7 +77,7 @@ func walkers(scene: Node3D) -> void:
 		camera.position = Vector3(0,.9,distance)
 		for frame in 4:
 			await RenderingServer.frame_post_draw
-		var shot := root.get_texture().get_image()
+		var shot := readback()
 		samples.append(Vector2(sample(shot,Vector3(-.62,1.19,0)).r,sample(shot,Vector3(.62,1.19,0)).r))
 	var contrast := samples[0]-samples[4]
 	check(contrast.x>.2 and contrast.y>.2,"Both distant shirts fade to background")
@@ -89,7 +95,11 @@ func run() -> void:
 		quit(2)
 		return
 	root.mode = Window.MODE_WINDOWED
-	root.size = Vector2i(432,270)
+	# The seven-pixel probes must span the same part of each shirt as
+	# the host window changes size during a fullscreen transition.
+	root.content_scale_size = Vector2i(432,270)
+	root.content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT
+	root.size = root.content_scale_size
 	root.msaa_3d = Viewport.MSAA_DISABLED
 	var scene := Node3D.new()
 	root.add_child(scene)
@@ -137,7 +147,7 @@ func run() -> void:
 		pole.set_instance_custom_data(0,Color(float(i),0,0,1))
 		for frame in 4:
 			await RenderingServer.frame_post_draw
-		var shot := root.get_texture().get_image()
+		var shot := readback()
 		if i == 0:
 			var m := sample(shot,metal)
 			var b := sample(shot,wood)

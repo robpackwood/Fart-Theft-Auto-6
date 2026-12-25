@@ -62,6 +62,14 @@ func check_model(model:int)->void:
 	var center:=Rect2i(408,0,144,490)
 	eye.position=Vector3(.0,1.01,-6.)
 	eye.rotation.y=PI
+	# A first draw can switch from a fallback to a specialized pipeline
+	# during the initial frames. Hold the first dry setup unchanged until
+	# consecutive readbacks agree before taking any lamp measurements.
+	if model==MODELS[0]:
+		for frame in 12:await RenderingServer.frame_post_draw
+		var initial:=await shot()
+		var settled:=await shot()
+		check(initial.get_data()==settled.get_data(),label+"stationary unlit reference")
 	var dry:=await shot()
 	fx.set_running_lenses(car,true)
 	var dipped:=await shot()
@@ -99,6 +107,8 @@ func check_model(model:int)->void:
 	fx.reverse_lamps(car,false)
 
 func run()->void:
+	root.mode=Window.MODE_WINDOWED
+	root.size=Vector2i(432,270)
 	view=SubViewport.new()
 	view.own_world_3d=true
 	view.size=SIZE

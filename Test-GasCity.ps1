@@ -100,7 +100,10 @@ try {
         if ($status -ne 0 -or $output -match '(?m)^(SCRIPT |SHADER )?ERROR:' -or
             $output -notmatch "(?m)^PASS $script\s*$") {
             $failed += $suite
-            Write-Output "Gas City $suite test failed. See $log"
+            $reason = if ($status -ne 0) { "Godot exited with code $status" }
+                elseif ($output -match '(?m)^(SCRIPT |SHADER )?ERROR:') { 'Engine reported an error' }
+                else { "Missing PASS $script" }
+            Write-Output "Gas City $suite test failed. $reason. See $log"
         }
     }
     if ($failed.Count) { throw "Failed tests $($failed -join ', '). Logs are in $run" }

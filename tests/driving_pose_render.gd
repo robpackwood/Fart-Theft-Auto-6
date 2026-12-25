@@ -70,6 +70,8 @@ func inspect(mesh:ArrayMesh,id:int)->void:
 	check((dial>0)==(id==1) and sleeve>1400,"Fitted sleeves and the right wrist accessories")
 
 func run()->void:
+	root.mode=Window.MODE_WINDOWED
+	root.size=Vector2i(432,270)
 	view=SubViewport.new()
 	view.size=Vector2i(924,736)
 	view.transparent_bg=true
