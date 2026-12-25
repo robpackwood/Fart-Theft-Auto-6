@@ -14,6 +14,36 @@ func check(ok:bool,label:String)->void:
 		push_error(label)
 		failures+=1
 
+func ferry_gates()->void:
+	const Dunes:=preload("res://scripts/dunes.gd")
+	const Gate:=preload("res://assets/detail/PierOffice.res")
+	var huts:=game.city.find_children("NorthPierGate*","MeshInstance3D",false,false)
+	check(huts.size()==2,"Two ticket windows serve the industrial islands")
+	var routes:={}
+	for booth:MeshInstance3D in huts:
+		var origin:=booth.position
+		origin.y=0.
+		var i:=Dunes.FERRY_GATES.find(origin)
+		var label:Label3D=booth.get_child(0)
+		check(i>=0 and booth.mesh==Gate and booth.mesh.get_surface_count()==1 and
+				label.text==("NUCLEAR POWER" if i==0 else "INVOICE MILL"),
+				"Boarding gate and route sign agree at "+str(origin))
+		routes[booth.material_override.get_shader_parameter("route")]=true
+		check(game.city.clear_at(origin+Vector3.BACK*.96,.42) and not game.city.clear_at(origin+Vector3.FORWARD,.42),
+				"Board at the front and stay outside the booth")
+	check(routes.size()==2 and Gate.get_aabb().position.z< -3.18 and Gate.get_aabb().end.y>3.5,
+			"Both enamel colours, seaward fittings and roof vents")
+	# Inspect the actual batch inputs before the dummy renderer discards them.
+	var island:=preload("res://scripts/island.gd").new()
+	for point:Vector3 in Dunes.FERRY_GATES:
+		for key in [&"SeaOats",&"Grass"]:
+			for x in [-3.,.0,3.]:
+				for z in [-3.,.0,1.1]:
+					island._instance(key,point+Vector3(x,0,z),Vector3.ONE,Color.WHITE)
+	check(island._groups.is_empty(),"No dune grass through either platform")
+	island._instance(&"Grass",Dunes.FERRY_GATES[0]+Vector3.LEFT*5.,Vector3.ONE,Color.WHITE)
+	check(not island._groups.is_empty(),"Keep the surrounding verge")
+
 func station()->void:
 	var plant:=game.city.get_node_or_null("Gas City Nuclear/Cooling Towers") as MultiMeshInstance3D
 	check(plant!=null and plant.is_visible_in_tree() and not game.campaign.tank.visible,"Station emits on the street before boarding")
@@ -268,6 +298,7 @@ func run()->void:
 	story.play()
 	story.join("buns")
 	game._process(.02)
+	ferry_gates()
 	station()
 	check(voices.dialogue.playing and voices.dialogue.stream.get_length()>2.,"First dialogue line plays")
 	story.open_phone("",true)

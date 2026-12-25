@@ -2,6 +2,7 @@ extends RefCounted
 
 # Sea oats, coarse dune grass and beach umbrellas. Each sector reuses these
 # meshes. Umbrella poles and palm trunks leave a clear strip at the water.
+const FERRY_GATES:=[Vector3(218.5,0,-608.5),Vector3(241.5,0,-608.5)]
 const COLORS := [Color("e34039"),Color("138387"),Color("27578d"),Color("ec8c29")]
 var blade := ArrayMesh.new()
 var low_grass := ArrayMesh.new()
@@ -11,6 +12,12 @@ var parasol := ArrayMesh.new()
 var towel := ArrayMesh.new()
 var finish := ShaderMaterial.new()
 var brush := SurfaceTool.new()
+
+static func boarding(at:Vector2)->bool:
+	if at.y< -612.43 or at.y> -606.53:return false
+	for gate:Vector3 in FERRY_GATES:
+		if absf(at.x-gate.x)<3.906:return true
+	return false
 
 func populate(city:Node3D) -> void:
 	finish.shader=preload("res://scripts/dunes.gdshader")

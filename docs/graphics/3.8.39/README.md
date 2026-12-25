@@ -941,3 +941,15 @@ A skeleton can publish its last contact pose after the previous street's viewpor
 The bolted hardwood platform, fenders, ring buoy and railings share a 27,392 triangle near mesh. The field microphone hinges at the foot. Wind bends the ripstop sleeve and accelerates the cup rotor, which coasts back down as the gust passes. The yellow mark and broadcast timing remain in world space and mission time.
 
 Build `weather_unit.py` and import `WeatherPier FieldMic SeaBreeze Anemometer`. Use `forecast_views.gd` for the broadcast frames and the `forecast` suite for equipment, pause, timing, retries, payouts and replay.
+
+## North Pier ferry offices
+
+| Before | Walk-up and seaward elevations |
+| --- | --- |
+| ![Ferry](tickets-before.jpg) | ![Ticket windows](tickets.jpg) |
+| ![Shore](seaward-before.jpg) | ![North Pier from the water](seaward.jpg) |
+| ![Ticket windows after dark](ticket-night-before.jpg) | ![Counter lights and neon](ticket-night.jpg) |
+
+Two routes share a painted clapboard terminal with intercoms, document trays, side shutters, portholes, downpipes and vents. The new casing leaves the active window system in charge of the doorway. The two boarding points keep their original approaches and 6.2 × 3 m solid footprints. Verge planting now excludes both pads without consuming different random draws along the shore. The work lights follow the blackout circuit.
+
+Build `tickets.py` and import `PierOffice` for 14,937 / 7,471 / 1,320 triangles in one surface. `ticket_views.gd` installs the real swinging entrances. Run `pier` for both gate identities, clearance, batch inputs, route colours and the mission itself.

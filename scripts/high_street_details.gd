@@ -155,26 +155,19 @@ func ferry(city:Node3D,edge:Vector3,power:bool)->void:
 	var col:=Color("176375") if power else Color("9b4931")
 	var h:=preload("res://scripts/relief.gd").ground(edge)
 	var place:=Vector3(edge.x,h,edge.z)
-	_box(Vector3(0,1.325,-1.5),Vector3(6.2,2.85,3.),col)
-	_box(Vector3(0,3.139,-1.),Vector3(6.59,.245,4.56),NIGHT)
-	_box(Vector3(0,2.7,.861),Vector3(5.98,.776,.434),col)
-	for s in [-1.,1.]:
-		_box(Vector3(0,2.696+s*.372,1.081),Vector3(6.,.038,.08),GLOW,LAMP)
-		_box(Vector3(s*2.,1.424,.024),Vector3(1.71,1.16,.104),NIGHT)
-		for j in 4:_box(Vector3(s*(1.396+j*.403),1.425,.083),Vector3(.351,1.054,.047),GRAY,STEELWORK)
-		_box(Vector3(s*2.88,1.375,.037),Vector3(.113,2.75,.159),ALLOY,STEELWORK)
-		_box(Vector3(s*1.994,.796,.118),Vector3(1.817,.11,.348),STEEL,STEELWORK)
-		for j in 6:_box(Vector3(s*(1.178+j*.325),.326,.054),Vector3(.234,.231,.141),AMBER if j%2 else NIGHT)
-	_box(Vector3(0,2.209,.359),Vector3(4.462,.235,.157),NIGHT)
-	_box(Vector3(0,.016,.39),Vector3(6.512,.089,1.676),GRAY)
-	for j in 12:_box(Vector3((j-5.5)*.518,.065,.65),Vector3(.5,.013,1.091),STEEL,STEELWORK)
-	for s in [-1.,1.]:
-		_box(Vector3(2.78*s,2.641,.385),Vector3(.112,1.134,1.638),col)
-		for y in [1.168,1.712]:
-			_box(Vector3(s*2.,y,.122),Vector3(1.625,.026,.044),ALLOY)
-	var booth:=mount(city,city.shopfronts.enamel,place)
+	var paint:=ShaderMaterial.new()
+	paint.shader=preload("res://scripts/pier_office.gdshader")
+	paint.set_shader_parameter("route",col)
+	paint.set_shader_parameter("oxide",preload("res://assets/detail/quay_rust.res"))
+	paint.set_shader_parameter("steel",preload("res://assets/materials/pressed.res"))
+	preload("res://scripts/surface_library.gd").timber(paint)
+	var booth:=MeshInstance3D.new()
+	booth.mesh=preload("res://assets/detail/PierOffice.res")
+	booth.material_override=paint
+	booth.position=place
 	booth.name="NorthPierGate"
+	city.add_child(booth,true)
 	_sign(booth,"NUCLEAR POWER" if power else "INVOICE MILL",Vector3(0,2.696,1.113),.461,5.647,PAPER_WHITE)
-	_sign(booth,"NORTH PIER    /    FREE FERRY",Vector3(0,2.215,.449),.164,3.735,GLOW)
+	_sign(booth,"NORTH PIER    /    FREE FERRY",Vector3(0,2.286,.779),.164,3.735,GLOW)
 	city.obstacle(booth,Vector3(0,0,-1.5),Vector2(6.2,3.))
 	city.register_camera_prop(booth,Vector3(0,1.5,-1.5),Vector3(6.2,3.,3.))

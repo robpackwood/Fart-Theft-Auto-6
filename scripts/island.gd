@@ -198,6 +198,7 @@ func open_at(p: Vector2, radius: float, tile: Vector2i, entering_water:=false) -
 func _instance(kind: StringName, at: Vector3, size: Vector3, data: Color, yaw := 0.0, first_floor := 0, frame_form := -1) -> void:
 	if kind in [&"SeaOats",&"Grass",&"OatShade"]:
 		if absf(at.x-River.AXIS)<17.0:return
+		if preload("res://scripts/dunes.gd").boarding(Vector2(at.x,at.z)):return
 		at.y+=Relief.ground(at)
 	# Smaller vegetation batches prevent an entire block of dense grass or
 	# palm fronds switching detail as one. Architecture keeps broad sectors.

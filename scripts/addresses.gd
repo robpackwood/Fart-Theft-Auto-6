@@ -206,8 +206,9 @@ func build(g:Node3D)->void:
 	_add(c,c.lighthouse_entry,Vector3.LEFT,"East Point Light","Lighthouse","The foghorn’s been out for a week. You’re just in time for the night shift.",72,"landmark")
 	# The two industrial islands have no road connection. The landward
 	# gates share the same entrance and return rules as the high street.
-	for i in 2:
-		var gate:=Vector3(218.5+23.*i,.0,-608.5)
+	const Gates:=preload("res://scripts/dunes.gd").FERRY_GATES
+	for i in Gates.size():
+		var gate:Vector3=Gates[i]
 		preload("res://scripts/high_street_details.gd").new().ferry(c,gate,i==0)
 		if not i:
 			_add(c,gate,Vector3.BACK,"Gas City Nuclear","Ferry to turbine hall","We split the atom. You split a pair of pants. Both events registered downtown.",73,"landmark")
