@@ -124,6 +124,7 @@ func win(job:String,pad:bool)->void:
 		await drive(35.)
 	var disk:=read()
 	check(race.won and disk.done.has(job) and disk.best.get(job,-1)==race.score_ms and race.score_ms>0,"Official time persisted at finish of "+job)
+	check(disk.marks.has(job) and (job!="express" or not disk.marks[job]),"Record the result and retain an earlier loss on the opening race")
 	check(g.wallet.balance>=cash+c.Book.INFO[job].pay,"Story prize credited")
 	input(JOY_BUTTON_A if pad else KEY_ENTER,pad)
 	sim(.1)

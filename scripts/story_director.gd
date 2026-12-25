@@ -46,10 +46,18 @@ func play()->void:
 func checkpoint(id:String,step:int)->void:
 	if live:logbook.checkpoint(id,step)
 
+func _objective_met(id:String,time_ms:int)->bool:
+	match id:
+		"dash":return g.dash.hits==7
+		"club":return g.club.hits_taken==0
+		"coast":return time_ms>0 and time_ms<=g.coast_clock.RIBBON[1]
+		"fondue","deli","chili":return g.lunch.perfect
+	return false
+
 func finish(id:String,time_ms:=0,choice:=0)->void:
 	if not live or logbook.active!=id:return
 	var prior_mail:=logbook.messages.size()
-	var first:=logbook.complete(id,time_ms,choice)
+	var first:=logbook.complete(id,time_ms,choice,_objective_met(id,time_ms))
 	if logbook.active!="":return
 	pending_return=true
 	if logbook.messages.size()>prior_mail:mail_id=logbook.messages[-1]

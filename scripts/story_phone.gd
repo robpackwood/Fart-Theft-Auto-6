@@ -1,6 +1,7 @@
 extends Control
 
 const Book:=preload("res://scripts/episodes.gd")
+const Ending:=preload("res://scripts/airwaves_ending.gd")
 const Mail:=preload("res://scripts/station_mail.gd")
 const T:=preload("res://scripts/air_type.gd")
 const INK:=T.INK
@@ -423,7 +424,12 @@ func _details()->void:
 	var accent:=MINT if complete or inbox else MUTED if locked else SUN
 	var sender:String=msg[0] if inbox else job.from
 	var words:String=msg[3] if inbox else job.text
-	if complete and id=="signal":words=Book.completion_text(logbook.done)
+	if complete and id==Book.FINALE:
+		words=Book.completion_text(logbook.done)
+		if logbook.published():
+			var points:=Ending.score(logbook.record,logbook.edition)
+			var story:=Ending.story(points,logbook.choices.signal)
+			words=story[1]+". "+story[3]
 	var heading:=Book.completion_heading(logbook.done)
 	if heading=="":
 		var count:=Book.cleared(logbook.done)
@@ -446,6 +452,8 @@ func _details()->void:
 		_lock(Vector2(605,284),MUTED)
 		_word(659,282,520,"Dead Air is the final broadcast",26,PAPER,T.BOLD)
 		_word(659,315,520,Book.reason(id,logbook.done),22,SUN,T.BOLD)
+		_word(659,362,518,"Clean jobs and studio timing shape your ending.",20,PAPER,T.BODY)
+		_word(659,390,518,"Replays can improve your best results.",19,MUTED,T.BODY)
 	else:
 		_avatar(Vector2(602,270),sender,28)
 		_word(651,259,330,sender,21,_colour(sender),T.BOLD)
@@ -485,16 +493,30 @@ func _details()->void:
 			line="All stages complete" if count>1 else "Job complete"
 			if id in Book.TIPS:line=Book.SEATS[Book.TIPS.find(id)]+" secured"
 			if logbook.best.has(id):line="Personal best    "+_time(logbook.best[id])
-			if id=="signal":line=Book.ENDINGS[logbook.choices[id]].capitalize()
+			if id==Book.FINALE:
+				line=logbook.headline()
+				if logbook.published():
+					var score:=Ending.score(logbook.record,logbook.edition)
+					cap="LAST RELEASE    %d / 100    •    %s"%[score,Ending.TIERS[Ending.tier(score)]]
+		if id==Book.FINALE and not complete:
+			var tally:=Ending.freeze(logbook.marks)
+			cap="%d / %d CLEAN JOBS    •    FINAL MIX"%[tally.clean,tally.rated] if tally.rated else "FINAL MIX"
 		_word(BAR_X,450,490,cap,17,MUTED,T.BOLD)
 		if job.has("pay") and not complete and not logbook.done.has(id):
 			_word(1070,450,129,"+$%d"%job.pay,20,MINT,T.BOLD,HORIZONTAL_ALIGNMENT_RIGHT)
 		_word(BAR_X,489,BAR_W,line,31,PAPER,T.BOLD)
+		var goal:=Ending.goal(id)
+		if not goal.is_empty():
+			var earned:bool=logbook.marks.get(id,false)
+			var prefix:="CLEAN FINISH    /    " if earned else "CLEAN TARGET    /    "
+			_word(BAR_X,529,BAR_W,prefix+goal,17,MINT if earned else MUTED,T.BOLD)
+		elif id==Book.FINALE and not complete:
+			_word(BAR_X,529,BAR_W,"40% clean jobs    /    60% studio timing" if not logbook.marks.is_empty() else "Studio timing decides your ending until you have a rated job.",17,MINT,T.BOLD)
 		if count>1:
 			var gap:=6.
 			var w:=(BAR_W+gap)/count
 			for i in count:
-				_box(Rect2(BAR_X+w*i,508,w-gap,5),MINT if complete or i<step else SUN if i==step else Color("37465e"),2)
+				_box(Rect2(BAR_X+w*i,503,w-gap,4),MINT if complete or i<step else SUN if i==step else Color("37465e"),2)
 
 func _evidence()->void:
 	var total:=Book.evidence(logbook.done)

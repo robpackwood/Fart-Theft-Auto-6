@@ -2,6 +2,7 @@ extends RefCounted
 # One phone and one case across all activities. Save at decisions, never on a
 # frame tick. Replays can earn a better time without erasing a completed lead.
 const Book := preload("res://scripts/episodes.gd")
+const Ending := preload("res://scripts/airwaves_ending.gd")
 const FILE := "user://dead-air.cfg"
 const BACKUP := FILE + ".previous"
 const DRAFT := FILE + ".writing"
@@ -23,6 +24,8 @@ var pest_rooms := 0 # One bit per cleared room. The player chooses the order.
 var pressing := {}
 var record := {}
 var best := {}
+var marks := {} # Best clean result for each scored job.
+var edition := {} # Career totals at the last release.
 var choices := {}
 var messages: Array[String] = []
 var seen := {}
@@ -63,6 +66,8 @@ func read() -> void:
 			active=""
 			tracked=""
 		best=data.best
+		marks=data.get("marks",{})
+		edition=data.get("edition",{})
 		choices=data.choices
 		messages.assign(data.messages)
 		seen=data.seen
@@ -102,6 +107,7 @@ func _valid(raw:Variant) -> bool:
 			if not item is int or item<0 or item>1000000:return false
 		if values[0]+values[4]!=(6 if raw.steps.shift==1 else 14) or values[4]>=3:return false
 		if values[1]>5450 or values[2]>values[3] or values[3]>values[0] or values[5]>values[0]:return false
+	if not Ending.valid(raw.get("marks",{}),raw.get("edition",{}),raw.done):return false
 	for key in ["pressing","record"]:
 		if not preload("res://scripts/single_chart.gd").valid(raw.get(key,{})):return false
 	if not raw.get("pressing",{}).is_empty() and raw.steps.get("signal",0)!=1:return false
@@ -122,7 +128,7 @@ func store() -> bool:
 	if locked or not started:return false
 	var cfg:=ConfigFile.new()
 	var data:={"avatar":avatar,"active":active,"tracked":tracked,"done":done,"steps":steps,"best":best,
-		"pest_rooms":pest_rooms,"tasters":tasters,"service":service,"pressing":pressing,"record":record,"choices":choices,"messages":messages,"seen":seen,"failed":failed}
+		"pest_rooms":pest_rooms,"tasters":tasters,"service":service,"pressing":pressing,"record":record,"marks":marks,"edition":edition,"choices":choices,"messages":messages,"seen":seen,"failed":failed}
 	if not _valid(data):
 		issue="Invalid checkpoint. Kept your last save."
 		return false
@@ -235,15 +241,27 @@ func loss(id:String) -> void:
 	failed[id]=int(failed.get(id,0))+1
 	store()
 
-func complete(id:String,time_ms:=0,option:=0) -> bool:
+func published()->bool:
+	return Book.finished(done) and not edition.is_empty() and not record.is_empty()
+
+func headline()->String:
+	if not published():return Book.ENDINGS[choices.get(Book.FINALE,1)]
+	return Ending.story(Ending.score(record,edition),choices[Book.FINALE])[0].to_upper()
+
+func complete(id:String,time_ms:=0,option:=0,objective_met:=false) -> bool:
 	if id!=active or not Book.unlocked(id,done):return false
-	if id=="signal" and option not in [1,2]:return false
+	if id==Book.FINALE and (option not in [1,2] or pressing.is_empty()):return false
 	var first:=not done.has(id)
 	done[id]=int(done.get(id,0))+1
 	if time_ms>0 and (not best.has(id) or time_ms<int(best[id])):
 		best[id]=time_ms
 	if option in [1,2]:choices[id]=option
-	if id=="signal" and not pressing.is_empty():
+	if id in Ending.NO_LOSS:
+		marks[id]=marks.get(id,false) or not failed.has(id)
+	elif id in Ending.OBJECTIVES:
+		marks[id]=marks.get(id,false) or objective_met
+	if id==Book.FINALE:
+		edition=Ending.freeze(marks)
 		record=pressing
 		pressing={}
 	steps.erase(id)

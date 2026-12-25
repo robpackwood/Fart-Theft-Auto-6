@@ -186,7 +186,7 @@ func _select(idx:int)->void:
 		0:
 			if completed and active_id=="":
 				tag.text="GAME COMPLETE     /     FREE ROAM"
-				headline=Episodes.ENDINGS[game.campaign.logbook.choices.get("signal",1)]
+				headline=game.campaign.logbook.headline()
 				line.text="The airwaves are yours. Open your phone\nto replay a job or cut another record."
 			elif saved and Episodes.INFO.has(active_id):
 				var job:Dictionary=Episodes.INFO[active_id]

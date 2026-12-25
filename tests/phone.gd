@@ -227,6 +227,7 @@ func run()->void:
 	g.lunch.skip()
 	frame()
 	check(b.done.has("deli") and not g.lunch.active,"Delivery completion awards the lead")
+	check(b.marks.has("deli") and not b.marks.deli,"A regular delivery is distinct from gold")
 	var old:Transform3D=g.people[12].transform
 	var count:int=g.cars.size()
 	go("dash")
@@ -241,6 +242,7 @@ func run()->void:
 	g.dash._finish()
 	g.dash._back()
 	check(g.dash.get_child_count()==nodes and b.best.get("dash")==13200 and b.done.has("dash"),"Replay uses one course and writes real race time")
+	check(read().marks.get("dash",false),"The seven-seat sprint earns a clean result")
 	skip("fondue")
 	go("club")
 	check(g.club.active and g.boxing==g.club,"Rooftop loads its combat controls")
@@ -250,6 +252,7 @@ func run()->void:
 	check(Book.unlocked("dock",b.done) and not b.done.has("coast"),"The port remains open with two clues")
 	skip("chili")
 	go("coast")
+	check(c._objective_met("coast",240000) and not c._objective_met("coast",240001),"Use the coast silver cutoff")
 	check(g.coastal_drive and g.current_car and g.coast_clock.ready,"Lap starts in the coastal car")
 	hold()
 	check(not g.coastal_drive and not g.coast_clock.ready,"Lap markers retire")

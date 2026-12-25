@@ -4,6 +4,7 @@ const Take:=preload("res://scripts/single_chart.gd")
 const Mix:=preload("res://scripts/single_audio.gd")
 const Room:=preload("res://scripts/control_room.gd")
 const Book:=preload("res://scripts/episodes.gd")
+const Ending:=preload("res://scripts/airwaves_ending.gd")
 const KEYBOARD:=[KEY_F,KEY_H,KEY_J]
 const PAD:=[JOY_BUTTON_X,JOY_BUTTON_A,JOY_BUTTON_B]
 enum {OFF, BOOTH, CHECK, LIVE, REVIEW, RIGHTS, PRESS, CODA, END}
@@ -27,6 +28,8 @@ var angle:=-1
 var prev_cam:=Vector2.ZERO
 var prev_intro:=-1
 var cameos:Array=[]
+var rating:=0
+var feature:Array=[]
 var reply:=""
 var voice:=""
 
@@ -163,13 +166,17 @@ func _publish()->void:
 	if phase!=PRESS or pressing.is_empty():return
 	if g.campaign.logbook.active!=Book.FINALE or not Book.unlocked(Book.FINALE,g.campaign.logbook.done):return
 	g.campaign.finish("signal",0,side)
+	var logbook:RefCounted=g.campaign.logbook
+	if logbook.active!="" or not logbook.published():return
+	rating=Ending.score(logbook.record,logbook.edition)
+	feature=Ending.story(rating,side)
 	g.radio.new_record()
 	g.campaign.bonus.install(g)
-	var complete:Dictionary=g.campaign.logbook.done
+	var tier:=Ending.tier(rating)
 	cameos=[
 		["LEN","My first royalty check was eight bucks. Today I got my fart back."],
-		["BARRY","They’re playing it at Fart Club. Upstairs. Nobody’s made it downstairs yet."] if complete.has("club") else ["FLO","Gas City just set a record for most people opening a window at once."],
-		["JULES","Dev and I danced to it. My dress inflated. We finished the waltz on the ceiling."] if complete.has("wedding") else (["DOT","My extractor fan took off. The space program wants the recipe."] if side==2 else ["DOT","The school band wants the sheet music. I sent them a can opener."]),
+		["BARRY","They’re playing it at Fart Club. Upstairs. Nobody’s made it downstairs yet."] if tier>0 else ["FLO","Gas City just set a record for most people opening a window at once."],
+		["JULES","Dev and I danced to it. My dress inflated. We finished the waltz on the ceiling."] if tier==1 else (["DOT","My extractor fan took off. The space program wants the recipe."] if side==2 else ["DOT","The school band wants the sheet music. I sent them a can opener."]),
 		["YOU","Hear that? That bit’s mine."],
 		["FLO","I thought you did that in the booth."],
 		["YOU","I did it again."]
@@ -197,17 +204,20 @@ func _lens(dt:float)->void:
 				reply=cameos[n][1]
 				g.sound.voices.say(reply,false,g.campaign.logbook.avatar if voice=="YOU" else -1)
 				if n==4:_sunset(false,true)
-		END:shot=3
+		END:shot=6 if side==1 else 7
 	var smooth:=1. if angle!=shot or dt==.0 else 1.-exp(-dt*18.)
 	angle=shot
 	room.visible=shot<6
 	if shot<6:room.frame(g.camera,shot,smooth)
 	else:
-		var t:=fposmod((mix.clock-Mix.CUT)*.125,1.)
+		var t:=.5-.4*cos(timer*.22) if phase==END else fposmod((mix.clock-Mix.CUT)*.125,1.)
 		var center:=Vector3(.0,7.,-74.) if shot==6 else Vector3(34.5,3.7,-28.55)
 		var eye:=Vector3(1.+t*3.,17.-t*4.,-104.+t*12.) if shot==6 else Vector3(29.+t*7.,3.4+t*1.8,-16.-t*2.)
 		g.camera.global_transform=Transform3D(Basis.IDENTITY,eye).looking_at(center)
 		g.camera.fov=47.
+		if phase==END:
+			# Keep the street on the open side of the front page.
+			g.camera.rotate_y(.34)
 	g.city.update_weather(g.camera,g.wind)
 
 func step(dt:float)->void:

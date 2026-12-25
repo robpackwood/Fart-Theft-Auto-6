@@ -2,6 +2,7 @@ extends Control
 const T:=preload("res://scripts/air_type.gd")
 const Take:=preload("res://scripts/single_chart.gd")
 const Mix:=preload("res://scripts/single_audio.gd")
+const Ending:=preload("res://scripts/airwaves_ending.gd")
 const INK:=Color("090f1e")
 const DEEP:=Color("0d1426f2")
 const WHITE:=T.PAPER
@@ -93,7 +94,7 @@ func _top()->void:
 func _open()->void:
 	_block(.0,.0,1280,18,INK)
 	_plate(Rect2(36,44,276,37),SUN)
-	_word(52,70,253,"ACT  04    /    THE LAST TRACK",20,INK,T.NARROW)
+	_word(52,70,253,"FINALE    /    THE LAST TRACK",20,INK,T.NARROW)
 	_plate(Rect2(29,81,310,97),INK,17.)
 	_word(46,159,283,"DEAD AIR",87,WHITE,T.HEAD)
 	_block(.0,562,1280,158,DEEP)
@@ -257,7 +258,9 @@ func _review()->void:
 func _rights()->void:
 	_sleeve("WHO GETS IT?","FLO    /    THE DEAL",SUN)
 	_word(52,216,484,"We’ve got two offers for the master.",25)
-	_word(52,250,484,"The lead artist gets the last word.",21,MUTED,T.BODY)
+	var tally:=Ending.freeze(f.g.campaign.logbook.marks)
+	var score:=Ending.score(f.pressing,tally)
+	_word(52,250,484,"%d / 100     •     %s     •     Choose your ending"%[score,Ending.TIERS[Ending.tier(score)]],21,MINT,T.NARROW)
 	for i in 2:
 		var r:Rect2=PICK[i]
 		var selected:bool=i+1==f.side
@@ -266,7 +269,7 @@ func _rights()->void:
 		_plate(r,WHITE if hover==i+5 else (col if selected else Color("25334c")))
 		var ink:=INK if selected or hover==i+5 else WHITE
 		_word(73,y+44,465,"GIVE IT AWAY" if not i else "GO GOLD",36,ink,T.HEAD)
-		_word(73,y+79,460,"The listeners own it. Free air for everyone." if not i else "Sell the rights. Fix the Dutch Oven’s fan.",21,ink,T.BODY)
+		_word(73,y+79,460,"The listeners own it. Free air for everyone." if not i else "Sell the rights. Fix the Dutch Oven’s fans.",21,ink,T.BODY)
 	_button(PRIMARY,3,"Select","[A]" if pad else "[Enter]")
 	_button(OTHER,4,"Back","[Y]" if pad else "[R]",false)
 	_word(52,662,429,"[D-pad]   Choose" if pad else "[Left / Right]    Choose",19,MUTED)
@@ -279,7 +282,7 @@ func _press()->void:
 	_block(52,306,462,1,Color("526481"))
 	_word(52,364,469,"For the people of Gas City." if free else "All royalties to the Dutch Oven.",25)
 	_word(52,406,466,"This becomes your single on The Draft.",22,MUTED,T.BODY)
-	_word(52,440,466,"Replay Dead Air to cut another record.",22,MUTED,T.BODY)
+	_word(52,440,466,"Replay jobs to improve your next release.",22,MUTED,T.BODY)
 	_button(PRIMARY,3,"Release","[A]" if pad else "[Enter]")
 	_button(OTHER,4,"Back","[Y]" if pad else "[R]",false)
 
@@ -294,16 +297,46 @@ func _coda()->void:
 	_block(0.,716.,1280.*clampf((f.mix.clock-Mix.CUT)/48.,0.,1.),4.,MINT)
 
 func _end()->void:
-	_sleeve("DEAD AIR","STORY COMPLETE    /    BUILT BY ASSTRA",SUN)
+	var paper:=Color("fff2d2")
+	var rule:=Color("aa9c82")
+	var stamp:=Color("a73228")
+	var ink:=Color("171d2b")
+	var edition:Dictionary=f.g.campaign.logbook.edition
 	var r:Dictionary=f.pressing
-	_word(52,227,467,Mix.TITLES[f.side],42,MINT,T.BOLD)
-	_word(52,275,470,"%d HITS     /     %d PERFECT     /     %d POINTS"%[r.hits,r.perfect,r.points],23,WHITE,T.NARROW)
-	_word(52,334,463,"Listen on 97.3 FM or from your inbox.",23,WHITE)
-	_word(52,371,471,"Your new bumper sticker is in the garage.",22,MUTED,T.BODY)
-	_word(52,402,473,"Honk at the Dutch Oven for free gas.",22,MUTED,T.BODY)
-	_word(52,468,471,"$1,200    /    SESSION FEE" if f.first else "NEW SINGLE SAVED",24,SUN,T.NARROW)
+	var news:Array=f.feature
+	# The paper slides in over a live night view of the station or diner.
+	var rise:=1.-smoothstep(.0,.37,f.timer)
+	draw_set_transform(Vector2(-56.*rise,72.*rise),-.012-.045*rise)
+	_block(31,39,619,624,Color("04070b88"))
+	_block(25,32,619,624,Color("c6b99d"))
+	_block(21,27,619,624,paper)
+	_block(50,50,558,4,ink)
+	_word(50,100,405,"GAS CITY GAZETTE",52,ink,T.HEAD)
+	_word(440,79,167,"MORNING EDITION",19,stamp,T.NARROW,RIGHT)
+	_word(440,102,167,"PRICE    $0.00",17,ink,T.NARROW,RIGHT)
+	_block(50,114,558,2,ink)
+	_block(50,120,558,1,ink)
+	_word(50,151,390,"97.3 FM   /   "+Ending.TIERS[Ending.tier(f.rating)],21,stamp,T.NARROW)
+	_word(454,151,153,"SCORE   %d / 100"%f.rating,21,stamp,T.NARROW,RIGHT)
+	_word(46,224,565,news[0].to_upper(),81,ink,T.HEAD)
+	_word(50,261,557,news[1],27,ink,T.BOLD)
+	_block(50,279,558,1,rule)
+	var baseline:=312.
+	for i in [2,3]:
+		var face:Font=T.BODY if i==2 else T.BOLD
+		draw_multiline_string(face,Vector2(50,baseline),news[i],HORIZONTAL_ALIGNMENT_LEFT,556,22,-1,ink,TextServer.BREAK_MANDATORY|TextServer.BREAK_WORD_BOUND)
+		baseline+=face.get_multiline_string_size(news[i],HORIZONTAL_ALIGNMENT_LEFT,556,22).y+12.
+	_block(50,497,558,2,ink)
+	var clean: String="%d / %d CLEAN JOBS"%[edition.clean,edition.rated] if edition.rated else "STUDIO ONLY"
+	_word(50,532,555,"%s     •     %d / 48 HITS     •     %d PERFECT"%[clean,r.hits,r.perfect],23,ink,T.NARROW)
+	draw_set_transform(Vector2.ZERO)
 	_button(PRIMARY,3,"Free roam","[A]" if pad else "[Enter]")
 	_button(OTHER,4,"Encore","[Y]" if pad else "[R]",false)
+	_plate(Rect2(697,535,553,147),DEEP,15.)
+	_word(730,570,491,"GAME COMPLETE    /    BUILT BY ASSTRA",21,SUN,T.NARROW)
+	_word(730,612,492,Mix.TITLES[f.side],36,WHITE,T.BOLD)
+	_word(730,642,484,"Honk at the Dutch Oven for free gas. Check your inbox",18,MUTED,T.BODY)
+	_word(730,665,484,"for your single. "+("$1,200 session fee paid." if f.first else "Your new release is saved."),18,MUTED,T.BODY)
 
 func _draw()->void:
 	if not f or not f.active:return
