@@ -127,6 +127,12 @@ func parity(g: Node3D) -> void:
 			var obstacle:=cars[0] if car!=cars[0] else cars[1]
 			obstacle.position=goal+Vector3(1.8,0,-2.)
 			traffic=[obstacle]
+		elif i%10==4 and cars.size()>1:
+			var distant:=cars[0] if car!=cars[0] else cars[1]
+			distant.position=goal+Vector3(7.2,0,0)
+			walker.position=goal+Vector3(0,0,4.1)
+			traffic=[distant,car]
+			pedestrians=[walker]
 		mask.active=false
 		var full:bool=city.car_fits(goal,angle,traffic,car,start,pedestrians)
 		mask.active=true
@@ -146,6 +152,35 @@ func parity(g: Node3D) -> void:
 	city.obstacle(extra, Vector3.ZERO, Vector2(.5,.8))
 	check(not city.car_fits(extra.position,0.,empty,cars[0],extra.position),"A rotated prop registered after baking still blocks the car")
 
+func walking(g: Node3D) -> void:
+	var mask: Clearance = g.city.road_clearance
+	check(g.city.foot_clearance.active and g.city.foot_clearance.blocked.size()==mask.blocked.size(), "Full island foot index is active")
+	var car: Node3D = g.vehicle_obstacles[0]
+	var cars: Array[Node3D] = [car]
+	var empty: Array[Node3D] = []
+	var blocked := 0
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 65842
+	for i in 24000:
+		var p := Vector3(rng.randf_range(-950,950), .6, rng.randf_range(-710,710))
+		if i % 3 == 0:
+			p.x = rng.randi_range(-10,10) * g.city.BLOCK + rng.randf_range(-9,9)
+		var delta := Vector3(rng.randf_range(-.28,.28), .01, rng.randf_range(-.28,.28))
+		if i % 7 == 0:
+			delta *= 3.0
+		var radius: float = [.35, .42, .93, 1.2][i % 4]
+		car.position = p + Vector3(rng.randf_range(-3,3), 0, rng.randf_range(-3,3))
+		var nearby := cars if i % 5 < 2 else empty
+		mask.active = false
+		var expected: Vector3 = g.city.slide(p, delta, radius, nearby)
+		mask.active = true
+		if expected != g.city.slide(p, delta, radius, nearby):
+			check(false, "Walking mismatch at %s motion %s radius %s" % [p, delta, radius])
+			return
+		if expected == p:
+			blocked += 1
+	check(blocked > 500 and blocked < 23500, "24,000 identical slides including cars, shore, steps and oversized radii")
+
 func run() -> void:
 	if not Driver.isolated_profile():
 		quit(1)
@@ -157,6 +192,7 @@ func run() -> void:
 	root.add_child(g)
 	g.set_process(false)
 	parity(g)
+	walking(g)
 	await g.stop_title_audio()
 	g.queue_free()
 	await process_frame

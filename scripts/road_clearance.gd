@@ -1,7 +1,7 @@
 extends RefCounted
 
-# Conservative static broad phase for the five rows of bumper probes.
-# One bit per square metre, 384 KiB for the whole island. A set bit
+# Separate static broad phases for foot traffic and bumper probes.
+# One bit per square metre, 384 KiB per radius. A set bit
 # always falls back to the ordinary continuous collision checks.
 const Island := preload("res://scripts/island.gd")
 const River := preload("res://scripts/river.gd")
@@ -31,8 +31,7 @@ func cover(rect: Rect2) -> void:
 		for z in range(z0, z1+1):
 			blocked[z * STRIDE + word] |= bits
 
-func bake(city: Node3D) -> void:
-	var radius: float = city.CAR_RADIUS
+func bake(city: Node3D, radius: float) -> void:
 	for bounds: Rect2 in city.island.lots.values():
 		cover(bounds.grow(radius))
 	for trunk: Vector2 in city.island.palms.values():
@@ -66,6 +65,8 @@ func empty_sweep(a: Vector2, b: Vector2, water: bool) -> bool:
 		if maxf(absf(centre.x),absf(centre.y))>320. and Island.inland(centre)<4.+2.*size.length():
 			return false
 	var col := start >> 5
+	if start == end and top == bottom:
+		return (blocked[top * STRIDE + col] & (1 << (start & 31))) == 0
 	var mask := ((1 << (end-start+1)) - 1) << (start & 31)
 	var other := mask >> 32
 	mask &= 0xffffffff

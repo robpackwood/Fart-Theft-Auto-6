@@ -202,7 +202,10 @@ const PROP_CELL := 3.0
 const NO_PROPS := []
 var street_objects := preload("res://scripts/street_objects.gd").new()
 var obstacles: Dictionary = {}
-var road_clearance := preload("res://scripts/road_clearance.gd").new()
+const Clearance := preload("res://scripts/road_clearance.gd")
+const FOOT_RADIUS := 0.42
+var road_clearance := Clearance.new()
+var foot_clearance := Clearance.new()
 var angled_obstacles: Dictionary = {}
 var camera_props: Dictionary[Vector2i, Array] = {}
 var public_works:=preload("res://scripts/public_works.gd").new()
@@ -393,7 +396,8 @@ func build() -> void:
 	boulevard.broadcast_blimp()
 	pavement_service.setup(self)
 	public_works.setup(self)
-	road_clearance.bake(self)
+	road_clearance.bake(self, CAR_RADIUS)
+	foot_clearance.bake(self, FOOT_RADIUS)
 	# Only opaque building cores are occluders. They are slightly inset, so
 	# balconies, windows, and the roofline can never hide their own detail.
 	# A shadow proxy extends down to the pavement even if the street
@@ -1494,6 +1498,7 @@ func obstacle(parent: Node3D, at: Vector3, size: Vector2, movable = null) -> voi
 	var footprint := Rect2(origin - half_bounds, half_bounds * 2.0)
 	var angled := not is_zero_approx(x_axis.x * x_axis.y) and not is_zero_approx(z_axis.x * z_axis.y)
 	road_clearance.cover(footprint.grow(2.0 if angled else CAR_RADIUS))
+	foot_clearance.cover(footprint.grow(2.0 if angled else FOOT_RADIUS))
 	var index := angled_obstacles if angled else obstacles
 	var shape: Variant = footprint
 	if angled:
@@ -1560,12 +1565,22 @@ func slide(from: Vector3, motion: Vector3, radius: float, vehicles: Array[Node3D
 	var steps := maxi(1, ceili(motion.length() / 0.45))
 	var step := motion / float(steps)
 	var nearby := _nearby(from, vehicles, 5.0 + motion.length())
+	# A single axis slide can visit either L-shaped path if a car
+	# blocks the other leg. Test the entire box, including both corners.
+	var open := false
+	if steps == 1 and radius <= CAR_RADIUS and road_clearance.active:
+		var start := Vector2(from.x, from.z)
+		var end := start + Vector2(step.x, step.z)
+		var index := foot_clearance if radius <= FOOT_RADIUS else road_clearance
+		open = index.empty_sweep(start.min(end), start.max(end), false)
+		if open and nearby.is_empty():
+			return Vector3(end.x, from.y, end.y)
 	for index in steps:
 		var x := result + Vector3(step.x, 0, 0)
-		if step.x != 0.0 and _movement_clear(result, x, radius) and _vehicle_clear(result, x, radius, nearby, ignored):
+		if step.x != 0.0 and (open or _movement_clear(result, x, radius)) and (nearby.is_empty() or _vehicle_clear(result, x, radius, nearby, ignored)):
 			result = x
 		var z := result + Vector3(0, 0, step.z)
-		if step.z != 0.0 and _movement_clear(result, z, radius) and _vehicle_clear(result, z, radius, nearby, ignored):
+		if step.z != 0.0 and (open or _movement_clear(result, z, radius)) and (nearby.is_empty() or _vehicle_clear(result, z, radius, nearby, ignored)):
 			result = z
 	return result
 
@@ -2911,6 +2926,17 @@ func _blocks_car_exit(person: Node3D, from: Vector3, to: Vector3) -> bool:
 	var foot := Vector2(person.position.x, person.position.z)
 	return Geometry2D.get_closest_point_to_segment(foot, start, end).distance_squared_to(foot) < 0.58 * 0.58
 
+# The exact tests reject all cars beyond 5 m from a probe segment and
+# all walkers beyond 1.28 m from its end. Include roundoff at world edges.
+func _probe_candidates(actors: Array[Node3D], ignored: Node3D, a: Vector3, b: Vector3, margin: float) -> bool:
+	for actor in actors:
+		if actor == ignored:
+			continue
+		var p := actor.position
+		if p.x >= a.x - margin and p.x <= b.x + margin and p.z >= a.z - margin and p.z <= b.z + margin:
+			return true
+	return false
+
 # A hit query uses exactly the same bumper probes as a clearance check.
 # Only the driver needs the blocking pedestrian, once contact is bracketed.
 func car_fits(at: Vector3, heading: float, vehicles: Array[Node3D], car: Node3D, previous: Vector3, walkers: Array[Node3D] = [], contact: Variant = null) -> bool:
@@ -2929,7 +2955,8 @@ func car_fits(at: Vector3, heading: float, vehicles: Array[Node3D], car: Node3D,
 		var a := (at - reach).min(previous - prior)
 		var b := (at + reach).max(previous + prior)
 		road_open = road_clearance.empty_sweep(Vector2(a.x,a.z), Vector2(b.x,b.z), entering_water)
-		if road_open and walkers.is_empty() and (vehicles.is_empty() or (vehicles.size()==1 and vehicles[0]==car)):
+		if road_open and (walkers.is_empty() or not _probe_candidates(walkers, null, a, b, 1.29)) \
+				and (vehicles.is_empty() or not _probe_candidates(vehicles, car, a, b, 5.01)):
 			return true
 	for distance: float in CAR_PROBES:
 		var offset := axis * distance * span
