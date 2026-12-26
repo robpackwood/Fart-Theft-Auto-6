@@ -535,7 +535,30 @@ func waterfront(g:Node3D) -> void:
 	routes.refresh_route(Vector3(0,0,-23))
 	check(routes.plans==cold+2 and routes.route[0]==Vector2(0,-23) and not routes.route_is_partial(),"Rejoin from a parallel road after a missed turn")
 
+# Compare every tile boundary and interior sample to the original
+# all-ridge equations. Near a seam the gradients must match as well.
+func exact_hills() -> bool:
+	for x in range(-16,16):
+		for z in range(-12,12):
+			for offset:Vector2 in [Vector2.ZERO, Vector2(-.01,.01), Vector2(.01,-.01), Vector2(32.,32.)]:
+				var p:=Vector2(x,z)*Relief.TILE+offset
+				var height:=0.
+				var slope:=Vector2.ZERO
+				for i in Relief.RIDGES.size():
+					var h:Vector4=Relief.RIDGES[i]
+					var u:=(p.x-h.x)/h.z
+					var v:=(p.y-h.y)/h.w
+					var f:=1.-u*u-v*v
+					if f>0.:
+						height+=Relief.RISE[i]*f*f
+						slope-=4.*Relief.RISE[i]*f*Vector2(u/h.z,v/h.w)
+				if Relief.altitude(p)!=height or Relief.gradient(p)!=slope:
+					print("Terrain mismatch at ",p)
+					return false
+	return true
+
 func hills(g:Node3D) -> void:
+	check(exact_hills(),"Indexed heights and slopes match full ridge sums at 3,072 locations")
 	var peaks:=true
 	for i in Relief.RIDGES.size():
 		var h:Vector4=Relief.RIDGES[i]

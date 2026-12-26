@@ -11,10 +11,28 @@ const RIDGES := [
 const RISE := [37.0,22.0,19.0,28.0,22.0]
 const SPACING := 3.0
 
+# Bucket the fixed hill footprints once. Sampling stays analytic, in the
+# original ridge order including overlaps. Empty cells are exactly flat.
+const TILE := 64.0
+const FLAT: Array[int] = []
+static var _tiles := _index_ridges()
+
+static func _index_ridges() -> Dictionary[Vector2i, Array]:
+	var tiles: Dictionary[Vector2i, Array] = {}
+	for i in RIDGES.size():
+		var h: Vector4 = RIDGES[i]
+		for x in range(floori((h.x-h.z)/TILE), floori((h.x+h.z)/TILE)+1):
+			for z in range(floori((h.y-h.w)/TILE), floori((h.y+h.w)/TILE)+1):
+				var cell := Vector2i(x,z)
+				if not tiles.has(cell):
+					tiles[cell] = []
+				tiles[cell].append(i)
+	return tiles
+
 static func altitude(at:Vector2) -> float:
 	if at.x > -150.0 and at.x < 260.0 and at.y > -159.0:return 0.0
 	var total:=0.0
-	for i in RIDGES.size():
+	for i:int in _tiles.get(Vector2i(floori(at.x/TILE),floori(at.y/TILE)), FLAT):
 		var hill:Vector4=RIDGES[i]
 		var u:=(at.x-hill.x)/hill.z
 		if absf(u)>=1.0:continue
@@ -25,7 +43,7 @@ static func altitude(at:Vector2) -> float:
 
 static func gradient(at:Vector2) -> Vector2:
 	var result:=Vector2.ZERO
-	for i in RIDGES.size():
+	for i:int in _tiles.get(Vector2i(floori(at.x/TILE),floori(at.y/TILE)), FLAT):
 		var hill:Vector4=RIDGES[i]
 		var u:=(at.x-hill.x)/hill.z
 		if absf(u)>=1.0:continue

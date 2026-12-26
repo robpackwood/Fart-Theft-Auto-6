@@ -46,3 +46,14 @@ with swapping disabled averaged 1.50 ms with just the camera mask and
 These are isolated draw times. The frame limiter is unchanged.
 `title_render` checks the handoff on both backends. `render_report`
 checks that the benchmark enters the street with rendering enabled.
+
+## Hills
+
+A 64 m grid stores the original ridge indices whose bounds intersect each
+cell. Elevation and gradient still evaluate the same functions, in order.
+No sampled height map or simplified mesh is used. The island suite checks
+3,072 terrain points against full sums, including both sides of grid seams.
+
+In three alternating runs over 200,000 seeded island positions, computing
+height and the slope on raised terrain took a median 109.4 ms before and
+76.8 ms after. The coastal drive suite also completed a full course.
