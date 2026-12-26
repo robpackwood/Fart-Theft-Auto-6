@@ -53,6 +53,8 @@ func check_model(model:int,street:=false)->void:
 	head.shader=preload("res://scripts/coach_led.gdshader")
 	var tail:=head.duplicate() as ShaderMaterial
 	tail.set_shader_parameter("imported_tail", true)
+	for lens: ShaderMaterial in [head,tail]:
+		Values.watch(lens, preload("res://scripts/actor_art.gd").LAMP_UPDATES)
 	car.set_meta("front_lens",head)
 	car.set_meta("rear_lens",tail)
 	var dark:=StandardMaterial3D.new()

@@ -29,6 +29,10 @@ var glass_wetness := 0.0
 var applied_clothing_wetness := 0.0
 var wagon_rubber := ShaderMaterial.new()
 var sedan_rubber := ShaderMaterial.new()
+# Keep these lists in sync with _reflection_sky, update_weather,
+# VehicleEffects and Bodywork. New paint colours use a different material.
+const PAINT_UPDATES: Array[StringName] = [&"wet", &"sun_tint", &"sun_strength", &"sky_color", &"horizon_color", &"night"]
+const LAMP_UPDATES: Array[StringName] = [&"lit", &"braking", &"reversing", &"signal_side", &"lamp_power"]
 var vehicle_paints: Dictionary = {}
 var vehicle_shadow := ShaderMaterial.new()
 var shadow_plane := PlaneMesh.new()
@@ -291,6 +295,8 @@ func _modern(parent:Node3D,id:int,color:Color,finish:int)->void:
 	var stop:=ShaderMaterial.new()
 	stop.shader=high.shader
 	stop.set_shader_parameter("imported_tail",true)
+	ObjectValues.watch(high, LAMP_UPDATES)
+	ObjectValues.watch(stop, LAMP_UPDATES)
 	parent.set_meta("rear_lens",stop)
 	parent.set_meta("front_lens",high)
 	var mouth:=Vector3(.677,.218 if id in [1,2] else .293,2.33*ratio)
@@ -356,6 +362,7 @@ func _beater(parent: Node3D, id:int, color: Color, finish:int) -> void:
 			lens.set_shader_parameter("imported_tail", tail)
 			lens.set_shader_parameter("sagging_nose",id == 4)
 			lens.set_shader_parameter("lens_texture", source.albedo_texture)
+			ObjectValues.watch(lens, LAMP_UPDATES)
 			car.set_surface_override_material(i, lens)
 			parent.set_meta("rear_lens" if tail else "front_lens", lens)
 		if source.resource_name.begins_with("rubber"):
@@ -578,6 +585,7 @@ func vehicle_paint(color: Color, finish: int = 0, touring := false) -> ShaderMat
 		surface.set_shader_parameter("road_grit",preload("res://assets/materials/asphalt_03_diff.jpg"))
 		surface.set_shader_parameter("wet", city.wet)
 		_reflection_sky(surface)
+		ObjectValues.watch(surface, PAINT_UPDATES)
 		vehicle_paints[key] = surface
 	return vehicle_paints[key]
 

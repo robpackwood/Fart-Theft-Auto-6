@@ -57,3 +57,16 @@ No sampled height map or simplified mesh is used. The island suite checks
 In three alternating runs over 200,000 seeded island positions, computing
 height and the slope on raised terrain took a median 109.4 ms before and
 76.8 ms after. The coastal drive suite also completed a full course.
+
+## OpenGL vehicle materials
+
+The vehicle factory declares the live controls for paint and lamp
+materials. Keep the two update lists in actor_art.gd in sync with new
+animated controls. The full shader key set still binds per-car damage,
+registration and other instance data. Other materials retain full polling.
+
+With 2,113 active draw entries, compatibility synchronization polled
+1,573 uniforms per frame, down from 4,093. The median of three 240-call
+idle runs fell from 398 to 172 microseconds. The lighting suite checks
+weather and sky transitions. The optics suite reads back the actual
+lights on close and street meshes on both renderers.

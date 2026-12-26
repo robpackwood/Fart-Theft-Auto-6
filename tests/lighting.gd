@@ -117,6 +117,27 @@ func shop_lights(city: Node3D, forward: bool) -> void:
 	spill.update(city,corner)
 	check(spill.fixtures.map(func(lamp):return lamp.get_instance_id())==ids and spill.fixtures[0].visible,"Returning to the block reuses the same pool")
 
+func check_car_materials(game:Node3D) -> void:
+	var paint:ShaderMaterial = game.art.vehicle_paint(Color("486ade"))
+	var source := preload("res://scripts/object_values.gd").Source.new(paint)
+	var copy := paint.duplicate() as ShaderMaterial
+	source.copies[copy] = {&"body_finish":Vector4.ONE}
+	var original:Dictionary = {}
+	for key:StringName in source.keys:
+		original[key] = paint.get_shader_parameter(key)
+	game.city.toggle_rain(game.camera)
+	game.city.change_time()
+	source.sync()
+	var same := true
+	for key:StringName in source.keys:
+		if key!=&"body_finish" and copy.get_shader_parameter(key)!=paint.get_shader_parameter(key):
+			same=false
+	check(same and copy.get_shader_parameter("wet")!=original[&"wet"] and copy.get_shader_parameter("night")!=original[&"night"],"Paint copies follow weather and night lighting")
+	if RenderingServer.get_current_rendering_method()=="gl_compatibility":
+		check(source.watched.size()==6 and source.keys.size()>source.watched.size(),"GL polls only the live fleet paint values")
+	game.city.change_time()
+	game.city.toggle_rain(game.camera)
+
 func test() -> void:
 	if not Driver.isolated_profile():
 		quit(2)
@@ -276,6 +297,7 @@ func test() -> void:
 		"Weather and quality switches leave no stale storm effects")
 	check(not city.weather.discharge.visible,"Manual weather changes interrupt the flash")
 	transitions(city, game.camera)
+	check_car_materials(game)
 	game.queue_free()
 	await process_frame
 	await process_frame

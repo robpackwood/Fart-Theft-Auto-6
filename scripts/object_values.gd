@@ -10,11 +10,20 @@ static var _waiting := {}
 static var _active := {}
 static var _sources := {}
 
+# Only opt in at creation, for materials with an explicit set of live
+# uniforms. Immutable textures and per-draw overrides still bind normally.
+const LIVE := &"_live_draw_parameters"
+
+static func watch(material: ShaderMaterial, parameters: Array[StringName]) -> void:
+	if RenderingServer.get_current_rendering_method()=="gl_compatibility":
+		material.set_meta(LIVE, parameters)
+
 class Source:
 	var base: ShaderMaterial
 	var copies := {}
 	var previous := {}
 	var keys: Array[StringName] = []
+	var watched: Array[StringName]
 
 	func _init(material: ShaderMaterial) -> void:
 		base = material
@@ -22,11 +31,12 @@ class Source:
 			var key := StringName(property.name)
 			keys.append(key)
 			previous[key] = base.get_shader_parameter(key)
+		watched = base.get_meta(LIVE, keys)
 
 	# ShaderMaterial does not emit changed on uniform edits. Check each
 	# original material once, independent of how many draws share it.
 	func sync() -> void:
-		for key in keys:
+		for key in watched:
 			var value: Variant = base.get_shader_parameter(key)
 			if previous[key] == value:
 				continue
