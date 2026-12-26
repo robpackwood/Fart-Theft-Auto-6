@@ -32,3 +32,17 @@ batches on the main thread to avoid lock contention with GL texture uploads.
 The 8 ms budget is checked between resources, so a single large load can
 take longer. Run `tests/title_render.gd` with each graphics backend through
 `Test-GasCity.ps1` to verify resource identity, release and the rendered UI.
+
+## Menu rendering
+
+The title covers the viewport, so suspend the 3D renderer while keeping
+the full canvas animation, slideshow, settings and film. Resume 3D for the
+street warmup, gameplay, diagnostics and scene teardown. The title only
+releases a suspension it acquired.
+
+In a fixed 2560 × 1440 menu view on the M5 Max, two 80-draw runs per state
+with swapping disabled averaged 1.50 ms with just the camera mask and
+0.24 ms with 3D suspended on Metal. OpenGL averaged 2.17 and 1.05 ms.
+These are isolated draw times. The frame limiter is unchanged.
+`title_render` checks the handoff on both backends. `render_report`
+checks that the benchmark enters the street with rendering enabled.

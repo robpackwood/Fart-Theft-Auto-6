@@ -77,7 +77,7 @@ func test() -> void:
 	press(KEY_B)
 	check(not title.beach and title.scene.texture.resource_path == title.VIEWS[0], "B again restores the original opening")
 	press(KEY_B, true)
-	check(game.has_meta("render_benchmark") and not game.running and not game.game_interface.title_screen.visible and game.camera.cull_mask != 0, "Title benchmark restores street rendering without opening a campaign")
+	check(game.has_meta("render_benchmark") and not game.running and not game.game_interface.title_screen.visible and game.camera.cull_mask != 0 and not root.disable_3d, "Title benchmark restores street rendering without opening a campaign")
 	var labels := ["daylight","sunset","rain at night"]
 	for i in 3:
 		var wet := i == 2

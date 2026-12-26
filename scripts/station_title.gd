@@ -52,7 +52,20 @@ func _process(_dt:float)->void:
 	pending=""
 	set_process(false)
 
+# The opaque city photographs, settings and film use only the canvas.
+# Cull masks alone leave the sky and full-screen environment passes live.
+var suspended_view:Viewport
+
+func suspend_street(suspend:bool)->void:
+	if suspend and is_visible_in_tree() and not get_viewport().disable_3d:
+		suspended_view=get_viewport()
+		suspended_view.disable_3d=true
+	elif not suspend and is_instance_valid(suspended_view):
+		suspended_view.disable_3d=false
+		suspended_view=null
+
 func _exit_tree()->void:
+	suspend_street(false)
 	restore_frame()
 	if not pending.is_empty():
 		ResourceLoader.load_threaded_get(pending)
@@ -82,6 +95,7 @@ func setup(g:Node3D)->void:
 	var world:int=g.camera.cull_mask
 	visibility_changed.connect(func()->void:
 		if is_instance_valid(g.camera):g.camera.cull_mask=0 if visible else world
+		suspend_street(is_visible_in_tree())
 		if not visible and scene:
 			beach=false
 			scene.texture=null
@@ -89,6 +103,7 @@ func setup(g:Node3D)->void:
 			wanted=""
 	)
 	g.camera.cull_mask=0
+	suspend_street(true)
 	backdrop()
 	foil.shader=INK_SHADER
 	if get_tree().has_meta("opening_shot"):

@@ -49,6 +49,7 @@ func warm(game:Node3D)->void:
 	get_viewport().size_changed.connect(func()->void:
 		if is_instance_valid(title):offset=title.position
 	)
+	title.suspend_street(false)
 	title.page.hide()
 	build_meter()
 	caption.text="PREPARING GAS CITY"
@@ -68,6 +69,7 @@ func warm(game:Node3D)->void:
 		view.transform=start
 		view.fov=angle
 		view.cull_mask=mask
+		title.suspend_street(true)
 		title.page.show()
 		title.play.grab_focus()
 	hide()

@@ -98,6 +98,7 @@ func run()->void:
 	for i in 12:await RenderingServer.frame_post_draw
 	var menu:Control=game.game_interface.title_screen
 	check(has_meta("streets_ready") and not has_meta("opening_shot"),"Street warmup finished and released startup data")
+	check(root.disable_3d and game.camera.cull_mask==0,"Street renderer rests behind the menu after warmup")
 	check(previews_match(menu.VIEWS),"Every Settings preview matches the current 4K city view")
 	check(menu.visible and menu.play.has_focus() and not game.running,"Play Story receives focus")
 	menu.time=.03
@@ -155,6 +156,10 @@ func run()->void:
 	menu.hide()
 	await RenderingServer.frame_post_draw
 	check(not menu.beach and not menu.scene.texture and not menu.next.texture,"Leaving the title releases the alternate art")
+	check(not root.disable_3d and game.camera.cull_mask!=0,"Leaving the title restores the 3D viewport and camera")
+	menu.show()
+	check(root.disable_3d,"Returning to the menu suspends 3D again")
+	menu.hide()
 	check(root.content_scale_aspect==Window.CONTENT_SCALE_ASPECT_KEEP,"Starting the game restores the HUD frame")
 	game.sound.suspend()
 	game.queue_free()
