@@ -135,7 +135,7 @@ def verify_zip(path, base, names, executable=None):
     print(f"Verified {path.name}")
 
 
-def verify(root, windows, version, both_zips=False):
+def verify(root, windows, version, both_zips=False, unpacked=False):
     build = BUILDS[version]
     contents = root / APP / "Contents"
     with (contents / "Info.plist").open("rb") as f:
@@ -147,7 +147,13 @@ def verify(root, windows, version, both_zips=False):
     mac = inspect(contents / "Resources" / "Gas City.pck", version)
     win = inspect(windows / PACK, version)
     require(mac == win, "The two exports have different game files")
-    verify_zip(root / (WIN + ".zip"), windows, (BINARY, PACK, "ART-CREDITS.txt", "GODOT-NOTICES.txt"))
+    files = (BINARY, PACK, "ART-CREDITS.txt", "GODOT-NOTICES.txt")
+    if unpacked:
+        for name in files:
+            path = windows / name
+            require(path.is_file() and path.stat().st_size > 0, f"Missing or empty {path}")
+    else:
+        verify_zip(root / (WIN + ".zip"), windows, files)
     if both_zips:
         names = [APP + "/"]
         for entry in (root / APP).rglob("*"):
@@ -161,7 +167,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", nargs="?", type=Path, default=Path("dist"))
     parser.add_argument("--windows", type=Path, help="Override the unpacked Windows folder")
-    parser.add_argument("--both-zips", action="store_true", help="Also check the zipped Mac app and launch permission")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--both-zips", action="store_true", help="Also check the zipped Mac app and launch permission")
+    mode.add_argument("--unpacked", action="store_true", help="Verify the playable desktop builds without ZIPs")
     parser.add_argument("--version", choices=BUILDS, default="3.8.33")
     args = parser.parse_args()
-    verify(args.root, args.windows or args.root / WIN, args.version, args.both_zips)
+    verify(args.root, args.windows or args.root / WIN, args.version, args.both_zips, args.unpacked)

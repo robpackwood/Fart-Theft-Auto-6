@@ -40,6 +40,8 @@ scene.world = bpy.data.worlds.new('Offices')
 scene.world.color = (.089, .101, .137)
 scene.frame_start, scene.frame_end, scene.render.fps = 1, 32, 30
 bundle = ROOT / 'dist/Gas City - HD5 Motion.blend'
+if not bundle.is_file():
+    bundle = ROOT / 'Production' / bundle.name
 with bpy.data.libraries.load(str(bundle)) as (source, target):
     target.objects = [n for n in source.objects if n.startswith('resident_') and n not in CAST]
     target.actions = [n for n in source.actions if n.endswith(' Walk') and n.startswith('resident_')]

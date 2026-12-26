@@ -2,7 +2,10 @@
 from pathlib import Path
 import bpy
 
-source = Path(__file__).resolve().parents[2]/'dist/Gas City - Street Details/Source'
+root = Path(__file__).resolve().parents[2]
+source = root / 'dist/Gas City - Street Details/Source'
+if not source.is_dir():
+    source = root / 'Production/Gas City - Street Details/Source'
 files = sorted(source.glob('*.blend'))
 assert files, 'No Blender files'
 failed = []

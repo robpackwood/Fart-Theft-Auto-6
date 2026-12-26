@@ -11,3 +11,6 @@ obj/
 /.claude/worktrees/
 .DS_Store
 __pycache__/
+
+# Editable Blender masters and offline film exports stay local.
+/Production/

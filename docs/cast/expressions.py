@@ -20,6 +20,8 @@ def assemble(tag,first_fit='look4',eyewear='body371c',body_tag='body371c'):
     src=result('current',tag)
     checked(src,'PASS views')
     old=ROOT/'dist/Gas City - Cast/After'
+    if not old.is_dir():
+        old=ROOT/'Production/Gas City - Cast/After'
     smile=result('current',first_fit)
     checked(smile,'PASS views')
     (OUT/'After').mkdir(parents=True,exist_ok=True)

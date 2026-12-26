@@ -6,7 +6,10 @@ import numpy as np
 
 root = Path(__file__).resolve().parents[2]
 folder='Gas City - Expressions' if '--expressions' in sys.argv else 'Gas City - Cast'
-bpy.ops.wm.open_mainfile(filepath=str(root/'dist'/folder/'Leads.blend'),load_ui=False)
+source = root / 'dist' / folder
+if not (source / 'Leads.blend').is_file():
+    source = root / 'Production' / folder
+bpy.ops.wm.open_mainfile(filepath=str(source/'Leads.blend'),load_ui=False)
 actors=[obj for obj in bpy.data.objects if obj.type=='MESH']
 assert len(actors)==4
 for obj in actors:
@@ -25,7 +28,7 @@ for obj in actors:
     print(obj.name,n,'vertices',len(keys.key_blocks) if keys else 0,'keys')
 if '--expressions' in sys.argv:
     for name in ['Bodies','Cotton']:
-        bpy.ops.wm.open_mainfile(filepath=str(root/'dist'/folder/(name+'.blend')),load_ui=False)
+        bpy.ops.wm.open_mainfile(filepath=str(source/(name+'.blend')),load_ui=False)
         if name=='Bodies':
             for role in ['player_man','player_woman']:
                 model=bpy.data.objects[role]

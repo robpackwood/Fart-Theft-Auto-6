@@ -95,7 +95,9 @@ def build(before, after):
         folder.mkdir(exist_ok=True)
         shutil.copy2(ROOT/'.build-tools/detail'/('players' if file=='Leads' else 'parts')/(file+'.blend'),folder)
     for file in ['Cotton','Materials']:
-        shutil.copy2(ROOT/'dist/Gas City - Blender Details/Source'/(file+'.blend'),DIST/'Blender')
+        path = Path('Gas City - Blender Details/Source') / (file + '.blend')
+        source = ROOT / 'dist' / path
+        shutil.copy2(source if source.is_file() else ROOT / 'Production' / path, DIST/'Blender')
     assert (DIST/'Stride.mp4').stat().st_size>500000
     series={key:[data(base,tag) for tag in tags.split(',')]
             for key,base,tags in [('3.5.4','control',before),('3.6.0','current',after)]}
