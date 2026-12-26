@@ -70,3 +70,37 @@ With 2,113 active draw entries, compatibility synchronization polled
 idle runs fell from 398 to 172 microseconds. The lighting suite checks
 weather and sky transitions. The optics suite reads back the actual
 lights on close and street meshes on both renderers.
+
+## Build 66 verification
+
+Both desktop packs passed `verify_release.py --version 3.8.43 --unpacked`
+with 8,569 entries each. Comparing the new Mac pack to build 65, all shader
+and texture digests matched. The four reimported scenes (opening, main,
+sedan and pedestrian) matched after normalizing generated IDs with the
+[scene comparison tool](../3.8.42/compare_scenes.py). The Mac app is ad hoc
+signed. The Windows pack was checked on macOS without running the Windows
+executable.
+
+The focused suites were broad_phase, drive, coast_drive, traffic_flow,
+street_visibility, island, render_report, lighting, optics_render and
+title_render. Lighting, optics and title were checked on both rendering
+paths. The tests ran with isolated profiles.
+
+### Packaged Metal run
+
+Gust Avenue with live traffic on the M5 Max, macOS 27.3, High with ray
+tracing, VSync on, frame limit off and automatic scaling disabled. Both
+reports recorded 3024 × 1701 at scale 1.00 and used copies of the same
+shader cache. The game ran with `--benchmark --captures` and dummy audio.
+A 2560 × 1440 run of build 65 is excluded.
+
+| View | Build 65 FPS | Build 66 FPS | Build 65 p95 | Build 66 p95 |
+| --- | ---: | ---: | ---: | ---: |
+| Daylight | 34.9 | 39.1 | 38.91 ms | 30.78 ms |
+| Sunset | 33.2 | 40.1 | 43.78 ms | 27.50 ms |
+| Night rain | 32.2 | 38.2 | 42.02 ms | 32.53 ms |
+
+One matched pair of six-second passes per view is a spot check. Background
+load, window presentation and pipeline compilation can affect the result.
+A separate build 66 run at the same size recorded 38.8, 40.2 and 40.5 FPS.
+The per-system measurements above isolate the actual savings more reliably.

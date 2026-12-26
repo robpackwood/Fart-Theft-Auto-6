@@ -10,7 +10,7 @@ APP = "Gas City - Metal HD 8.2.app"
 WIN = "GasCity-OpenCity-Windows"
 BINARY = "GasCity-OpenCity.exe"
 PACK = "GasCity-OpenCity.pck"
-BUILDS = {"3.8.33": "56", "3.8.34": "57", "3.8.35": "58", "3.8.36": "59", "3.8.37": "60", "3.8.38": "61", "3.8.39": "62", "3.8.40": "63", "3.8.41": "64", "3.8.42": "65"}
+BUILDS = {"3.8.33": "56", "3.8.34": "57", "3.8.35": "58", "3.8.36": "59", "3.8.37": "60", "3.8.38": "61", "3.8.39": "62", "3.8.40": "63", "3.8.41": "64", "3.8.42": "65", "3.8.43": "66"}
 EXPECTED = {
     "project.binary", "GODOT-NOTICES.txt", "assets/ART-CREDITS.txt",
     "assets/detail/registration.res", "assets/detail/vendor_aprons.res",
@@ -44,6 +44,12 @@ def inspect(path, version):
             directory[name] = base + offset, size, digest
         expected = EXPECTED.copy()
         build = int(BUILDS[version])
+        if build >= 66:
+            expected.update({
+                "scripts/road_clearance.gdc", "scripts/relief.gdc", "scripts/city.gdc",
+                "scripts/station_title.gdc", "scripts/street_warmup.gdc", "scripts/opening.gdc",
+                "scripts/actor_art.gdc", "scripts/object_values.gdc", "scripts/gas_city.gdc",
+            })
         if build >= 65:
             expected.update({
                 "assets/detail/LuffingCrane.res", "assets/detail/TowerCrane.res",
@@ -102,7 +108,7 @@ def inspect(path, version):
             if name == "project.binary":
                 project = stream.read(remaining)
                 require(version.encode() in project, f"Wrong game version in {path}")
-                if build == 65:
+                if build >= 65:
                     require(b"application/config/release_channel" in project and b"Beta" in project,
                             f"Missing beta channel in {path}")
                 stream.seek(offset)
