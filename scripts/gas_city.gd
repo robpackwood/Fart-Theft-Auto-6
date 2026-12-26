@@ -582,6 +582,8 @@ func _ready() -> void:
 	stores.setup(self)
 	metro.setup()
 	midway.trip.setup(midway)
+	if get_tree().has_meta("opening_maps"):
+		get_tree().remove_meta("opening_maps")
 	show_title()
 	var settings := ConfigFile.new()
 	var has_graphics := settings.load("user://graphics.cfg") == OK

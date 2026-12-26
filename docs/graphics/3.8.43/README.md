@@ -18,3 +18,17 @@ On an M5 Max, a local headless replay sampled every tenth step of a
 queries took a median 137.4 ms with the index disabled and 75.5 ms with
 it enabled (three passes each, identical output vectors). This isolates
 collision work and does not predict whole-frame speed.
+
+## Startup
+
+The splash screen transfers prefetched materials to the scene tree until
+actor construction finishes. A trace of the Metal launch showed 39 portrait
+resources (119.7 MiB on disk) being loaded again during setup. All 39 kept
+their original instance IDs after the change. The two character selection
+cards are still available on demand. Only GL queues its facade atlas.
+
+Metal still prefetches in parallel. The compatibility path now yields between
+batches on the main thread to avoid lock contention with GL texture uploads.
+The 8 ms budget is checked between resources, so a single large load can
+take longer. Run `tests/title_render.gd` with each graphics backend through
+`Test-GasCity.ps1` to verify resource identity, release and the rendered UI.

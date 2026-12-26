@@ -19,6 +19,7 @@ const OPTIONAL:=["asphalt_03_arm.jpg","sand_01_arm.jpg","sand_01_height.jpg"]
 var queue:Array[String]=[]
 var inflight:Array[String]=[]
 var ready_maps:Array[Resource]=[]
+var compatibility:=RenderingServer.get_current_rendering_method()=="gl_compatibility"
 var limit:=clampi(OS.get_processor_count()/3,2,4)
 var total:=0
 var materials:=0
@@ -61,6 +62,10 @@ func _ready()->void:
 		var paths:=ResourceLoader.list_directory(ROOT+dir)
 		paths.sort()
 		for file:String in paths:
+			# The chooser loads its two cards on demand. The compact facade
+			# atlas is only bound by the compatibility renderer.
+			if dir=="portraits/" and file.get_extension()!="res":continue
+			if file=="gl_buildings.res" and not compatibility:continue
 			if file.get_extension() in ["jpg","hdr","png","res"] and file not in OPTIONAL:queue.append(ROOT+dir+file)
 	total=queue.size()
 	set_process(true)
@@ -87,6 +92,18 @@ func _process(dt:float)->void:
 		set_process(false)
 		_enter_city()
 		return
+	if compatibility:
+		# GL shares the main thread's context. Avoid worker uploads
+		# contending with title drawing. Yield between small batches.
+		var until:=Time.get_ticks_usec()+8000
+		while not queue.is_empty():
+			ready_maps.append(load(queue.pop_front()))
+			if Time.get_ticks_usec()>=until:break
+	else:
+		_load_parallel()
+	_update_meter()
+
+func _load_parallel()->void:
 	for i in range(inflight.size()-1,-1,-1):
 		var path:=inflight[i]
 		if ResourceLoader.load_threaded_get_status(path)==ResourceLoader.THREAD_LOAD_IN_PROGRESS:continue
@@ -95,6 +112,8 @@ func _process(dt:float)->void:
 	while inflight.size()<limit and not queue.is_empty():
 		var path:String=queue.pop_front()
 		if ResourceLoader.load_threaded_request(path)==OK:inflight.append(path)
+
+func _update_meter()->void:
 	var loaded:=total-queue.size()-inflight.size()
 	# The second half of the queue is small portrait resources.
 	var surfaces:=minf(1.,float(loaded)/maxi(1,materials))
@@ -108,9 +127,13 @@ func _process(dt:float)->void:
 
 func _enter_city()->void:
 	var world:=load(GAME) as PackedScene
-	ready_maps.clear()
+	# The opening node goes away before the city's _ready. Keep dynamic
+	# actor resources alive across that gap, alongside the first title shot.
+	get_tree().set_meta("opening_maps",ready_maps)
 	get_tree().set_meta("opening_shot",scene.texture)
 	if not world or get_tree().change_scene_to_packed(world)!=OK:
+		get_tree().remove_meta("opening_maps")
+		get_tree().remove_meta("opening_shot")
 		meter.caption.text="COULD NOT LOAD GAS CITY"
 		meter.count.text="!"
 		push_error("Could not open "+GAME)

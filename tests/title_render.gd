@@ -75,16 +75,26 @@ func run()->void:
 	var intro:=current_scene
 	await RenderingServer.frame_post_draw
 	check(intro.name=="Opening" and frame_has_art(intro.scene),"East Bank skyline, brickwork and logo before city loading")
+	var prefetched:={}
 	var previous:=.0
 	var progressed:=true
 	while is_instance_valid(intro) and current_scene==intro:
 		var percent:float=intro.meter.strip.scale.x
 		progressed=progressed and percent>=previous-.002 and percent<=1.
 		previous=percent
+		if intro.finishing:
+			for resource:Resource in intro.ready_maps:
+				if resource.resource_path.get_file() in ["finger.res","lead.res","gl_buildings.res","choice_1.png","choice_2.png"]:
+					prefetched[resource.resource_path.get_file()]=resource.get_instance_id()
 		await process_frame
 	check(progressed and previous>.58,"Texture progress reached the scene handoff")
 	while current_scene==null:await process_frame
 	var game:=current_scene
+	check(not has_meta("opening_maps"),"Startup references released after actor setup")
+	check(prefetched.has("gl_buildings.res")==(method=="gl_compatibility") and not prefetched.has("choice_1.png") and not prefetched.has("choice_2.png"),"Load only the active facade atlas and defer menu cards")
+	for actor:String in ["finger.res","lead.res"]:
+		var path:="res://assets/portraits/"+actor
+		check(ResourceLoader.has_cached(path) and prefetched.get(actor)==load(path).get_instance_id(),"Reused the prefetched "+actor)
 	for i in 12:await RenderingServer.frame_post_draw
 	var menu:Control=game.game_interface.title_screen
 	check(has_meta("streets_ready") and not has_meta("opening_shot"),"Street warmup finished and released startup data")
